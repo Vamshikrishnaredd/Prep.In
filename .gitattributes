@@ -1,0 +1,5 @@
+# Keep line endings consistent (LF) for everyone, on Windows too.
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.jpg binary

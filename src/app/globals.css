@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #fcfcfd;
+  color: #18181b;
+}
+
+/* New objects in the memory diagram fade in. Opacity only, so arrow positions stay exact. */
+@keyframes pv-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.pv-appear {
+  animation: pv-appear 350ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-appear {
+    animation: none;
+  }
+}
