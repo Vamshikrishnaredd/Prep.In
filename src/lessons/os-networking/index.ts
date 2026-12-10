@@ -6,5 +6,7 @@ export const lessons: LessonLoaders = {
   "cpu-scheduling": () => import("./cpu-scheduling"),
   "virtual-memory": () => import("./virtual-memory"),
   "concurrency-deadlocks": () => import("./concurrency-deadlocks"),
+  "http-https": () => import("./http-https"),
   "tcp-ip": () => import("./tcp-ip"),
+  "what-happens-url": () => import("./what-happens-url"),
 };

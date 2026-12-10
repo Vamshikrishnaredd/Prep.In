@@ -77,6 +77,7 @@ src/
     format.ts                   Number formatting
 docs/
   lesson-authoring.md           How to write a lesson: structure, engagement bar, toolkit, rules
+  lesson-cheatsheet.md          One-page version: lean lesson shape, exact toolkit props, rules, checks
 ```
 
 ## Add a lesson

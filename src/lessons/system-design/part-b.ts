@@ -5,4 +5,6 @@ export const lessons: LessonLoaders = {
   "message-queues": () => import("./message-queues"),
   "rate-limiting": () => import("./rate-limiting"),
   "cap-consistency": () => import("./cap-consistency"),
+  "ml-system-design": () => import("./ml-system-design"),
+  "design-url-shortener": () => import("./design-url-shortener"),
 };

@@ -9,4 +9,5 @@ export const lessons: LessonLoaders = {
   "window-functions": () => import("./window-functions"),
   "subqueries-ctes": () => import("./subqueries-ctes"),
   "sql-interview-patterns": () => import("./sql-interview-patterns"),
+  "indexes-query-plans": () => import("./indexes-query-plans"),
 };

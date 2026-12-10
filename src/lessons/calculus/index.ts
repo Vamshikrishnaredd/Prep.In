@@ -8,4 +8,6 @@ export const lessons: LessonLoaders = {
   "partial-derivatives-gradients": () => import("./partial-derivatives-gradients"),
   "gradient-descent": () => import("./gradient-descent"),
   "taylor-series": () => import("./taylor-series"),
+  "lagrange-multipliers": () => import("./lagrange-multipliers"),
+  "convexity-hessian": () => import("./convexity-hessian"),
 };
