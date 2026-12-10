@@ -8,4 +8,5 @@ export const lessons: LessonLoaders = {
   "determinant-inverse-rank": () => import("./determinant-inverse-rank"),
   "eigenvalues-eigenvectors": () => import("./eigenvalues-eigenvectors"),
   "projections-least-squares": () => import("./projections-least-squares"),
+  "pca": () => import("./pca"),
 };

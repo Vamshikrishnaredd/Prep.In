@@ -6,4 +6,6 @@ export const lessons: LessonLoaders = {
   "trees-bst": () => import("./trees-bst"),
   "heaps": () => import("./heaps"),
   "graphs-bfs-dfs": () => import("./graphs-bfs-dfs"),
+  "shortest-paths": () => import("./shortest-paths"),
+  "dynamic-programming": () => import("./dynamic-programming"),
 };

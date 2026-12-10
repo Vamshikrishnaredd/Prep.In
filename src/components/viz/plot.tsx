@@ -60,8 +60,9 @@ export function makeScale(
   const kx = pw / (x1 - x0);
   const ky = ph / (y1 - y0);
   return {
-    x: (v) => m.left + (v - x0) * kx,
-    y: (v) => m.top + (y1 - v) * ky,
+    // Rounded to 0.001 px so server and browser render identical attributes (no hydration mismatch).
+    x: (v) => Math.round((m.left + (v - x0) * kx) * 1000) / 1000,
+    y: (v) => Math.round((m.top + (y1 - v) * ky) * 1000) / 1000,
     ix: (px) => x0 + (px - m.left) / kx,
     iy: (py) => y1 - (py - m.top) / ky,
     xDomain: [x0, x1],

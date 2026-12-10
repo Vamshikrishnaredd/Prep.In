@@ -71,8 +71,8 @@ export function Readouts({ children, cols = 3 }: { children: ReactNode; cols?: 2
 /** Small status line under a visual: what just happened in a step-through. */
 export function Narration({ children }: { children: ReactNode }) {
   return (
-    <p aria-live="polite" className="min-h-[3rem] rounded-xl bg-indigo-50/60 px-4 py-3 text-[14.5px] leading-relaxed text-zinc-800 ring-1 ring-indigo-100">
+    <div aria-live="polite" className="min-h-[3rem] rounded-xl bg-indigo-50/60 px-4 py-3 text-[14.5px] leading-relaxed text-zinc-800 ring-1 ring-indigo-100">
       {children}
-    </p>
+    </div>
   );
 }

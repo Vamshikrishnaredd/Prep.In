@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "sampling-standard-error": () => import("./sampling-standard-error"),
   "confidence-intervals": () => import("./confidence-intervals"),
   "hypothesis-testing": () => import("./hypothesis-testing"),
+  "errors-and-power": () => import("./errors-and-power"),
 };

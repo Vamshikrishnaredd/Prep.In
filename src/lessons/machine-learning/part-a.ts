@@ -7,4 +7,7 @@ export const lessons: LessonLoaders = {
   knn: () => import("./knn"),
   "logistic-regression": () => import("./logistic-regression"),
   "bias-variance": () => import("./bias-variance"),
+  regularization: () => import("./regularization"),
+  "classification-metrics": () => import("./classification-metrics"),
+  "cross-validation": () => import("./cross-validation"),
 };

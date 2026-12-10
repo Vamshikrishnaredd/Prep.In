@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "filtering-and-nulls": () => import("./filtering-and-nulls"),
   "joins": () => import("./joins"),
   "group-by-having": () => import("./group-by-having"),
+  "window-functions": () => import("./window-functions"),
 };
