@@ -1,73 +1,146 @@
 import Link from "next/link";
-import { tracks } from "@/content/tracks";
+import { GROUPS, LEVELS, totalTopics, tracks } from "@/content/tracks";
+import { liveCount, liveTopics } from "@/lessons/registry";
+import { TrackIcon } from "@/components/track-icon";
+import { GaltonBoard } from "@/components/home/galton-board";
+
+const HOW = [
+  { n: "1", title: "See it", body: "Every concept starts as a picture: a moving diagram, not a wall of definitions." },
+  { n: "2", title: "Play with it", body: "Drag points, slide parameters, step through algorithms and run simulations." },
+  { n: "3", title: "Check yourself", body: "Predict before you reveal. Quick checks catch the misconceptions interviewers probe." },
+  { n: "4", title: "Answer like a pro", body: "Each lesson ends with real interview questions and model answers to say out loud." },
+];
 
 export default function Home() {
-  const python = tracks.find((t) => t.slug === "python")!;
-  const firstTopic = python.topics.find((t) => t.live)!;
+  const live = liveCount();
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <section className="pb-14 pt-16 sm:pt-24">
-        <p className="text-sm font-semibold text-indigo-600">Visual interview prep</p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">
-          See how it works, then explain it in the interview.
-        </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-zinc-600">
-          Prep.In runs through the concepts interviewers ask about one step at a time, so you can watch
-          what actually happens instead of memorizing definitions. We&apos;re starting with Python.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link
-            href={`/python/${firstTopic.slug}`}
-            className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
-          >
-            Try the first visual →
-          </Link>
-          <Link
-            href="/python"
-            className="rounded-lg border border-zinc-300 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50"
-          >
-            Browse Python topics
-          </Link>
+    <div>
+      <section className="relative overflow-hidden border-b border-zinc-200/70 bg-gradient-to-b from-indigo-50/60 via-white to-transparent">
+        <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 size-[32rem] rounded-full bg-indigo-200/30 blur-3xl" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-700 shadow-xs ring-1 ring-indigo-100">
+              <span className="size-1.5 rounded-full bg-indigo-500" />
+              Visual interview prep for data science
+            </p>
+            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-zinc-900 sm:text-[3.4rem] sm:leading-[1.05]">
+              Don&apos;t memorize it.
+              <br />
+              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Watch it work.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-zinc-600">
+              Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and
+              puzzles. Every idea is a visual you can drag, step through and simulate, from the basics to the follow-up questions.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="#path" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+                Explore the learning path →
+              </Link>
+              <Link
+                href="/machine-learning/linear-regression"
+                className="rounded-lg border border-zinc-300 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 shadow-xs hover:bg-zinc-50"
+              >
+                Try a lesson
+              </Link>
+            </div>
+            <dl className="mt-10 grid max-w-md grid-cols-3 gap-4">
+              {[
+                [String(tracks.length), "tracks"],
+                [String(live || totalTopics), "visual lessons"],
+                ["3", "levels each"],
+              ].map(([v, l]) => (
+                <div key={l}>
+                  <dt className="sr-only">{l}</dt>
+                  <dd className="text-2xl font-semibold tracking-tight text-zinc-900">{v}</dd>
+                  <dd className="text-xs text-zinc-500">{l}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="rounded-3xl border border-zinc-200 bg-white/90 p-4 shadow-xl shadow-indigo-100/60 backdrop-blur sm:p-5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-sm font-semibold text-zinc-900">The central limit theorem, live</span>
+              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-100">Live</span>
+            </div>
+            <GaltonBoard />
+            <p className="px-1 text-[13px] leading-relaxed text-zinc-500">
+              Each ball flips a fair coin at every peg. Thousands of random left/right choices pile up into a bell curve.{" "}
+              <Link href="/probability/lln-clt" className="font-medium text-indigo-600 hover:text-indigo-500">
+                Learn why →
+              </Link>
+            </p>
+          </div>
         </div>
       </section>
 
-      <section>
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">Tracks</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tracks.map((track) => {
-            const liveCount = track.topics.filter((t) => t.live).length;
-            const body = (
-              <>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-zinc-900">{track.title}</h3>
-                  {track.live ? (
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
-                      {liveCount} live
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500">
-                      Coming soon
-                    </span>
-                  )}
+      <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">How every lesson works</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {HOW.map((h) => (
+            <div key={h.n} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-indigo-600 font-mono text-sm font-bold text-white">{h.n}</span>
+              <div className="mt-3 font-semibold text-zinc-900">{h.title}</div>
+              <p className="mt-1 text-sm leading-relaxed text-zinc-600">{h.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="path" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-20 sm:px-6">
+        <p className="text-sm font-semibold text-indigo-600">Learning path</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight text-zinc-900">Everything a data science interview covers</h2>
+        <p className="mt-2 max-w-2xl text-zinc-600">
+          Go top to bottom for a full course, or jump straight to the track your next interview needs. Each track runs from basics to advanced.
+        </p>
+
+        <div className="mt-10 space-y-12">
+          {GROUPS.map((g, gi) => (
+            <div key={g.name} className="grid gap-4 lg:grid-cols-[14rem_1fr]">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-zinc-900 font-mono text-xs font-bold text-white">{gi + 1}</span>
+                  <h3 className="font-semibold text-zinc-900">{g.name}</h3>
                 </div>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600">{track.blurb}</p>
-              </>
-            );
-            return track.live ? (
-              <Link
-                key={track.slug}
-                href={`/${track.slug}`}
-                className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow"
-              >
-                {body}
-              </Link>
-            ) : (
-              <div key={track.slug} className="rounded-xl border border-dashed border-zinc-200 p-5">
-                {body}
+                <p className="mt-1.5 text-sm leading-relaxed text-zinc-500">{g.blurb}</p>
               </div>
-            );
-          })}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {tracks
+                  .filter((t) => t.group === g.name)
+                  .map((t) => {
+                    const lv = liveTopics(t).length;
+                    return (
+                      <Link
+                        key={t.slug}
+                        href={`/${t.slug}`}
+                        className="group flex flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+                      >
+                        <div className="flex items-center gap-3">
+                          <TrackIcon slug={t.slug} color={t.color} size={42} />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-zinc-900 group-hover:text-indigo-700">{t.title}</div>
+                            <div className="text-xs text-zinc-500">{t.topics.length} lessons</div>
+                          </div>
+                        </div>
+                        <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-600">{t.blurb}</p>
+                        <div className="mt-4 flex items-center gap-1.5">
+                          {LEVELS.map((l) => {
+                            const c = t.topics.filter((x) => x.level === l).length;
+                            return c ? (
+                              <span key={l} className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
+                                {c} {l.toLowerCase()}
+                              </span>
+                            ) : null;
+                          })}
+                          {lv < t.topics.length && <span className="ml-auto text-[11px] text-zinc-400">{lv} live</span>}
+                        </div>
+                      </Link>
+                    );
+                  })}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

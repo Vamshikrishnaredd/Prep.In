@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,11 +16,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Prep.In: visual interview prep",
+    default: "Prep.In: visual interview prep for data science",
     template: "%s · Prep.In",
   },
   description:
-    "Step-by-step visualizations of the concepts interviewers ask about, starting with Python.",
+    "Interactive, visual lessons for data science interviews: Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and puzzles.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

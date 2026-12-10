@@ -1,0 +1,92 @@
+# Lesson cheat sheet (read this instead of the source files)
+
+One lesson = `src/lessons/<track>/<slug>.tsx` (server component, default export, no hooks) +
+`src/lessons/<track>/widgets/<slug>.tsx` (`"use client"`, named exports). Register in `src/lessons/<track>/index.ts`
+(or `part-a.ts` / `part-b.ts`) **only after tsc and eslint pass**: `"slug": () => import("./slug"),`.
+The page already shows title, blurb, level and nav; your default export renders everything below the blurb.
+
+## Lesson shape (lean)
+
+`<Lead>` (2–3 sentences) → 3–5 `<Section id title eyebrow>` from basics to advanced → **3–4 interactive figures** →
+1–2 `<QuickCheck>` → `<Formula>`/`<Tex>` where math matters → a `<CodeBlock>` if an interviewer expects code →
+`<Section id="cheat-sheet" title="Cheat sheet"><KeyIdeas items=[4–5]/></Section>` → `<InterviewQuestions>` with 6 Q&As
+(mix Easy/Medium/Hard). Every figure makes the reader do something (drag, slide, step, simulate, guess-then-reveal)
+and see the effect at once. Accuracy first: compute numbers in code, double-check formulas.
+
+```tsx
+// src/lessons/<track>/<slug>.tsx
+import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { CodeBlock } from "@/components/lesson/code-block";
+import { QuickCheck } from "@/components/lesson/quick-check";
+import { Tex } from "@/components/math/tex";
+import { WidgetA, WidgetB } from "./widgets/<slug>";
+export default function Lesson() { return (<><Lead>…</Lead><Section id="…" title="…" eyebrow="Basics">…<WidgetA /></Section>…</>); }
+```
+
+## Toolkit (exact props)
+
+**Blocks** `@/components/lesson/blocks`: `Lead`, `Section{id,title,eyebrow?}`, `SubHeading`,
+`Callout{kind?: "intuition"|"tip"|"pitfall"|"note"|"definition"|"example", title?}`,
+`Formula{tex: string, label?, where?: [texSymbol, meaning][], children?}`, `KeyIdeas{items:{title,body}[]}`,
+`CompareTable{head: ReactNode[], rows: ReactNode[][], caption?}`, `StepsList{items:{title,body?}[]}`, `TwoCol`, `Card{title?,accent?}`,
+`InterviewQuestions{items:{q,a,level?: "Easy"|"Medium"|"Hard"}[]}`.
+`CodeBlock{code, lang?: "python"|"sql"|"text", title?, highlightLines?: number[], output?}` (`@/components/lesson/code-block`).
+`QuickCheck{question, options: ReactNode[], answer: index, explanation}` (`@/components/lesson/quick-check`).
+`Tex` / `TexBlock` (`@/components/math/tex`): ``<Tex>{String.raw`\frac{a}{b}`}</Tex>``.
+
+**Figure** `@/components/viz/figure`: `Figure{title?, caption?, controls?, layout?: "stack"|"side", tag?}`,
+`Readouts{cols?: 2–5}` > `Readout{label, value, color?, sub?}`, `Narration` (step text).
+
+**Controls** `@/components/viz/controls`: `Slider{label, value, onChange, min, max, step?, format?, hint?, disabled?}`,
+`Segmented{options:{value,label}[], value, onChange, label?, size?}`, `Toggle{label, checked, onChange}`,
+`Button{onClick, variant?: "primary"|"secondary"|"ghost", size?: "sm"|"md", disabled?}`, `ControlGrid{cols?: 1–4}`.
+
+**Steps & animation** `@/components/viz/stepper`: `const st = useStepper(count, {interval?, initial?})` →
+`{i, count, playing, atStart, atEnd, next, prev, reset, toggle, set}`; `<StepControls stepper={st} />`;
+`useAnimationFrame(running, (dt, elapsed) => …)`; `useInterval(running, ms, fn)`. Precompute traces as an array of
+states with a pure function, then render `states[st.i]`.
+
+**Plot** `@/components/viz/plot`: `<Plot x={[x0,x1]} y={[y0,y1]} ariaLabel width?=560 height?=340 xLabel? yLabel?
+axes?: "frame"|"origin"|"none" equal? grid? xTicks? yTicks? formatX? formatY? clip?=true overlay?={(s)=>…}
+svgProps?>{(s) => marks}</Plot>`. Scale `s`: `s.x(v)`, `s.y(v)` (data→px), `s.ix`, `s.iy`, `s.left/right/top/bottom`.
+Marks (all take `s`): `FnPath{f, from?, to?, color?, width?, dash?}`, `ParamPath{fx, fy, t?}`,
+`Polyline{points: [x,y][], color?, fill?, closed?}`, `Seg{x1,y1,x2,y2}`, `HLine{y}`, `VLine{x}`,
+`Dot{x, y, r?, color?, title?}`, `Arrow{from?, to, color?, label?}`, `Area{f, from?, to?, base?, color?, opacity?}`,
+`Rect{x0,y0,x1,y1, fill?, opacity?, stroke?, rx?}`, `Bars{data:{x0,x1,y,color?,opacity?,title?}[], color?}`,
+`Label{x, y, children, dx?, dy?, anchor?, color?, size?}`, `Legend{items:{label,color,dash?,shape?}[]}` (HTML, outside Plot).
+Click on empty plot: draw a transparent `<rect>` over `s.left..s.right × s.top..s.bottom` first, use `eventToData(e, s)`.
+
+**Drag** `@/components/viz/drag`: `DragPoint{s, x, y, onChange(x,y), color?, r?, label?, step?, xRange?, yRange?, snap?, lock?: "x"|"y"}`.
+**Matrices** `@/components/viz/matrix`: `MatrixView{data, format?, cellStyle?(i,j)=>{bg,color,ring,bold}, label?, size?}`,
+`Heatmap{data, color(v,i,j)=>hex, format?, rowLabels?, colLabels?, cellSize?, showValues?}`.
+**Colors** `@/components/viz/colors`: `C.blue, C.orange, C.aqua, C.yellow, C.magenta, C.green, C.violet, C.red` (series in
+this order), `C.ink/text/muted/faint/grid`, `seq(t)` magnitude 0–1, `diverging(t)` −1..1, `mix(a,b,t)`, `textOn(bg)`.
+**Lib**: `@/lib/stats` (mean, variance, std, quantile, median, histogram, linearFit, pearson, normalPdf/Cdf/Inv, tPdf/Cdf/Inv,
+chi2Pdf/Cdf, betaPdf, binomialPmf, poissonPmf, geometricPmf, sigmoid, softmax, linspace, range, clamp, lerp, choose),
+`@/lib/linalg` (dot, norm, mulVec, mul2, det2, inv2, eig2, eigSym2, svd2, lerpMat2, matmul, transpose, solve, lstsq, polyfit),
+`@/lib/rng` (mulberry32(seed), newSeed, uniform, randInt, randn, bernoulli, binomial, poisson, shuffle, choice, resample),
+`@/lib/format` (fmt(n, digits), pct, signed). Non-plot visuals (arrays, tables, trees, diagrams): HTML + Tailwind or SVG.
+
+## Hard rules (lint / prerender fail otherwise)
+
+No hooks or handlers in lesson files; pass only serializable props. No `Math.random()`/`Date.now()` during render
+(seed with `mulberry32(1234)`; random only in handlers/intervals). No `setState` directly in an effect body. No
+`ref.current` in render. No components defined inside components. No reassigning outer variables inside render-time
+callbacks. Pure state updaters. Literal Tailwind class strings only; computed colors via `style`. Keep SVGs under ~2,000
+elements; `useMemo` heavy work. Write `"\n"` as an escape, never a raw line break inside a string.
+Hydration: an SVG `<title>` must hold one string (``<title>{`Bar ${i}`}</title>``, not `<title>Bar {i}</title>`); round
+computed style numbers (``width: `${pct.toFixed(2)}%` ``) and use `backgroundColor`, not the `background` shorthand.
+
+## Save usage
+
+Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a
+prop is truly unclear). Write each file once with Write; fix with small Edits; don't re-read files you just wrote.
+Trim command output (`| head`, `| grep`). Checks, in order:
+
+```bash
+cd /d/Prep.In && export MSYS_NO_PATHCONV=1
+npx tsc --noEmit -p . 2>&1 | grep "src/lessons/<track>/" | head      # no output = clean
+npx eslint src/lessons/<track>/<slug>.tsx src/lessons/<track>/widgets/<slug>.tsx | tail -15
+# register, then:
+curl -s -m 300 -o "$TEMP/p.html" -w "%{http_code}\n" http://localhost:3000/<track>/<slug>; grep -c katex-error "$TEMP/p.html"
+```

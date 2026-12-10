@@ -14,6 +14,144 @@ body {
   color: #18181b;
 }
 
+/* ---------- Lesson prose ----------
+   Only direct children of .lesson-prose are styled, so markup inside figures and cards is untouched. */
+@layer components {
+  .lesson-prose {
+    font-size: 16.5px;
+    line-height: 1.75;
+    color: #3f3f46;
+  }
+  .lesson-prose > p,
+  .lesson-prose > ul,
+  .lesson-prose > ol {
+    margin-top: 1em;
+  }
+  .lesson-prose > :first-child {
+    margin-top: 0;
+  }
+  .lesson-prose > ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+  .lesson-prose > ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .lesson-prose > ul > li,
+  .lesson-prose > ol > li {
+    margin-top: 0.4em;
+    padding-left: 0.2em;
+  }
+  .lesson-prose > ul > li::marker {
+    color: #a1a1aa;
+  }
+  .lesson-prose > ol > li::marker {
+    color: #71717a;
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  .lesson-prose :where(p, li, td) > strong,
+  .lesson-prose > :where(p, li) strong {
+    color: #18181b;
+    font-weight: 600;
+  }
+  .lesson-prose :where(p, li, dd, td) code,
+  .lesson-prose > code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: #f4f4f5;
+    border: 1px solid #e4e4e7;
+    border-radius: 0.35rem;
+    padding: 0.08em 0.35em;
+    color: #18181b;
+    white-space: nowrap;
+  }
+  .lesson-prose :where(p, li) a {
+    color: #4f46e5;
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: #c7d2fe;
+    text-underline-offset: 3px;
+  }
+  .lesson-prose :where(p, li) a:hover {
+    text-decoration-color: #4f46e5;
+  }
+  .lesson-tight {
+    font-size: inherit;
+    line-height: 1.65;
+  }
+  .lesson-tight > p,
+  .lesson-tight > ul,
+  .lesson-tight > ol {
+    margin-top: 0.6em;
+  }
+  .lesson-lead {
+    font-size: 1.125rem;
+    line-height: 1.75;
+    color: #3f3f46;
+  }
+  .lesson-prose .katex {
+    font-size: 1.07em;
+  }
+}
+
+/* ---------- Range slider ---------- */
+.pi-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+.pi-range:focus {
+  outline: none;
+}
+.pi-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #6366f1 0%, #6366f1 var(--pct, 50%), #e4e4e7 var(--pct, 50%), #e4e4e7 100%);
+}
+.pi-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e4e4e7;
+}
+.pi-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #6366f1;
+}
+.pi-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #4f46e5;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  transition: transform 120ms;
+}
+.pi-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #4f46e5;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.pi-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.pi-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgb(99 102 241 / 0.3);
+}
+.pi-range:disabled {
+  cursor: not-allowed;
+}
+
 /* New objects in the memory diagram fade in. Opacity only, so arrow positions stay exact. */
 @keyframes pv-appear {
   from {
@@ -25,8 +163,20 @@ body {
   animation: pv-appear 350ms ease-out;
 }
 
+/* Generic fade/slide-in for visual elements that appear during a step-through. */
+@keyframes pi-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.pi-pop {
+  animation: pi-pop 280ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pv-appear {
+  .pv-appear,
+  .pi-pop {
     animation: none;
   }
 }

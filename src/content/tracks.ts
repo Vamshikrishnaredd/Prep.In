@@ -1,109 +1,300 @@
 // The catalogue of tracks and topics shown on the site.
-// To add a topic: add an entry here, then create its page under src/app/<track>/<slug>/page.tsx.
+// A topic is live when its lesson is registered in src/lessons/<track>/index.ts.
+
+export type Level = "Basics" | "Core" | "Advanced";
 
 export type Topic = {
   slug: string;
   title: string;
   blurb: string;
-  /** Live topics link to their page; the rest show as "Coming soon". */
-  live: boolean;
+  level: Level;
 };
+
+export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge";
 
 export type Track = {
   slug: string;
   title: string;
+  /** Short name for tight spaces (nav, breadcrumbs). */
+  short: string;
   blurb: string;
-  live: boolean;
+  /** Identity color for the track's icon. */
+  color: string;
+  group: TrackGroup;
   topics: Topic[];
 };
+
+export const LEVELS: Level[] = ["Basics", "Core", "Advanced"];
+
+export const GROUPS: { name: TrackGroup; blurb: string }[] = [
+  { name: "Coding", blurb: "The coding rounds: Python, data structures, algorithms and SQL." },
+  { name: "Math foundations", blurb: "The math every model is built on, seen instead of memorized." },
+  { name: "Machine learning", blurb: "Classic ML and deep learning, from a single neuron to transformers." },
+  { name: "Systems", blurb: "How real systems scale, and how computers and networks work underneath." },
+  { name: "Interview edge", blurb: "Brainteasers and estimation questions, solved visually." },
+];
 
 export const tracks: Track[] = [
   {
     slug: "python",
-    title: "Python",
-    blurb: "How Python really handles names, objects, scope and functions.",
-    live: true,
+    title: "Python for Data Science",
+    short: "Python",
+    blurb: "How Python really handles objects, functions and memory, plus NumPy and pandas the way interviewers test them.",
+    color: "#257de0",
+    group: "Coding",
     topics: [
-      {
-        slug: "names-and-objects",
-        title: "Names, objects & mutability",
-        blurb: "Why changing b also changed a, and when it doesn't.",
-        live: true,
-      },
-      {
-        slug: "lists-vs-tuples",
-        title: "Lists vs tuples",
-        blurb: "Mutability, hashing, and when to reach for each.",
-        live: false,
-      },
-      {
-        slug: "dicts-and-hashing",
-        title: "Dicts & hashing",
-        blurb: "How a dict finds a key in O(1), and what makes a key valid.",
-        live: false,
-      },
-      {
-        slug: "scope-legb",
-        title: "Scope (LEGB)",
-        blurb: "Local, Enclosing, Global, Built-in: how Python looks up a name.",
-        live: false,
-      },
-      {
-        slug: "mutable-default-arguments",
-        title: "Mutable default arguments",
-        blurb: "The def f(x=[]) bug, step by step.",
-        live: false,
-      },
-      {
-        slug: "closures-and-decorators",
-        title: "Closures & decorators",
-        blurb: "Functions that remember, and functions that wrap functions.",
-        live: false,
-      },
-      {
-        slug: "generators",
-        title: "Iterators & generators",
-        blurb: "What yield pauses, and why generators save memory.",
-        live: false,
-      },
-      {
-        slug: "shallow-vs-deep-copy",
-        title: "Shallow vs deep copy",
-        blurb: "copy(), deepcopy() and nested lists.",
-        live: false,
-      },
+      { slug: "names-and-objects", title: "Names, objects & mutability", blurb: "Why changing b also changed a, and when it doesn't.", level: "Basics" },
+      { slug: "data-structures", title: "Lists, dicts & sets under the hood", blurb: "Dynamic arrays, hash tables and the Big-O of everyday operations.", level: "Basics" },
+      { slug: "comprehensions-generators", title: "Comprehensions, iterators & generators", blurb: "What yield pauses, and why lazy pipelines save memory.", level: "Core" },
+      { slug: "functions-closures-decorators", title: "Scope, closures & decorators", blurb: "LEGB lookup, functions that remember, and functions that wrap functions.", level: "Core" },
+      { slug: "oop-dunder-methods", title: "Classes, dunder methods & dataclasses", blurb: "Attribute lookup, inheritance (MRO) and the magic methods behind operators.", level: "Core" },
+      { slug: "numpy-broadcasting", title: "NumPy: vectorization & broadcasting", blurb: "Why loops are slow, how shapes stretch, and axis= without guessing.", level: "Core" },
+      { slug: "pandas-groupby", title: "Pandas: indexing & split-apply-combine", blurb: "loc vs iloc, boolean masks and what groupby actually does.", level: "Core" },
+      { slug: "pandas-merge-reshape", title: "Pandas: merge, pivot & melt", blurb: "Join types, many-to-many blowups, and long vs wide data.", level: "Advanced" },
+      { slug: "python-gotchas", title: "Interview gotchas", blurb: "Mutable defaults, late-binding closures, shallow copies and is vs ==.", level: "Advanced" },
+      { slug: "concurrency-gil", title: "Threads, processes & the GIL", blurb: "When threads help, when they don't, and what async really does.", level: "Advanced" },
     ],
   },
   {
     slug: "dsa",
-    title: "Data structures & algorithms",
-    blurb: "Arrays, linked lists, trees, graphs, sorting and searching.",
-    live: false,
-    topics: [],
+    title: "Data Structures & Algorithms",
+    short: "DSA",
+    blurb: "Every core pattern animated step by step: pointers move, stacks grow, graphs light up.",
+    color: "#ec4647",
+    group: "Coding",
+    topics: [
+      { slug: "big-o", title: "Big-O by picture", blurb: "Growth curves you can feel: O(1) to O(2ⁿ) racing on the same input.", level: "Basics" },
+      { slug: "arrays-two-pointers", title: "Arrays, strings & two pointers", blurb: "Pairs, palindromes and partitions with two indices walking the array.", level: "Basics" },
+      { slug: "hash-maps", title: "Hash maps & sets", blurb: "Two-sum, counting and grouping: trading memory for speed.", level: "Basics" },
+      { slug: "stacks-queues", title: "Stacks, queues & monotonic stacks", blurb: "Balanced brackets, next greater element and BFS queues.", level: "Core" },
+      { slug: "linked-lists", title: "Linked lists", blurb: "Reversal, fast/slow pointers and cycle detection, pointer by pointer.", level: "Core" },
+      { slug: "binary-search", title: "Binary search", blurb: "Halving the search space, boundary conditions, and searching on the answer.", level: "Core" },
+      { slug: "sliding-window", title: "Sliding window", blurb: "Fixed and variable windows for subarray and substring problems.", level: "Core" },
+      { slug: "sorting", title: "Sorting algorithms", blurb: "Bubble, insertion, merge, quick and heap sort, racing side by side.", level: "Core" },
+      { slug: "trees-bst", title: "Trees, traversals & BSTs", blurb: "Pre/in/post-order and level order, and why BST search is O(log n).", level: "Core" },
+      { slug: "heaps", title: "Heaps & priority queues", blurb: "Sift up, sift down, and top-k in O(n log k).", level: "Core" },
+      { slug: "graphs-bfs-dfs", title: "Graphs: BFS, DFS & topological sort", blurb: "Watch the frontier expand and the call stack dive.", level: "Advanced" },
+      { slug: "shortest-paths", title: "Shortest paths: Dijkstra", blurb: "Greedy relaxation with a priority queue, edge by edge.", level: "Advanced" },
+      { slug: "recursion-backtracking", title: "Recursion & backtracking", blurb: "The call tree for subsets, permutations and N-queens.", level: "Advanced" },
+      { slug: "dynamic-programming", title: "Dynamic programming", blurb: "From exponential recursion to a filled-in table: fib, knapsack, LCS.", level: "Advanced" },
+    ],
   },
   {
     slug: "sql",
-    title: "SQL & databases",
-    blurb: "Joins, indexes, transactions and normalization.",
-    live: false,
-    topics: [],
+    title: "SQL for Analytics",
+    short: "SQL",
+    blurb: "See every clause transform the table: filters, joins, groups and windows, row by row.",
+    color: "#008a17",
+    group: "Coding",
+    topics: [
+      { slug: "query-execution-order", title: "How a query runs", blurb: "FROM before SELECT: the logical order behind every query.", level: "Basics" },
+      { slug: "filtering-and-nulls", title: "WHERE, NULLs & three-valued logic", blurb: "Why NULL = NULL isn't true, and the NOT IN trap.", level: "Basics" },
+      { slug: "joins", title: "JOINs, row by row", blurb: "Inner, left, right, full, cross and self joins, matched visually.", level: "Basics" },
+      { slug: "group-by-having", title: "GROUP BY & HAVING", blurb: "Rows fold into groups; WHERE filters rows, HAVING filters groups.", level: "Core" },
+      { slug: "subqueries-ctes", title: "Subqueries, CTEs & EXISTS", blurb: "Correlated subqueries, WITH clauses and recursive CTEs.", level: "Core" },
+      { slug: "window-functions", title: "Window functions", blurb: "ROW_NUMBER, RANK, LAG and running totals with partitions and frames.", level: "Advanced" },
+      { slug: "sql-interview-patterns", title: "Classic SQL interview patterns", blurb: "Top-N per group, retention, funnels, gaps & islands.", level: "Advanced" },
+      { slug: "indexes-query-plans", title: "Indexes & query performance", blurb: "B-trees, scans vs seeks, and when an index won't help.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "linear-algebra",
+    title: "Linear Algebra",
+    short: "Linear algebra",
+    blurb: "Vectors and matrices as geometry: drag them and watch space stretch, rotate and collapse.",
+    color: "#6a4ce2",
+    group: "Math foundations",
+    topics: [
+      { slug: "vectors-and-dot-product", title: "Vectors, dot product & similarity", blurb: "Length, angle, projection, norms and cosine similarity.", level: "Basics" },
+      { slug: "matrices-as-transformations", title: "Matrices as transformations", blurb: "A matrix is where the basis vectors land. Watch the grid move.", level: "Basics" },
+      { slug: "matrix-multiplication", title: "Matrix multiplication", blurb: "Row-times-column, composition, and why AB ≠ BA.", level: "Core" },
+      { slug: "determinant-inverse-rank", title: "Determinant, inverse & rank", blurb: "Area scaling, undoing a transform, and collapsing dimensions.", level: "Core" },
+      { slug: "eigenvalues-eigenvectors", title: "Eigenvalues & eigenvectors", blurb: "The directions a matrix only stretches.", level: "Core" },
+      { slug: "projections-least-squares", title: "Projections & least squares", blurb: "Regression as dropping a perpendicular onto the column space.", level: "Advanced" },
+      { slug: "svd", title: "Singular value decomposition", blurb: "Every matrix is rotate, stretch, rotate.", level: "Advanced" },
+      { slug: "pca", title: "Principal component analysis", blurb: "Find the directions of maximum variance and compress the data.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "calculus",
+    title: "Calculus & Optimization",
+    short: "Calculus",
+    blurb: "Slopes, areas and gradients you can drag, all the way to how models actually learn.",
+    color: "#f47230",
+    group: "Math foundations",
+    topics: [
+      { slug: "derivatives", title: "Limits & derivatives", blurb: "A secant line becomes a tangent: the derivative as instant slope.", level: "Basics" },
+      { slug: "integrals", title: "Integrals & area", blurb: "Riemann sums converge to the area; the fundamental theorem.", level: "Basics" },
+      { slug: "chain-rule", title: "The chain rule", blurb: "Rates multiply through a chain of functions: the root of backprop.", level: "Core" },
+      { slug: "partial-derivatives-gradients", title: "Partial derivatives & gradients", blurb: "Contour maps, slopes along each axis, and the steepest direction.", level: "Core" },
+      { slug: "gradient-descent", title: "Gradient descent", blurb: "Step downhill; too small crawls, too big explodes.", level: "Core" },
+      { slug: "taylor-series", title: "Taylor series", blurb: "Polynomials that hug a function, term by term.", level: "Advanced" },
+      { slug: "convexity-hessian", title: "Convexity, Hessians & saddle points", blurb: "Curvature decides whether a minimum is the minimum.", level: "Advanced" },
+      { slug: "lagrange-multipliers", title: "Lagrange multipliers", blurb: "Optimizing on a constraint: where the contour kisses the curve.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "probability",
+    title: "Probability",
+    short: "Probability",
+    blurb: "Simulate it, then prove it: counting, Bayes, distributions and the limit theorems.",
+    color: "#00b894",
+    group: "Math foundations",
+    topics: [
+      { slug: "counting", title: "Counting: permutations & combinations", blurb: "Ordered vs unordered, with and without replacement.", level: "Basics" },
+      { slug: "conditional-probability", title: "Conditional probability & independence", blurb: "Shrinking the sample space, one condition at a time.", level: "Basics" },
+      { slug: "random-variables", title: "Random variables, expectation & variance", blurb: "Balance points and spread, plus linearity of expectation.", level: "Basics" },
+      { slug: "bayes-theorem", title: "Bayes' theorem", blurb: "Why a 99% accurate test can still be wrong most of the time.", level: "Core" },
+      { slug: "discrete-distributions", title: "Discrete distributions", blurb: "Bernoulli, binomial, geometric and Poisson, and how they connect.", level: "Core" },
+      { slug: "continuous-distributions", title: "Continuous distributions", blurb: "Uniform, normal, exponential and beta: density vs probability.", level: "Core" },
+      { slug: "lln-clt", title: "Law of large numbers & the CLT", blurb: "Why averages settle down, and why they look normal.", level: "Core" },
+      { slug: "covariance-correlation", title: "Covariance & correlation", blurb: "How two variables move together, and what correlation misses.", level: "Core" },
+      { slug: "markov-chains", title: "Markov chains", blurb: "Memoryless state machines and their long-run behavior.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "statistics",
+    title: "Statistics & Experimentation",
+    short: "Statistics",
+    blurb: "Sampling, testing and A/B experiments, simulated thousands of times so the ideas stick.",
+    color: "#2370cd",
+    group: "Math foundations",
+    topics: [
+      { slug: "descriptive-statistics", title: "Center, spread & shape", blurb: "Mean vs median, variance, skew, outliers and box plots.", level: "Basics" },
+      { slug: "sampling-standard-error", title: "Sampling & standard error", blurb: "How much a statistic wobbles from sample to sample.", level: "Basics" },
+      { slug: "confidence-intervals", title: "Confidence intervals", blurb: "What 95% really promises, shown with 100 repeated studies.", level: "Core" },
+      { slug: "hypothesis-testing", title: "Hypothesis tests & p-values", blurb: "Null distributions, test statistics and what a p-value is not.", level: "Core" },
+      { slug: "errors-and-power", title: "Type I/II errors & power", blurb: "Two overlapping worlds, alpha, beta and sample size.", level: "Core" },
+      { slug: "choosing-a-test", title: "t-test, chi-square, ANOVA: which test?", blurb: "A decision map for the tests interviewers ask about.", level: "Core" },
+      { slug: "causality-simpsons", title: "Correlation, causation & Simpson's paradox", blurb: "Confounders, reversed trends and why we randomize.", level: "Core" },
+      { slug: "ab-testing", title: "A/B testing end to end", blurb: "Sample size, peeking, novelty effects and guardrail metrics.", level: "Advanced" },
+      { slug: "maximum-likelihood", title: "Maximum likelihood estimation", blurb: "Slide the parameter until the data look most probable.", level: "Advanced" },
+      { slug: "bootstrap", title: "The bootstrap", blurb: "Resample your sample to estimate uncertainty without formulas.", level: "Advanced" },
+      { slug: "bayesian-inference", title: "Bayesian inference", blurb: "Prior times likelihood becomes posterior, updated coin by coin.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "machine-learning",
+    title: "Machine Learning",
+    short: "ML",
+    blurb: "Watch models fit, overfit and generalize: decision boundaries, trees and clusters you can poke.",
+    color: "#4f46e5",
+    group: "Machine learning",
+    topics: [
+      { slug: "ml-foundations", title: "The ML workflow", blurb: "Supervised vs unsupervised, train/validation/test, and generalization.", level: "Basics" },
+      { slug: "linear-regression", title: "Linear regression", blurb: "Least squares by dragging points, residuals and gradient descent.", level: "Basics" },
+      { slug: "knn", title: "k-nearest neighbors", blurb: "Vote of the neighbors; how k reshapes the decision boundary.", level: "Basics" },
+      { slug: "logistic-regression", title: "Logistic regression", blurb: "The sigmoid, log loss and a linear decision boundary.", level: "Core" },
+      { slug: "bias-variance", title: "Bias–variance & overfitting", blurb: "Too simple, too wiggly, and the sweet spot between.", level: "Core" },
+      { slug: "regularization", title: "Regularization: L1, L2 & elastic net", blurb: "Why the L1 diamond makes coefficients exactly zero.", level: "Core" },
+      { slug: "cross-validation", title: "Cross-validation & data leakage", blurb: "k-fold rotation, and the ways test data sneaks into training.", level: "Core" },
+      { slug: "classification-metrics", title: "Precision, recall, ROC & AUC", blurb: "Slide the threshold and watch every metric trade off.", level: "Core" },
+      { slug: "feature-engineering", title: "Feature engineering & scaling", blurb: "Scaling, encoding, interactions and class imbalance.", level: "Core" },
+      { slug: "naive-bayes", title: "Naive Bayes", blurb: "Spam filtering with word counts and one bold assumption.", level: "Core" },
+      { slug: "decision-trees", title: "Decision trees", blurb: "Greedy splits, Gini vs entropy, and depth as a variance knob.", level: "Core" },
+      { slug: "random-forests", title: "Bagging & random forests", blurb: "Many noisy trees vote into a stable model.", level: "Core" },
+      { slug: "k-means", title: "k-means clustering", blurb: "Assign, move, repeat: Lloyd's algorithm and the elbow.", level: "Core" },
+      { slug: "gradient-boosting", title: "Gradient boosting", blurb: "Each new tree fixes the residuals of the last.", level: "Advanced" },
+      { slug: "svm", title: "Support vector machines & kernels", blurb: "Maximum margins, soft margins and the kernel trick.", level: "Advanced" },
+      { slug: "clustering-beyond-kmeans", title: "Hierarchical clustering & DBSCAN", blurb: "Dendrograms and density-based clusters of any shape.", level: "Advanced" },
+      { slug: "recommender-systems", title: "Recommender systems", blurb: "Collaborative filtering and matrix factorization.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "deep-learning",
+    title: "Deep Learning",
+    short: "Deep learning",
+    blurb: "From one neuron to transformers: forward passes, backprop and attention, animated.",
+    color: "#e24d8b",
+    group: "Machine learning",
+    topics: [
+      { slug: "neuron-perceptron", title: "The neuron & perceptron", blurb: "Weights, bias and a line that learns to separate.", level: "Basics" },
+      { slug: "activation-functions", title: "Activation functions", blurb: "Sigmoid, tanh, ReLU, GELU and why non-linearity matters.", level: "Basics" },
+      { slug: "neural-networks", title: "Neural networks & the forward pass", blurb: "Layers bend space until the classes come apart.", level: "Core" },
+      { slug: "loss-functions", title: "Loss functions & softmax", blurb: "MSE, cross-entropy and turning scores into probabilities.", level: "Core" },
+      { slug: "backpropagation", title: "Backpropagation", blurb: "Gradients flow backward through the graph, node by node.", level: "Core" },
+      { slug: "optimizers", title: "Optimizers: SGD, momentum & Adam", blurb: "Race optimizers on the same loss surface.", level: "Core" },
+      { slug: "training-stability", title: "Initialization, vanishing gradients & batch norm", blurb: "Keeping signals alive through deep networks.", level: "Advanced" },
+      { slug: "regularization-dl", title: "Dropout, early stopping & weight decay", blurb: "Fighting overfitting in big networks.", level: "Core" },
+      { slug: "cnns", title: "Convolutional neural networks", blurb: "Slide a kernel, build feature maps, pool and stride.", level: "Core" },
+      { slug: "rnns-lstms", title: "RNNs & LSTMs", blurb: "Memory through time, and gates that decide what to keep.", level: "Advanced" },
+      { slug: "attention-transformers", title: "Attention & transformers", blurb: "Queries, keys and values: every token looks at every other.", level: "Advanced" },
+      { slug: "embeddings", title: "Embeddings & word2vec", blurb: "Meaning as geometry: king − man + woman ≈ queen.", level: "Advanced" },
+      { slug: "llms-decoding", title: "LLMs: tokens, temperature & sampling", blurb: "Greedy, top-k, top-p and temperature, one token at a time.", level: "Advanced" },
+    ],
   },
   {
     slug: "system-design",
-    title: "System design",
-    blurb: "Caching, load balancing, queues and scaling.",
-    live: false,
-    topics: [],
+    title: "System Design",
+    short: "System design",
+    blurb: "Requests flowing through load balancers, caches, queues and shards, animated end to end.",
+    color: "#f2a600",
+    group: "Systems",
+    topics: [
+      { slug: "scaling-basics", title: "Scaling 101", blurb: "Vertical vs horizontal scaling, latency vs throughput, and bottlenecks.", level: "Basics" },
+      { slug: "capacity-estimation", title: "Back-of-the-envelope estimation", blurb: "QPS, storage and bandwidth from a few numbers.", level: "Basics" },
+      { slug: "load-balancing", title: "Load balancing", blurb: "Round robin, least connections and health checks, live.", level: "Basics" },
+      { slug: "caching", title: "Caching", blurb: "Hit rates, LRU eviction, write strategies and cache stampedes.", level: "Core" },
+      { slug: "replication-sharding", title: "Replication & sharding", blurb: "Leaders, followers, replication lag and partitioning data.", level: "Core" },
+      { slug: "consistent-hashing", title: "Consistent hashing", blurb: "Add a server and move only a slice of the keys.", level: "Core" },
+      { slug: "message-queues", title: "Message queues & pub/sub", blurb: "Decoupling, back-pressure and delivery guarantees.", level: "Core" },
+      { slug: "rate-limiting", title: "Rate limiting", blurb: "Token bucket, leaky bucket and sliding windows.", level: "Core" },
+      { slug: "cap-consistency", title: "CAP theorem & consistency", blurb: "Partitions force a choice; strong vs eventual consistency.", level: "Advanced" },
+      { slug: "design-url-shortener", title: "Case study: URL shortener", blurb: "A full design walkthrough from requirements to scaling.", level: "Advanced" },
+      { slug: "ml-system-design", title: "ML system design", blurb: "Feature stores, training pipelines, serving, and monitoring drift.", level: "Advanced" },
+    ],
   },
   {
     slug: "os-networking",
-    title: "OS & networking",
-    blurb: "Processes, threads, memory, TCP/IP and HTTP.",
-    live: false,
-    topics: [],
+    title: "OS & Networking",
+    short: "OS & networking",
+    blurb: "Processes, memory, scheduling and packets on the wire, made visible.",
+    color: "#0e7490",
+    group: "Systems",
+    topics: [
+      { slug: "processes-threads", title: "Processes vs threads", blurb: "Address spaces, shared memory and context switches.", level: "Basics" },
+      { slug: "cpu-scheduling", title: "CPU scheduling", blurb: "FCFS, SJF and round robin on a live Gantt chart.", level: "Core" },
+      { slug: "virtual-memory", title: "Memory & virtual memory", blurb: "Pages, page tables, TLBs and page replacement.", level: "Core" },
+      { slug: "concurrency-deadlocks", title: "Race conditions, locks & deadlocks", blurb: "Interleavings that break, mutexes, and the dining philosophers.", level: "Core" },
+      { slug: "tcp-ip", title: "TCP/IP & the handshake", blurb: "Layers, the three-way handshake, and reliable delivery.", level: "Basics" },
+      { slug: "http-https", title: "HTTP, HTTPS & TLS", blurb: "Requests, status codes, and how TLS keeps traffic private.", level: "Core" },
+      { slug: "what-happens-url", title: "What happens when you type a URL", blurb: "DNS, TCP, TLS, HTTP and rendering, end to end.", level: "Core" },
+    ],
+  },
+  {
+    slug: "puzzles",
+    title: "Puzzles & Brainteasers",
+    short: "Puzzles",
+    blurb: "Classic interview puzzles: guess first, then simulate thousands of runs to see the truth.",
+    color: "#c96a00",
+    group: "Interview edge",
+    topics: [
+      { slug: "fermi-estimation", title: "Fermi estimation", blurb: "How many piano tuners are in Chicago? A structure for any guess.", level: "Basics" },
+      { slug: "monty-hall", title: "The Monty Hall problem", blurb: "Switch or stay? Play it, then run 10,000 games.", level: "Basics" },
+      { slug: "birthday-paradox", title: "The birthday paradox", blurb: "Why 23 people are enough for a 50% match.", level: "Basics" },
+      { slug: "coin-flip-sequences", title: "Waiting for HH vs HT", blurb: "Same probability per flip, different expected waits.", level: "Core" },
+      { slug: "two-eggs", title: "Two eggs, 100 floors", blurb: "Minimize the worst case: why the answer is 14.", level: "Core" },
+      { slug: "twenty-five-horses", title: "25 horses, 5 tracks", blurb: "Find the fastest three in seven races.", level: "Core" },
+      { slug: "poisoned-wine", title: "Poisoned wine & binary encoding", blurb: "1000 bottles, 10 testers, one day.", level: "Core" },
+      { slug: "airplane-seat", title: "The lost boarding pass", blurb: "Why the last passenger gets their seat exactly half the time.", level: "Advanced" },
+      { slug: "broken-stick", title: "Breaking a stick into a triangle", blurb: "Geometric probability: the answer is 1/4.", level: "Advanced" },
+      { slug: "gamblers-ruin", title: "Gambler's ruin & random walks", blurb: "Fair games, absorbing barriers and expected duration.", level: "Advanced" },
+      { slug: "coupon-collector", title: "The coupon collector", blurb: "Why the last few cards take forever: n·Hₙ.", level: "Advanced" },
+    ],
   },
 ];
 
 export function getTrack(slug: string): Track | undefined {
   return tracks.find((t) => t.slug === slug);
 }
+
+export function getTopic(track: string, topic: string): Topic | undefined {
+  return getTrack(track)?.topics.find((t) => t.slug === topic);
+}
+
+/** Topics in learning order: all Basics, then Core, then Advanced (catalog order within a level). */
+export function orderedTopics(track: Track): Topic[] {
+  return LEVELS.flatMap((level) => track.topics.filter((t) => t.level === level));
+}
+
+export const totalTopics = tracks.reduce((n, t) => n + t.topics.length, 0);

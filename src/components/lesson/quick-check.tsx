@@ -1,0 +1,66 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+/** A one-question multiple-choice check with instant feedback. */
+export function QuickCheck({
+  question,
+  options,
+  answer,
+  explanation,
+}: {
+  question: ReactNode;
+  options: ReactNode[];
+  /** Index of the correct option. */
+  answer: number;
+  explanation: ReactNode;
+}) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const done = picked !== null;
+  const right = picked === answer;
+  return (
+    <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+        <span className="flex size-5 items-center justify-center rounded-full bg-indigo-600 text-[11px] text-white">?</span>
+        Quick check
+      </div>
+      <div className="mt-2 font-medium leading-relaxed text-zinc-900">{question}</div>
+      <div className="mt-3 grid gap-2">
+        {options.map((o, i) => {
+          const isAns = i === answer;
+          const isPick = i === picked;
+          const style = !done
+            ? "border-zinc-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40"
+            : isAns
+              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+              : isPick
+                ? "border-rose-300 bg-rose-50 text-rose-900"
+                : "border-zinc-200 bg-white opacity-60";
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={done}
+              onClick={() => setPicked(i)}
+              className={`flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[14.5px] transition-colors ${style}`}
+            >
+              <span className="mt-px font-mono text-xs font-semibold text-zinc-400">{String.fromCharCode(65 + i)}</span>
+              <span className="min-w-0 flex-1">{o}</span>
+              {done && isAns && <span className="text-emerald-600">✓</span>}
+              {done && isPick && !isAns && <span className="text-rose-600">✗</span>}
+            </button>
+          );
+        })}
+      </div>
+      {done && (
+        <div className={`mt-3 rounded-xl px-4 py-3 text-[14.5px] leading-relaxed ${right ? "bg-emerald-50 text-emerald-950" : "bg-amber-50 text-amber-950"}`}>
+          <span className="font-semibold">{right ? "Correct. " : "Not quite. "}</span>
+          {explanation}
+          <button type="button" onClick={() => setPicked(null)} className="ml-2 text-sm font-medium text-indigo-700 underline-offset-2 hover:underline">
+            Try again
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
