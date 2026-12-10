@@ -75,7 +75,9 @@ No hooks or handlers in lesson files; pass only serializable props. No `Math.ran
 callbacks. Pure state updaters. Literal Tailwind class strings only; computed colors via `style`. Keep SVGs under ~2,000
 elements; `useMemo` heavy work. Write `"\n"` as an escape, never a raw line break inside a string.
 Hydration: an SVG `<title>` must hold one string (``<title>{`Bar ${i}`}</title>``, not `<title>Bar {i}</title>`); round
-computed style numbers (``width: `${pct.toFixed(2)}%` ``) and use `backgroundColor`, not the `background` shorthand.
+computed style numbers (``width: `${pct.toFixed(2)}%` ``) and use `backgroundColor`, not the `background` shorthand. SVG
+coordinates you compute yourself (custom projections, layouts; `s.x`/`s.y` already round) must be rounded too:
+`Math.round(v * 1000) / 1000`.
 
 ## Save usage
 

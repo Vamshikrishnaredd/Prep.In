@@ -8,4 +8,5 @@ export const lessons: LessonLoaders = {
   "graphs-bfs-dfs": () => import("./graphs-bfs-dfs"),
   "shortest-paths": () => import("./shortest-paths"),
   "dynamic-programming": () => import("./dynamic-programming"),
+  "recursion-backtracking": () => import("./recursion-backtracking"),
 };

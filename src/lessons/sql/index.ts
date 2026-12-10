@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "joins": () => import("./joins"),
   "group-by-having": () => import("./group-by-having"),
   "window-functions": () => import("./window-functions"),
+  "subqueries-ctes": () => import("./subqueries-ctes"),
 };

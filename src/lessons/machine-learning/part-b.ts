@@ -6,4 +6,6 @@ export const lessons: LessonLoaders = {
   "decision-trees": () => import("./decision-trees"),
   "random-forests": () => import("./random-forests"),
   "k-means": () => import("./k-means"),
+  "gradient-boosting": () => import("./gradient-boosting"),
+  "svm": () => import("./svm"),
 };
