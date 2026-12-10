@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "chain-rule": () => import("./chain-rule"),
   "partial-derivatives-gradients": () => import("./partial-derivatives-gradients"),
   "gradient-descent": () => import("./gradient-descent"),
+  "taylor-series": () => import("./taylor-series"),
 };

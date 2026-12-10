@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "airplane-seat": () => import("./airplane-seat"),
   "broken-stick": () => import("./broken-stick"),
   "gamblers-ruin": () => import("./gamblers-ruin"),
+  "coupon-collector": () => import("./coupon-collector"),
 };

@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "birthday-paradox": () => import("./birthday-paradox"),
   "coin-flip-sequences": () => import("./coin-flip-sequences"),
   "two-eggs": () => import("./two-eggs"),
+  "twenty-five-horses": () => import("./twenty-five-horses"),
 };

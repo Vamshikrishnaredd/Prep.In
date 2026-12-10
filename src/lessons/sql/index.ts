@@ -8,4 +8,5 @@ export const lessons: LessonLoaders = {
   "group-by-having": () => import("./group-by-having"),
   "window-functions": () => import("./window-functions"),
   "subqueries-ctes": () => import("./subqueries-ctes"),
+  "sql-interview-patterns": () => import("./sql-interview-patterns"),
 };
