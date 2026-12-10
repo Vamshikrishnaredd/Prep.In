@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "confidence-intervals": () => import("./confidence-intervals"),
   "hypothesis-testing": () => import("./hypothesis-testing"),
   "errors-and-power": () => import("./errors-and-power"),
+  "choosing-a-test": () => import("./choosing-a-test"),
 };

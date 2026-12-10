@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "load-balancing": () => import("./load-balancing"),
   "caching": () => import("./caching"),
   "replication-sharding": () => import("./replication-sharding"),
+  "consistent-hashing": () => import("./consistent-hashing"),
 };

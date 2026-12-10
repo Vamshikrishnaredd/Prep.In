@@ -8,4 +8,6 @@ export const lessons: LessonLoaders = {
   "k-means": () => import("./k-means"),
   "gradient-boosting": () => import("./gradient-boosting"),
   "svm": () => import("./svm"),
+  "recommender-systems": () => import("./recommender-systems"),
+  "clustering-beyond-kmeans": () => import("./clustering-beyond-kmeans"),
 };

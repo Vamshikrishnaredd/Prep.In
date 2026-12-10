@@ -10,4 +10,5 @@ export const lessons: LessonLoaders = {
   regularization: () => import("./regularization"),
   "classification-metrics": () => import("./classification-metrics"),
   "cross-validation": () => import("./cross-validation"),
+  "feature-engineering": () => import("./feature-engineering"),
 };

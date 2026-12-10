@@ -6,4 +6,6 @@ export const lessons: LessonLoaders = {
   cnns: () => import("./cnns"),
   "rnns-lstms": () => import("./rnns-lstms"),
   "attention-transformers": () => import("./attention-transformers"),
+  embeddings: () => import("./embeddings"),
+  "llms-decoding": () => import("./llms-decoding"),
 };
