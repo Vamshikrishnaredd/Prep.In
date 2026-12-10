@@ -241,7 +241,6 @@ export function DistributionExplorer() {
 // 2. Binomial(n, λ/n) → Poisson(λ).
 // ------------------------------------------------------------------
 
-const NMAX = 1000;
 const nFromU = (u: number, lam: number) => Math.max(Math.ceil(lam), Math.round(10 ** (u * 3)));
 
 function tvDistance(n: number, lam: number): number {

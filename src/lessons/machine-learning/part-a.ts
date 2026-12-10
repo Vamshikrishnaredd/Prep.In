@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "ml-foundations": () => import("./ml-foundations"),
   knn: () => import("./knn"),
   "logistic-regression": () => import("./logistic-regression"),
+  "bias-variance": () => import("./bias-variance"),
 };

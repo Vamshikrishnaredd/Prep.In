@@ -4,4 +4,5 @@ import type { LessonLoaders } from "../types";
 export const lessons: LessonLoaders = {
   "message-queues": () => import("./message-queues"),
   "rate-limiting": () => import("./rate-limiting"),
+  "cap-consistency": () => import("./cap-consistency"),
 };

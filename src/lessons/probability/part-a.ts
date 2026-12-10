@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "conditional-probability": () => import("./conditional-probability"),
   "random-variables": () => import("./random-variables"),
   "bayes-theorem": () => import("./bayes-theorem"),
+  "discrete-distributions": () => import("./discrete-distributions"),
 };

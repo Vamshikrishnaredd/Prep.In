@@ -7,4 +7,6 @@ export const lessons: LessonLoaders = {
   "hash-maps": () => import("./hash-maps"),
   "stacks-queues": () => import("./stacks-queues"),
   "linked-lists": () => import("./linked-lists"),
+  "binary-search": () => import("./binary-search"),
+  "sliding-window": () => import("./sliding-window"),
 };

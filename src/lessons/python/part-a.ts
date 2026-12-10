@@ -6,4 +6,6 @@ export const lessons: LessonLoaders = {
   "data-structures": () => import("./data-structures"),
   "comprehensions-generators": () => import("./comprehensions-generators"),
   "functions-closures-decorators": () => import("./functions-closures-decorators"),
+  "oop-dunder-methods": () => import("./oop-dunder-methods"),
+  "python-gotchas": () => import("./python-gotchas"),
 };

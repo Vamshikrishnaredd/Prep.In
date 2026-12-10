@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "ab-testing": () => import("./ab-testing"),
   "maximum-likelihood": () => import("./maximum-likelihood"),
   "bootstrap": () => import("./bootstrap"),
+  "bayesian-inference": () => import("./bayesian-inference"),
 };

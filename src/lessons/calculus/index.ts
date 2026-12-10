@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   integrals: () => import("./integrals"),
   "chain-rule": () => import("./chain-rule"),
   "partial-derivatives-gradients": () => import("./partial-derivatives-gradients"),
+  "gradient-descent": () => import("./gradient-descent"),
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Arrow, Dot, FnPath, Label, Legend, Plot, Polyline, Seg, VLine } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Toggle } from "@/components/viz/controls";
@@ -12,7 +12,7 @@ import { I2, lerpMat2, mat2, mul2, mulVec, norm, type Mat2, type Vec2 } from "@/
 import { mulberry32, randn } from "@/lib/rng";
 import { fmt } from "@/lib/format";
 import { F_SHAPE, m2rows, RightAngle, Shape, SpanLine, usePlayhead } from "./_shared";
-import { num, smooth, vecStr } from "./_math";
+import { smooth, vecStr } from "./_math";
 
 const RES = C.red;
 const FIT = C.aqua;

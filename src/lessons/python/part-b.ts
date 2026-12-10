@@ -5,4 +5,5 @@ export const lessons: LessonLoaders = {
   "numpy-broadcasting": () => import("./numpy-broadcasting"),
   "pandas-groupby": () => import("./pandas-groupby"),
   "pandas-merge-reshape": () => import("./pandas-merge-reshape"),
+  "concurrency-gil": () => import("./concurrency-gil"),
 };

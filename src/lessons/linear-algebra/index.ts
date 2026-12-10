@@ -7,4 +7,5 @@ export const lessons: LessonLoaders = {
   "matrix-multiplication": () => import("./matrix-multiplication"),
   "determinant-inverse-rank": () => import("./determinant-inverse-rank"),
   "eigenvalues-eigenvectors": () => import("./eigenvalues-eigenvectors"),
+  "projections-least-squares": () => import("./projections-least-squares"),
 };

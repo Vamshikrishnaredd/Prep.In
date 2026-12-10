@@ -6,4 +6,5 @@ export const lessons: LessonLoaders = {
   "monty-hall": () => import("./monty-hall"),
   "birthday-paradox": () => import("./birthday-paradox"),
   "coin-flip-sequences": () => import("./coin-flip-sequences"),
+  "two-eggs": () => import("./two-eggs"),
 };

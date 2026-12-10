@@ -423,3 +423,119 @@ export function TradeoffCurve() {
     </Figure>
   );
 }
+
+// ------------------------------------------------------------------
+// 4. One noisy dataset, one slider: underfit, fit, overfit, with train vs test error.
+// ------------------------------------------------------------------
+
+const FE_N = 16;
+const TEST_N = 300;
+
+export function FitExplorer() {
+  const [deg, setDeg] = useState(1);
+  const [seed, setSeed] = useState(21);
+  const [showTest, setShowTest] = useState(false);
+
+  const train = useMemo(() => drawData(mulberry32(seed), FE_N), [seed]);
+  const test = useMemo(() => drawData(mulberry32(seed + 9999), TEST_N), [seed]);
+  const rows = useMemo(
+    () =>
+      Array.from({ length: MAX_DEG + 1 }, (_, d) => {
+        const f = fitOn(train, d);
+        const mse = (data: readonly Pt[]) => data.reduce((a, [x, y]) => a + (f.predict(x) - y) ** 2, 0) / data.length;
+        return { d, tr: mse(train), te: mse(test), predict: f.predict };
+      }),
+    [train, test],
+  );
+  const cur = rows[deg];
+  const bestD = rows.reduce((bi, r, i) => (r.te < rows[bi].te ? i : bi), 0);
+  const lg = (x: number) => Math.max(-3, Math.min(2, Math.log10(Math.max(x, 1e-9))));
+
+  const verdict =
+    deg === bestD
+      ? "Lowest test error of all degrees for this sample: the sweet spot."
+      : deg < bestD
+        ? "Underfitting: both errors are high and close together. The model is too rigid for the curve."
+        : cur.te > 1.5 * cur.tr
+          ? "Overfitting: training error is tiny but test error is much larger. The model is memorising noise."
+          : "Slightly more flexible than needed; the test error has started to creep up.";
+
+  return (
+    <Figure
+      title="Fit a curve to noisy data"
+      caption={
+        <>
+          The dashed line is the truth, sin 2πx; the dots are {FE_N} noisy samples of it. Slide the degree from a flat line up to a wiggly
+          degree-{MAX_DEG} polynomial and watch the training error keep falling while the error on {TEST_N} fresh points turns around.
+        </>
+      }
+      controls={
+        <div className="space-y-4">
+          <Slider label="Polynomial degree (model flexibility)" value={deg} min={0} max={MAX_DEG} step={1} onChange={setDeg} format={(x) => String(x)} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Toggle label="Show test points" checked={showTest} onChange={setShowTest} />
+            <div className="flex-1" />
+            <Button onClick={() => setSeed(newSeed())}>Draw new training set</Button>
+          </div>
+        </div>
+      }
+    >
+      <Readouts cols={4}>
+        <Readout label="Degree" value={deg} />
+        <Readout label="Training MSE" value={fmt(cur.tr, 3)} color={C.aqua} />
+        <Readout label="Test MSE" value={fmt(cur.te, 3)} color={C.red} />
+        <Readout label="Noise floor σ²" value={fmt(SIGMA ** 2, 3)} sub="best any model can do" />
+      </Readouts>
+      <Narration>{verdict}</Narration>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <Plot x={[0, 1]} y={[-2, 2]} height={320} xLabel="x" yLabel="y" ariaLabel="Polynomial fit to noisy training points">
+          {(s) => (
+            <>
+              {showTest &&
+                test.slice(0, 120).map(([x, y], i) => <circle key={i} cx={s.x(x)} cy={s.y(y)} r={2.5} fill={C.red} fillOpacity={0.35} />)}
+              <FnPath s={s} f={TRUE_F} color={C.ink} dash="7 5" width={2} />
+              <FnPath s={s} f={cur.predict} samples={140} color={C.orange} width={3} />
+              {train.map(([x, y], i) => (
+                <circle key={i} cx={s.x(x)} cy={s.y(y)} r={4.5} fill={C.blue} stroke="#fff" strokeWidth={1.25} />
+              ))}
+            </>
+          )}
+        </Plot>
+        <Plot
+          x={[-0.4, MAX_DEG + 0.4]}
+          y={[-3, 2]}
+          height={320}
+          xLabel="degree"
+          yLabel="MSE (log scale)"
+          xTicks={[0, 2, 4, 6, 8, 10, 12]}
+          yTicks={[-3, -2, -1, 0, 1, 2]}
+          formatY={(x) => ["0.001", "0.01", "0.1", "1", "10", "100"][x + 3] ?? ""}
+          ariaLabel="Training and test error versus polynomial degree"
+        >
+          {(s) => (
+            <>
+              <HLine s={s} y={Math.log10(SIGMA ** 2)} color={C.faint} dash="3 4" />
+              <VLine s={s} x={deg} color={C.indigo} dash="" opacity={0.35} width={1.5} />
+              <Polyline s={s} points={rows.map((r) => [r.d, lg(r.tr)] as Pt)} color={C.aqua} width={2.5} />
+              <Polyline s={s} points={rows.map((r) => [r.d, lg(r.te)] as Pt)} color={C.red} width={2.5} />
+              <circle cx={s.x(deg)} cy={s.y(lg(cur.tr))} r={5.5} fill={C.aqua} stroke="#fff" strokeWidth={1.5} />
+              <circle cx={s.x(deg)} cy={s.y(lg(cur.te))} r={5.5} fill={C.red} stroke="#fff" strokeWidth={1.5} />
+              <Label s={s} x={bestD} y={lg(rows[bestD].te)} dy={-12} anchor="middle" size={11} color={C.red} weight={600}>
+                best test
+              </Label>
+            </>
+          )}
+        </Plot>
+      </div>
+      <Legend
+        className="mt-2"
+        items={[
+          { label: "True curve", color: C.ink, dash: true },
+          { label: "Fitted polynomial", color: C.orange },
+          { label: "Training error", color: C.aqua },
+          { label: "Test error", color: C.red },
+        ]}
+      />
+    </Figure>
+  );
+}
