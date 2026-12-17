@@ -61,17 +61,20 @@ function TesterCard({
 }) {
   const ring = focused ? "ring-2 ring-indigo-500" : marked ? "ring-2 ring-rose-400" : "ring-1 ring-zinc-200";
   const bg = state === "dead" ? "bg-zinc-100" : "bg-white";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={focused}
-      className={`flex min-w-0 flex-col items-center rounded-xl px-1 py-2 text-center transition-colors hover:bg-indigo-50/60 ${ring} ${bg}`}
-    >
+  const body = (
+    <>
       <TesterIcon state={state} />
       <span className="mt-1 font-mono text-[12px] font-semibold text-zinc-800">{name}</span>
       <span className="font-mono text-[10.5px] text-zinc-500">{weight}</span>
       {children}
+    </>
+  );
+  const base = `flex min-w-0 flex-col items-center rounded-xl px-1 py-2 text-center transition-colors ${ring} ${bg}`;
+  // Only a clickable card is a button; a display-only one must not look or announce itself as one.
+  if (!onClick) return <div className={base}>{body}</div>;
+  return (
+    <button type="button" onClick={onClick} aria-pressed={focused} className={`${base} hover:bg-indigo-50/60`}>
+      {body}
     </button>
   );
 }

@@ -14,5 +14,5 @@ export function Tex({ children, className = "" }: { children: string; className?
 
 /** Display (block) math, centered, scrolls horizontally if too wide. */
 export function TexBlock({ children, className = "" }: { children: string; className?: string }) {
-  return <div className={`overflow-x-auto overflow-y-hidden py-1 ${className}`} dangerouslySetInnerHTML={{ __html: render(children, true) }} />;
+  return <div className={`relative overflow-x-auto overflow-y-hidden py-1 ${className}`} dangerouslySetInnerHTML={{ __html: render(children, true) }} />;
 }

@@ -116,7 +116,7 @@ export function Formula({
   children?: ReactNode;
 }) {
   return (
-    <div className="my-6 rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-200 sm:px-6">
+    <div className="my-6 min-w-0 rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-200 sm:px-6">
       {label && <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>}
       <TexBlock className="text-[1.05rem] text-zinc-900">{tex}</TexBlock>
       {where && (

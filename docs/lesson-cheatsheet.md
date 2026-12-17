@@ -78,6 +78,9 @@ Hydration: an SVG `<title>` must hold one string (``<title>{`Bar ${i}`}</title>`
 computed style numbers (``width: `${pct.toFixed(2)}%` ``) and use `backgroundColor`, not the `background` shorthand. SVG
 coordinates you compute yourself (custom projections, layouts; `s.x`/`s.y` already round) must be rounded too:
 `Math.round(v * 1000) / 1000`.
+Phones (390 px): fixed widths must fit, e.g. three `w-32` items plus gaps don't. In `layout="side"` the controls column is
+17.5rem, so use `ControlGrid cols={1}` there (or add `className="lg:grid-cols-1"`). A `<button>` with no `onClick` should
+be a `<div>`/`<span>`. Index animation frames with `Math.max(0, …)`.
 
 ## Save usage
 

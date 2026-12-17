@@ -67,6 +67,16 @@ body {
     color: #18181b;
     white-space: nowrap;
   }
+  /* On phones a long inline snippet may wrap, so it never widens the page. */
+  @media (max-width: 640px) {
+    .lesson-prose :where(p, li, dd, td) code,
+    .lesson-prose > code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+  }
   .lesson-prose :where(p, li) a {
     color: #4f46e5;
     font-weight: 500;
@@ -93,6 +103,12 @@ body {
   }
   .lesson-prose .katex {
     font-size: 1.07em;
+  }
+  /* A grid column sizes to its widest unbreakable content (a long SQL line, a wide SVG), and figures
+     clip overflow, so on phones that content was cut off. Let columns shrink: code then scrolls and
+     SVGs scale. Utilities still win (components layer), so an explicit min-w-* keeps working. */
+  figure .grid > * {
+    min-width: 0;
   }
 }
 

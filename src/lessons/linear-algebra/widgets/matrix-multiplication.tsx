@@ -155,15 +155,17 @@ function Block({ rows, cols, color, hiRow, hiCol, onCell, label, ok = true }: { 
           const j = idx % cols;
           const hi = i === hiRow || j === hiCol;
           const both = i === hiRow && j === hiCol;
+          const background = both ? C.ink : hi ? color : mix(color, "#ffffff", ok ? 0.78 : 0.9);
+          // Decorative cells (no onCell) are plain spans, so screen readers don't announce empty buttons.
+          if (!onCell) return <span key={idx} aria-hidden className="size-5 rounded-[4px] transition-colors duration-200" style={{ background }} />;
           return (
             <button
               key={idx}
               type="button"
-              tabIndex={onCell ? 0 : -1}
-              onClick={onCell ? () => onCell(i, j) : undefined}
-              aria-label={onCell ? `Entry row ${i + 1}, column ${j + 1}` : undefined}
-              className={`size-5 rounded-[4px] transition-colors duration-200 ${onCell ? "cursor-pointer" : "cursor-default"}`}
-              style={{ background: both ? C.ink : hi ? color : mix(color, "#ffffff", ok ? 0.78 : 0.9) }}
+              onClick={() => onCell(i, j)}
+              aria-label={`Entry row ${i + 1}, column ${j + 1}`}
+              className="size-5 cursor-pointer rounded-[4px] transition-colors duration-200"
+              style={{ background }}
             />
           );
         })}

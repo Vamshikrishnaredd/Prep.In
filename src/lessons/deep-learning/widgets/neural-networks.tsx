@@ -96,7 +96,7 @@ export function NetPlayground() {
               { value: "linear", label: "None" },
             ]}
           />
-          <ControlGrid cols={3}>
+          <ControlGrid cols={3} className="lg:grid-cols-1">
             <Slider label="Hidden layers" value={cfg.layers} onChange={(v) => apply({ ...cfg, layers: v })} min={1} max={3} step={1} />
             <Slider label="Units / layer" value={cfg.units} onChange={(v) => apply({ ...cfg, units: v })} min={1} max={10} step={1} />
             <Slider label="Learning rate" value={lr} onChange={setLr} min={0.003} max={0.3} step={0.001} format={(v) => v.toFixed(3)} />

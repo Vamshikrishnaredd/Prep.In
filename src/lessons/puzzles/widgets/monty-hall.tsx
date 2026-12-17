@@ -66,7 +66,7 @@ function Door({
       style={{ perspective: big ? "700px" : "300px" }}
     >
       <div
-        className={`relative ${big ? "h-40 w-28 rounded-t-xl sm:h-48 sm:w-32" : "h-9 w-6 overflow-hidden rounded-t-md sm:h-11 sm:w-8"} ${
+        className={`relative ${big ? "h-36 w-22 rounded-t-xl sm:h-48 sm:w-32" : "h-9 w-6 overflow-hidden rounded-t-md sm:h-11 sm:w-8"} ${
           picked ? "ring-4 ring-indigo-500 ring-offset-2" : win ? "ring-4 ring-emerald-500 ring-offset-2" : ""
         }`}
       >
@@ -96,7 +96,7 @@ function Door({
           {!disabled && !open && <div className="absolute inset-0 bg-white/0 transition-colors group-hover:bg-white/10" />}
         </div>
       </div>
-      {big && <div className="h-2 w-32 rounded-b bg-zinc-300 sm:w-36" />}
+      {big && <div className="h-2 w-24 rounded-b bg-zinc-300 sm:w-36" />}
       {note && big && <div className="mt-1.5 h-5 text-[12px] font-semibold text-zinc-600">{note}</div>}
     </button>
   );

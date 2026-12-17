@@ -1012,7 +1012,9 @@ export function ArgsBinder() {
   const ordered = [...pos, ...kws];
   const hasKw = (k: string) => call.some((a) => a.kind === "kw" && a.k === k);
 
-  const add = (a: Arg) => setCall([...call, a].slice(0, 9));
+  const MAX_ARGS = 9;
+  const full = call.length >= MAX_ARGS;
+  const add = (a: Arg) => setCall([...call, a].slice(0, MAX_ARGS));
   const removeAt = (i: number) => setCall(ordered.filter((_, j) => j !== i));
 
   return (
@@ -1031,24 +1033,24 @@ export function ArgsBinder() {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="w-20 text-[12px] font-medium text-zinc-600">positional</span>
             {POS_CHOICES.map((v) => (
-              <Button key={v} size="sm" onClick={() => add({ kind: "pos", v })}>
+              <Button key={v} size="sm" onClick={() => add({ kind: "pos", v })} disabled={full}>
                 <span className="font-mono">{v}</span>
               </Button>
             ))}
-            <Button size="sm" onClick={() => add({ kind: "star" })} disabled={call.some((a) => a.kind === "star")}>
+            <Button size="sm" onClick={() => add({ kind: "star" })} disabled={full || call.some((a) => a.kind === "star")}>
               <span className="font-mono">*nums</span>
             </Button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="w-20 text-[12px] font-medium text-zinc-600">keyword</span>
             {KW_CHOICES.map(([k, v]) => (
-              <Button key={k} size="sm" onClick={() => add({ kind: "kw", k, v })} disabled={hasKw(k)}>
+              <Button key={k} size="sm" onClick={() => add({ kind: "kw", k, v })} disabled={full || hasKw(k)}>
                 <span className="font-mono">
                   {k}={v}
                 </span>
               </Button>
             ))}
-            <Button size="sm" onClick={() => add({ kind: "dstar" })} disabled={call.some((a) => a.kind === "dstar")}>
+            <Button size="sm" onClick={() => add({ kind: "dstar" })} disabled={full || call.some((a) => a.kind === "dstar")}>
               <span className="font-mono">**opts</span>
             </Button>
           </div>

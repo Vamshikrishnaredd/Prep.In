@@ -335,7 +335,7 @@ export function WeatherChain() {
       }
       controls={
         <div className="space-y-4">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <div className="min-w-[30rem]">
               <div className="mb-2 grid grid-cols-[5rem_1fr_1fr_1fr] gap-x-4 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                 <span>from ↓ to →</span>

@@ -127,8 +127,10 @@ export function useAnimationFrame(running: boolean, onFrame: (dt: number, elapse
     let last = performance.now();
     const start = last;
     const loop = (now: number) => {
-      tick(Math.min(0.05, (now - last) / 1000), (now - start) / 1000);
-      last = now;
+      // A frame's timestamp can predate the performance.now() taken above, so clamp at 0:
+      // a negative dt would step simulations backwards (and index arrays at -1).
+      tick(Math.min(0.05, Math.max(0, (now - last) / 1000)), Math.max(0, (now - start) / 1000));
+      last = Math.max(last, now);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

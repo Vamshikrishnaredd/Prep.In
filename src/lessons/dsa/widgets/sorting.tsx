@@ -632,7 +632,7 @@ export function SortingVisualizer() {
 type Run = { algo: Algo; frames: Frame[]; total: number; cmp: number; mv: number };
 
 function MiniRace({ run, t, n, rank, guessed }: { run: Run; t: number; n: number; rank: number | null; guessed: boolean }) {
-  const k = Math.min(Math.floor(t), run.frames.length - 1);
+  const k = Math.max(0, Math.min(Math.floor(t), run.frames.length - 1));
   const f = run.frames[k];
   const finished = k >= run.frames.length - 1;
   return (
