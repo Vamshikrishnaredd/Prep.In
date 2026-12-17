@@ -1,8 +1,31 @@
 import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
 import { CodeBlock } from "@/components/lesson/code-block";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { AttentionExplorer, PositionalEncodingLab, ScaledDotProductLab, TransformerBlockLab, WhyScaleLab } from "./widgets/attention-transformers";
+
+function BlockPicture() {
+  return (
+    <svg viewBox="0 0 260 150" className="h-auto w-full max-w-sm" role="img" aria-label="A transformer block: a running stream passes through attention, where tokens gather from each other, then a feed-forward layer, where each token thinks alone. Each step adds its result back to the stream.">
+      <line x1="10" y1="22" x2="250" y2="22" stroke="#52525b" strokeWidth="2" />
+      <polygon points="250,22 242,18 242,26" fill="#52525b" />
+      <text x="10" y="14" fontSize="10" fill="#52525b">running stream x</text>
+      <rect x="30" y="50" width="80" height="50" rx="6" fill="#dbeafe" stroke="#2563eb" strokeWidth="1.5" />
+      <text x="70" y="70" fontSize="11" fontWeight="600" textAnchor="middle" fill="#1e3a8a">Attention</text>
+      <text x="70" y="86" fontSize="9" textAnchor="middle" fill="#1e3a8a">gather from others</text>
+      <rect x="150" y="50" width="80" height="50" rx="6" fill="#dcfce7" stroke="#16a34a" strokeWidth="1.5" />
+      <text x="190" y="70" fontSize="11" fontWeight="600" textAnchor="middle" fill="#14532d">Feed-forward</text>
+      <text x="190" y="86" fontSize="9" textAnchor="middle" fill="#14532d">think alone</text>
+      <line x1="70" y1="22" x2="70" y2="50" stroke="#71717a" strokeWidth="1.5" />
+      <line x1="190" y1="22" x2="190" y2="50" stroke="#71717a" strokeWidth="1.5" />
+      <path d="M70 100 L70 112 L110 112 L110 30 L100 22" fill="none" stroke="#71717a" strokeWidth="1" strokeDasharray="3 3" />
+      <path d="M190 100 L190 112 L232 112 L232 30" fill="none" stroke="#71717a" strokeWidth="1" strokeDasharray="3 3" />
+      <text x="130" y="136" fontSize="10" textAnchor="middle" fill="#52525b">each step adds (+) its result to the stream</text>
+    </svg>
+  );
+}
 
 export default function AttentionTransformers() {
   return (
@@ -15,6 +38,14 @@ export default function AttentionTransformers() {
           Each of those has a figure below that you can poke at.
         </p>
       </Lead>
+
+      <BigIdea
+        hook="A transformer block lets every token gather from the others (attention), then think on its own (feed-forward), always adding to a running stream."
+        because="Attention is the only place tokens talk to each other; the feed-forward layer does the per-token thinking. Residual adds mean each step only writes a correction, so dozens of blocks can stack without losing the signal. Multiple heads just split attention into several parallel ways of looking."
+        mnemonic="Gather, then think, then add: GTA."
+      >
+        <BlockPicture />
+      </BigIdea>
 
       <Section id="intuition" title="Every token looks at every other" eyebrow="Basics">
         <p>
@@ -67,8 +98,8 @@ export default function AttentionTransformers() {
           <Tex>d_k</Tex> and its standard deviation <Tex>{String.raw`\sqrt{d_k}`}</Tex>. With <Tex>d_k = 128</Tex> raw scores spread over ±20 or so,
           and softmax of numbers that far apart is essentially one-hot. A one-hot softmax has near-zero gradient, so learning stalls.
         </p>
-        <WhyScaleLab />
         <QuickCheck
+          kind="predict"
           question="What is the purpose of dividing the scores by √d_k?"
           options={[
             "To turn the scores into probabilities that sum to 1",
@@ -80,10 +111,11 @@ export default function AttentionTransformers() {
           explanation={
             <>
               The softmax does the normalizing to probabilities. The √d_k cancels the growth of dot-product variance with dimension (Var = d_k for
-              unit-variance components), keeping the softmax in its responsive range. It doesn&apos;t change the cost at all.
+              unit-variance components), keeping the softmax in its responsive range. It doesn&apos;t change the cost at all. The figure below shows the saturation happening.
             </>
           }
         />
+        <WhyScaleLab />
       </Section>
 
       <Section id="masks-heads" title="Masks and multiple heads" eyebrow="Core">
@@ -126,6 +158,12 @@ export default function AttentionTransformers() {
             </>
           }
         />
+        <Trap
+          title="More heads means more parameters"
+          wrong={<p>d = 512 with 8 heads must cost 8× a single head: 8 × 4 × 512² ≈ 8.4M weights.</p>}
+          right={<p>Each head only uses d/h = 64 dimensions, so the total is still 4 × 512² = 1,048,576 weights, same as one 512-wide head.</p>}
+          why="Heads split a fixed budget; they do not multiply it."
+        />
         <p>
           In an encoder-decoder model the decoder has a third kind: <strong>cross-attention</strong>, where queries come from the decoder and keys and
           values from the encoder output. That is exactly the seq2seq attention from the RNN lesson, minus the RNN.
@@ -140,6 +178,7 @@ export default function AttentionTransformers() {
           injected into the inputs.
         </p>
         <QuickCheck
+          kind="predict"
           question="A transformer without positional information receives “dog bites man” and then “man bites dog”. What does it compute for the token “dog”?"
           options={[
             "Different vectors, because attention looks at neighbors",
@@ -151,7 +190,7 @@ export default function AttentionTransformers() {
           explanation={
             <>
               Without positions, the token &quot;dog&quot; has the same query, sees the same set of keys and values, and so gets the same output; only the
-              row order differs. Word order is invisible until positional encodings (or a causal mask, which leaks some order) are added.
+              row order differs. Word order is invisible until positional encodings (or a causal mask, which leaks some order) are added. Try the lab below.
             </>
           }
         />
@@ -209,6 +248,12 @@ export default function AttentionTransformers() {
           in memory per head, which dominates once n exceeds about 6d. Parameters are about <Tex>{String.raw`12d^2`}</Tex> per block (4d² attention +
           8d² FFN): BERT-base, with d = 768 and 12 blocks, has ~85M in its blocks plus ~24M in embeddings, ≈ 110M total.
         </p>
+        <Trap
+          title="Self-attention is cheap in sequence length, like an RNN"
+          wrong={<p>One pass over n tokens costs O(n), so 10× more tokens means 10× more work.</p>}
+          right={<p>Every token scores every other token: n² scores per head. 10× more tokens means 100× more scores (1,000 tokens: 1,000,000 scores; 10,000 tokens: 100,000,000).</p>}
+          why="An RNN is O(n) in time but cannot be parallelised; attention is parallel but O(n²) in time and memory per head."
+        />
         <CompareTable
           head={["Family", "Attention", "Trained to", "Examples"]}
           rows={[
@@ -278,6 +323,30 @@ class MultiHeadAttention(nn.Module):
         x = x + self.ffn(self.ln2(x))
         return x`}
           highlightLines={[9, 10]}
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card: say the answer out loud first.</p>
+        <RecallCards
+          cards={[
+            { front: "Parameters per transformer block?", back: "About 12d²: 4d² for attention (Q, K, V, O) plus 8d² for the feed-forward (d → 4d → d)." },
+            { front: "Per-head size d_k, if width d = 512 and h = 8 heads?", back: "d_k = d/h = 512 ÷ 8 = 64. The 8 heads concatenate back to 512." },
+            { front: "BERT-base size from the 12d² rule?", back: "d = 768: 12 × 768² ≈ 7.08M per block × 12 blocks ≈ 85M, plus ≈ 23M token embeddings → ≈ 110M." },
+            { front: "Why divide scores by √d_k?", back: "q·k has variance d_k (unit-variance entries). Dividing restores variance 1, so softmax is not one-hot and gradients survive." },
+            { front: "Why do transformers need positional encodings?", back: "Attention is permutation-equivariant: shuffle the tokens and the outputs shuffle identically. Without positions, 'dog bites man' = 'man bites dog'." },
+            { front: "Do 8 heads have 8× the parameters of 1 head?", back: "No. Same 4 × 512² ≈ 1.05M weights: each head is only 64-wide. Heads split the budget, they do not multiply it." },
+            { front: "Is self-attention O(n) like an RNN?", back: "No, O(n²) in length: n tokens give n × n scores. 1,000 tokens → 1,000,000 scores; double the length → 4× the cost." },
+            { front: "What does the causal mask do?", back: "Adds −∞ above the diagonal before softmax, so those weights are exactly 0 and token i sees only tokens ≤ i." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/deep-learning/attention-by-hand", title: "Attention by hand", why: "The same softmax(QKᵀ/√d)V, worked with tiny numbers you can check." },
+            { href: "/deep-learning/transformer-end-to-end", title: "Transformer end to end", why: "Blocks stacked with embeddings and an output head, from tokens to next-word probabilities." },
+            { href: "/deep-learning/rnns-lstms", title: "RNNs and LSTMs", why: "The O(n) sequential rival whose long-range memory problem attention solved." },
+            { href: "/gen-ai/llm-serving", title: "LLM serving", why: "The O(n²) cost and the KV cache are why long contexts are expensive to serve." },
+          ]}
         />
       </Section>
 

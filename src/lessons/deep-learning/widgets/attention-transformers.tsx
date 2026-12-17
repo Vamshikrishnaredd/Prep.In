@@ -542,7 +542,7 @@ export function PositionalEncodingLab() {
                   <Dot key={p} s={s} x={pt(p)[0]} y={pt(p)[1]} r={2.4} color={C.faint} stroke="none" />
                 ))}
                 <Arrow s={s} to={pt(pos)} color={C.blue} label={`p=${pos}`} />
-                <Arrow s={s} to={pt(pos + shift)} color={C.orange} dash="5 4" label={`p+${shift}`} />
+                <Arrow s={s} to={pt(pos + shift)} color={C.orange} dash="5 4" label={shift === 0 ? undefined : `p+${shift}`} />
                 <Label s={s} x={0} y={-1.25} anchor="middle" color={C.muted} size={11}>
                   (sin pω, cos pω) for pair {pair}
                 </Label>

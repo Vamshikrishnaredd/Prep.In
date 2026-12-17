@@ -12,4 +12,5 @@ export const lessons: LessonLoaders = {
   "agents-tools": () => import("./agents-tools"),
   "llm-evaluation": () => import("./llm-evaluation"),
   "llm-serving": () => import("./llm-serving"),
+  "diffusion-models": () => import("./diffusion-models"),
 };
