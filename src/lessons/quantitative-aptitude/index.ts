@@ -2,6 +2,7 @@ import type { LessonLoaders } from "../types";
 
 export const lessons: LessonLoaders = {
   "averages": () => import("./averages"),
+  "mensuration": () => import("./mensuration"),
   "time-work": () => import("./time-work"),
   "mixtures-alligation": () => import("./mixtures-alligation"),
   "percentages": () => import("./percentages"),

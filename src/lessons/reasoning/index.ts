@@ -8,5 +8,8 @@ export const lessons: LessonLoaders = {
   "seating-arrangement": () => import("./seating-arrangement"),
   "clocks": () => import("./clocks"),
   "number-letter-series": () => import("./number-letter-series"),
+  "analogies-classification": () => import("./analogies-classification"),
   "calendars": () => import("./calendars"),
+  "venn-diagrams": () => import("./venn-diagrams"),
+  "order-ranking": () => import("./order-ranking"),
 };
