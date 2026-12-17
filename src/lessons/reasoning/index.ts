@@ -7,5 +7,6 @@ export const lessons: LessonLoaders = {
   "blood-relations": () => import("./blood-relations"),
   "seating-arrangement": () => import("./seating-arrangement"),
   "clocks": () => import("./clocks"),
+  "number-letter-series": () => import("./number-letter-series"),
   "calendars": () => import("./calendars"),
 };

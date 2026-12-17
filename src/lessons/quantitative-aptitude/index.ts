@@ -1,7 +1,9 @@
 import type { LessonLoaders } from "../types";
 
 export const lessons: LessonLoaders = {
+  "averages": () => import("./averages"),
   "time-work": () => import("./time-work"),
+  "mixtures-alligation": () => import("./mixtures-alligation"),
   "percentages": () => import("./percentages"),
   "profit-loss": () => import("./profit-loss"),
   "speed-distance": () => import("./speed-distance"),
@@ -9,4 +11,5 @@ export const lessons: LessonLoaders = {
   "hcf-lcm": () => import("./hcf-lcm"),
   "simplification": () => import("./simplification"),
   "interest": () => import("./interest"),
+  "ratio-proportion": () => import("./ratio-proportion"),
 };
