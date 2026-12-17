@@ -4,4 +4,6 @@ import type { LessonLoaders } from "../types";
 export const lessons: LessonLoaders = {
   "financial-statements": () => import("./financial-statements"),
   "technical-charts": () => import("./technical-charts"),
+  "ratio-analysis": () => import("./ratio-analysis"),
+  "dcf-valuation": () => import("./dcf-valuation"),
 };
