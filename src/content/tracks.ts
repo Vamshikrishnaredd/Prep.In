@@ -10,7 +10,7 @@ export type Topic = {
   level: Level;
 };
 
-export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge";
+export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams";
 
 export type Track = {
   slug: string;
@@ -32,6 +32,10 @@ export const GROUPS: { name: TrackGroup; blurb: string }[] = [
   { name: "Machine learning", blurb: "Classic ML and deep learning, from a single neuron to transformers." },
   { name: "Systems", blurb: "How real systems scale, and how computers and networks work underneath." },
   { name: "Interview edge", blurb: "Brainteasers and estimation questions, solved visually." },
+  {
+    name: "Aptitude for exams",
+    blurb: "Quantitative aptitude and reasoning for government exams (Group 1–4, SSC, banking, railways), with timed practice.",
+  },
 ];
 
 export const tracks: Track[] = [
@@ -280,6 +284,53 @@ export const tracks: Track[] = [
       { slug: "broken-stick", title: "Breaking a stick into a triangle", blurb: "Geometric probability: the answer is 1/4.", level: "Advanced" },
       { slug: "gamblers-ruin", title: "Gambler's ruin & random walks", blurb: "Fair games, absorbing barriers and expected duration.", level: "Advanced" },
       { slug: "coupon-collector", title: "The coupon collector", blurb: "Why the last few cards take forever: n·Hₙ.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "quantitative-aptitude",
+    title: "Quantitative Aptitude",
+    short: "Quant",
+    blurb: "Arithmetic for Group 1–4, SSC, banking and railway exams: see why each shortcut works, then drill it against the clock.",
+    color: "#c2255c",
+    group: "Aptitude for exams",
+    topics: [
+      { slug: "number-system", title: "Number system & divisibility", blurb: "Divisibility rules, remainders and the unit-digit cycles exams love.", level: "Basics" },
+      { slug: "hcf-lcm", title: "HCF & LCM", blurb: "Bells that ring together, the largest tile, and Euclid's shortcut.", level: "Basics" },
+      { slug: "simplification", title: "Simplification & fast calculation", blurb: "BODMAS, squares, fractions and approximation without a calculator.", level: "Basics" },
+      { slug: "percentages", title: "Percentages", blurb: "Fraction equivalents, successive changes and the base trap.", level: "Basics" },
+      { slug: "ratio-proportion", title: "Ratio, proportion & partnership", blurb: "Split amounts with blocks, mix ratios, share profits and solve ages.", level: "Basics" },
+      { slug: "averages", title: "Averages", blurb: "The balance-point view: replacing, adding and removing members.", level: "Basics" },
+      { slug: "profit-loss", title: "Profit, loss & discount", blurb: "Cost, marked and selling price, successive discounts and false weights.", level: "Core" },
+      { slug: "interest", title: "Simple & compound interest", blurb: "Straight-line vs exponential growth, the CI–SI difference and doubling time.", level: "Core" },
+      { slug: "time-work", title: "Time & work, pipes & cisterns", blurb: "The LCM-units method: who does how much per day, leaks included.", level: "Core" },
+      { slug: "speed-distance", title: "Time, speed & distance", blurb: "Relative speed, average speed, trains, and boats in streams.", level: "Core" },
+      { slug: "mixtures-alligation", title: "Mixtures & alligation", blurb: "The alligation cross, mean price and repeated replacement.", level: "Core" },
+      { slug: "mensuration", title: "Mensuration: area & volume", blurb: "Areas, surfaces and volumes, and what happens when you scale them.", level: "Advanced" },
+      { slug: "data-interpretation", title: "Data interpretation", blurb: "Tables, bars, lines and pies: read fast, estimate percentages, avoid traps.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "reasoning",
+    title: "Reasoning & Mental Ability",
+    short: "Reasoning",
+    blurb: "Series, codes, directions, relations, arrangements, syllogisms and puzzles: build the diagram, then beat the timer.",
+    color: "#5c940d",
+    group: "Aptitude for exams",
+    topics: [
+      { slug: "number-letter-series", title: "Number & letter series", blurb: "Difference tables, alphabet positions and finding the hidden rule.", level: "Basics" },
+      { slug: "analogies-classification", title: "Analogies & odd one out", blurb: "Spot the relationship, then find the pair or word that breaks it.", level: "Basics" },
+      { slug: "coding-decoding", title: "Coding–decoding", blurb: "Letter shifts, reversals, number codes and word-to-word codes.", level: "Basics" },
+      { slug: "direction-sense", title: "Direction sense", blurb: "Walk the path on a grid, turn left and right, measure the final distance.", level: "Basics" },
+      { slug: "blood-relations", title: "Blood relations", blurb: "Build the family tree, decode symbol relations, never guess a gender.", level: "Basics" },
+      { slug: "order-ranking", title: "Order & ranking", blurb: "Positions from both ends, total counts and swaps.", level: "Basics" },
+      { slug: "seating-arrangement", title: "Seating arrangement", blurb: "Linear and circular rows: place people clue by clue.", level: "Core" },
+      { slug: "syllogisms", title: "Syllogisms", blurb: "All, some, no: test conclusions with Venn diagrams, including 'possibility'.", level: "Core" },
+      { slug: "venn-diagrams", title: "Venn diagrams & sets", blurb: "Count regions, inclusion–exclusion and picking the right diagram.", level: "Core" },
+      { slug: "calendars", title: "Calendars", blurb: "Odd days: find the weekday of any date in your head.", level: "Core" },
+      { slug: "clocks", title: "Clocks", blurb: "Angles between the hands, when they meet, and clocks that run fast.", level: "Core" },
+      { slug: "logic-puzzles", title: "Logic puzzles: floors, boxes & schedules", blurb: "The elimination grid that cracks any multi-clue puzzle.", level: "Advanced" },
+      { slug: "data-sufficiency", title: "Data sufficiency", blurb: "Is statement I enough? II? Both? Learn the five-option logic.", level: "Advanced" },
+      { slug: "cubes-dice", title: "Cubes, dice & figure counting", blurb: "Painted cubes, opposite faces from nets, and counting triangles.", level: "Advanced" },
     ],
   },
 ];

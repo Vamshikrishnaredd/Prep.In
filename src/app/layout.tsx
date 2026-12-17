@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s · Prep.In",
   },
   description:
-    "Interactive, visual lessons for data science interviews: Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and puzzles.",
+    "Interactive, visual lessons for data science interviews: Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and puzzles, plus quantitative aptitude and reasoning for government exams.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

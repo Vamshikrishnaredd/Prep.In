@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/[track]">): Promi
 
 const LEVEL_INFO: Record<Level, { label: string; blurb: string; dot: string }> = {
   Basics: { label: "Basics", blurb: "Start here. The core picture every question builds on.", dot: "bg-emerald-500" },
-  Core: { label: "Core", blurb: "What most interview questions are about.", dot: "bg-sky-500" },
-  Advanced: { label: "Advanced", blurb: "Senior-level depth and the follow-up questions.", dot: "bg-violet-500" },
+  Core: { label: "Core", blurb: "What most questions are about.", dot: "bg-sky-500" },
+  Advanced: { label: "Advanced", blurb: "Senior-level depth, the hardest exam questions and the follow-ups.", dot: "bg-violet-500" },
 };
 
 export default async function TrackPage({ params }: PageProps<"/[track]">) {

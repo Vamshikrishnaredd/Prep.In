@@ -82,6 +82,23 @@ Phones (390 px): fixed widths must fit, e.g. three `w-32` items plus gaps don't.
 17.5rem, so use `ControlGrid cols={1}` there (or add `className="lg:grid-cols-1"`). A `<button>` with no `onClick` should
 be a `<div>`/`<span>`. Index animation frames with `Math.max(0, …)`.
 
+## Aptitude tracks (`quantitative-aptitude`, `reasoning`)
+
+Readers prepare for Indian government exams (TSPSC/APPSC Group 1–4, SSC CGL/CHSL, IBPS/SBI, RRB). Use ₹, km, km/h and
+Indian names. Many read English as a second language: short sentences, plain words. Teach the method first, then the
+shortcut, then the exam traps. Shape: `<Lead>` → 3–4 Sections (idea → method → shortcuts → traps) → **3 rich interactive
+figures** (drag a bar model, animate trains, fill tanks, build a family tree, walk a path...) → **one `PracticeDrill`**
+(last figure, before the cheat sheet) → 1–2 `QuickCheck` → cheat sheet `KeyIdeas` (formulas and shortcuts) →
+`<InterviewQuestions title="Exam-style questions" items={6 worked problems, Easy/Medium/Hard}>` with full working.
+
+**Drill** `@/components/viz/drill`: `PracticeDrill{generate, count?=10, target?=40 (seconds), title?, caption?}`;
+`generate(rng) => DrillQuestion {prompt, options: ReactNode[], answer: index, solution, shortcut?}`. Define generators at
+module level in the widget file and export a wrapper (`export function PercentDrill() { return <PracticeDrill
+generate={genPercent} />; }`): functions can't be passed from the server lesson file. Helpers: `ri(rng, lo, hi)` (both
+ends included), `pick(rng, arr)`, `choices(rng, correct, distractors) => {options, answer}` (dedupes, rounds and pads numbers; give **4+ text distractors**, text can't be padded).
+Mix 3–5 question templates in one generator. **Choose the answer first, then derive the givens** so every number is a
+clean integer; make distractors the classic mistakes. Check two instances of every template by hand.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

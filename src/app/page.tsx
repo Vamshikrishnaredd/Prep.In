@@ -30,8 +30,8 @@ export default function Home() {
               <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Watch it work.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-zinc-600">
-              Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and
-              puzzles. Every idea is a visual you can drag, step through and simulate, from the basics to the follow-up questions.
+              Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design,
+              puzzles, and aptitude and reasoning for government exams. Every idea is a visual you can drag, step through and simulate, from the basics to the follow-up questions.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="#path" className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">

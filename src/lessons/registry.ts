@@ -14,6 +14,8 @@ import { lessons as deepLearning } from "./deep-learning";
 import { lessons as systemDesign } from "./system-design";
 import { lessons as osNetworking } from "./os-networking";
 import { lessons as puzzles } from "./puzzles";
+import { lessons as quantitativeAptitude } from "./quantitative-aptitude";
+import { lessons as reasoning } from "./reasoning";
 
 const registry: Record<string, LessonLoaders> = {
   python,
@@ -28,6 +30,8 @@ const registry: Record<string, LessonLoaders> = {
   "system-design": systemDesign,
   "os-networking": osNetworking,
   puzzles,
+  "quantitative-aptitude": quantitativeAptitude,
+  reasoning,
 };
 
 export function getLessonLoader(track: string, topic: string) {

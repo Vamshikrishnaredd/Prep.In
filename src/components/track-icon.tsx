@@ -94,6 +94,19 @@ const GLYPHS: Record<string, ReactNode> = {
       <path d="M9 4h3a2 2 0 1 1 4 0h3v5a2 2 0 1 0 0 4v6h-5a2 2 0 1 0-4 0H5v-6a2 2 0 1 1 0-4V4h4Z" />
     </>
   ),
+  "quantitative-aptitude": (
+    <>
+      <path d="M19 5 5 19" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="17" cy="17" r="2.5" />
+    </>
+  ),
+  reasoning: (
+    <>
+      <path d="M9 18h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />
+    </>
+  ),
 };
 
 export function TrackIcon({ slug, color, size = 40 }: { slug: string; color: string; size?: number }) {
