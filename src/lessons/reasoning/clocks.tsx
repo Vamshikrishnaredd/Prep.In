@@ -110,7 +110,7 @@ export default function Lesson() {
         <Formula tex={String.raw`\text{mirror time} = 11{:}60 - \text{real time}`} label="Mirror image" />
         <MirrorClock />
         <Callout kind="note" title="Special case">
-          The mirror image of 12:00 is 12:00, and of 6:00 is 6:00. For 1:00 to 11:00 hours, borrow: 11:60 − 4:35 = 7:25.
+          The mirror image of 12:00 is 12:00, and of 6:00 is 6:00. For 1:00 to 11:00 hours, borrow: 11:60 − 4:35 = 7:25. For 11:00 to 11:59 the answer comes out as 0:xx, which you read as 12:xx (11:60 − 11:30 = 0:30, so the image reads 12:30). For 12:xx, treat 12 as 0 first (the mirror of 12:30 is 11:30).
         </Callout>
       </Section>
 

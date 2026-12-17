@@ -89,7 +89,7 @@ export default function Lesson() {
         <TwoInRow />
         <Formula
           tex={String.raw`\text{between} = N - (a + b)`}
-          label="Counts do not cross (a + b is less than N)"
+          label="Counts do not cross (a + b is at most N)"
           where={[
             ["N", "people in the row"],
             ["a", "first person's rank from the left"],

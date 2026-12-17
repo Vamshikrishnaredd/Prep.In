@@ -246,8 +246,8 @@ export default function Lesson() {
           },
           {
             level: "Easy",
-            q: "Is the number n odd? I. n is a prime number greater than 2. II. n is a multiple of 4.",
-            a: "I: every prime above 2 is odd, so the answer is Yes. Enough. II: a multiple of 4 is always even, so the answer is a sure No. Also enough. Either alone works: option C.",
+            q: "Is the number n even? I. n is a prime number greater than 2. II. n leaves a remainder of 3 when divided by 4.",
+            a: "I: every prime above 2 is odd, so the answer is a sure No. A sure No is enough. II: n = 4k + 3 is always odd, so again a sure No. Also enough. Either alone works: option C. (Both statements can be true at once, for example n = 7, as they always are in real exam questions.)",
           },
           {
             level: "Medium",

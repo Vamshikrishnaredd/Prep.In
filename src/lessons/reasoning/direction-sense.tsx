@@ -6,7 +6,7 @@ import { DirectionDrill, PathBuilder, ShadowLab, TurnCompass } from "./widgets/d
 
 function WalkTriangle() {
   return (
-    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label="A walk of 4 km north then 3 km east. The straight line back to the start is 5 km.">
+    <svg viewBox="0 0 300 130" className="h-auto w-full max-w-sm" role="img" aria-label="A walk of 4 km north then 3 km east. The straight line back to the start is 5 km.">
       <line x1={40} y1={110} x2={40} y2={30} stroke="#6366f1" strokeWidth={3} strokeLinecap="round" />
       <line x1={40} y1={30} x2={100} y2={30} stroke="#6366f1" strokeWidth={3} strokeLinecap="round" />
       <line x1={40} y1={110} x2={100} y2={30} stroke="#16a34a" strokeWidth={2.5} strokeDasharray="6 5" />
@@ -19,8 +19,8 @@ function WalkTriangle() {
       <text x={130} y={34} fontSize={13} fill="#18181b" fontWeight={600}>net north 4, net east 3</text>
       <text x={130} y={56} fontSize={13} fill="#3f3f46">distance = √(4² + 3²) = 5</text>
       <text x={130} y={78} fontSize={12} fill="#71717a">direction: north-east</text>
-      <text x={236} y={112} fontSize={12} fill="#18181b" fontWeight={700} textAnchor="middle">N</text>
-      <line x1={236} y1={124} x2={236} y2={116} stroke="#18181b" strokeWidth={2} />
+      <text x={280} y={112} fontSize={12} fill="#18181b" fontWeight={700} textAnchor="middle">N</text>
+      <line x1={280} y1={124} x2={280} y2={116} stroke="#18181b" strokeWidth={2} />
     </svg>
   );
 }

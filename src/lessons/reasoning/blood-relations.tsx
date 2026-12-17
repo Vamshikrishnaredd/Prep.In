@@ -110,7 +110,7 @@ export default function Lesson() {
           items={[
             { title: "A parent's husband or wife is the other parent", body: "Father's wife = mother. Mother's husband = father." },
             { title: "A brother's or sister's brother or sister is a brother or sister", body: "Sister's brother = brother. Brother's sister = sister." },
-            { title: "A parent's son or daughter is your brother or sister", body: "Mother's son = brother. Father's daughter = sister." },
+            { title: "A parent's other son or daughter is your brother or sister", body: "Mother's other son = brother. Father's other daughter = sister. (Without 'other', the person could be you.)" },
           ]}
         />
         <Trap
@@ -173,7 +173,7 @@ export default function Lesson() {
           items={[
             { title: "Draw, do not memorise", body: "Square + = male, circle − = female, single line = siblings, double line = married, line down = parent to child. One statement, one small drawing." },
             { title: "Gender comes from the word", body: "Father, brother, son, husband = male. Mother, sister, daughter, wife = female. Only the first person in 'A is the ___ of B' gets a gender." },
-            { title: "Three shortcuts", body: "Father's wife = mother. Sibling's sibling = sibling. Parent's child = brother or sister. Check 'only' against the speaker's gender first." },
+            { title: "Three shortcuts", body: "Father's wife = mother. Sibling's sibling = sibling. Parent's other child = brother or sister. Check 'only' against the speaker's gender first." },
             { title: "Names to know", body: "Paternal = father's side, maternal = mother's side. Parent's brother = uncle, parent's sister = aunt. Their children are cousins. Sibling's children are nephew and niece." },
             { title: "Coded relations", body: "'A sign B' means A is the ___ of B. Decode each sign on its own, join them on one tree, and say 'cannot be determined' when a needed gender is missing." },
           ]}
@@ -185,7 +185,7 @@ export default function Lesson() {
         items={[
           {
             level: "Easy",
-            q: "Pointing to a boy, Anita says, “His mother is the only daughter of my mother.” How is the boy related to Anita?",
+            q: "Pointing to a boy, Anita, a woman, says, “His mother is the only daughter of my mother.” How is the boy related to Anita?",
             a: "The only daughter of Anita's mother is Anita herself, because Anita is a woman. So the boy's mother is Anita, and the boy is her son. Answer: Son.",
           },
           {

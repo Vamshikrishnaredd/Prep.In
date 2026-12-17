@@ -101,7 +101,7 @@ export default function Lesson() {
         </p>
         <DayFinder />
         <Callout kind="tip" title="Shortcut for the 4 parts">
-          1. Centuries: take the completed years (year - 1). Use 0, 5, 3, 1 for the first, second, third and fourth century of each 400. 2. Remaining years:
+          1. Centuries: take the completed years (year - 1). Divide the completed centuries by 4 and keep the remainder: remainder 0, 1, 2, 3 give 0, 5, 3, 1 odd days (for example 1800 years = 18 centuries, remainder 2, so 3). 2. Remaining years:
           years + leap years (years / 4, drop the decimal). 3. Month: days before the month, mod 7. 4. The date itself, mod 7.
         </Callout>
         <Trap
