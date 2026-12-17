@@ -18,4 +18,5 @@ export const lessons: LessonLoaders = {
   "research-reports": () => import("./research-reports"),
   "commodities-analysis": () => import("./commodities-analysis"),
   "research-approaches": () => import("./research-approaches"),
+  "ra-profession-markets": () => import("./ra-profession-markets"),
 };
