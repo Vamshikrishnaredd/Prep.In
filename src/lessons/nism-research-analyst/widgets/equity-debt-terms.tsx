@@ -6,6 +6,7 @@ import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz
 import { Dot, FnPath, HLine, Label, Legend, Plot } from "@/components/viz/plot";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -1182,7 +1183,11 @@ function qFutures(rng: Rng): DrillQuestion {
 
 const NAMES = ["Kaveri Foods", "Sahyadri Cement", "Nilgiri Tea Estates", "Godavari Steels", "Malabar Spices", "Konkan Textiles"];
 
-function qCase(rng: Rng): DrillQuestion {
+function qCase(rng: Rng, force?: number): DrillQuestion {
+  return { ...qCasePart(rng, force), caselet: true };
+}
+
+function qCasePart(rng: Rng, force?: number): DrillQuestion {
   const name = pick(rng, NAMES);
   const s = pick(rng, [2, 4, 5]);
   const eps = 2 * ri(rng, 3, 15);
@@ -1204,7 +1209,7 @@ function qCase(rng: Rng): DrillQuestion {
       Shares outstanding {s} crore, face value ₹ 10 · Share price ₹ {price} · Net profit {profit} · Net worth {nw} · Preferred capital {pref} · Debt {debt} · Cash {cash} · Dividend declared {divPct}% of face value
     </div>
   );
-  const v = ri(rng, 0, 3);
+  const v = force ?? ri(rng, 0, 3);
   if (v === 0) {
     const ch = choices(rng, pe, [price / bv, price / dps, pe + 2, pe - 2]);
     return { prompt: (<>{block}What is {name}&apos;s P/E ratio?</>), options: ch.options.map((x) => `${fx(x, x % 1 === 0 ? 0 : 2)}x`), answer: ch.answer, solution: `EPS = ${profit} ÷ ${s} = ₹ ${eps}. P/E = ${price} ÷ ${eps} = ${pe}x.` };
@@ -1242,4 +1247,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => qCase(mulberry32(seed), k));
 }

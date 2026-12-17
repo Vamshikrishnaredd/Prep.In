@@ -12,6 +12,7 @@ export const lessons: LessonLoaders = {
   "ra-regulations": () => import("./ra-regulations"),
   "company-analysis": () => import("./company-analysis"),
   "technical-indicators": () => import("./technical-indicators"),
+  "mock-exam": () => import("./mock-exam"),
   "risk-return": () => import("./risk-return"),
   "corporate-actions": () => import("./corporate-actions"),
   "economic-analysis": () => import("./economic-analysis"),

@@ -618,7 +618,11 @@ function genRatio(rng: Rng): DrillQuestion {
   };
 }
 
-function genCaselet(rng: Rng): DrillQuestion {
+function genCaselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...genCaseletPart(rng, force), caselet: true };
+}
+
+function genCaseletPart(rng: Rng, force?: number): DrillQuestion {
   const rho = pick(rng, [0.5, 0.6, 0.8, 0.9]);
   const sF = 10;
   const sS = pick(rng, [8, 10, 12, 15]);
@@ -645,7 +649,7 @@ function genCaselet(rng: Rng): DrillQuestion {
       <div>The company buys futures at ₹ {g(F0)} per unit. At exit, futures are ₹ {g(F1)} and spot is ₹ {g(S1)}.</div>
     </div>
   );
-  const v = ri(rng, 0, 3);
+  const v = force ?? ri(rng, 0, 3);
   let stem: string;
   let ans: number;
   let wrong: number[];
@@ -679,4 +683,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => genCaselet(mulberry32(seed), k));
 }

@@ -5,6 +5,7 @@ import { Figure, Readout, Readouts } from "@/components/viz/figure";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 import type { DrillQuestion, Rng } from "@/components/viz/drill";
 
 /* ------------------------------------------------------------------ */
@@ -1052,7 +1053,11 @@ const MOAT_FACTS: [number, string][] = [
   [3, "customers pay a premium for its brand even when similar products cost less"],
 ];
 
-function caseLet(rng: Rng): DrillQuestion {
+function caseLet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseLetPart(rng, force), caselet: true };
+}
+
+function caseLetPart(rng: Rng, force?: number): DrillQuestion {
   const co = pick(rng, COMPANIES);
   const moat = pick(rng, MOAT_FACTS);
   const swot = pick(rng, SWOT_ITEMS);
@@ -1082,7 +1087,7 @@ function caseLet(rng: Rng): DrillQuestion {
       </ul>
     </div>
   );
-  const which = ri(rng, 0, 3);
+  const which = force ?? ri(rng, 0, 3);
   if (which === 0) {
     const ch = choices<string>(rng, MOAT_NAMES[moat[0]], MOAT_NAMES.filter((_, i) => i !== moat[0]).concat(["Regulatory protection"]));
     return {
@@ -1215,4 +1220,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseLet(mulberry32(seed), k));
 }

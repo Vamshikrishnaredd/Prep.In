@@ -1188,7 +1188,11 @@ function graphQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caselet(rng: Rng): DrillQuestion {
+function caselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletPart(rng, force), caselet: true };
+}
+
+function caseletPart(rng: Rng, force?: number): DrillQuestion {
   const P = ri(rng, 40, 80);
   const inWin = rng() < 0.5;
   const x = inWin ? pick(rng, [-25, -12, -2, 2, 4]) : pick(rng, [-45, -38, 9, 14]);
@@ -1208,7 +1212,7 @@ function caselet(rng: Rng): DrillQuestion {
       </ul>
     </div>
   );
-  const kind = ri(rng, 0, 3);
+  const kind = force ?? ri(rng, 0, 3);
   if (kind === 0) {
     const A = inWin ? "Barred: the sale lies within thirty days before to five days after publication" : "Allowed: the sale lies outside the thirty-days-before to five-days-after window";
     const wr = inWin
@@ -1258,4 +1262,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill(): ReactNode {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caselet(mulberry32(seed), k));
 }

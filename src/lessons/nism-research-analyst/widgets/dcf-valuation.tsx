@@ -638,7 +638,11 @@ function bridgeQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseletQ(rng: Rng): DrillQuestion {
+function caseletQ(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletQPart(rng, force), caselet: true };
+}
+
+function caseletQPart(rng: Rng, force?: number): DrillQuestion {
   const pair = pick(rng, [
     { w: 10, g: 5, mult: 21 },
     { w: 12, g: 4, mult: 13 },
@@ -654,7 +658,7 @@ function caseletQ(rng: Rng): DrillQuestion {
   const ev = pvs.reduce((a, b) => a + b, 0) + pvTv;
   const eq = ev - netDebt;
   const ps = eq / shares;
-  const kind = ri(rng, 0, 3);
+  const kind = force ?? ri(rng, 0, 3);
   let q: string;
   let correct: number;
   let wrong: number[];
@@ -728,4 +732,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseletQ(mulberry32(seed), k));
 }

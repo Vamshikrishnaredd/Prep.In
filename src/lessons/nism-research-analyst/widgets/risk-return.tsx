@@ -1262,7 +1262,11 @@ function treynorQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseletQ(rng: Rng): DrillQuestion {
+function caseletQ(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletQPart(rng, force), caselet: true };
+}
+
+function caseletQPart(rng: Rng, force?: number): DrillQuestion {
   const rf = pick(rng, [6, 7]);
   const prem = pick(rng, [6, 8]);
   const b = pick(rng, [0.8, 1.2, 1.5]);
@@ -1272,7 +1276,7 @@ function caseletQ(rng: Rng): DrillQuestion {
   const capm = rf + b * prem;
   const R = r2(capm + al);
   const ex = R - rf;
-  const q = ri(rng, 0, 3);
+  const q = force ?? ri(rng, 0, 3);
   const block = `Narmada Growth Fund (fictional): return ${R}%, standard deviation ${sd}%, beta ${b}. Risk-free rate ${rf}%, expected market return ${rm}%.`;
   const sharpe = ex / sd;
   const treynor = ex / b;
@@ -1385,3 +1389,8 @@ export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
 }
 
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseletQ(mulberry32(seed), k));
+}

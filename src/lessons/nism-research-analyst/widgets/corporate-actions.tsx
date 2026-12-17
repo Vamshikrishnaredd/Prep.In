@@ -889,13 +889,17 @@ function genSwap(rng: Rng): DrillQuestion {
   };
 }
 
-function genCaselet(rng: Rng): DrillQuestion {
+function genCaselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...genCaseletPart(rng, force), caselet: true };
+}
+
+function genCaseletPart(rng: Rng, force?: number): DrillQuestion {
   const d = payoutData(rng);
   const bonusSets: [number, number][] = [[1, 1], [1, 2], [1, 3], [2, 3]];
   const [ba, bb] = pick(rng, bonusSets);
   const x = findRights(rng, ba + bb);
   const N = bb * 100;
-  const variant = ri(rng, 0, 3);
+  const variant = force ?? ri(rng, 0, 3);
   const block = (
     <div className="mb-2 rounded border border-black/10 p-2 text-sm dark:border-white/10">
       <div className="font-semibold">Case: Kaveri Foods (fictional)</div>
@@ -942,4 +946,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => genCaselet(mulberry32(seed), k));
 }

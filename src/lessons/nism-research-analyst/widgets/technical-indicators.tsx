@@ -1216,7 +1216,11 @@ function rscQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseQ(rng: Rng): DrillQuestion {
+function caseQ(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseQPart(rng, force), caselet: true };
+}
+
+function caseQPart(rng: Rng, force?: number): DrillQuestion {
   // five closes and volumes, no ties
   let c: number[] = [];
   let ok = false;
@@ -1238,7 +1242,7 @@ function caseQ(rng: Rng): DrillQuestion {
   }
   const rsiV = (100 * G) / (G + L);
   const above = c[4] > avg;
-  const q = ri(rng, 1, 4);
+  const q = force === undefined ? ri(rng, 1, 4) : force + 1;
   const data = (
     <>
       Sahyadri Cement Ltd, last five closes (₹): {c.join(", ")}. Volumes (thousand shares): {v.join(", ")}. Treat OBV as 0 at the end of day 1, and compute a first RSI from the four changes.
@@ -1279,4 +1283,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseQ(mulberry32(seed), k));
 }

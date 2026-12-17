@@ -5,6 +5,7 @@ import { Figure, Readouts, Readout } from "@/components/viz/figure";
 import { Button, ControlGrid, Slider, Toggle } from "@/components/viz/controls";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 const num = (n: number) => Math.round(n).toLocaleString("en-US");
 const rs = (n: number) => `${n < 0 ? "−" : ""}₹ ${num(Math.abs(n))}`;
@@ -708,7 +709,11 @@ function epsQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseQ(rng: Rng): DrillQuestion {
+function caseQ(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseQPart(rng, force), caselet: true };
+}
+
+function caseQPart(rng: Rng, force?: number): DrillQuestion {
   const revenue = 400 * ri(rng, 5, 10);
   const margin = ri(rng, 20, 30);
   const ebitda = (revenue * margin) / 100;
@@ -722,7 +727,7 @@ function caseQ(rng: Rng): DrillQuestion {
   const dInv = 10 * ri(rng, 1, 9);
   const dPay = 10 * ri(rng, 1, 9);
   const cfo = pat + dep - dRec - dInv + dPay;
-  const ask = pick(rng, ["EBIT", "PAT", "EPS", "CFO"] as const);
+  const ask = force === undefined ? pick(rng, ["EBIT", "PAT", "EPS", "CFO"] as const) : (["EBIT", "PAT", "EPS", "CFO"] as const)[force];
   let ans = 0;
   let wrong: number[] = [];
   let solution = "";
@@ -778,4 +783,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseQ(mulberry32(seed), k));
 }

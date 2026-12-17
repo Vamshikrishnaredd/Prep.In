@@ -385,6 +385,7 @@ export const tracks: Track[] = [
       { slug: "ra-regulations", title: "SEBI rules for research analysts", blurb: "RA Regulations, conflicts and disclosures, code of conduct, GSM/ASM and the investor charter.", level: "Advanced" },
       { slug: "technical-charts", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
       { slug: "technical-indicators", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
+      { slug: "mock-exam", title: "Full mock exam", blurb: "100 questions in 2 hours with negative marking, weighted like the syllabus, then a chapter-by-chapter report.", level: "Advanced" },
     ],
   },
 ];

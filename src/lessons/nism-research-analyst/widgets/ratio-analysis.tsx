@@ -5,6 +5,7 @@ import { Figure, Readouts, Readout } from "@/components/viz/figure";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -981,7 +982,11 @@ function genEquity(rng: Rng): DrillQuestion {
   };
 }
 
-function genCaselet(rng: Rng): DrillQuestion {
+function genCaselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...genCaseletPart(rng, force), caselet: true };
+}
+
+function genCaseletPart(rng: Rng, force?: number): DrillQuestion {
   const nm = pick(rng, NAMES);
   const sales = 400 * ri(rng, 8, 15);
   const ebitda = sales / 4;
@@ -1006,7 +1011,7 @@ function genCaselet(rng: Rng): DrillQuestion {
       </ul>
     </div>
   );
-  const v = ri(rng, 0, 3);
+  const v = force ?? ri(rng, 0, 3);
   if (v === 0) {
     const c = ebit / interest;
     const o = pctOpts(rng, c, [ebitda / interest, pbt / interest, pat / interest, interest / ebit], 2, "×");
@@ -1058,4 +1063,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => genCaselet(mulberry32(seed), k));
 }

@@ -900,10 +900,14 @@ function marginQ(rng: Rng): DrillQuestion {
 }
 
 /** Case-let: 4 variants on one fictional company. */
-function caseletQ(rng: Rng): DrillQuestion {
+function caseletQ(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletQPart(rng, force), caselet: true };
+}
+
+function caseletQPart(rng: Rng, force?: number): DrillQuestion {
   const m = margin(rng);
   const newP = m.B - m.dS;
-  const variant = ri(rng, 0, 3);
+  const variant = force ?? ri(rng, 0, 3);
   const block = (
     <div className="my-2 rounded-lg bg-zinc-50 p-3 text-sm ring-1 ring-zinc-200">
       <strong>Case: Rangoli Paints Ltd (fictional)</strong>
@@ -951,4 +955,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseletQ(mulberry32(seed), k));
 }

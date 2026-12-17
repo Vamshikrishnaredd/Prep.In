@@ -20,6 +20,8 @@ export type DrillQuestion = {
   solution: ReactNode;
   /** Optional exam shortcut, shown under the solution. */
   shortcut?: ReactNode;
+  /** Set on questions that are one part of a case-let (several questions on one data block). */
+  caselet?: boolean;
 };
 
 /** Integer in [lo, hi], both ends included. */

@@ -7,6 +7,7 @@ import { StepControls, useStepper } from "@/components/viz/stepper";
 import { Dot, FnPath, HLine, Label, Plot, VLine } from "@/components/viz/plot";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -1062,7 +1063,11 @@ function arbProfit(rng: Rng): DrillQuestion {
   };
 }
 
-function caseLet(rng: Rng): DrillQuestion {
+function caseLet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseLetPart(rng, force), caselet: true };
+}
+
+function caseLetPart(rng: Rng, force?: number): DrillQuestion {
   const name = pick(rng, NAMES);
   const size = pick(rng, [20, 40, 60]);
   const top = pick(rng, [100, 120, 200]);
@@ -1081,7 +1086,7 @@ function caseLet(rng: Rng): DrillQuestion {
   const retail = (size * 35) / 100;
   const qib = (size * 50) / 100;
   const anchor = (qib * 60) / 100;
-  const v = ri(rng, 0, 3);
+  const v = force ?? ri(rng, 0, 3);
   const data = (
     <>
       {name} runs a book-built IPO of {size} crore shares (all fresh). Bids (crore shares) at price levels: {prices.map((p, j) => `₹ ${p}: ${bids[j]}`).join("; ")}. Allocation follows the SEBI limits (retail at least 35%, QIB at most 50%, anchor up to 60% of the QIB portion).{" "}
@@ -1132,4 +1137,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseLet(mulberry32(seed), k));
 }

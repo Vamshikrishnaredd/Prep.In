@@ -5,6 +5,7 @@ import { Figure, Readout, Readouts } from "@/components/viz/figure";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { C, mix } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -852,7 +853,11 @@ function ratingQuestion(rng: Rng): DrillQuestion {
 
 const CO_NAMES = ["Tungabhadra Paints", "Godavari Packaging", "Pennar Engineering", "Sahyadri Agro", "Vaigai Textiles", "Narmada Plastics"];
 
-function caseletQuestion(rng: Rng): DrillQuestion {
+function caseletQuestion(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletQuestionPart(rng, force), caselet: true };
+}
+
+function caseletQuestionPart(rng: Rng, force?: number): DrillQuestion {
   const name = pick(rng, CO_NAMES);
   const m = pick(rng, [10, 15, 20, 25, 30]);
   const eps = ri(rng, 8, 40);
@@ -863,7 +868,7 @@ function caseletQuestion(rng: Rng): DrillQuestion {
   const u = pick(rng, cands);
   const price = (t * 100) / (100 + u);
   const rt = ratingFor(u);
-  const qn = ri(rng, 0, 3);
+  const qn = force ?? ri(rng, 0, 3);
   const data = (
     <div className="my-1 rounded-md border border-zinc-300 bg-zinc-50 p-2 text-sm">
       <div className="font-semibold">{name}: mini report data</div>
@@ -924,4 +929,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill(): ReactNode {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseletQuestion(mulberry32(seed), k));
 }

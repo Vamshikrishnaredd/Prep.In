@@ -1091,7 +1091,11 @@ function qLend(rng: Rng): DrillQuestion {
   };
 }
 
-function qCaselet(rng: Rng): DrillQuestion {
+function qCaselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...qCaseletPart(rng, force), caselet: true };
+}
+
+function qCaseletPart(rng: Rng, force?: number): DrillQuestion {
   const g = pick(rng, [4, 6, 8]);
   const d = pick(rng, [105, 110, 115, 120]);
   const y = ((100 + g) * d) / 10;
@@ -1110,7 +1114,7 @@ function qCaselet(rng: Rng): DrillQuestion {
       </div>
     </div>
   );
-  const k = ri(rng, 0, 3);
+  const k = force ?? ri(rng, 0, 3);
   let q: string;
   let ch: { options: string[]; answer: number };
   let sol: ReactNode;
@@ -1153,4 +1157,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => qCaselet(mulberry32(seed), k));
 }

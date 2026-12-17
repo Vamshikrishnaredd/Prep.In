@@ -6,6 +6,7 @@ import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz
 import { C } from "@/components/viz/colors";
 import { Plot, FnPath, Rect, Dot, Label, Polyline, VLine, Legend } from "@/components/viz/plot";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -915,7 +916,11 @@ function utilQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseLet(rng: Rng): DrillQuestion {
+function caseLet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseLetPart(rng, force), caselet: true };
+}
+
+function caseLetPart(rng: Rng, force?: number): DrillQuestion {
   const gr = pick(rng, [10, 20]);
   const n = 2;
   const m0 = gr === 10 ? 2000 * ri(rng, 1, 3) : 500 * ri(rng, 3, 7);
@@ -923,7 +928,7 @@ function caseLet(rng: Rng): DrillQuestion {
   const split = pick(rng, [[30, 25, 25], [35, 25, 20], [40, 20, 20]]);
   const f = split.map((x) => (total * x) / 100);
   const org = f[0] + f[1] + f[2];
-  const variant = ri(rng, 0, 3);
+  const variant = force ?? ri(rng, 0, 3);
   const data = (
     <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm">
       <p className="font-semibold">Sahyadri Tyres: industry data (₹ crore)</p>
@@ -987,4 +992,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseLet(mulberry32(seed), k));
 }

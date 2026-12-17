@@ -1029,14 +1029,18 @@ function fib(rng: Rng): DrillQuestion {
   };
 }
 
-function caselet(rng: Rng): DrillQuestion {
+function caselet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseletPart(rng, force), caselet: true };
+}
+
+function caseletPart(rng: Rng, force?: number): DrillQuestion {
   const names = ["Sahyadri Cement Ltd", "Kaveri Foods Ltd", "Godavari Steel Ltd", "Nilgiri Tea Ltd"];
   const nm = pick(rng, names);
   const R = ri(rng, 15, 60) * 10;
   const h = ri(rng, 3, 10) * 10;
   const touches = ri(rng, 3, 5);
   const vol = pick(rng, ["2.3", "2.0", "1.8", "2.6"]);
-  const which = ri(rng, 0, 3);
+  const which = force ?? ri(rng, 0, 3);
   const block = (
     <div className="mb-2 rounded-lg border p-3 text-sm" style={{ borderColor: C.grid }}>
       <div className="font-semibold">Case-let: {nm}</div>
@@ -1069,4 +1073,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caselet(mulberry32(seed), k));
 }

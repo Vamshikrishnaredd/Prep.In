@@ -197,6 +197,8 @@ digit grouping look the same.
   technical-indicators. Other tracks only after checking the slug in `src/content/tracks.ts` (e.g. quant percentages,
   interest, profit-loss; statistics lessons). Register lessons in `src/lessons/nism-research-analyst/index.ts`.
 
+- **Mock exam contract:** every NISM lesson's widget file exports `genNism(rng)` (one question) and `caseNism(rng)` (one case-let: four questions on one data block). Build the case-let as `function caseX(rng, force?: number)` that draws its data first and picks its question with `force ?? ri(rng, 0, 3)`, wrap it so its questions carry `caselet: true`, and add the lesson to `CHAPTERS` in `widgets/mock-exam.tsx`.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

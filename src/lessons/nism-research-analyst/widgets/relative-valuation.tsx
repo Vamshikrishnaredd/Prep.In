@@ -5,6 +5,7 @@ import { Figure, Readout, Readouts } from "@/components/viz/figure";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
 import { C } from "@/components/viz/colors";
 import { PracticeDrill, choices, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
+import { mulberry32 } from "@/lib/rng";
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -901,7 +902,11 @@ function yieldQ(rng: Rng): DrillQuestion {
   };
 }
 
-function caseLet(rng: Rng): DrillQuestion {
+function caseLet(rng: Rng, force?: number): DrillQuestion {
+  return { ...caseLetPart(rng, force), caselet: true };
+}
+
+function caseLetPart(rng: Rng, force?: number): DrillQuestion {
   const co = pick(rng, CO);
   const s = pick(rng, [10, 20, 25, 40]);
   const e = pick(rng, [6, 8, 10, 12, 15, 20]);
@@ -923,7 +928,7 @@ function caseLet(rng: Rng): DrillQuestion {
     if ((ev * 100) % E === 0 && ev / E > 2) break;
   }
   const peerPE = pe + pick(rng, [-4, -2, 2, 4]);
-  const v = ri(rng, 0, 3);
+  const v = force ?? ri(rng, 0, 3);
   const data = (
     <span className="block rounded-lg bg-zinc-50 p-3 text-sm">
       <b>{co}</b>: share price ₹ {p}; shares {s} crore; EPS ₹ {e}; expected EPS growth {g}% a year; EBITDA ₹ {num(E)} crore; debt ₹ {num(D)} crore; cash ₹ {num(c)} crore. Peer average P/E {peerPE}x.
@@ -982,4 +987,10 @@ export function genNism(rng: Rng): DrillQuestion {
 
 export function NismDrill() {
   return <PracticeDrill generate={genNism} negative={0.25} target={70} title="Exam drill" />;
+}
+
+/** The exam's case-let format: one data block and all four of its questions (used by the mock exam). */
+export function caseNism(rng: Rng): DrillQuestion[] {
+  const seed = Math.floor(rng() * 2147483647);
+  return [0, 1, 2, 3].map((k) => caseLet(mulberry32(seed), k));
 }

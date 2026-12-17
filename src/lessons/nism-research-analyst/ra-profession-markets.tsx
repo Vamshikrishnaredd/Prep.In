@@ -56,9 +56,9 @@ export default function Lesson() {
             ["Negative marking", "A wrong answer costs 0.25 mark (a quarter of a mark). A blank costs nothing"],
             ["Case-let", "A short data block (a company, a bid book, some prices) followed by 4 questions on it"],
           ]}
-          caption="Because wrong answers cost marks, guess only after you can cross out at least one option. The drills in every lesson use the same marking."
+          caption="With four options, even a blind guess is worth +0.06 marks on average (1/4 × 1 − 3/4 × 0.25), and ruling out one option raises that to +0.17, so a blank is rarely the best choice. The drills in every lesson use the same marking."
         />
-        <p className="mt-4">The 17 lessons follow the workbook&apos;s 15 chapters in order. Marks are the syllabus weight of each chapter; four chapters (technical analysis, financial analysis, valuation and regulations) carry 49 of the 100 marks, so give them the most practice.</p>
+        <p className="mt-4">The 17 lessons follow the workbook&apos;s 15 chapters in order, and the <Link href={`${T}/mock-exam`}>full mock exam</Link> tests them all at the end. Marks are the syllabus weight of each chapter; four chapters (technical analysis, financial analysis, valuation and regulations) carry 49 of the 100 marks, so give them the most practice.</p>
         <CompareTable
           head={["Lesson", "Chapter", "Marks", "What it covers"]}
           rows={[
