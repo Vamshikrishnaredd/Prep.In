@@ -17,6 +17,7 @@ import { lessons as osNetworking } from "./os-networking";
 import { lessons as puzzles } from "./puzzles";
 import { lessons as quantitativeAptitude } from "./quantitative-aptitude";
 import { lessons as reasoning } from "./reasoning";
+import { lessons as nismResearchAnalyst } from "./nism-research-analyst";
 
 const registry: Record<string, LessonLoaders> = {
   python,
@@ -34,6 +35,7 @@ const registry: Record<string, LessonLoaders> = {
   puzzles,
   "quantitative-aptitude": quantitativeAptitude,
   reasoning,
+  "nism-research-analyst": nismResearchAnalyst,
 };
 
 export function getLessonLoader(track: string, topic: string) {

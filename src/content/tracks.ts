@@ -10,7 +10,7 @@ export type Topic = {
   level: Level;
 };
 
-export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams";
+export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams" | "Finance certifications";
 
 export type Track = {
   slug: string;
@@ -35,6 +35,10 @@ export const GROUPS: { name: TrackGroup; blurb: string }[] = [
   {
     name: "Aptitude for exams",
     blurb: "Quantitative aptitude and reasoning for government exams (Group 1–4, SSC, banking, railways), with timed practice.",
+  },
+  {
+    name: "Finance certifications",
+    blurb: "Securities-market certification exams, taught with live calculators, charts and exam-style drills with negative marking.",
   },
 ];
 
@@ -354,6 +358,33 @@ export const tracks: Track[] = [
       { slug: "logic-puzzles", title: "Logic puzzles: floors, boxes & schedules", blurb: "The elimination grid that cracks any multi-clue puzzle.", level: "Advanced" },
       { slug: "data-sufficiency", title: "Data sufficiency", blurb: "Is statement I enough? II? Both? Learn the five-option logic.", level: "Advanced" },
       { slug: "cubes-dice", title: "Cubes, dice & figure counting", blurb: "Painted cubes, opposite faces from nets, and counting triangles.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "nism-research-analyst",
+    title: "NISM Research Analyst (Series XV)",
+    short: "NISM RA",
+    blurb: "The NISM-Series-XV syllabus made interactive: valuation, financial analysis, technical charts and SEBI rules, with negative-marking drills. Independent study notes, not affiliated with NISM or SEBI.",
+    color: "#2f9e44",
+    group: "Finance certifications",
+    topics: [
+      { slug: "ra-profession-markets", title: "The research analyst & the securities market", blurb: "What an RA does, how markets are built, who takes part and how trades settle.", level: "Basics" },
+      { slug: "equity-debt-terms", title: "Equity, debt & commodity terms", blurb: "Market cap, EPS and book value; coupon, yield and the bond price–yield seesaw.", level: "Basics" },
+      { slug: "research-approaches", title: "Approaches to research", blurb: "Top-down vs bottom-up, fundamental vs technical, quant and behavioural investing.", level: "Basics" },
+      { slug: "economic-analysis", title: "Economic analysis", blurb: "GDP, inflation, rates, fiscal and monetary policy, and how they move stocks.", level: "Core" },
+      { slug: "industry-analysis", title: "Industry analysis", blurb: "Five forces, market sizing, life cycles, cyclicality and industry KPIs.", level: "Core" },
+      { slug: "company-analysis", title: "Company analysis: business & governance", blurb: "Business models, moats, SWOT, management quality, governance red flags and ESG.", level: "Core" },
+      { slug: "financial-statements", title: "Reading financial statements", blurb: "Balance sheet, P&L and cash flow: how the three statements fit together.", level: "Core" },
+      { slug: "ratio-analysis", title: "Ratios, DuPont & forecasting", blurb: "Profitability, leverage, liquidity and efficiency ratios; DuPont splits ROE.", level: "Core" },
+      { slug: "corporate-actions", title: "Corporate actions", blurb: "Dividends, rights, bonus, splits, buybacks and mergers: what happens to your shares.", level: "Core" },
+      { slug: "dcf-valuation", title: "Valuation: price, value & DCF", blurb: "Discount future cash flows, build WACC and see how terminal value dominates.", level: "Core" },
+      { slug: "relative-valuation", title: "Relative valuation: multiples & SOTP", blurb: "P/E, PEG, EV/EBITDA, P/B and sum-of-the-parts, with peer tables.", level: "Core" },
+      { slug: "risk-return", title: "Risk & return", blurb: "CAGR, standard deviation, beta, CAPM, Sharpe and the biases that trip investors.", level: "Core" },
+      { slug: "commodities-analysis", title: "Fundamental analysis of commodities", blurb: "Supply–demand, the dollar index, inventories, weather and hedging.", level: "Advanced" },
+      { slug: "research-reports", title: "Writing a good research report", blurb: "What a strong report contains, and a checklist to test one.", level: "Advanced" },
+      { slug: "ra-regulations", title: "SEBI rules for research analysts", blurb: "RA Regulations, conflicts and disclosures, code of conduct, GSM/ASM and the investor charter.", level: "Advanced" },
+      { slug: "technical-charts", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
+      { slug: "technical-indicators", title: "Technical indicators", blurb: "Moving averages, RSI, MACD, Bollinger Bands and volume, computed live.", level: "Advanced" },
     ],
   },
 ];

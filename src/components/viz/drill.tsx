@@ -72,7 +72,7 @@ export function choices<T extends string | number>(rng: Rng, correct: T, distrac
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
-type Result = { ok: boolean; ms: number };
+type Result = { ok: boolean; ms: number; skip?: boolean };
 
 export function PracticeDrill({
   title = "Timed practice",
@@ -81,6 +81,8 @@ export function PracticeDrill({
   count = 10,
   target = 40,
   seed = 1,
+  negative = 0,
+  passMark = 0.6,
 }: {
   title?: ReactNode;
   caption?: ReactNode;
@@ -91,6 +93,10 @@ export function PracticeDrill({
   /** Target seconds per question (exam pace). */
   target?: number;
   seed?: number;
+  /** Exam negative marking: marks lost per wrong answer (e.g. 0.25). When set, questions can also be left blank. */
+  negative?: number;
+  /** Pass mark as a fraction of the round (used with `negative`). */
+  passMark?: number;
 }) {
   const [round, setRound] = useState(seed);
   const [idx, setIdx] = useState(0);
@@ -111,6 +117,10 @@ export function PracticeDrill({
   const frac = Math.min(1, elapsed / target);
   const late = elapsed > target;
   const correct = results.filter((r) => r.ok).length;
+  const wrong = results.filter((r) => !r.ok && !r.skip).length;
+  const blank = results.length - correct - wrong;
+  const marks = correct - negative * wrong;
+  const fmt = (v: number) => String(Math.round(v * 100) / 100).replace("-", "−");
   let streak = 0;
   for (let k = results.length - 1; k >= 0 && results[k].ok; k--) streak++;
 
@@ -123,11 +133,11 @@ export function PracticeDrill({
   function answer(i: number) {
     if (!started || picked !== null) return;
     const ms = Math.max(0, now - t0);
-    const next = [...results, { ok: i === q.answer, ms }];
+    const next = [...results, { ok: i === q.answer, ms, skip: i < 0 }];
     setPicked(i);
     setResults(next);
     if (next.length === count) {
-      const score = next.filter((r) => r.ok).length;
+      const score = next.filter((r) => r.ok).length - negative * next.filter((r) => !r.ok && !r.skip).length;
       setBest((b) => (b === null ? score : Math.max(b, score)));
     }
   }
@@ -153,6 +163,9 @@ export function PracticeDrill({
     if (n >= 0 && n < q.options.length && picked === null) {
       e.preventDefault();
       answer(n);
+    } else if (negative > 0 && (k === "0" || k === "s") && picked === null) {
+      e.preventDefault();
+      answer(-1);
     } else if ((k === "enter" || k === "arrowright") && picked !== null && !done) {
       e.preventDefault();
       nextQuestion();
@@ -168,8 +181,9 @@ export function PracticeDrill({
       caption={
         caption ?? (
           <>
-            Fresh numbers every round. Aim for {target} seconds a question, the pace most exams need. Keys: 1–5 to answer, Enter for the
-            next question.
+            Fresh numbers every round. Aim for {target} seconds a question, the pace most exams need.
+            {negative > 0 ? ` Exam marking: +1 for a right answer, −${negative} for a wrong one, 0 if you leave it blank (key S).` : ""} Keys: 1–5 to answer,
+            Enter for the next question.
           </>
         )
       }
@@ -178,7 +192,7 @@ export function PracticeDrill({
         {!started ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <div className="text-lg font-semibold text-zinc-900">
-              {count} questions · {target} s each
+              {count} questions · {target} s each{negative > 0 ? ` · −${negative} per wrong answer` : ""}
             </div>
             <p className="max-w-md text-sm text-zinc-600">Work it out on paper, pick an option, then read the solution and the shortcut.</p>
             <Button variant="primary" onClick={start}>
@@ -193,7 +207,15 @@ export function PracticeDrill({
               </span>
               <span className="flex gap-3 tabular-nums text-zinc-600">
                 <span>
-                  Score <strong className="text-zinc-900">{correct}</strong>/{results.length}
+                  {negative > 0 ? (
+                    <>
+                      Marks <strong className="text-zinc-900">{fmt(marks)}</strong>/{results.length}
+                    </>
+                  ) : (
+                    <>
+                      Score <strong className="text-zinc-900">{correct}</strong>/{results.length}
+                    </>
+                  )}
                 </span>
                 {streak >= 2 && <span className="font-semibold text-emerald-700">Streak {streak}</span>}
                 <span className={late ? "font-semibold text-orange-700" : ""}>{elapsed.toFixed(1)} s</span>
@@ -239,11 +261,21 @@ export function PracticeDrill({
               })}
             </div>
 
+            {negative > 0 && picked === null && (
+              <div className="mt-3">
+                <Button onClick={() => answer(-1)}>Leave it blank (0 marks)</Button>
+              </div>
+            )}
+
             {picked !== null && (
               <div className="mt-4 space-y-3">
                 <div className="rounded-xl bg-zinc-50 px-4 py-3 text-[15px] leading-relaxed text-zinc-700 ring-1 ring-zinc-200">
                   <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                    {picked === q.answer ? "Correct. Solution" : `Answer: ${LETTERS[q.answer]}. Solution`}
+                    {picked === q.answer
+                      ? "Correct. Solution"
+                      : picked < 0
+                        ? `Left blank. Answer: ${LETTERS[q.answer]}. Solution`
+                        : `Answer: ${LETTERS[q.answer]}. Solution${negative > 0 ? ` (−${negative} mark)` : ""}`}
                   </div>
                   {q.solution}
                 </div>
@@ -260,19 +292,29 @@ export function PracticeDrill({
                 ) : (
                   <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 px-4 py-4">
                     <div className="text-lg font-semibold text-zinc-900">
-                      Round done: {correct}/{count} correct
+                      {negative > 0 ? `Round done: ${fmt(marks)} / ${count} marks` : `Round done: ${correct}/${count} correct`}
                     </div>
+                    {negative > 0 && (
+                      <div className="mt-1 text-sm text-zinc-700">
+                        {correct} right − {wrong} wrong × {negative} = {fmt(marks)}
+                        {blank > 0 ? ` (${blank} left blank)` : ""}. Pass mark {Math.round(passMark * 100)}%:{" "}
+                        <strong className={marks >= passMark * count ? "text-emerald-700" : "text-rose-700"}>
+                          {marks >= passMark * count ? "pass" : "below the pass mark"}
+                        </strong>
+                        .
+                      </div>
+                    )}
                     <div className="mt-1 text-sm text-zinc-600">
-                      Average {avg.toFixed(1)} s a question (target {target} s){best !== null && best > 0 ? ` · best this session ${best}/${count}` : ""}.{" "}
+                      Average {avg.toFixed(1)} s a question (target {target} s){best !== null && best > 0 ? ` · best this session ${fmt(best)}/${count}` : ""}.{" "}
                       {correct === count && avg <= target ? "Exam ready." : correct >= count * 0.7 ? "Good. Another round to lock it in." : "Reread the shortcut, then try again."}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Results by question">
                       {results.map((r, k) => (
                         <span
                           key={k}
-                          title={`Q${k + 1}: ${r.ok ? "correct" : "wrong"}, ${(r.ms / 1000).toFixed(1)} s`}
+                          title={`Q${k + 1}: ${r.ok ? "correct" : r.skip ? "left blank" : "wrong"}, ${(r.ms / 1000).toFixed(1)} s`}
                           className="flex h-7 min-w-7 items-center justify-center rounded-md px-1 font-mono text-[11px] font-semibold text-white"
-                          style={{ backgroundColor: r.ok ? (r.ms / 1000 <= target ? C.green : C.yellow) : C.red }}
+                          style={{ backgroundColor: r.ok ? (r.ms / 1000 <= target ? C.green : C.yellow) : r.skip ? C.muted : C.red }}
                         >
                           {Math.round(r.ms / 1000)}s
                         </span>
