@@ -132,7 +132,7 @@ export function Heatmap({
               return (
                 <div
                   key={j}
-                  title={format ? format(v) : String(v)}
+                  title={format ? format(v) : String(Math.round(v * 1e6) / 1e6)}
                   className="flex items-center justify-center rounded-[4px] font-mono text-[10.5px] tabular-nums"
                   style={{
                     width: cellSize,

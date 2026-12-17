@@ -7,4 +7,6 @@ export const lessons: LessonLoaders = {
   "prompting": () => import("./prompting"),
   "vector-search": () => import("./vector-search"),
   "rag": () => import("./rag"),
+  "advanced-rag": () => import("./advanced-rag"),
+  "fine-tuning-lora": () => import("./fine-tuning-lora"),
 };
