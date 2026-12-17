@@ -1,6 +1,29 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { DirectionDrill, PathBuilder, ShadowLab, TurnCompass } from "./widgets/direction-sense";
+
+function WalkTriangle() {
+  return (
+    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label="A walk of 4 km north then 3 km east. The straight line back to the start is 5 km.">
+      <line x1={40} y1={110} x2={40} y2={30} stroke="#6366f1" strokeWidth={3} strokeLinecap="round" />
+      <line x1={40} y1={30} x2={100} y2={30} stroke="#6366f1" strokeWidth={3} strokeLinecap="round" />
+      <line x1={40} y1={110} x2={100} y2={30} stroke="#16a34a" strokeWidth={2.5} strokeDasharray="6 5" />
+      <circle cx={40} cy={110} r={5} fill="#18181b" />
+      <circle cx={100} cy={30} r={5} fill="#16a34a" />
+      <text x={22} y={74} fontSize={12} fill="#4338ca" fontWeight={600}>4</text>
+      <text x={66} y={22} fontSize={12} fill="#4338ca" fontWeight={600}>3</text>
+      <text x={76} y={80} fontSize={12} fill="#15803d" fontWeight={700}>5</text>
+      <text x={30} y={126} fontSize={11} fill="#52525b">start</text>
+      <text x={130} y={34} fontSize={13} fill="#18181b" fontWeight={600}>net north 4, net east 3</text>
+      <text x={130} y={56} fontSize={13} fill="#3f3f46">distance = √(4² + 3²) = 5</text>
+      <text x={130} y={78} fontSize={12} fill="#71717a">direction: north-east</text>
+      <text x={236} y={112} fontSize={12} fill="#18181b" fontWeight={700} textAnchor="middle">N</text>
+      <line x1={236} y1={124} x2={236} y2={116} stroke="#18181b" strokeWidth={2} />
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -8,6 +31,14 @@ export default function Lesson() {
       <Lead>
         Direction sense questions give you a short walk: go 5 km north, turn right, go 12 km. They ask how far you are from the start and in which direction. The method never changes. Draw the path, mark north at the top, and use Pythagoras at the end.
       </Lead>
+
+      <BigIdea
+        hook={<>Never do it in your head. Draw it with north at the top, and the whole walk becomes just two numbers: net east and net north.</>}
+        because={<>However many turns there are, every walk collapses into one east–west total and one north–south total. The distance from the start is the slanted side of that right triangle.</>}
+        mnemonic={<><b>N</b>ever <b>E</b>at <b>S</b>oggy <b>W</b>affles: N, E, S, W going clockwise. A right turn moves you to the next word; a left turn moves you back one.</>}
+      >
+        <WalkTriangle />
+      </BigIdea>
 
       <Section id="compass" title="The compass and turning" eyebrow="Basics">
         <p>
@@ -20,6 +51,12 @@ export default function Lesson() {
           Give each direction a number: N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7. Each 45° is one step. A right turn adds, a left turn subtracts. If the answer goes below 0 or above 7, add or subtract 8.
         </Callout>
         <TurnCompass />
+        <Trap
+          title="right always means east"
+          wrong={<>Raju faces south and turns right, so he now faces east.</>}
+          right={<>Right is clockwise from the way <i>he</i> faces. Clockwise from south is west, so he faces west.</>}
+          why={<>left and right belong to the walker, not to the page. Only someone facing north has east on the right.</>}
+        />
         <QuickCheck
           question="A man faces south-west. He turns 135° anticlockwise. Which way does he face?"
           options={["North-west", "South-east", "East", "North"]}
@@ -43,10 +80,20 @@ export default function Lesson() {
             ["y", "net distance north (or south)"],
           ]}
         />
+        <QuickCheck
+          kind="predict"
+          question="Anil faces north. He walks 10 km, turns right, walks 6 km, turns right again, and walks 10 km. Where is he now?"
+          options={["Back at the start", "6 km east of the start", "26 km from the start", "10 km south of the start"]}
+          answer={1}
+          explanation="North 10, east 6, south 10. The two 10 km walks cancel, but the 6 km east does not. Build this walk in the figure below and watch the dashed line."
+        />
         <PathBuilder />
-        <Callout kind="pitfall" title="The classic trap">
-          Anil walks 10 km, turns right, walks 6 km, turns right, walks 10 km. Many students say he is back at the start. He is not. He is 6 km to the east of the start, because the two long walks cancel but the 6 km sideways does not.
-        </Callout>
+        <Trap
+          title="two long walks in opposite directions bring you home"
+          wrong={<>10 km north, right, 6 km, right, 10 km south: the 10s cancel, so Anil is back at the start.</>}
+          right={<>Net north–south = 10 − 10 = 0, but net east–west = 6. He is 6 km east of the start.</>}
+          why={<>only walks on the same line cancel. Keep two running totals, one for each axis, and never drop the sideways part.</>}
+        />
       </Section>
 
       <Section id="triples" title="Shortcuts: triples and direction names" eyebrow="Shortcuts">
@@ -80,6 +127,29 @@ export default function Lesson() {
       <Section id="drill" title="Practice drill" eyebrow="Practice">
         <p>Ten fresh questions each round. Aim for 40 seconds each. Sketch the path first, then check with the solution.</p>
         <DirectionDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Answer each card before you flip it. Picture the compass in your head; that picture is what you are training.</p>
+        <RecallCards
+          cards={[
+            { front: "Name the 8 directions clockwise, starting from north.", back: "N, NE, E, SE, S, SW, W, NW.\nNever Eat Soggy Waffles gives N, E, S, W." },
+            { front: "Is a right turn clockwise or anticlockwise?", back: "Clockwise. A left turn is anticlockwise. Both are measured from the way the person faces, not from the page." },
+            { front: "Facing south, you turn right. Which way do you face now?", back: "West. Clockwise from south is west." },
+            { front: "What is the number trick for turns?", back: "N=0, NE=1, E=2, SE=3, S=4, SW=5, W=6, NW=7. Each 45° is 1 step. Right adds, left subtracts, wrap around at 8." },
+            { front: "How do you find the shortest distance after a long walk?", back: "Keep two totals: net east–west (x) and net north–south (y). Distance = √(x² + y²)." },
+            { front: "Which right-angle triples should you spot at once?", back: "3-4-5, 5-12-13, 8-15-17, 7-24-25, and multiples like 6-8-10 and 9-12-15." },
+            { front: "Which way does a shadow fall in the morning? In the evening?", back: "Morning: west, because the sun is in the east. Evening: east. A shadow always falls away from the sun." },
+            { front: "10 km north, turn right, 6 km, turn right, 10 km. Back at the start?", back: "No. The 10 km walks cancel, but the 6 km east stays. He is 6 km east of the start." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/seating-arrangement", title: "Seating arrangement", why: "Left and right again depend on which way each person faces." },
+            { href: "/reasoning/blood-relations", title: "Blood relations", why: "Same habit: draw the diagram first, then read the answer off it." },
+            { href: "/reasoning/clocks", title: "Clocks", why: "Clockwise turns and angles, 30° and 6° steps instead of 45°." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

@@ -99,6 +99,41 @@ ends included), `pick(rng, arr)`, `choices(rng, correct, distractors) => {option
 Mix 3–5 question templates in one generator. **Choose the answer first, then derive the givens** so every number is a
 clean integer; make distractors the classic mistakes. Check two instances of every template by hand.
 
+## Memory layer (every aptitude lesson): make it unforgettable
+
+Goal: the reader still remembers the idea months later. Add these blocks; keep the existing figures and text.
+
+```tsx
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
+import { RecallCards } from "@/components/lesson/recall-cards";
+```
+
+1. **`<BigIdea hook because? mnemonic?>{picture?}</BigIdea>`** right after `<Lead>`. `hook` = ONE sentence that holds the
+   whole topic (a mental picture or rule of thumb, not a formula list), e.g. "Every percent is a fraction of a base. Find
+   the base first, then think in fractions." `because` = 1–2 sentences on why it is true. `mnemonic` = a memory trick
+   (acronym, rhyme, vivid image, "EJOTY", "11:60 minus the time") — only if a genuinely good one exists. Child = a small
+   static picture: a tiny inline SVG drawn in the lesson file as a function component (no hooks; `viewBox`, `className=
+   "h-auto w-full max-w-sm"`, `role="img"`, `aria-label`, integer coordinates, ≤ 260 wide), e.g. a 10×10 grid with 25
+   shaded, a 3-4-5 walk, a tank with two taps, a see-saw. Labels inside it as `<text>`.
+2. **Guess first**: `<QuickCheck kind="predict" …>` placed just BEFORE the figure that answers it, 1–2 per lesson, on
+   the most surprising result (where intuition is wrong). The explanation ends with "…the figure below shows why /
+   try it below". You may turn an existing QuickCheck into a predict by moving it before its figure (don't keep both).
+3. **`<Trap title wrong right why?>`**: the classic mistake next to the right method, 1–2 per lesson. `title` reads as
+   the false belief ("a rise and a fall of the same percent cancel out"). Replace the matching `<Callout kind="pitfall">`
+   instead of duplicating it. Use concrete numbers in both columns.
+4. **"Lock it in" section** after the practice drill, before the cheat sheet:
+   `<Section id="remember" title="Lock it in" eyebrow="Remember">` + one short line + `<RecallCards cards={[…8 cards]} />`
+   + `<Connections items={[…2–4]} />`. Cards are **plain strings** (no JSX, no TeX; use ², ³, √, ×, ÷, −, ₹ and `\n`),
+   front ≤ 90 chars, back ≤ 200 chars. Mix: 3 formula/shortcut cards, 2 "why" cards (why does … ?), 2 trap cards
+   (the wrong belief as a question), 1 tiny worked number. Every back must be exactly right — check each by hand.
+   Connections: `{ href: "/<track>/<slug>", title, why }` linking to lessons where the same idea returns. Slugs:
+   quant: number-system, hcf-lcm, simplification, percentages, ratio-proportion, averages, profit-loss, interest,
+   time-work, speed-distance, mixtures-alligation, mensuration, data-interpretation. reasoning: number-letter-series,
+   analogies-classification, coding-decoding, direction-sense, blood-relations, order-ranking, seating-arrangement,
+   syllogisms, venn-diagrams, calendars, clocks, logic-puzzles, data-sufficiency, cubes-dice.
+
+Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

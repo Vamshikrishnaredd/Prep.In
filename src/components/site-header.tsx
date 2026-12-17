@@ -2,6 +2,7 @@ import Link from "next/link";
 import { GROUPS, tracks } from "@/content/tracks";
 import { TrackIcon } from "@/components/track-icon";
 import { CloseOnClick } from "@/components/close-on-click";
+import { ReviewLink } from "@/components/review/review-link";
 
 export function SiteHeader() {
   return (
@@ -42,6 +43,7 @@ export function SiteHeader() {
               </div>
             </CloseOnClick>
           </details>
+          <ReviewLink />
           <Link href="/#path" className="hidden rounded-lg px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 sm:block">
             Learning path
           </Link>

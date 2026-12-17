@@ -1,7 +1,24 @@
 import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { BaseTrap, PercentDrill, PercentGrid, PointsVsPercent, PriceConsumption, SuccessiveChange, SwapTrick } from "./widgets/percentages";
+
+function QuarterGrid() {
+  return (
+    <svg viewBox="0 0 250 120" className="h-auto w-full max-w-xs" role="img" aria-label="A 10 by 10 grid with 25 squares shaded: 25 of 100, so 25% is one quarter">
+      {Array.from({ length: 100 }, (_, k) => {
+        const r = Math.floor(k / 10);
+        const c = k % 10;
+        return <rect key={k} x={c * 11 + 1} y={r * 11 + 1} width={10} height={10} rx={1.5} fill={r < 5 && c < 5 ? "#6366f1" : "#e4e4e7"} />;
+      })}
+      <text x={124} y={40} fontSize={13} fill="#18181b" fontWeight={600}>25 of 100 squares</text>
+      <text x={124} y={60} fontSize={13} fill="#3f3f46">= 25% = 1/4</text>
+      <text x={124} y={86} fontSize={12} fill="#71717a">half of it: 12.5% = 1/8</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +27,14 @@ export default function Lesson() {
         Percent means &quot;out of 100&quot;. Almost every exam topic uses it: profit, interest, data tables, population. Speed here comes from two
         things: knowing the fraction forms by heart, and always asking &quot;percent of what?&quot;.
       </Lead>
+
+      <BigIdea
+        hook={<>Every percent is a fraction of a base. Find the base first, then think in fractions.</>}
+        because={<>A percent is just &quot;squares out of 100&quot;. 25% is 25 squares, a quarter of the grid, so 25% of anything is that thing divided by 4. The only question that changes is: a quarter of <i>what</i>?</>}
+        mnemonic={<>The base sits right after the words <b>&quot;than&quot;</b> or <b>&quot;of&quot;</b>, or it is the <b>old</b> value. Say it every time: &quot;percent of what?&quot;</>}
+      >
+        <QuarterGrid />
+      </BigIdea>
 
       <Section id="idea" title="Percent is a fraction of 100" eyebrow="Basics">
         <p>
@@ -39,10 +64,20 @@ export default function Lesson() {
             ["b", "second change (use a minus sign for a fall)"],
           ]}
         />
+        <QuickCheck
+          kind="predict"
+          question="A shirt costs ₹100. Its price rises 10%, then falls 10%. What does it cost now?"
+          options={["₹100", "₹99", "₹101", "₹90"]}
+          answer={1}
+          explanation="₹100 becomes ₹110. The fall is 10% of ₹110, which is ₹11, so the price ends at ₹99. Move the sliders below and watch this happen for any two changes."
+        />
         <SuccessiveChange />
-        <Callout kind="pitfall" title="Rise and fall of the same percent">
-          +20% then -20% is not zero. Net = 20 - 20 + (20)(-20)/100 = -4%. Start at 100: 120, then 120 x 0.8 = 96.
-        </Callout>
+        <Trap
+          title="a rise and a fall of the same percent cancel out"
+          wrong={<>+20% then −20% is zero change, so the price is back where it started.</>}
+          right={<>Start at 100: up 20% is 120, down 20% of 120 is 24, so it ends at 96. Net −4%, which is −20²/100.</>}
+          why={<>the second change works on the new value. The fall is a percent of a bigger number, so it always takes away more than the rise added.</>}
+        />
         <p>
           A related exam favourite: the price goes up, and you want to spend the same money. You must buy less, but by how much?
         </p>
@@ -67,6 +102,13 @@ export default function Lesson() {
           The base is the number you divide by. It is the number right after the word &quot;than&quot; or &quot;of&quot;. Change the base and the percent
           changes, even when the gap stays the same.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="A is 25% more than B. So B is what percent less than A?"
+          options={["25%", "20%", "33.33%", "125%"]}
+          answer={1}
+          explanation="Let B = 100, so A = 125. The gap is 25, but the base is now A: 25 / 125 = 20%. Drag the bars below: the gap stays, the base changes, so the percent changes."
+        />
         <BaseTrap />
         <CompareTable
           head={["Sentence", "Base", "Formula"]}
@@ -81,17 +123,35 @@ export default function Lesson() {
           carefully.
         </Callout>
         <PointsVsPercent />
-        <QuickCheck
-          question="A is 25% more than B. B is what percent less than A?"
-          options={["25%", "20%", "33.33%", "125%"]}
-          answer={1}
-          explanation="Let B = 100, so A = 125. The gap is 25, and the base is now A: 25 / 125 = 20%."
-        />
       </Section>
 
       <Section id="practice" title="Practice drill" eyebrow="Practice">
         <p>Ten mixed questions against the clock. Use the fractions and shortcuts, not long division.</p>
         <PercentDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Close your eyes for each card and answer before you flip. Getting it wrong now is fine: it is how memory gets stronger.</p>
+        <RecallCards
+          cards={[
+            { front: "Write these as percents: 1/8, 1/6, 1/7, 1/9, 1/11.", back: "12.5%, 16.67%, 14.29%, 11.11%, 9.09%.\nAnd 3/8 = 37.5%, 5/6 = 83.33%." },
+            { front: "What is the one question to ask before any percent calculation?", back: "Percent of WHAT? Find the base: the number after \"than\" or \"of\", or the old value." },
+            { front: "x% of y is the same as ...?", back: "y% of x. Pick the easier one: 4% of 75 = 75% of 4 = 3." },
+            { front: "Two changes, a% then b%. What is the net change?", back: "a + b + ab/100 (a fall is negative).\n+20% then −20%: 20 − 20 − 4 = −4%." },
+            { front: "Why does +10% then −10% leave ₹100 at ₹99?", back: "The fall is 10% of ₹110, a bigger base, so it removes ₹11 while the rise added only ₹10." },
+            { front: "A is 25% more than B. B is what % less than A?", back: "20%. Same gap of 25, but now divide by A = 125." },
+            { front: "Price rises r%. By how much must you cut use to keep spending the same?", back: "r / (100 + r) × 100%.\nPrice +25% → cut use by 25/125 = 20%." },
+            { front: "A rate goes from 8% to 10%. Rise in percentage points? Rise in percent?", back: "2 percentage points, but a 25% rise (2 ÷ 8)." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/profit-loss", title: "Profit & loss", why: "Mark-up then discount is a successive change; profit % uses cost price as the base." },
+            { href: "/quantitative-aptitude/interest", title: "Simple & compound interest", why: "Compound interest is the same percent change applied again and again." },
+            { href: "/quantitative-aptitude/data-interpretation", title: "Data interpretation", why: "Every chart asks for % change and % share: base first, then fractions." },
+            { href: "/quantitative-aptitude/ratio-proportion", title: "Ratio & proportion", why: "A percent is just a ratio to 100: 25% is 1 : 4 of the whole." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">
