@@ -1,7 +1,24 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { BuyGetFree, FalseWeight, PriceLadder, ProfitDrill, SameSP, SuccessiveDiscounts } from "./widgets/profit-loss";
+
+function LadderPicture() {
+  return (
+    <svg viewBox="0 0 260 150" className="h-auto w-full max-w-sm" role="img" aria-label="Three bars: cost price 100, marked price 120, selling price 96. Markup is measured on the cost bar, discount on the marked bar.">
+      <rect x="10" y="10" width="200" height="26" rx="4" fill="#4c8dff" />
+      <text x="18" y="28" fontSize="13" fill="#fff">CP = 100</text>
+      <rect x="10" y="46" width="240" height="26" rx="4" fill="#f59e0b" />
+      <text x="18" y="64" fontSize="13" fill="#fff">MP = 120 (+20% of CP)</text>
+      <rect x="10" y="82" width="192" height="26" rx="4" fill="#10b981" />
+      <text x="18" y="100" fontSize="13" fill="#fff">SP = 96 (−20% of MP)</text>
+      <text x="10" y="128" fontSize="12" fill="currentColor">Up: % of the cost. Down: % of the tag.</text>
+      <text x="10" y="144" fontSize="12" fill="currentColor">96 is below 100, so a 4% loss.</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +27,14 @@ export default function Lesson() {
         Every shop question has the same three prices: what the shopkeeper paid, what he wrote on the tag, and what you
         paid. Learn the ladder once and you can solve any profit, loss or discount question in seconds.
       </Lead>
+
+      <BigIdea
+        hook="Profit and loss are measured from the cost, discount is measured from the tag: two different bases, so the percents never cancel."
+        because="Profit is what he earns on what he paid. Discount is what he gives up from what he asked. A percent of 100 and a percent of 120 are different rupees."
+        mnemonic="Profit on the Paid, Discount on the Displayed."
+      >
+        <LadderPicture />
+      </BigIdea>
 
       <Section id="ladder" title="The price ladder" eyebrow="Idea">
         <p>
@@ -28,16 +53,19 @@ export default function Lesson() {
           Profit and loss % are <em>always</em> on CP. Discount % is <em>always</em> on MP. Drag the sliders and watch
           the bars.
         </p>
-        <PriceLadder />
-        <Callout kind="pitfall" title="The 20% and 20% trap">
-          A 20% markup followed by a 20% discount is <strong>not</strong> break-even. Take CP = 100. MP = 120. The
-          discount is 20% of 120 = 24. SP = 96. That is a 4% loss. Shortcut: net % = m − d − md ÷ 100 = 20 − 20 − 4 = −4.
-        </Callout>
         <QuickCheck
+          kind="predict"
           question="A shopkeeper marks goods 25% above cost and gives a 20% discount. What is the result?"
           options={["5% profit", "No profit, no loss", "5% loss", "45% profit"]}
           answer={1}
-          explanation="Net % = 25 − 20 − (25 × 20) ÷ 100 = 25 − 20 − 5 = 0. Check with CP = 100: MP = 125, SP = 125 × 0.8 = 100."
+          explanation="Net % = 25 − 20 − (25 × 20) ÷ 100 = 25 − 20 − 5 = 0. Check with CP = 100: MP = 125, SP = 125 × 0.8 = 100. The figure below shows why."
+        />
+        <PriceLadder />
+        <Trap
+          title="A 20% markup and a 20% discount cancel out"
+          wrong="CP = 100. Add 20, take away 20. Back to 100, so no profit and no loss."
+          right="MP = 120. The discount is 20% of 120 = 24. SP = 96. That is a 4% loss. Shortcut: net % = m − d − md ÷ 100 = 20 − 20 − 4 = −4."
+          why="The discount is taken on the bigger price (MP), so more rupees come off than were added."
         />
       </Section>
 
@@ -85,10 +113,12 @@ export default function Lesson() {
           really gave, not 1000.
         </p>
         <FalseWeight />
-        <Callout kind="pitfall" title="Do not divide by 1000">
-          200 ÷ 1000 = 20% is the most common wrong answer. The gain is on what he <em>gave</em> (800 g), because that is
-          what it cost him.
-        </Callout>
+        <Trap
+          title="Giving 800 g for 1 kg means a 20% gain"
+          wrong="Error 200 g ÷ 1000 g = 20%."
+          right="Error 200 g ÷ 800 g given = 25%."
+          why="The gain is on what he gave (800 g), because that is what it cost him."
+        />
       </Section>
 
       <Section id="same-sp" title="Same selling price, equal profit and loss" eyebrow="Shortcut">
@@ -107,6 +137,29 @@ export default function Lesson() {
       <Section id="drill" title="Drill: speed round" eyebrow="Practice">
         <p>Ten questions, mixed. Try to answer in under 40 seconds each. Read the shortcut after every miss.</p>
         <ProfitDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card. Say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "What is the profit % formula?", back: "(SP − CP) ÷ CP × 100. Always on CP. Loss % = (CP − SP) ÷ CP × 100." },
+            { front: "Markup m% then discount d%: what is the net %?", back: "Net % = m − d − md ÷ 100. Positive is profit, negative is loss. 20 and 20 gives −4%." },
+            { front: "Two successive discounts a% and b%: what is the single discount?", back: "a + b − ab ÷ 100. Order does not matter. 20% and 10% gives 28%." },
+            { front: "Why is a 20% markup then a 20% discount a loss?", back: "The discount is on MP, which is bigger than CP. CP 100, MP 120, discount 24, SP 96: a 4% loss." },
+            { front: "Why does a false weight divide by the weight given, not 1000?", back: "What he gave is what it cost him. 800 g given for 1000 g: gain = 200 ÷ 800 = 25%, not 20%." },
+            { front: "Are discounts of 20% and 30% the same as one 50%?", back: "No. The second works on the reduced price. 20 + 30 − 6 = 44%, which is less than 50%." },
+            { front: "Two articles sold at the same price, one at 10% profit and one at 10% loss. Even?", back: "No. Always a loss of x² ÷ 100 = 10 × 10 ÷ 100 = 1%." },
+            { front: "Buy 3 get 1 free: what is the discount?", back: "You take 4 and pay for 3. Discount = 1 ÷ 4 = 25%." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "Every percent needs a base. Profit uses CP, discount uses MP." },
+            { href: "/quantitative-aptitude/interest", title: "Interest", why: "Compound interest is successive percent changes, like successive discounts." },
+            { href: "/quantitative-aptitude/mixtures-alligation", title: "Mixtures and alligation", why: "Mixing goods at different costs and selling at a profit uses the same CP and SP ideas." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

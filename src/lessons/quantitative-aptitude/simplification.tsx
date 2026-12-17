@@ -1,7 +1,28 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section, StepsList } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { ApproxRace, BodmasStepper, CompareFractions, FiveAndEleven, FractionExplorer, SimplifyDrill, SquareAreaModel } from "./widgets/simplification";
+
+function LadderPicture() {
+  const rows = [
+    { y: 6, t: "1  Brackets ( )", c: "#dbeafe" },
+    { y: 40, t: "2  Of  (3/4 of 80)", c: "#e0f2fe" },
+    { y: 74, t: "3  ÷ and ×  (left to right)", c: "#fef3c7" },
+    { y: 108, t: "4  + and −  (left to right)", c: "#fde68a" },
+  ];
+  return (
+    <svg viewBox="0 0 260 148" className="h-auto w-full max-w-sm" role="img" aria-label="A ladder with four rungs: brackets, of, division and multiplication together, addition and subtraction together">
+      {rows.map((r) => (
+        <g key={r.y}>
+          <rect x="4" y={r.y} width="252" height="28" rx="6" fill={r.c} stroke="#94a3b8" />
+          <text x="14" y={r.y + 19} fontSize="13" fill="#0f172a">{r.t}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +31,14 @@ export default function Lesson() {
         Simplification questions appear in almost every exam: SSC, banking, RRB and Group papers. They are not hard. They are about speed. This lesson
         gives you the order of operations, the tricks for squares and fractions, and the art of rounding. You will not need a calculator.
       </Lead>
+
+      <BigIdea
+        hook="Do the work in rank order, and never multiply when a pattern can hand you the answer."
+        because="Brackets, then of, then ÷ and ×, then + and − decide who goes first, so everyone gets the same answer. Patterns for squares, fractions and rounding replace long working with a quick look."
+        mnemonic="BODMAS has 4 rungs, not 6: B, O, (D = M), (A = S). Same rung means left to right."
+      >
+        <LadderPicture />
+      </BigIdea>
 
       <Section id="bodmas" title="BODMAS: the order of work" eyebrow="Basics">
         <p>
@@ -24,16 +53,20 @@ export default function Lesson() {
             { title: "Addition and Subtraction", body: "Also the same rank. Go left to right." },
           ]}
         />
-        <Callout kind="pitfall" title="The famous trap">
-          D comes before M in the word, but they are equal. In 48 ÷ 6 × 2 the answer is 16, not 4. The same is true for A and S.
-        </Callout>
-        <BodmasStepper />
+        <Trap
+          title="multiplication comes before division"
+          wrong="48 ÷ 6 × 2: multiply first, 6 × 2 = 12, then 48 ÷ 12 = 4."
+          right="48 ÷ 6 × 2: same rank, so go left to right. 48 ÷ 6 = 8, then 8 × 2 = 16."
+          why="D and M share a rung, and so do A and S. Equal rank means left to right."
+        />
         <QuickCheck
+          kind="predict"
           question="What is 20 − 12 ÷ 3 × 2 ?"
           options={["12", "18", "6", "8"]}
           answer={0}
-          explanation="First 12 ÷ 3 = 4, then 4 × 2 = 8, then 20 − 8 = 12. Option 18 comes from doing 3 × 2 first."
+          explanation="First 12 ÷ 3 = 4, then 4 × 2 = 8, then 20 − 8 = 12. Option 18 comes from doing 3 × 2 first. Step through it below."
         />
+        <BodmasStepper />
       </Section>
 
       <Section id="squares" title="Squares without multiplying" eyebrow="Method">
@@ -52,17 +85,24 @@ export default function Lesson() {
           where={[[String.raw`d`, "how far the number is above 50"]]}
         />
         <SquareAreaModel />
+        <Trap
+          title="The right part of the answer can be a single digit"
+          wrong="97² = 94 | 9 = 949."
+          right="97² = 94 | 09 = 9409. Here d = 3 and d² = 09, which always takes two digits."
+          why="The right part is the 'hundreds' column, so it needs two places."
+        />
         <Callout kind="tip" title="Two more quick ones">
           <b>Ends in 5:</b> for n5, the answer is n × (n + 1) followed by 25. <b>× 11:</b> write the first digit, the sum of both digits, then the
           last digit. Carry when the sum is 10 or more.
         </Callout>
-        <FiveAndEleven />
         <QuickCheck
+          kind="predict"
           question="What is 65² ?"
           options={["4225", "4025", "3625", "4325"]}
           answer={0}
-          explanation="6 × 7 = 42, then 25. So 4225."
+          explanation="6 × 7 = 42, then 25. So 4225. Try more numbers ending in 5 below."
         />
+        <FiveAndEleven />
       </Section>
 
       <Section id="fractions" title="Fractions, decimals and percent" eyebrow="Shortcuts">
@@ -93,6 +133,29 @@ export default function Lesson() {
       <Section id="drill" title="Practice drill" eyebrow="Practice">
         <p>Mixed questions: BODMAS, squares, tricks, approximation, fractions and roots. Try to answer before you open the shortcut.</p>
         <SimplifyDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card. Say the answer in your head first.</p>
+        <RecallCards
+          cards={[
+            { front: "What is the order of work in BODMAS?", back: "Brackets, Of, then ÷ and × together (left to right), then + and − together (left to right)." },
+            { front: "How do you square a number near 100, like 97?", back: "(100 − d)² = (100 − 2d) | d². For 97, d = 3: 94 | 09 = 9409." },
+            { front: "How do you square a number ending in 5, like 65?", back: "n5² = n × (n + 1), then write 25. For 65: 6 × 7 = 42, so 4225." },
+            { front: "Why does (100 − d)² = (100 − 2d) × 100 + d² work?", back: "From the 100 × 100 square, cut two strips of 100 × d. The small d × d corner was cut twice, so add it back once: 10000 − 200d + d²." },
+            { front: "Why can we round in approximation questions?", back: "The options are far apart, so being close is enough. Round so the errors cancel: up on top and up on the bottom." },
+            { front: "Is 48 ÷ 6 × 2 equal to 4?", back: "No. ÷ and × share a rank, so go left to right: 48 ÷ 6 = 8, then 8 × 2 = 16." },
+            { front: "Is 97² equal to 949?", back: "No. d² must take two digits: 3² = 09. So 97² = 94 | 09 = 9409." },
+            { front: "Which is bigger, 7/11 or 9/14?", back: "Cross-multiply: 7 × 14 = 98 and 9 × 11 = 99. The bigger product is on the 9/14 side, so 9/14 is bigger." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "The 1/n to percent table (1/8 = 12.5%) is the same table you use here." },
+            { href: "/quantitative-aptitude/number-system", title: "Number system", why: "Last-digit tricks for squares and roots come from the same digit patterns." },
+            { href: "/quantitative-aptitude/data-interpretation", title: "Data interpretation", why: "Table and graph questions are won by quick rounding and fraction comparison." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

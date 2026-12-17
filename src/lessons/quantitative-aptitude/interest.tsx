@@ -1,7 +1,37 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { DiffTiles, DoublingRule, EightTimes, FrequencyBars, GrowthRace, InterestDrill } from "./widgets/interest";
+
+function InterestPicture() {
+  const si = [50, 50, 50];
+  const ci = [50, 55, 60];
+  const siVal = ["100", "100", "100"];
+  const ciVal = ["100", "110", "121"];
+  return (
+    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label="Interest earned each year on 1000 rupees at 10 percent. Simple interest bars are all the same height. Compound interest bars grow each year.">
+      <text x="10" y="14" fontSize="11" fill="currentColor">SI: same each year</text>
+      <text x="140" y="14" fontSize="11" fill="currentColor">CI: climbing</text>
+      {si.map((h, i) => (
+        <g key={`s${i}`}>
+          <rect x={10 + i * 36} y={95 - h} width="28" height={h} rx="3" fill="#3b82f6" />
+          <text x={24 + i * 36} y={90 - h} fontSize="10" textAnchor="middle" fill="currentColor">{siVal[i]}</text>
+          <text x={24 + i * 36} y="110" fontSize="10" textAnchor="middle" fill="currentColor">{`Y${i + 1}`}</text>
+        </g>
+      ))}
+      {ci.map((h, i) => (
+        <g key={`c${i}`}>
+          <rect x={140 + i * 36} y={95 - h} width="28" height={h} rx="3" fill="#f97316" />
+          <text x={154 + i * 36} y={90 - h} fontSize="10" textAnchor="middle" fill="currentColor">{ciVal[i]}</text>
+          <text x={154 + i * 36} y="110" fontSize="10" textAnchor="middle" fill="currentColor">{`Y${i + 1}`}</text>
+        </g>
+      ))}
+      <text x="130" y="126" fontSize="9" textAnchor="middle" fill="currentColor">₹1,000 at 10%: interest earned in each year (₹)</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +40,14 @@ export default function Lesson() {
         Interest is the price of using money. Simple interest (SI) charges the same rupees every year. Compound interest (CI) charges interest on the
         interest too, so it grows faster each year. Move the sliders below and watch both.
       </Lead>
+
+      <BigIdea
+        hook="Simple interest pays the same rupees every year; compound interest also pays interest on the interest, so it snowballs."
+        because="CI adds each year's interest to the money before the next year starts. So every year's interest is worked out on a bigger amount."
+        mnemonic="SI = Same each year. CI = Climbing each year."
+      >
+        <InterestPicture />
+      </BigIdea>
 
       <Section id="si-vs-ci" title="Straight line against curve" eyebrow="Basics">
         <p>
@@ -29,9 +67,12 @@ export default function Lesson() {
           out on a bigger amount. Look at the highlighted column in the table. It is the extra that CI gives.
         </p>
         <GrowthRace />
-        <Callout kind="pitfall" title="Year 1 is a tie">
-          For 1 year, SI and CI are equal. The gap only starts from year 2. If a question asks for the CI–SI difference for 1 year, the answer is 0.
-        </Callout>
+        <Trap
+          title="CI is already bigger than SI after 1 year"
+          wrong="₹10,000 at 10% for 1 year: CI must be more than SI, so CI is about ₹1,100."
+          right="Both give ₹1,000. Interest on interest needs a year-1 interest to start from, so the gap begins in year 2. CI − SI for 1 year = 0."
+          why="In year 1 there is no earlier interest to earn interest on."
+        />
       </Section>
 
       <Section id="difference" title="The CI minus SI difference" eyebrow="Method">
@@ -75,11 +116,24 @@ export default function Lesson() {
           <b>rule of 72</b>: years to double ≈ 72 ÷ R.
         </p>
         <DoublingRule />
+        <QuickCheck
+          kind="predict"
+          question="At simple interest a sum doubles in 5 years. In how many years does it become 8 times?"
+          options={["15 years", "20 years", "35 years", "40 years"]}
+          answer={2}
+          explanation="Doubling means interest = P in 5 years, so P per 5 years. 8 times needs interest 7P: 7 × 5 = 35 years. (15 years is the CI answer, 3 doublings.) The figure below shows both."
+        />
         <p>
           At CI every doubling takes the same time. So if a sum doubles in 5 years, it is 4 times in 10 years and 8 times in 15 years. At SI it is
           different: the same sum needs 35 years to reach 8 times.
         </p>
         <EightTimes />
+        <Trap
+          title="At SI, 4 times takes twice as long as doubling"
+          wrong="Doubles in 8 years, so 4 times in 8 × 2 = 16 years."
+          right="At SI interest is P per 8 years. 4 times needs interest 3P, so 3 × 8 = 24 years."
+          why="At SI you add equal slices of P each time. Doubling the time does not double the multiple."
+        />
         <Callout kind="tip" title="Count doublings">
           2 times = 1 doubling, 4 times = 2, 8 times = 3, 16 times = 4. Multiply by the doubling time.
         </Callout>
@@ -93,6 +147,29 @@ export default function Lesson() {
           options={["20 years", "24 years", "30 years", "36 years"]}
           answer={1}
           explanation="Interest for 3 times is 2P in 12 years, so P per 6 years. For 5 times we need 4P: 4 × 6 = 24 years."
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "SI on ₹8,000 at 5% for 3 years?", back: "SI = P × R × T ÷ 100 = 8000 × 5 × 3 ÷ 100 = ₹1,200. Amount = ₹9,200." },
+            { front: "Amount formula for compound interest?", back: "A = P(1 + R/100)^T, and CI = A − P. Year 1 gives CI = SI." },
+            { front: "CI − SI for 2 years?", back: "P(R/100)². Do not work out both. For 3 years: P(R/100)²(3 + R/100)." },
+            { front: "How do you handle half-yearly or quarterly compounding?", back: "Divide the rate and multiply the periods. Half-yearly: rate ÷ 2, periods × 2. Quarterly: rate ÷ 4, periods × 4." },
+            { front: "Why is CI bigger than SI from year 2?", back: "Each year's interest is added to the money, so the next year earns interest on it too. SI never does this." },
+            { front: "Why is CI − SI for 2 years equal to P(R/100)²?", back: "The only extra is year 1's interest (PR/100) earning interest in year 2: PR/100 × R/100 = P(R/100)²." },
+            { front: "At SI a sum doubles in 8 years. Is 4 times in 16 years?", back: "No. Interest is P per 8 years. 4 times needs 3P, so 3 × 8 = 24 years." },
+            { front: "At CI a sum doubles in 5 years. Time to become 8 times?", back: "8 = 2 × 2 × 2, three doublings: 3 × 5 = 15 years. Rule of 72: doubling time ≈ 72 ÷ R." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "Rate R is a percent of the principal, and each CI year is a percent increase on the last amount." },
+            { href: "/quantitative-aptitude/profit-loss", title: "Profit and loss", why: "Repeated percent changes multiply, the same way (1 + R/100) is multiplied each year." },
+            { href: "/quantitative-aptitude/ratio-proportion", title: "Ratio and proportion", why: "SI is directly proportional to P, R and T; that is why ratio tricks work on it." },
+          ]}
         />
       </Section>
 

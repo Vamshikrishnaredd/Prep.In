@@ -1,7 +1,27 @@
 import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { AlternateFigure, EfficiencyFigure, LcmUnitsFigure, ManDaysFigure, PipesFigure, TimeWorkDrill } from "./widgets/time-work";
+
+function TankPicture() {
+  return (
+    <svg viewBox="0 0 260 150" className="h-auto w-full max-w-sm" role="img" aria-label="A tank of 36 units with two taps pouring in 3 and 2 units a day">
+      <rect x="95" y="40" width="70" height="90" rx="4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <rect x="97" y="90" width="66" height="38" fill="#3b82f6" opacity="0.3" />
+      <text x="130" y="72" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">36 units</text>
+      <text x="130" y="112" textAnchor="middle" fontSize="12" fill="currentColor">3 + 2 = 5 a day</text>
+      <rect x="30" y="20" width="60" height="8" fill="currentColor" opacity="0.6" />
+      <rect x="82" y="20" width="8" height="30" fill="currentColor" opacity="0.6" />
+      <text x="30" y="14" fontSize="12" fill="currentColor">A: +3 a day</text>
+      <rect x="170" y="20" width="60" height="8" fill="currentColor" opacity="0.6" />
+      <rect x="170" y="20" width="8" height="30" fill="currentColor" opacity="0.6" />
+      <text x="230" y="14" textAnchor="end" fontSize="12" fill="currentColor">B: +2 a day</text>
+      <text x="130" y="146" textAnchor="middle" fontSize="12" fill="currentColor">36 ÷ 5 = 7.2 days</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -11,12 +31,27 @@ export default function Lesson() {
         simple number of units (the LCM of the days), and the sums become easy whole numbers. Pipes and tanks are the same story with water.
       </Lead>
 
+      <BigIdea
+        hook="A job is a tank: every worker pours in some units a day, so call the tank a whole number of units and just add the pours."
+        because="Daily shares add up, but days do not. So turn each 'days alone' into 'units a day', add those, then divide the tank by the total."
+        mnemonic="Add the rates, never the days."
+      >
+        <TankPicture />
+      </BigIdea>
+
       <Section id="lcm-units" title="The LCM-units method" eyebrow="Idea">
         <p>
           Say A finishes a job in 12 days and B in 18 days. Do not use fractions. Take the total work as the LCM of 12 and 18, which is 36
           units. Then A does 36 ÷ 12 = 3 units a day and B does 36 ÷ 18 = 2 units a day. Together they do 5 units a day, so the job takes
           36 ÷ 5 = 7.2 days.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="A alone needs 10 days and B alone needs 15 days. Working together, how long will they take?"
+          options={["12.5 days (the middle of 10 and 15)", "25 days", "6 days", "5 days"]}
+          answer={2}
+          explanation="Together they must beat the faster worker alone (10 days), so the middle is wrong. Tank = LCM = 30 units. A does 3 a day, B does 2 a day, so 5 a day and 30 ÷ 5 = 6 days. Try other pairs in the figure below."
+        />
         <LcmUnitsFigure />
         <Callout kind="intuition" title="Why LCM?">
           The LCM is the smallest number that both 12 and 18 divide exactly. So each worker&apos;s daily share is a whole number, and you never
@@ -39,16 +74,19 @@ export default function Lesson() {
           An inlet pipe is a worker who fills the tank. An outlet pipe or a leak is a worker who undoes the work, so its units are{" "}
           <strong>subtracted</strong>. Add the inlet units, subtract the outlet units, and divide the tank size by the net.
         </p>
-        <PipesFigure />
-        <Callout kind="pitfall" title="The tank that never fills">
-          If the leak is faster than the inflow, the net is zero or negative. The answer is not a time, it is &quot;never fills&quot;. Turn on
-          Pipe 1 (6 h) and the leak (3 h) in the figure to see it.
-        </Callout>
         <QuickCheck
+          kind="predict"
           question="A pipe fills a tank in 4 hours. A leak empties the full tank in 12 hours. Both are open. How long to fill the empty tank?"
           options={["8 hours", "6 hours", "16 hours", "3 hours"]}
           answer={1}
-          explanation="Tank = 12 units. Pipe +3 an hour, leak -1 an hour, net +2. Time = 12 ÷ 2 = 6 hours. Shortcut: (4 × 12) ÷ (12 - 4) = 6."
+          explanation="Tank = 12 units. Pipe +3 an hour, leak −1 an hour, net +2. Time = 12 ÷ 2 = 6 hours. Shortcut: (4 × 12) ÷ (12 − 4) = 6. Try these two pipes in the figure below."
+        />
+        <PipesFigure />
+        <Trap
+          title="a leak only makes the tank fill more slowly"
+          wrong="Pipe fills in 6 hours, leak empties in 3 hours. 'It will still fill, just slowly.'"
+          right="Tank = 6 units. Pipe +1 an hour, leak −2 an hour. Net = −1 an hour, so the tank never fills."
+          why="Compare the speeds first. If the leak is faster than the inflow, the net is zero or negative and there is no time answer."
         />
       </Section>
 
@@ -87,6 +125,12 @@ export default function Lesson() {
           is left day by day. The last day is often only <em>part</em> of a day.
         </p>
         <AlternateFigure />
+        <Trap
+          title="when one worker leaves early, both work the same number of days"
+          wrong="A takes 20 days, B takes 30. A leaves 5 days before the end. 'Both work x days: 5x = 60, so 12 days.'"
+          right="Tank = 60 units, A +3 a day, B +2 a day. B works x days, A works x − 5. 2x + 3(x − 5) = 60, so 5x = 75 and x = 15 days."
+          why="The one who leaves works fewer days. Give each person their own number of days before you add."
+        />
         <CompareTable
           head={["Situation", "What to do"]}
           rows={[
@@ -101,6 +145,29 @@ export default function Lesson() {
       <Section id="practice" title="Practice drill" eyebrow="Speed">
         <p>Mixed questions from every type above. Pick the method, work in units, and watch the clock.</p>
         <TimeWorkDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and answer it in your head first. Add the rates, never the days.</p>
+        <RecallCards
+          cards={[
+            { front: "A takes 12 days, B takes 18. How long together, by units?", back: "Tank = LCM = 36 units. A does 3 a day, B does 2 a day. Together 5 a day, so 36 ÷ 5 = 7.2 days." },
+            { front: "What is the two-worker shortcut for the time together?", back: "xy ÷ (x + y). For 12 and 18: 216 ÷ 30 = 7.2 days. It works for two workers only; for three or more use units." },
+            { front: "A pipe fills a tank in p hours, a leak empties it in q hours (q > p). Time with both open?", back: "pq ÷ (q − p). Check: p = 4, q = 12 gives 48 ÷ 8 = 6 hours." },
+            { front: "Why do we take the LCM of the days as the total work?", back: "It is the smallest number that every 'days alone' divides exactly. So each daily share is a whole number and fractions wait until the last step." },
+            { front: "Why does 'twice as efficient' mean half the time?", back: "Same job, double the daily share, so it ends in half the days. The time ratio is the reverse of the efficiency ratio." },
+            { front: "Does a leak always just slow the filling down?", back: "No. If the leak is faster than the pipe, the net is zero or negative and the tank never fills. Pipe 6 h, leak 3 h: net −1 unit an hour." },
+            { front: "A leaves 5 days before the end. Do A and B work the same number of days?", back: "No. If the job takes x days, B works x and A works x − 5. A 20 d, B 30 d: 2x + 3(x − 5) = 60, so x = 15 days." },
+            { front: "A is 3 times as efficient as B and takes 8 days. How long does B take?", back: "Efficiency A : B = 3 : 1, so time A : B = 1 : 3. B takes 3 × 8 = 24 days." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/hcf-lcm", title: "HCF & LCM", why: "The LCM-units trick is just an LCM: the smallest whole-number size for the job." },
+            { href: "/quantitative-aptitude/ratio-proportion", title: "Ratio & proportion", why: "Efficiency and time are inversely proportional: the time ratio is the reverse of the efficiency ratio." },
+            { href: "/quantitative-aptitude/speed-distance", title: "Speed & distance", why: "Work = rate × time, like distance = speed × time. Pipes and leaks add and subtract rates, as relative speed does." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

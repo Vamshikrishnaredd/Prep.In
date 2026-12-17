@@ -1,5 +1,7 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import {
   AgeSolverFigure,
@@ -11,6 +13,20 @@ import {
   RatioDrill,
 } from "./widgets/ratio-proportion";
 
+function BlocksPicture() {
+  return (
+    <svg viewBox="0 0 240 100" className="h-auto w-full max-w-sm" role="img" aria-label="Five equal blocks worth 1,000 rupees each: three for Ravi, two for Sita">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x={10 + i * 44} y={20} width={40} height={36} rx={4} fill={i < 3 ? "#2563eb" : "#f59e0b"} />
+      ))}
+      <text x={76} y={14} textAnchor="middle" fontSize={11} fill="currentColor">Ravi: 3 blocks</text>
+      <text x={186} y={14} textAnchor="middle" fontSize={11} fill="currentColor">Sita: 2 blocks</text>
+      <text x={120} y={78} textAnchor="middle" fontSize={11} fill="currentColor">Total ₹5,000 ÷ 5 blocks</text>
+      <text x={120} y={94} textAnchor="middle" fontSize={11} fill="currentColor">1 block = ₹1,000</text>
+    </svg>
+  );
+}
+
 export default function Lesson() {
   return (
     <>
@@ -19,6 +35,14 @@ export default function Lesson() {
         with one picture: equal blocks. Learn to draw the blocks, and money splits, partnerships and age problems all become the
         same job.
       </Lead>
+
+      <BigIdea
+        hook="A ratio is a row of equal blocks. Find what one block is worth, then every share is just a count of blocks."
+        because="All the parts in a ratio are the same size, so total ÷ number of blocks gives one block. In a partnership, the blocks become the area (money × time) of each partner."
+        mnemonic="One block first, then count blocks. For partners: profit follows area (money × time)."
+      >
+        <BlocksPicture />
+      </BigIdea>
 
       <Section id="blocks" title="Ratio as equal blocks" eyebrow="Basics">
         <p>
@@ -66,10 +90,12 @@ export default function Lesson() {
           label="Proportional rules"
         />
         <ProportionFigure />
-        <Callout kind="pitfall" title="Exam trap">
-          The third proportional to a and b is <b>b² ÷ a</b>, not a² ÷ b. The mean proportional of 4 and 9 is 6, but the
-          mean (average) is 6.5. Read the word carefully.
-        </Callout>
+        <Trap
+          title="The third proportional to a and b is a² ÷ b"
+          wrong="Third proportional to 4 and 6: 4² ÷ 6 = 16 ÷ 6, which is not even a whole number."
+          right="Third proportional to 4 and 6: 6² ÷ 4 = 9. Check: 4 : 6 = 6 : 9."
+          why="The third number continues the chain a : b = b : x, so x = b² ÷ a. Also, the mean proportional of 4 and 9 is √36 = 6, but their average is 6.5."
+        />
       </Section>
 
       <Section id="partnership" title="Partnership: money and time" eyebrow="Core">
@@ -81,12 +107,19 @@ export default function Lesson() {
           A working partner (or managing partner) first takes a salary or commission. Take that out of the profit, then split
           the rest by the area ratio, and finally add the salary back to that partner.
         </p>
-        <PartnershipFigure />
         <QuickCheck
+          kind="predict"
           question="A puts ₹2,000 for 6 months and B puts ₹3,000 for 4 months. The profit is ₹4,000. What does A get?"
           options={["₹1,600", "₹2,000", "₹2,400", "₹800"]}
           answer={1}
-          explanation="A = 2000 × 6 = 12000. B = 3000 × 4 = 12000. Ratio 1 : 1, so A gets half of ₹4,000 = ₹2,000. Looking only at capital (2 : 3) gives the wrong ₹1,600."
+          explanation="A = 2000 × 6 = 12000. B = 3000 × 4 = 12000. Ratio 1 : 1, so A gets half of ₹4,000 = ₹2,000. Looking only at capital (2 : 3) gives the wrong ₹1,600. The figure below shows why: time stretches the rectangle."
+        />
+        <PartnershipFigure />
+        <Trap
+          title="Split the whole profit by capital, and forget the salary"
+          wrong="A also works in the business for ₹1,000 a month. Capital 60 : 40 = 3 : 2. Profit ₹30,000, so A gets 3 × 6,000 = ₹18,000."
+          right="Salary first: ₹1,000 × 12 = ₹12,000. Left ₹18,000 splits 3 : 2, so A gets ₹10,800 + ₹12,000 = ₹22,800 and B gets ₹7,200."
+          why="The salary is paid for work, not for money. Only the profit left after the salary is shared by capital × time."
         />
       </Section>
 
@@ -95,6 +128,13 @@ export default function Lesson() {
           Age problems have one fixed fact: <b>the difference between two ages never changes</b>. The ratio changes, because the
           same years are added to both people.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="Two ages are in the ratio 4 : 7. After some years pass, what happens to the ratio?"
+          options={["It stays 4 : 7", "It moves closer to 1 : 1", "It moves further from 1 : 1", "It becomes 8 : 14"]}
+          answer={1}
+          explanation="The same years are added to both ages, so the gap stays fixed while both numbers grow. A fixed gap matters less and less. For example 20 and 35 (4 : 7) become 25 and 40 after 5 years, which is 5 : 8, closer to 1 : 1. Try it below."
+        />
         <AgeTimelineFigure />
         <p>
           For &quot;ratio now p : q, after t years r : s&quot;, write the ages as pk and qk, add t to both, and cross-multiply.
@@ -116,6 +156,30 @@ export default function Lesson() {
 
       <Section id="practice" title="Practice: mixed ratio questions" eyebrow="Practice">
         <RatioDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card in your head first, then check the back.</p>
+        <RecallCards
+          cards={[
+            { front: "How do you split a total in the ratio a : b?", back: "1 block = total ÷ (a + b). Each share = its parts × 1 block." },
+            { front: "The exam gives a difference, not a total. How do you find 1 block?", back: "1 block = money difference ÷ difference in parts. Ratio 7 : 4, gap ₹900: 3 blocks = ₹900, so 1 block = ₹300." },
+            { front: "Third, fourth and mean proportional?", back: "Third to a, b = b² ÷ a. Fourth to a, b, c = bc ÷ a. Mean proportional of a, b = √(ab)." },
+            { front: "Why must B match before joining A : B and B : C?", back: "A block is a fair unit only if B has the same number of blocks in both ratios. Use the LCM of B's two numbers, then read A : B : C." },
+            { front: "Why is partnership profit shared by capital × time?", back: "Money kept longer earns more. Capital × months is each partner's area, and profit follows area." },
+            { front: "Does the partner with more money always get more profit?", back: "No, time counts too. ₹2,000 for 6 months = 12,000 and ₹3,000 for 4 months = 12,000, so the profit splits 1 : 1." },
+            { front: "After some years pass, does an age ratio stay the same?", back: "No. The age gap stays fixed but the ratio moves closer to 1 : 1. Ages 20 and 35 (4 : 7) become 25 and 40 (5 : 8) after 5 years." },
+            { front: "Divide ₹7,200 in the ratio 2 : 3 : 4.", back: "Parts = 9, so 1 block = 7200 ÷ 9 = ₹800. Shares are ₹1,600, ₹2,400 and ₹3,200." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "A percent is just a ratio out of 100, so the block idea works there too." },
+            { href: "/quantitative-aptitude/mixtures-alligation", title: "Mixtures and alligation", why: "Mixing quantities in a ratio is the same equal-blocks picture." },
+            { href: "/quantitative-aptitude/profit-loss", title: "Profit and loss", why: "Partnership shares the profit by the area ratio you learned here." },
+            { href: "/quantitative-aptitude/time-work", title: "Time and work", why: "Work done in proportion to men and days is direct and inverse proportion." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

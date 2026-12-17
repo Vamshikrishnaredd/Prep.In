@@ -1,7 +1,26 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { DataDrill, EstimateRace, FourViews, PieBudget, QuestionLab } from "./widgets/data-interpretation";
+
+function BaseSeesaw() {
+  return (
+    <svg viewBox="0 0 260 112" className="h-auto w-full max-w-sm" role="img" aria-label="Two bars. 40 up to 50 is a rise of 10 over a base of 40, which is 25 percent. 50 down to 40 is a fall of 10 over a base of 50, which is 20 percent.">
+      <rect x="4" y="8" width="160" height="24" rx="3" fill="#3b82f6" />
+      <rect x="164" y="8" width="40" height="24" rx="3" fill="#22c55e" />
+      <text x="10" y="25" fontSize="12" fill="#ffffff">40 (base)</text>
+      <text x="168" y="25" fontSize="12" fill="#ffffff">+10</text>
+      <text x="4" y="48" fontSize="12" fill="currentColor">Up: 10 ÷ 40 = 25%</text>
+      <rect x="4" y="62" width="160" height="24" rx="3" fill="#3b82f6" />
+      <rect x="164" y="62" width="40" height="24" rx="3" fill="#ef4444" />
+      <text x="10" y="79" fontSize="12" fill="#ffffff">50 (base)</text>
+      <text x="168" y="79" fontSize="12" fill="#ffffff">−10</text>
+      <text x="4" y="102" fontSize="12" fill="currentColor">Down: 10 ÷ 50 = 20%</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -11,6 +30,14 @@ export default function Lesson() {
         sums are easy. The skill is finding the right cells fast and not wasting time on long division. This lesson
         shows one dataset four ways, then teaches a method you can repeat in every exam.
       </Lead>
+
+      <BigIdea
+        hook="Every DI answer is a part divided by a base: name the base first, then round until one option stands out."
+        because="Percent change, share, ratio and average are all a part over a base. Most wrong answers use the wrong base or waste time on long division."
+        mnemonic="Change over OLD, never over NEW."
+      >
+        <BaseSeesaw />
+      </BigIdea>
 
       <Section id="views" title="One dataset, four views" eyebrow="Basics">
         <p>
@@ -46,11 +73,20 @@ export default function Lesson() {
             ["\\text{new}", "the later value"],
           ]}
         />
+        <QuickCheck
+          kind="predict"
+          question="A share in a budget goes from 20% to 25%. What is its percent growth?"
+          options={["5%", "20%", "25%", "125%"]}
+          answer={2}
+          explanation="The share moved 5 percentage points. Percent growth = 5 ÷ 20 × 100 = 25%, because the old value 20 is the base. Try your own numbers in the lab below."
+        />
         <QuestionLab />
-        <Callout kind="pitfall" title="Wrong base">
-          Growth from 40 to 50 is 25% (divide by 40). A fall from 50 to 40 is 20% (divide by 50). The same gap of 10 gives
-          different percents because the base is different.
-        </Callout>
+        <Trap
+          title="The same gap of 10 always means the same percent"
+          wrong="Sales go 40 to 50: up 10, which is 25%. So 50 back to 40 is down 10, also 25%."
+          right="Divide by the old value each time. 40 to 50: 10 ÷ 40 = 25%. 50 to 40: 10 ÷ 50 = 20%."
+          why="When the direction flips, the old value changes, so the base changes too."
+        />
       </Section>
 
       <Section id="pie" title="Pie charts: percent, degrees, rupees" eyebrow="Pie charts">
@@ -82,9 +118,12 @@ export default function Lesson() {
           If the options are 20%, 25%, 30%, 35%, the gaps are 5 points. An estimate with an error under 2.5 points is
           enough. If the options are 24.6%, 24.8%, 25.0%, you must compute properly.
         </Callout>
-        <Callout kind="pitfall" title="Estimation traps">
-          Round both numbers by a similar amount. If you round the top up and the bottom down, the error grows. If the options are close together, round less or compute exactly.
-        </Callout>
+        <Trap
+          title="Rounding hard is always safe"
+          wrong="Options: 24.6%, 24.8%, 25.0%. Round 2387 ÷ 9612 to 2400 ÷ 9600 = 25%. Pick 25.0%."
+          right="The options are only 0.2 apart, so compute: 2387 ÷ 9612 = 24.8%."
+          why="Rounding moved the answer by about 0.17 points, as big as the gap between options. Round both numbers the same way, and round less when options are close."
+        />
       </Section>
 
       <Section id="practice" title="Practice" eyebrow="Drill">
@@ -95,6 +134,30 @@ export default function Lesson() {
           options={["16.7%", "20%", "25%", "50%"]}
           answer={1}
           explanation="Change = 50. Old = 250. 50 / 250 × 100 = 20%. Dividing by 300 gives the wrong answer 16.7%."
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "What is the percent change formula?", back: "(new − old) ÷ old × 100. The base is always the old value." },
+            { front: "In a pie chart, how many degrees is 1%?", back: "3.6°, because 360 ÷ 100 = 3.6. Share = angle ÷ 360." },
+            { front: "How do you simplify the ratio of two totals?", back: "Add each full row or column first, then divide both by their HCF. 270 : 210 becomes 9 : 7." },
+            { front: "A pie slice is 90° of a ₹48,000 budget. What is its value?", back: "90 ÷ 360 = ¼. One quarter of ₹48,000 = ₹12,000." },
+            { front: "Why is 40 to 50 a 25% rise but 50 to 40 a 20% fall?", back: "The base changes. Up: 10 ÷ 40 = 25%. Down: 10 ÷ 50 = 20%. Always divide by the starting value." },
+            { front: "Why can you estimate when the options are 5 points apart?", back: "An error under 2.5 points still leaves one option nearest. 2387 ÷ 9612 is about 2400 ÷ 9600 = 25%." },
+            { front: "A share goes from 20% to 25%. Is that a 5% rise?", back: "No. It is 5 percentage points. The percent rise is 5 ÷ 20 × 100 = 25%." },
+            { front: "Options are 24.6%, 24.8%, 25.0%. Can you round to 25%?", back: "No. The options are 0.2 apart, so compute exactly: 2387 ÷ 9612 = 24.8%." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "Percent change and the base idea come from here." },
+            { href: "/quantitative-aptitude/ratio-proportion", title: "Ratio and proportion", why: "DI ratios are two totals divided by their HCF." },
+            { href: "/quantitative-aptitude/averages", title: "Averages", why: "A DI average is a total over a count." },
+            { href: "/quantitative-aptitude/simplification", title: "Simplification", why: "Rounding to friendly numbers is the estimation skill." },
+          ]}
         />
       </Section>
 

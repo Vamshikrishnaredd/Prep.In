@@ -1,7 +1,25 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { AveragesDrill, BalanceBeamFigure, ConsecutiveFigure, CricketFigure, ReplaceFigure, WeightedFigure } from "./widgets/averages";
+
+function BalancePicture() {
+  return (
+    <svg viewBox="0 0 260 110" className="h-auto w-full max-w-sm" role="img" aria-label="A plank with weights at 2, 4 and 9 balances on a support at 5, the average">
+      <line x1="20" y1="60" x2="240" y2="60" stroke="currentColor" strokeWidth="3" />
+      <polygon points="130,62 118,84 142,84" fill="currentColor" opacity="0.6" />
+      <circle cx="64" cy="48" r="8" fill="currentColor" opacity="0.8" />
+      <circle cx="108" cy="48" r="8" fill="currentColor" opacity="0.8" />
+      <circle cx="218" cy="48" r="8" fill="currentColor" opacity="0.8" />
+      <text x="64" y="76" fontSize="11" textAnchor="middle" fill="currentColor">2</text>
+      <text x="108" y="76" fontSize="11" textAnchor="middle" fill="currentColor">4</text>
+      <text x="218" y="76" fontSize="11" textAnchor="middle" fill="currentColor">9</text>
+      <text x="130" y="102" fontSize="12" textAnchor="middle" fill="currentColor">support at 5 = average</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -11,6 +29,14 @@ export default function Lesson() {
         average question is a question about the total. In this lesson you will learn to think in totals, and to spot the small traps that
         exam setters love.
       </Lead>
+
+      <BigIdea
+        hook="The average is the balance point of a group: it is the total shared out equally, so always think in totals."
+        because="Gaps above the average and gaps below it cancel exactly, like weights on a see-saw. So Total = Average × Number, and every change in the group is a change in the total."
+        mnemonic="TAN triangle: Total on top, Average × Number below. Cover the one you want."
+      >
+        <BalancePicture />
+      </BigIdea>
 
       <Section id="idea" title="The average is a balance point" eyebrow="Basics">
         <Formula
@@ -52,10 +78,12 @@ export default function Lesson() {
             [String.raw`A`, "The old average."],
           ]}
         />
-        <Callout kind="pitfall" title="n or n + 1?">
-          When a person is replaced, the group size stays at <Tex>n</Tex>. When a person joins, it becomes <Tex>n+1</Tex>. When a person
-          leaves, it becomes <Tex>n-1</Tex>. Using the wrong count is the most common mistake in this chapter.
-        </Callout>
+        <Trap
+          title="After any change, divide by the same n"
+          wrong="Average of 5 people is 20 (total 100). One aged 30 leaves. New average = 70 ÷ 5 = 14."
+          right="Leaving makes the group 4, not 5. New average = 70 ÷ 4 = 17.5. Replace keeps n, join gives n + 1, leave gives n - 1."
+          why="The divisor is the new head count, not the old one."
+        />
       </Section>
 
       <Section id="weighted" title="Combining groups: the weighted average" eyebrow="Method">
@@ -64,16 +92,19 @@ export default function Lesson() {
           It leans towards the bigger section. Find the total marks of each section (size x average), add them, and divide by the total
           students.
         </p>
-        <WeightedFigure />
-        <Callout kind="pitfall" title="Never average the averages">
-          If A has 10 students with average 80 and B has 40 students with average 60, the answer is not 70. It is{" "}
-          <Tex>{String.raw`\frac{800+2400}{50}=64`}</Tex>, close to 60 because B is four times bigger.
-        </Callout>
         <QuickCheck
+          kind="predict"
           question="10 students average 80 marks and 40 students average 60 marks. What is the average of all 50?"
           options={["70", "64", "68", "66"]}
           answer={1}
-          explanation="Total marks = 10 x 80 + 40 x 60 = 800 + 2400 = 3200. Average = 3200 / 50 = 64."
+          explanation="Total marks = 10 × 80 + 40 × 60 = 800 + 2400 = 3200. Average = 3200 ÷ 50 = 64. It leans to 60 because that group is four times bigger. Try it in the figure below."
+        />
+        <WeightedFigure />
+        <Trap
+          title="The combined average is the average of the two averages"
+          wrong="A: 20 students, average 50. B: 30 students, average 70. Combined = (50 + 70) ÷ 2 = 60."
+          right="Combined = (20 × 50 + 30 × 70) ÷ 50 = (1000 + 2100) ÷ 50 = 62, leaning to the bigger group B."
+          why="Averages carry weight equal to their group sizes. Equal sizes are the only case where the simple middle works."
         />
       </Section>
 
@@ -93,6 +124,30 @@ export default function Lesson() {
       <Section id="practice" title="Practice drill" eyebrow="Practice">
         <p>Ten timed questions. The wrong options are the usual mistakes, so check your working before you pick.</p>
         <AveragesDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card in your head before you read the back. If you cannot answer, read the lesson part again.</p>
+        <RecallCards
+          cards={[
+            { front: "How do total and average connect?", back: "Total = Average × Number of values, so Average = Total ÷ Number. Find the totals first, then divide at the end." },
+            { front: "A person in a group of n is replaced. Divide by n or n + 1?", back: "By n. Replacing keeps the size. New person = old person + n × rise in average (minus if it falls)." },
+            { front: "A new member joins a group of n and the average rises by d. Find the new member.", back: "New member = old average + (n + 1) × d. The group becomes n + 1. Check: 4 members, average 15, rise 2: 15 + 5 × 2 = 25." },
+            { front: "What is the average of an equally spaced run of numbers?", back: "(First + last) ÷ 2, which is the middle term. First n natural numbers: (n + 1) ÷ 2. First n odd numbers: n." },
+            { front: "Why do gaps from the average always add to 0?", back: "The average is the balance point. Gaps above cancel gaps below, like a see-saw. Sum of gaps = Total − n × Average = 0." },
+            { front: "Why does a combined average lean to the bigger group?", back: "The bigger group has more members, so its total carries more weight. Combined = (n1 × a1 + n2 × a2) ÷ (n1 + n2)." },
+            { front: "Can you average two class averages to get the whole-class average?", back: "Only if the groups are the same size. 10 students at 80 and 40 at 60: total 3200 ÷ 50 = 64, not 70." },
+            { front: "Average 40 after 9 innings. What must the 10th score be to reach 42?", back: "Next = old average + (n + 1) × d = 40 + 10 × 2 = 60. Check: (360 + 60) ÷ 10 = 42." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/ratio-proportion", title: "Ratio and proportion", why: "A weighted average is a ratio of group sizes in disguise." },
+            { href: "/quantitative-aptitude/mixtures-alligation", title: "Mixtures and alligation", why: "Alligation is the weighted average run backwards." },
+            { href: "/quantitative-aptitude/speed-distance", title: "Speed and distance", why: "Average speed is a weighted average, not the middle of two speeds." },
+            { href: "/quantitative-aptitude/percentages", title: "Percentages", why: "Averages of percentages need the same weights by size." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">
