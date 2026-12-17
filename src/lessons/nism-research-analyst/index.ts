@@ -2,6 +2,7 @@ import type { LessonLoaders } from "../types";
 
 // Register each lesson here once it typechecks: "topic-slug": () => import("./topic-slug"),
 export const lessons: LessonLoaders = {
+  "equity-debt-terms": () => import("./equity-debt-terms"),
   "financial-statements": () => import("./financial-statements"),
   "technical-charts": () => import("./technical-charts"),
   "ratio-analysis": () => import("./ratio-analysis"),
