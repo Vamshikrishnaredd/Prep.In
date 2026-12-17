@@ -66,7 +66,7 @@ export default function Lesson() {
           question="Take the series 1, 4, 9, 16, 25. The 1st gaps are 3, 5, 7, 9, which are not equal. What will the 2nd gaps be?"
           options={["All 3", "All 2", "2, 4, 6, 8 (growing)", "All 0"]}
           answer={1}
-          explanation="The 2nd gaps are 2, 2, 2, 2: every step the gap grows by exactly 2, because (n + 1)² − n² = 2n + 1. A constant 2nd row means a square pattern. Try other series in the table below."
+          explanation="The 2nd gaps are 2, 2, 2: every step the gap grows by exactly 2, because (n + 1)² − n² = 2n + 1. A constant 2nd row means a square pattern. Try other series in the table below."
         />
         <DifferenceTable />
         <Callout kind="tip" title="Which row tells you what?">
@@ -123,7 +123,7 @@ export default function Lesson() {
           question="What is the mirror (opposite) letter of F? A is the mirror of Z, B of Y."
           options={["S", "T", "U", "V"]}
           answer={2}
-          explanation="F is position 6. 27 − 6 = 21, and the 21st letter is U. A pair always adds to 27, so 6 + 21 = 27. The figure below lets you check more pairs."
+          explanation="F is position 6. 27 − 6 = 21, and the 21st letter is U. A pair always adds to 27, so 6 + 21 = 27. The letter figure below (Groups mode) shows pairs adding to 27."
         />
         <LetterSeries />
         <Trap
@@ -133,7 +133,7 @@ export default function Lesson() {
           why="A is 1, not 0. Every mirror pair adds to 27, not 26."
         />
         <Callout kind="note" title="Repeating patterns with blanks">
-          In a pattern like a_bca_bc_bc, look for the shortest block that repeats (here abc). Use a stretch with no blanks to find the block.
+          In a pattern like ab_abcab_abc, look for the shortest block that repeats (here abc). Use a stretch with no blanks, such as abcab, to find the block.
         </Callout>
       </Section>
 

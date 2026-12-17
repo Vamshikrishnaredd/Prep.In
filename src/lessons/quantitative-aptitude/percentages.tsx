@@ -107,7 +107,7 @@ export default function Lesson() {
           question="A is 25% more than B. So B is what percent less than A?"
           options={["25%", "20%", "33.33%", "125%"]}
           answer={1}
-          explanation="Let B = 100, so A = 125. The gap is 25, but the base is now A: 25 / 125 = 20%. Drag the bars below: the gap stays, the base changes, so the percent changes."
+          explanation="Let B = 100, so A = 125. The gap is 25, but the base is now A: 25 / 125 = 20%. Move the A and B sliders below: the gap stays, the base changes, so the percent changes."
         />
         <BaseTrap />
         <CompareTable
@@ -180,7 +180,7 @@ export default function Lesson() {
             a: "Change = 50. Base = old price 250. 50 / 250 x 100 = 20%.",
           },
           {
-            q: "Mr. Reddy salary of ₹25,000 is raised by 20% and then cut by 20%. What is the new salary, and what is the net change?",
+            q: "Mr. Reddy’s salary of ₹25,000 is raised by 20% and then cut by 20%. What is the new salary, and what is the net change?",
             level: "Medium",
             a: "25,000 x 1.2 = 30,000. Then 30,000 x 0.8 = 24,000. Net = 20 - 20 + (20)(-20)/100 = -4%, a loss of ₹1,000.",
           },

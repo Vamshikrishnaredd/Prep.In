@@ -181,7 +181,7 @@ export default function Lesson() {
             { title: "Unit digit", body: "Find the cycle of the last digit (length 1, 2 or 4). Power mod cycle length gives the position; remainder 0 means last." },
             { title: "Remainders", body: "Remainder of a sum or product = remainder of the remainders. Use −1 when the number is one less than the divisor." },
             { title: "Factors", body: "N = p^a q^b: count = (a+1)(b+1). Sum = (p^(a+1) − 1)/(p − 1) times the same for q." },
-            { title: "Least to add", body: "To make n divisible by k, add k − (n mod k). To subtract, remove n mod k." },
+            { title: "Least to add", body: "To make n divisible by k, add k − (n mod k), or nothing if n mod k is 0. To subtract, remove n mod k." },
           ]}
         />
       </Section>

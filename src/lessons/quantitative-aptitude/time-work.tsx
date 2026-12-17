@@ -79,7 +79,7 @@ export default function Lesson() {
           question="A pipe fills a tank in 4 hours. A leak empties the full tank in 12 hours. Both are open. How long to fill the empty tank?"
           options={["8 hours", "6 hours", "16 hours", "3 hours"]}
           answer={1}
-          explanation="Tank = 12 units. Pipe +3 an hour, leak −1 an hour, net +2. Time = 12 ÷ 2 = 6 hours. Shortcut: (4 × 12) ÷ (12 − 4) = 6. Try these two pipes in the figure below."
+          explanation="Tank = 12 units. Pipe +3 an hour, leak −1 an hour, net +2. Time = 12 ÷ 2 = 6 hours. Shortcut: (4 × 12) ÷ (12 − 4) = 6. Try this pipe and leak in the figure below."
         />
         <PipesFigure />
         <Trap

@@ -168,8 +168,8 @@ export default function Lesson() {
           },
           {
             level: "Easy",
-            q: "3 : 10 :: 5 : ?",
-            a: "Test on 3 : 10. n² = 9, so n² + 1 = 10. Apply to 5: 25 + 1 = 26. Answer: 26.",
+            q: "3 : 10 :: 4 : 17 :: 5 : ?",
+            a: "Both n² + 1 and 3n + 1 turn 3 into 10, so check the second pair: 4² + 1 = 17 fits, but 3 × 4 + 1 = 13 does not. The rule is n² + 1. Apply to 5: 25 + 1 = 26. Answer: 26.",
           },
           {
             level: "Medium",

@@ -88,7 +88,7 @@ export default function Lesson() {
         <Trap
           title="The right part of the answer can be a single digit"
           wrong="97² = 94 | 9 = 949."
-          right="97² = 94 | 09 = 9409. Here d = 3 and d² = 09, which always takes two digits."
+          right="97² = 94 | 09 = 9409. Here d = 3 and d² = 09, which takes two digits (for d up to 9)."
           why="The right part is the 'hundreds' column, so it needs two places."
         />
         <Callout kind="tip" title="Two more quick ones">
@@ -162,7 +162,7 @@ export default function Lesson() {
         <KeyIdeas
           items={[
             { title: "BODMAS", body: "Brackets, Of, then ÷ and × together (left to right), then + and − together (left to right). 48 ÷ 6 × 2 = 16." },
-            { title: "Squares near 100 and 50", body: "(100 − d)² = (100 − 2d) | d². (50 + d)² = (25 + d) | d². d² always takes two digits." },
+            { title: "Squares near 100 and 50", body: "(100 − d)² = (100 − 2d) | d². (50 + d)² = (25 + d) | d². For d up to 9, d² takes two digits (carry if larger)." },
             { title: "Ends in 5, and × 11", body: "n5² = n(n + 1) | 25. ab × 11 = a | (a + b) | b, with carry." },
             { title: "Multiply fast", body: "× 25 = ÷ 4 then × 100. × 125 = ÷ 8 then × 1000. × 5 = ÷ 2 then × 10." },
             { title: "Fractions", body: "1/7 = 14 2/7 %, 1/8 = 12.5%, 1/9 = 11.11%, 1/11 = 9.09%, 1/12 = 8.33%, 1/16 = 6.25%. Compare a/b and c/d by a×d and c×b." },

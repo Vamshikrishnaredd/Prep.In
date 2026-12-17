@@ -122,7 +122,7 @@ export default function Lesson() {
           title="Rounding hard is always safe"
           wrong="Options: 24.6%, 24.8%, 25.0%. Round 2387 ÷ 9612 to 2400 ÷ 9600 = 25%. Pick 25.0%."
           right="The options are only 0.2 apart, so compute: 2387 ÷ 9612 = 24.8%."
-          why="Rounding moved the answer by about 0.17 points, as big as the gap between options. Round both numbers the same way, and round less when options are close."
+          why="Rounding moved the answer by about 0.17 points, almost as big as the 0.2 gap between options. Round both numbers the same way, and round less when options are close."
         />
       </Section>
 
