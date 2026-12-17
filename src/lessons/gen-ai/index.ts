@@ -11,4 +11,5 @@ export const lessons: LessonLoaders = {
   "fine-tuning-lora": () => import("./fine-tuning-lora"),
   "agents-tools": () => import("./agents-tools"),
   "llm-evaluation": () => import("./llm-evaluation"),
+  "llm-serving": () => import("./llm-serving"),
 };
