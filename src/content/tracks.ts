@@ -384,7 +384,7 @@ export const tracks: Track[] = [
       { slug: "research-reports", title: "Writing a good research report", blurb: "What a strong report contains, and a checklist to test one.", level: "Advanced" },
       { slug: "ra-regulations", title: "SEBI rules for research analysts", blurb: "RA Regulations, conflicts and disclosures, code of conduct, GSM/ASM and the investor charter.", level: "Advanced" },
       { slug: "technical-charts", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
-      { slug: "technical-indicators", title: "Technical indicators", blurb: "Moving averages, RSI, MACD, Bollinger Bands and volume, computed live.", level: "Advanced" },
+      { slug: "technical-indicators", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
     ],
   },
 ];
