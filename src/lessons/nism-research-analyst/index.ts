@@ -8,4 +8,6 @@ export const lessons: LessonLoaders = {
   "dcf-valuation": () => import("./dcf-valuation"),
   "industry-analysis": () => import("./industry-analysis"),
   "relative-valuation": () => import("./relative-valuation"),
+  "ra-regulations": () => import("./ra-regulations"),
+  "company-analysis": () => import("./company-analysis"),
 };
