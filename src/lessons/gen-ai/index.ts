@@ -5,4 +5,6 @@ export const lessons: LessonLoaders = {
   "tokenization": () => import("./tokenization"),
   "llm-training": () => import("./llm-training"),
   "prompting": () => import("./prompting"),
+  "vector-search": () => import("./vector-search"),
+  "rag": () => import("./rag"),
 };
