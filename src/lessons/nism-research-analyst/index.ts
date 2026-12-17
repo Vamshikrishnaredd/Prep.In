@@ -6,4 +6,6 @@ export const lessons: LessonLoaders = {
   "technical-charts": () => import("./technical-charts"),
   "ratio-analysis": () => import("./ratio-analysis"),
   "dcf-valuation": () => import("./dcf-valuation"),
+  "industry-analysis": () => import("./industry-analysis"),
+  "relative-valuation": () => import("./relative-valuation"),
 };
