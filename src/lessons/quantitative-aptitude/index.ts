@@ -13,4 +13,5 @@ export const lessons: LessonLoaders = {
   "simplification": () => import("./simplification"),
   "interest": () => import("./interest"),
   "ratio-proportion": () => import("./ratio-proportion"),
+  "data-interpretation": () => import("./data-interpretation"),
 };

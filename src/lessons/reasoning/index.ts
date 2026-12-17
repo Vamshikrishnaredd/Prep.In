@@ -12,4 +12,5 @@ export const lessons: LessonLoaders = {
   "calendars": () => import("./calendars"),
   "venn-diagrams": () => import("./venn-diagrams"),
   "order-ranking": () => import("./order-ranking"),
+  "logic-puzzles": () => import("./logic-puzzles"),
 };
