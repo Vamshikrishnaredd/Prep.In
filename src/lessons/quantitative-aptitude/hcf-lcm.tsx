@@ -13,7 +13,7 @@ import {
 
 function CutAndMeetPicture() {
   return (
-    <svg viewBox="0 0 260 150" className="h-auto w-full max-w-sm" role="img" aria-label="Two ropes of 12 and 18 cut into equal pieces of 6, and two buses every 4 and every 6 minutes meeting again at 12">
+    <svg viewBox="0 0 290 150" className="h-auto w-full max-w-sm" role="img" aria-label="Two ropes of 12 and 18 cut into equal pieces of 6, and two buses every 4 and every 6 minutes meeting again at 12">
       <text x="10" y="14" fontSize="11" fill="currentColor">HCF cuts: ropes 12 and 18, piece = 6</text>
       <rect x="10" y="22" width="48" height="16" fill="#2563eb" fillOpacity="0.35" stroke="#2563eb" />
       <rect x="58" y="22" width="48" height="16" fill="#2563eb" fillOpacity="0.35" stroke="#2563eb" />

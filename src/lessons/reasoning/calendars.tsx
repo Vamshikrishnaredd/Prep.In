@@ -16,7 +16,7 @@ function WeeksPicture() {
     <svg viewBox="0 0 260 170" className="h-auto w-full max-w-sm" role="img" aria-label="30 days drawn as 4 full weeks of 7 grey days and 2 leftover amber days">
       {cells}
       <text x="10" y="146" fontSize="13" fill="#52525b">4 full weeks (grey): ignore them</text>
-      <text x="10" y="164" fontSize="13" fill="#b45309">2 odd days (amber): only these move the day</text>
+      <text x="10" y="164" fontSize="13" fill="#b45309">2 odd days (amber): only these count</text>
     </svg>
   );
 }

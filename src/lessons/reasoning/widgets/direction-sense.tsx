@@ -194,9 +194,28 @@ export function PathBuilder() {
         {!atStart && (
           <g>
             <line x1={sx(0)} y1={sy(0)} x2={sx(cur.x)} y2={sy(cur.y)} stroke={C.red} strokeWidth={2} strokeDasharray="6 4" />
-            <text x={r3((sx(0) + sx(cur.x)) / 2 + 8)} y={r3((sy(0) + sy(cur.y)) / 2 - 6)} fontSize={12} fontWeight={700} fill={C.red}>
-              {`${km(dist)} km`}
-            </text>
+            {(() => {
+              // Put the distance label beside the dashed line, on the side away from the walked route,
+              // so it never sits on top of a leg label.
+              const mx = (sx(0) + sx(cur.x)) / 2;
+              const my = (sy(0) + sy(cur.y)) / 2;
+              const len = Math.hypot(sx(cur.x) - sx(0), sy(cur.y) - sy(0)) || 1;
+              let nx = -(sy(cur.y) - sy(0)) / len;
+              let ny = (sx(cur.x) - sx(0)) / len;
+              const pts = poses.slice(0, k + 1);
+              const cx = pts.reduce((t, q) => t + sx(q.x), 0) / pts.length;
+              const cy = pts.reduce((t, q) => t + sy(q.y), 0) / pts.length;
+              const side = (cx - mx) * nx + (cy - my) * ny;
+              if (side > 1 || (Math.abs(side) <= 1 && nx * 6 + ny * 14 > 0)) {
+                nx = -nx;
+                ny = -ny;
+              }
+              return (
+                <text x={r3(mx + nx * 12)} y={r3(my + ny * 12 + 4)} textAnchor={nx > 0.3 ? "start" : nx < -0.3 ? "end" : "middle"} fontSize={12} fontWeight={700} fill={C.red}>
+                  {`${km(dist)} km`}
+                </text>
+              );
+            })()}
           </g>
         )}
         {/* route */}

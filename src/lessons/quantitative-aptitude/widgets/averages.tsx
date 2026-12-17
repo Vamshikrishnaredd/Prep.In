@@ -54,7 +54,7 @@ export function BalanceBeamFigure() {
               closed
             />
             <VLine s={s} x={base} color={C.violet} />
-            <Label s={s} x={base} y={6.1} color={C.violet} size={11}>{`base ${base}`}</Label>
+            <Label s={s} x={base} y={6.1} anchor={base > 80 ? "end" : "start"} dx={base > 80 ? -4 : 0} color={C.violet} size={11}>{`base ${base}`}</Label>
             <Dot s={s} x={mean} y={0.25} r={4} color={C.green} title={`Average ${num(mean)}`} />
             {vals.map((v, i) => (
               <g key={i}>
@@ -143,8 +143,8 @@ export function ReplaceFigure() {
             <Bars s={s} data={bars} />
             <HLine s={s} y={avg} color={C.muted} />
             <HLine s={s} y={newAvg} color={C.green} dash="0" />
-            <Label s={s} x={s.xDomain[1]} y={newAvg} anchor="end" dy={-6} color={C.green} size={11}>{`new average ${newAvg}`}</Label>
-            <Label s={s} x={s.xDomain[1]} y={avg} anchor="end" dy={14} color={C.muted} size={11}>{`old average ${avg}`}</Label>
+            <Label s={s} x={s.xDomain[1]} y={newAvg} anchor="end" dy={newAvg >= avg ? -6 : 14} color={C.green} size={11}>{`new average ${newAvg}`}</Label>
+            <Label s={s} x={s.xDomain[1]} y={avg} anchor="end" dy={newAvg >= avg ? 14 : -6} color={C.muted} size={11}>{`old average ${avg}`}</Label>
           </>
         )}
       </Plot>

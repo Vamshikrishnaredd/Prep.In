@@ -28,7 +28,7 @@ function LoopPicture() {
       <g fontSize="11" textAnchor="middle" fill="currentColor">
         <text x="130" y="72">3, 3², 3³, 3⁴</text>
         <text x="130" y="86">go round clockwise</text>
-        <text x="215" y="30" textAnchor="start">then repeat</text>
+        <text x="190" y="30" textAnchor="start">then repeat</text>
       </g>
     </svg>
   );

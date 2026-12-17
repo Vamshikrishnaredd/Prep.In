@@ -458,7 +458,16 @@ export function PathFigure() {
           strokeWidth={2}
         />
         <T x={cx - (outW * S) / 2 + (we * S) / 2} y={cy + 4} size={11}>{`w`}</T>
-        <T x={cx} y={cy + 4} color={C.green}>{`garden ${inW} × ${inH}`}</T>
+        {/* A narrow garden cannot hold its label: put it to the left of the plot instead. */}
+        {(() => {
+          const g = `garden ${inW} × ${inH}`;
+          const fits = g.length * 6.6 + 8 < inW * S;
+          return (
+            <T x={fits ? cx : rd(cx - (outW * S) / 2 - 8)} y={cy + 4} anchor={fits ? "middle" : "end"} color={C.green}>
+              {g}
+            </T>
+          );
+        })()}
         <T x={cx} y={cy - (outH * S) / 2 - 6}>{`${outW} m`}</T>
         <T x={cx + (outW * S) / 2 + 8} y={cy + 4} anchor="start">{`${outH} m`}</T>
       </svg>
