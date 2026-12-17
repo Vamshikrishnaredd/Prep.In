@@ -9,4 +9,6 @@ export const lessons: LessonLoaders = {
   "rag": () => import("./rag"),
   "advanced-rag": () => import("./advanced-rag"),
   "fine-tuning-lora": () => import("./fine-tuning-lora"),
+  "agents-tools": () => import("./agents-tools"),
+  "llm-evaluation": () => import("./llm-evaluation"),
 };
