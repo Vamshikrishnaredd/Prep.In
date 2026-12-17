@@ -1,6 +1,43 @@
 import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, StepsList } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { CodedRelations, FamilyTreeBuilder, RelationCalculator, RelationsDrill } from "./widgets/blood-relations";
+
+function MiniTree() {
+  return (
+    <svg viewBox="0 0 240 176" className="h-auto w-full max-w-sm" role="img" aria-label="A three-generation family tree: grandparents joined by a double line, their son and daughter joined by a single line, and the son's child drawn as a diamond with a question mark because the gender is not given">
+      <g fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="48" y="10" width="24" height="24" />
+        <circle cx="140" cy="22" r="12" />
+        <line x1="72" y1="18" x2="128" y2="18" />
+        <line x1="72" y1="26" x2="128" y2="26" />
+        <line x1="100" y1="26" x2="100" y2="56" />
+        <line x1="50" y1="56" x2="150" y2="56" />
+        <line x1="50" y1="56" x2="50" y2="70" />
+        <line x1="150" y1="56" x2="150" y2="70" />
+        <rect x="38" y="70" width="24" height="24" />
+        <circle cx="150" cy="82" r="12" />
+        <line x1="50" y1="94" x2="50" y2="122" />
+        <polygon points="50,122 70,142 50,162 30,142" />
+      </g>
+      <g fill="currentColor" fontSize="14" textAnchor="middle" fontWeight="700">
+        <text x="60" y="27">+</text>
+        <text x="140" y="27">&#8722;</text>
+        <text x="50" y="87">+</text>
+        <text x="150" y="87">&#8722;</text>
+        <text x="50" y="147">?</text>
+      </g>
+      <g fill="currentColor" fontSize="11">
+        <text x="168" y="26">Grandmother</text>
+        <text x="4" y="52">Grandfather</text>
+        <text x="168" y="86">Aunt</text>
+        <text x="72" y="86">Father</text>
+        <text x="80" y="146">Child: boy or girl?</text>
+      </g>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -9,6 +46,14 @@ export default function Lesson() {
         Blood-relation questions look like riddles, but they are drawing problems. Read one statement, draw one small step, and the answer
         shows itself. The two ways to lose marks are holding the family in your head and guessing a gender that was never given.
       </Lead>
+
+      <BigIdea
+        hook="Draw one small step for every statement, and give a person a gender only when a word gives it."
+        because="Brothers and sisters share parents, so the drawing shows every link at once. A word like 'mother' or 'brother' describes only the first person in the sentence, never the second."
+        mnemonic="Left letter speaks, right letter waits: in 'A is the mother of B' only A gets a gender."
+      >
+        <MiniTree />
+      </BigIdea>
 
       <Section id="draw" title="Draw the family, one statement at a time" eyebrow="Basics">
         <p>
@@ -19,17 +64,18 @@ export default function Lesson() {
           Brothers and sisters share the same parents. A word like <i>father, mother, brother, sister, son, daughter, husband, wife</i> tells you the gender of
           the first person in the sentence only.
         </Callout>
+        <QuickCheck
+          kind="predict"
+          question="A × B means A is the sister of B. What do we know about B?"
+          options={["B is a brother", "B is a sister", "B is a brother or a sister, we cannot say", "B is the father of A"]}
+          answer={2}
+          explanation="The word 'sister' fixes A as female. B is only a sibling of A. B can be a boy or a girl, so never write a gender for B. The diamond in the figure below shows this."
+        />
         <FamilyTreeBuilder />
         <p>
           Notice that the tree grew in the same order as the statements. You never needed to remember anything: the page held it for you. On exam
           day, your rough sheet does the same job.
         </p>
-        <QuickCheck
-          question="A × B means A is the sister of B. What do we know about B?"
-          options={["B is a brother", "B is a sister", "B is a brother or a sister, we cannot say", "B is the father of A"]}
-          answer={2}
-          explanation="The word 'sister' fixes A as female. B is only a sibling of A. B can be a boy or a girl, so never write a gender for B."
-        />
       </Section>
 
       <Section id="chains" title="Relation words and the chain method" eyebrow="Basics">
@@ -51,6 +97,13 @@ export default function Lesson() {
           ]}
           caption="Paternal means father's side. Maternal means mother's side."
         />
+        <QuickCheck
+          kind="predict"
+          question="What is your father's wife's brother?"
+          options={["Paternal uncle", "Maternal uncle", "Brother-in-law", "Cousin"]}
+          answer={1}
+          explanation="Father's wife is your mother. Her brother is your mother's brother: your maternal uncle. Try more chains in the calculator below."
+        />
         <RelationCalculator />
         <p>Three rules shorten almost every long chain. Use them before you name anything.</p>
         <StepsList
@@ -60,15 +113,11 @@ export default function Lesson() {
             { title: "A parent's son or daughter is your brother or sister", body: "Mother's son = brother. Father's daughter = sister." },
           ]}
         />
-        <Callout kind="pitfall" title="The 'only' trap">
-          &ldquo;My mother&rsquo;s only daughter&rdquo; is <b>you</b> if you are a woman, and your <b>sister</b> if you are a man. The word &ldquo;only&rdquo; makes the person
-          unique, so check the speaker&rsquo;s gender before you simplify.
-        </Callout>
-        <QuickCheck
-          question="What is your father's wife's brother?"
-          options={["Paternal uncle", "Maternal uncle", "Brother-in-law", "Cousin"]}
-          answer={1}
-          explanation="Father's wife is your mother. Her brother is your mother's brother: your maternal uncle."
+        <Trap
+          title="'My mother's only daughter' is always my sister"
+          wrong="Priya says: 'Pointing to her, this is my mother's only daughter.' We write: she is Priya's sister."
+          right="Priya is a woman, and her mother has only one daughter, so that daughter is Priya herself. Only if the speaker is a man does the phrase mean his sister."
+          why="The word 'only' makes the person unique, so check the speaker's gender before you simplify."
         />
       </Section>
 
@@ -79,10 +128,12 @@ export default function Lesson() {
           &ldquo;left letter is the ___ of right letter&rdquo;.
         </p>
         <CodedRelations />
-        <Callout kind="pitfall" title="The gender trap">
-          Only the <b>left</b> letter of each sign gets a gender. The last letter in the chain often has no gender at all. If your answer needs that
-          gender, the true answer is &ldquo;cannot be determined&rdquo;, or &ldquo;son or daughter&rdquo; in the exam&rsquo;s own words. Use the toggle in the figure to see this happen.
-        </Callout>
+        <Trap
+          title="The last letter in a coded chain has a gender too"
+          wrong="Code: × brother, ÷ daughter, + father. In X × Y ÷ Z + W, X is Y's brother, Y is Z's daughter and Z is W's father. So W is X's brother."
+          right="Only the left letter of each sign gets a gender. W was never described, so W is X's brother or sister: cannot be determined."
+          why="If your answer needs the last letter's gender, say 'cannot be determined'."
+        />
       </Section>
 
       <Section id="traps" title="Photograph questions and exam traps" eyebrow="Exam practice">
@@ -92,6 +143,29 @@ export default function Lesson() {
           guess a gender?
         </p>
         <RelationsDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and say the answer aloud first. If you hesitate, draw it.</p>
+        <RecallCards
+          cards={[
+            { front: "What do the square, circle and diamond mean in a family drawing?", back: "Square + = man, circle − = woman, diamond ? = gender not given. Single line = siblings, double line = married, line down = parent to child." },
+            { front: "What is your father's wife?", back: "Your mother. A parent's husband or wife is your other parent." },
+            { front: "What is your mother's brother called?", back: "Your maternal uncle (mama). Maternal means mother's side, paternal means father's side." },
+            { front: "A × B: A is the sister of B. B ÷ C: B is the father of C. What is A to C?", back: "A is a woman and the sister of C's father, so she is C's paternal aunt." },
+            { front: "Why does only the first person in 'A is the mother of B' get a gender?", back: "The word 'mother' describes A. B is just her child, and can be a son or a daughter." },
+            { front: "Why draw the family instead of holding it in your head?", back: "The page holds the family for you, so your mind stays free. One statement, one small drawing." },
+            { front: "Is 'my mother's only daughter' always my sister?", back: "No. If I am a woman, it is me. If I am a man, it is my sister. Check the speaker's gender first." },
+            { front: "In a coded chain, does the last letter have a gender?", back: "No, only the left letter of each sign gets one. If the answer needs the last letter's gender, say 'cannot be determined'." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/coding-decoding", title: "Coding-decoding", why: "A sign standing for a relation is a code you decode one step at a time." },
+            { href: "/reasoning/direction-sense", title: "Direction sense", why: "Same habit: draw each statement as you read it, never hold it in your head." },
+            { href: "/reasoning/logic-puzzles", title: "Logic puzzles", why: "Do not assume what the clues do not give, just like a missing gender." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet" eyebrow="Revise">

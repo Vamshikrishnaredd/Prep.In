@@ -1,6 +1,25 @@
 import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, StepsList } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { DataSufficiencyDrill, FlowWidget, PossibilityWidget, ReasoningDsWidget, TrapsWidget } from "./widgets/data-sufficiency";
+
+function EnoughPicture() {
+  return (
+    <svg viewBox="0 0 260 90" className="h-auto w-full max-w-sm" role="img" aria-label="Three steps in order: I alone, II alone, then both together">
+      <g fontSize="12" textAnchor="middle" fill="currentColor">
+        <rect x="4" y="22" width="68" height="44" rx="8" fill="none" stroke="currentColor" strokeWidth="2" />
+        <text x="38" y="49">I alone</text>
+        <rect x="96" y="22" width="68" height="44" rx="8" fill="none" stroke="currentColor" strokeWidth="2" />
+        <text x="130" y="49">II alone</text>
+        <rect x="188" y="22" width="68" height="44" rx="8" fill="none" stroke="currentColor" strokeWidth="2" />
+        <text x="222" y="49">Together</text>
+        <path d="M74 44 H94 M166 44 H186" stroke="currentColor" strokeWidth="2" />
+        <text x="130" y="84">one answer = enough</text>
+      </g>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +29,14 @@ export default function Lesson() {
         information to find one?</b> You often stop halfway, and that saves time. This lesson gives you a way to decide
         quickly and without mistakes.
       </Lead>
+
+      <BigIdea
+        hook="You are asked WHETHER the question can be answered, not WHAT the answer is: one definite answer, even a firm No, means enough."
+        because="Enough means the statements leave exactly one possible answer. They do not leave a guess, and you never have to calculate it."
+        mnemonic="Test in the order: I alone, II alone, then together."
+      >
+        <EnoughPicture />
+      </BigIdea>
 
       <Section id="five-options" title="The question and the five options" eyebrow="Basics">
         <p>
@@ -50,6 +77,23 @@ export default function Lesson() {
             { title: "Cross out with both", body: "Keep the cases that pass both statements." },
           ]}
         />
+        <QuickCheck
+          kind="predict"
+          question={
+            <>
+              Is n odd? <b>I.</b> n is a multiple of 4. <b>II.</b> n is between 1 and 10.
+            </>
+          }
+          options={[
+            "I alone is enough, II is not",
+            "II alone is enough, I is not",
+            "Either alone is enough",
+            "Both together are needed",
+            "Even both are not enough",
+          ]}
+          answer={0}
+          explanation="Every multiple of 4 is even, so I always says No. A sure No is enough. II allows 3 (odd) and 4 (even), so it is not enough. Answer A. Cross out cases in the figure below and see it."
+        />
         <PossibilityWidget />
         <Callout kind="definition" title="When is a set enough?">
           For a &ldquo;find the value&rdquo; question, exactly one value is left. For an &ldquo;is it true?&rdquo;
@@ -79,7 +123,7 @@ export default function Lesson() {
       </Section>
 
       <Section id="traps" title="Traps and practice" eyebrow="Exam traps">
-        <p>Four mistakes cost most marks in this chapter.</p>
+        <p>These mistakes cost most marks in this chapter.</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
             <b>Same line.</b> Two equations that are multiples of each other are one fact, not two.
@@ -88,16 +132,39 @@ export default function Lesson() {
             <b>Square gives two signs.</b> x² = 9 means x = 3 or x = −3. Odd powers (x³ = 27) give one value.
           </li>
           <li>
-            <b>A sure &ldquo;No&rdquo; is enough.</b> In a yes/no question, &ldquo;always No&rdquo; is a definite answer.
-          </li>
-          <li>
             <b>Do not use outside facts</b> except common knowledge (a week has 7 days) that the question assumes.
           </li>
         </ul>
+        <QuickCheck
+          kind="predict"
+          question={
+            <>
+              What is x? <b>I.</b> x + y = 10. <b>II.</b> 3x + 3y = 30.
+            </>
+          }
+          options={[
+            "I alone is enough",
+            "II alone is enough",
+            "Either alone is enough",
+            "Both together are needed",
+            "Even both are not enough",
+          ]}
+          answer={4}
+          explanation="Divide II by 3 and you get x + y = 10, the same line as I. Two equations, but only one fact. Many pairs fit, such as (4, 6) and (5, 5). Answer E. Try the figure below."
+        />
         <TrapsWidget />
-        <Callout kind="pitfall" title="Do not mix statements by habit">
-          If I alone is enough, do not &ldquo;help&rdquo; it with II. Using II too early turns C into D, and A into D.
-        </Callout>
+        <Trap
+          title="If a statement always gives No, it tells me nothing"
+          wrong="Is n a multiple of 3? I. n is a prime greater than 3. I never get a Yes, so I choose E (not enough)."
+          right="No prime above 3 is a multiple of 3. The answer is always No, one definite answer. I alone is enough."
+          why="Enough means one answer, not a Yes."
+        />
+        <Trap
+          title="I should use II to help when I alone looks fine"
+          wrong="Is n even? I. n is a multiple of 6. II. n is between 10 and 20. I use both and pick D (both needed)."
+          right="Every multiple of 6 is even, so I alone always says Yes. II is not needed. Answer A."
+          why="Mixing statements early turns A into D."
+        />
         <p>Now practise. Each question is checked by trying every case, so the key is always correct.</p>
         <DataSufficiencyDrill />
         <QuickCheck
@@ -131,6 +198,29 @@ export default function Lesson() {
           ]}
           answer={0}
           explanation="Every multiple of 6 is even, so I always says Yes. II allows 11 and 12, so Yes and No both happen. Answer A."
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "In what order do you test the statements?", back: "I alone, then II alone, then both together. Never start with both." },
+            { front: "What do options C and E mean?", back: "C: either I alone or II alone is enough. E: even both together are not enough." },
+            { front: "What does 'enough' mean?", back: "Exactly one answer. Value question: one value left. Yes/no question: all cases Yes or all cases No." },
+            { front: "Why is a sure No enough?", back: "Because 'always No' is one definite answer. Enough means one answer, not a Yes." },
+            { front: "Why do x² = 49 and x³ = 343 differ?", back: "The square gives two signs: x = 7 or −7. The cube gives one value: x = 7, because (−7)³ = −343." },
+            { front: "x + y = 12 and 3x + 3y = 36 are two equations, so x is fixed?", back: "No. They are the same line, so one fact. Many pairs fit, e.g. (5, 7) and (6, 6). Not enough: E." },
+            { front: "I alone is enough. May I use II to help?", back: "No. Using II early turns A into D. Judge each statement alone first." },
+            { front: "5 pens + 2 notebooks = ₹70 (I). Notebook = ₹15 (II). Pen price?", back: "Alone, neither works. Together: 5p + 30 = 70, so p = ₹8. Both are needed: option D." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/blood-relations", title: "Blood relations", why: "Each statement draws part of a family tree. Open places mean not enough." },
+            { href: "/reasoning/direction-sense", title: "Direction sense", why: "An unknown length is a whole line of end points, not one point." },
+            { href: "/reasoning/order-ranking", title: "Order and ranking", why: "Only a complete chain of 'taller than' fixes the top or bottom." },
+          ]}
         />
       </Section>
 

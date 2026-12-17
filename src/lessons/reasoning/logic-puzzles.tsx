@@ -1,6 +1,38 @@
 import { Callout, InterviewQuestions, KeyIdeas, Lead, Section, StepsList } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { CaseSplit, FloorDrill, FloorSolver, GridPuzzle, SolvedTable, WeekScheduler } from "./widgets/logic-puzzles";
+
+function GridPicture() {
+  const cols = [100, 140, 180];
+  const rows = [28, 64, 100];
+  const names = ["Asha", "Bala", "Chitra"];
+  const marks = [
+    ["×", "×", "✓"],
+    ["", "", "×"],
+    ["", "", "×"],
+  ];
+  return (
+    <svg viewBox="0 0 240 150" className="h-auto w-full max-w-sm" role="img" aria-label="A grid of three people and three floors. Asha is on the top clue, so floor 3 is ticked for Asha and crossed for everyone else.">
+      {cols.map((x, i) => (
+        <text key={`c${i}`} x={x + 20} y={18} textAnchor="middle" fontSize="12" fill="currentColor">{`Floor ${i + 1}`}</text>
+      ))}
+      {rows.map((y, r) => (
+        <g key={`r${r}`}>
+          <text x={92} y={y + 22} textAnchor="end" fontSize="12" fill="currentColor">{names[r]}</text>
+          {cols.map((x, c) => (
+            <g key={`${r}${c}`}>
+              <rect x={x} y={y} width={40} height={36} fill="none" stroke="currentColor" strokeOpacity={0.4} />
+              <text x={x + 20} y={y + 24} textAnchor="middle" fontSize="18" fill="currentColor" fillOpacity={marks[r][c] === "✓" ? 1 : 0.5}>{marks[r][c]}</text>
+            </g>
+          ))}
+        </g>
+      ))}
+      <text x={120} y={146} textAnchor="middle" fontSize="11" fill="currentColor">Clue: Asha is on the top floor</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +42,14 @@ export default function Lesson() {
         until one answer is left. This lesson shows a method that works every time: list the choices, use the sure clues first,
         split into cases only when you must, and cross out as you go.
       </Lead>
+
+      <BigIdea
+        hook="Draw the grid, place the sure clues first, then let every clue cross out cells until one is left."
+        because="Each person has exactly one floor and each floor has exactly one person. So every cross shrinks the choices, and a lone cell must be true."
+        mnemonic="Fix it, pair it, float it: fixed clues first, linked pairs next, loose words (above, below) last."
+      >
+        <GridPicture />
+      </BigIdea>
 
       <Section id="floors" title="Floor puzzles: cut the choices" eyebrow="Basics">
         <p>
@@ -21,11 +61,20 @@ export default function Lesson() {
           Press <b>Add next clue</b> below and watch two things: the number of full arrangements that are still possible, and the cells
           that turn into ticks or crosses.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="Asha, Bala and Chitra live on floors 1, 2 and 3, one each. The only clue: Asha lives above Bala. How many arrangements are still possible?"
+          options={["2", "3", "4", "6"]}
+          answer={1}
+          explanation="Without the clue there are 6 arrangements. Asha above Bala keeps exactly half: (Asha, Bala) on floors (2,1), (3,1) or (3,2), and Chitra takes the left-over floor. That is 3. One clue cut the count in half; the figure below shows the count shrink clue by clue."
+        />
         <FloorSolver />
-        <Callout kind="pitfall" title="Words that trap">
-          <b>Above</b> only means a higher floor. It may be one floor higher or three. <b>Immediately above</b> means exactly one floor
-          higher. <b>Between</b> means somewhere in the middle, not necessarily next to them. Read these words slowly.
-        </Callout>
+        <Trap
+          title="Above means the floor just above"
+          wrong="Gita lives above Hari, Hari is on 2, so Gita is on 3. Done. (Floors 4 and 5 are never checked.)"
+          right="Above means any higher floor. With Hari on 2, Gita can be on 3, 4 or 5. Only immediately above means exactly 3."
+          why="Exams use this gap to make a second-best option look right. Between also does not mean next to."
+        />
       </Section>
 
       <Section id="order" title="Which clue to use first" eyebrow="Method">
@@ -49,6 +98,12 @@ export default function Lesson() {
           never loses a possible answer.
         </p>
         <CaseSplit />
+        <Trap
+          title="Pick one case and carry on, it will probably work"
+          wrong="Ravi is on an odd floor (1, 3 or 5). Try 3, carry on, get an answer, and stop. The cases 1 and 5 were never tested."
+          right="Write three columns: 1, 3, 5. Follow each one. Cross out a column when a later clue breaks it. Whatever survives is the answer."
+          why="A wrong guess spoils every later step, and a lucky guess can hide a second case that also fits."
+        />
         <QuickCheck
           question="A puzzle has 5 floors. Clue 1 says: Ravi lives on an odd floor. How many cases do you write?"
           options={["2 (floors 1 and 5)", "3 (floors 1, 3 and 5)", "5", "Only 1"]}
@@ -95,6 +150,29 @@ export default function Lesson() {
           not needed. Work on paper with the grid.
         </p>
         <FloorDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card in your head first, then check. Say the grid, the order of clues and the two traps out loud.</p>
+        <RecallCards
+          cards={[
+            { front: "What is the first step in any puzzle?", back: "Draw the grid: people as rows, floors or days as columns. Then place the fixed clues (exact floor, top, bottom)." },
+            { front: "In what order do you use clues?", back: "Fixed facts, then even/odd/not top/not bottom, then linked pairs (immediately), then loose ones (above, below, between)." },
+            { front: "Two lectures have exactly one day between them. What is the gap?", back: "The two days differ by exactly 2, like Monday and Wednesday. Check the edges of the week: Monday and the last day have a partner on one side only." },
+            { front: "Why tick one cell and cross out its row and column?", back: "One person has one floor and one floor has one person. A tick uses up both, so nothing else in that row or column can be true." },
+            { front: "Why write cases in columns instead of guessing one?", back: "A wrong guess spoils every later step, and a lucky guess can hide a second case that also fits. Columns lose no possibility." },
+            { front: "Gita lives above Hari. Is she on the next floor up?", back: "No. Above means any higher floor. Only immediately above (or just above) means exactly one floor higher." },
+            { front: "Is 'not on consecutive days' the same as 'one day between'?", back: "No. Not consecutive means a gap of 2 days or more. One day between means a gap of exactly 2." },
+            { front: "Ravi lives on an odd floor of a 6-floor building. How many cases?", back: "Three: floors 1, 3 and 5. Floors 2, 4 and 6 are even. Write one column for each case." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/order-ranking", title: "Order & ranking", why: "Above, below and between are the same loose clues. A line of positions is a one-row grid." },
+            { href: "/reasoning/seating-arrangement", title: "Seating arrangement", why: "Seats play the role of floors. Fix the sure clues, then cut cases." },
+            { href: "/reasoning/data-sufficiency", title: "Data sufficiency", why: "You ask whether the clues leave exactly one answer, the same test that ends every puzzle." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

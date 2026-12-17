@@ -1,6 +1,28 @@
 import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { AlphabetStrip, CodingDrill, CrackTheCode, NumberCodes, SentenceCoding, ShiftLab } from "./widgets/coding-decoding";
+
+function CodePicture() {
+  const top = ["C", "A", "T"];
+  const bottom = ["E", "C", "V"];
+  return (
+    <svg viewBox="0 0 240 130" className="h-auto w-full max-w-sm" role="img" aria-label="CAT becomes ECV: every letter moves 2 forward">
+      {top.map((l, i) => (
+        <g key={l + i}>
+          <rect x={30 + i * 70} y={10} width={40} height={32} rx={6} fill="none" stroke="currentColor" />
+          <text x={50 + i * 70} y={32} textAnchor="middle" fontSize={18} fill="currentColor">{l}</text>
+          <line x1={50 + i * 70} y1={42} x2={50 + i * 70} y2={78} stroke="currentColor" />
+          <polygon points={`${45 + i * 70},74 ${55 + i * 70},74 ${50 + i * 70},82`} fill="currentColor" />
+          <text x={58 + i * 70} y={64} fontSize={12} fill="currentColor">+2</text>
+          <rect x={30 + i * 70} y={84} width={40} height={32} rx={6} fill="none" stroke="currentColor" />
+          <text x={50 + i * 70} y={106} textAnchor="middle" fontSize={18} fill="currentColor">{bottom[i]}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +32,14 @@ export default function Lesson() {
         rule from one example and use it on a new word. Every coding question in SSC, bank and Group exams is one of a
         few rule types, so learn to spot them fast.
       </Lead>
+
+      <BigIdea
+        hook="Every code is one hidden rule used on every letter: write the differences, name the rule, then apply it."
+        because="The question setter uses the same move on each letter, or a simple pattern like +1, −1. So the differences between word and code always reveal it."
+        mnemonic="EJOTY: E = 5, J = 10, O = 15, T = 20, Y = 25. Count from the nearest anchor."
+      >
+        <CodePicture />
+      </BigIdea>
 
       <Section id="alphabet" title="Know the alphabet cold" eyebrow="Basics">
         <p>
@@ -46,8 +76,21 @@ export default function Lesson() {
             ["Same letters, reversed order", "Reverse the word", "ROAD → DAOR"],
           ]}
         />
+        <QuickCheck
+          kind="predict"
+          question="A code adds 3 to every letter. What is the code of XYZ?"
+          options={["ABC", "BCD", "No code, we run out of letters", "YZA"]}
+          answer={0}
+          explanation="X (24) + 3 = 27, which wraps to 1 = A. Y becomes B and Z becomes C, so XYZ → ABC. After Z the alphabet starts again at A. Try it below."
+        />
         <p>Use the lab below. Step through each letter and read the working. When you wrap past Z, subtract 26.</p>
         <ShiftLab />
+        <Trap
+          title="If the first letter moves +1, the whole word moves +1"
+          wrong="MANGO → NZOFP. M to N is +1, so LEMON becomes MFNPO (every letter +1)."
+          right="Check two or three letters. A to Z is −1, so the rule alternates +1, −1. LEMON becomes MDNNO."
+          why="One letter can fit many rules. A second and third letter tell you which rule it is."
+        />
         <Callout kind="tip" title="Check the first and last letter">
           Do not code the whole word for each option. Find the rule from two letters, then check one more letter. The
           wrong options usually differ in the last letters.
@@ -62,6 +105,12 @@ export default function Lesson() {
           add their squares. Always read the rule word: <b>sum</b> and <b>product</b> give very different answers.
         </p>
         <NumberCodes />
+        <Trap
+          title="Sum and product give the same code"
+          wrong="Rule: product of positions. BAD: 2 + 1 + 4 = 7."
+          right="Product means multiply. BAD: 2 × 1 × 4 = 8."
+          why="Read the rule word first. Sum adds, product multiplies, and the answers differ."
+        />
         <Callout kind="tip" title="Reverse sum shortcut">
           If the rule uses reverse positions (Z = 1), the sum is 27 × (number of letters) − normal sum. No need to find
           each reverse position.
@@ -75,10 +124,12 @@ export default function Lesson() {
           pair.
         </p>
         <SentenceCoding />
-        <Callout kind="pitfall" title="Two common words">
-          If two sentences share two words, they also share two codes, and you cannot tell which is which yet. Use a
-          third sentence to split them.
-        </Callout>
+        <Trap
+          title="Two shared words let me match the shared code at once"
+          wrong={'"tea is hot" = "pa ru so" and "tea is sweet" = "pa ru ti". Both share pa and ru, so tea = pa.'}
+          right="Two shared words share two codes (pa and ru), and you cannot tell which is which. Use a third sentence to split them."
+          why="Match only when exactly one word and one code are common."
+        />
         <QuickCheck
           question={
             <>
@@ -94,6 +145,28 @@ export default function Lesson() {
       <Section id="practice" title="Practice drill" eyebrow="Practice">
         <p>Ten questions with a timer. Each one is made on the spot, so you can run it again and again.</p>
         <CodingDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card in your head first. Then check the back.</p>
+        <RecallCards
+          cards={[
+            { front: "Find the position of Q using EJOTY.", back: "O = 15, so Q = 15 + 2 = 17." },
+            { front: "Reverse position of a letter at position n?", back: "27 − n. A letter and its opposite add up to 27." },
+            { front: "Shortcut for a sum of reverse positions?", back: "27 × (number of letters) − normal sum of positions." },
+            { front: "Why do opposite letters add up to 27?", back: "The opposite sits as far from the end as the letter is from the start. So its position is 27 − n, and n + (27 − n) = 27." },
+            { front: "Why subtract 26 when a shift goes past Z?", back: "The alphabet is a circle of 26 letters. After Z comes A, so remove one full lap of 26." },
+            { front: "First letter moved +1. Is the whole word +1?", back: "Not sure. The rule may alternate or grow. Check two or three letters before you code." },
+            { front: "Two sentences share two words. Can I match codes at once?", back: "No. Two shared words have two shared codes, and you cannot tell which is which. Use a third sentence." },
+            { front: "Opposite-letter code of PEN?", back: "P (16) → 27 − 16 = 11 = K. E (5) → 22 = V. N (14) → 13 = M. So KVM." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/number-letter-series", title: "Number and letter series", why: "Same habit: write the differences, then name the pattern." },
+            { href: "/reasoning/analogies-classification", title: "Analogies and classification", why: "Find the link between a pair, then apply it to a new item." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

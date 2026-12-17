@@ -1,6 +1,35 @@
 import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { EitherOrLab, PairBuilder, StatementViewer, SyllogismDrill } from "./widgets/syllogisms";
+
+function TwoPictures() {
+  return (
+    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label="Two diagrams for the same statements. In the first, the tables circle overlaps the pens circle. In the second, it overlaps only books that are not pens.">
+      <g fill="none" strokeWidth="2">
+        <circle cx="65" cy="50" r="40" stroke="#2563eb" />
+        <circle cx="52" cy="50" r="17" stroke="#16a34a" />
+        <circle cx="80" cy="50" r="20" stroke="#dc2626" />
+        <circle cx="195" cy="50" r="40" stroke="#2563eb" />
+        <circle cx="178" cy="50" r="16" stroke="#16a34a" />
+        <circle cx="218" cy="50" r="16" stroke="#dc2626" />
+      </g>
+      <g fontSize="11" fontWeight="600">
+        <text x="44" y="54" fill="#16a34a">P</text>
+        <text x="86" y="54" fill="#dc2626">T</text>
+        <text x="62" y="102" fill="#2563eb">B</text>
+        <text x="171" y="54" fill="#16a34a">P</text>
+        <text x="212" y="54" fill="#dc2626">T</text>
+        <text x="192" y="102" fill="#2563eb">B</text>
+      </g>
+      <g fontSize="11" fill="#3f3f46" textAnchor="middle">
+        <text x="65" y="120">P and T meet: true</text>
+        <text x="195" y="120">P and T apart: false</text>
+      </g>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -9,6 +38,14 @@ export default function Lesson() {
         A syllogism gives you two or three short statements and some conclusions. You must say which conclusions follow.
         The safe method is to draw Venn diagrams. A conclusion follows only if it is true in every diagram you can draw.
       </Lead>
+
+      <BigIdea
+        hook="A conclusion follows only if it is true in EVERY diagram you can draw."
+        because="Your first picture is just one of many that fit the statements. If one fitting picture breaks the conclusion, the statements never forced it."
+        mnemonic="MUST follows, CAN does not. Try to break it: one broken diagram is enough."
+      >
+        <TwoPictures />
+      </BigIdea>
 
       <Section id="statements" title="Four statements, four pictures" eyebrow="Basics">
         <p>
@@ -34,16 +71,19 @@ export default function Lesson() {
           <li>Test each conclusion in every diagram.</li>
           <li>True in all diagrams: it follows. True in some: it is only possible. True in none: it is false.</li>
         </ol>
-        <PairBuilder />
-        <Callout kind="tip" title="Possible is not enough">
-          Many students pick a conclusion because it can be true. In a syllogism, &quot;can be true&quot; does not
-          follow. Only &quot;must be true&quot; follows.
-        </Callout>
         <QuickCheck
+          kind="predict"
           question="Statements: All pens are books. Some books are tables. Does 'Some pens are tables' follow?"
           options={["Yes, it follows", "No, it is only possible", "No, it is false", "Cannot say"]}
           answer={1}
-          explanation="The tables may touch the books that are pens, or only the books that are not pens. Both diagrams fit, so the conclusion is possible but does not follow."
+          explanation="The tables may touch the books that are pens, or only the books that are not pens. Both diagrams fit, so the conclusion is possible but does not follow. The figure below shows both diagrams."
+        />
+        <PairBuilder />
+        <Trap
+          title="If a conclusion can be true in my diagram, it follows"
+          wrong="All pens are books. Some books are tables. I draw the tables touching the pens, so I pick 'Some pens are tables'."
+          right="Redraw with the tables touching only the books that are not pens. Now no pen is a table. It fails in one diagram, so it does not follow."
+          why="Only 'must be true' follows. 'Can be true' is not enough."
         />
       </Section>
 
@@ -53,11 +93,20 @@ export default function Lesson() {
           every diagram one of them is true. If neither one is true in all diagrams, the answer is{" "}
           <b>Either I or II follows</b>.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="Statement: Some cats are dogs. I. All cats are dogs. II. Some cats are not dogs. What is the answer?"
+          options={["Only I follows", "Only II follows", "Either I or II follows", "Both I and II follow"]}
+          answer={2}
+          explanation="Either the cats sit fully inside the dogs (I is true) or some cats stick out (II is true). One of the two is true in every diagram, but neither is true in all of them. Try it in the figure below."
+        />
         <EitherOrLab />
-        <Callout kind="pitfall" title="When either-or is not allowed">
-          Use it only for a complementary pair: Some / No on the same two groups, or All / Some-not in the same
-          direction. If one of the two already follows, the answer is &quot;Only that one&quot;, not either-or.
-        </Callout>
+        <Trap
+          title="Any two opposite-sounding conclusions make an either-or"
+          wrong="Some pens are books. I. All pens are books. II. No pen is a book. They sound opposite, so I answer 'Either I or II'."
+          right="All and No are not a complementary pair: both can be false. Here II is false (some pens are books) and I is only possible, so the answer is 'Neither follows'."
+          why="Either-or needs Some / No on the same two groups, or All / Some-not. If one of the pair already follows, the answer is 'Only that one'."
+        />
       </Section>
 
       <Section id="practice" title="Practice" eyebrow="Drill">
@@ -67,6 +116,29 @@ export default function Lesson() {
           options={["No pen is a table", "Some tables are not pens", "All tables are books", "Some pens are tables"]}
           answer={1}
           explanation="Books are inside tables and have no pens. The books are tables that are not pens, so 'Some tables are not pens' is certain. The others may fail in some diagram."
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card and say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "When does a conclusion follow?", back: "Only if it is true in every diagram you can draw. True in some = only possible. True in none = false." },
+            { front: "All A are B and All B are C. What follows?", back: "All A are C, and also Some C are A (groups are not empty)." },
+            { front: "Some A are B and No B is C. What follows?", back: "Some A are not C. The A that are B cannot be C." },
+            { front: "Why does All A are B give Some B are A?", back: "Exam rule: A has at least one member, and each of them is in B. So at least one B is an A." },
+            { front: "Why is 'can be true' not enough?", back: "A conclusion must hold in every diagram. One fitting diagram that breaks it means the statements never forced it." },
+            { front: "Does Some A are B mean Some A are not B?", back: "No. A may sit fully inside B. Neither one is certain, so do not read a hidden 'not' into Some." },
+            { front: "Some A are B and Some B are C. Does Some A are C follow?", back: "No. The two Somes can touch different parts of B. It is only possible. Some + Some gives nothing sure." },
+            { front: "When is 'Either I or II follows' allowed?", back: "Only for Some / No on the same two groups, or All / Some-not, and only when neither one follows alone." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/venn-diagrams", title: "Venn diagrams", why: "Same circles: draw every overlap that fits, then test." },
+            { href: "/reasoning/logic-puzzles", title: "Logic puzzles", why: "Same habit: try to break your answer before you trust it." },
+            { href: "/reasoning/data-sufficiency", title: "Data sufficiency", why: "Again you ask whether the facts force one answer in every case." },
+          ]}
         />
       </Section>
 

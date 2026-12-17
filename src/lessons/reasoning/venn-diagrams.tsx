@@ -1,7 +1,23 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { ReadTheDiagram, RelationPictures, ThreeSetRegions, TwoSetSurvey, VennDrill } from "./widgets/venn-diagrams";
+
+function TwoCirclePicture() {
+  return (
+    <svg viewBox="0 0 260 140" className="h-auto w-full max-w-sm" role="img" aria-label="Two overlapping circles A and B; the overlap is counted twice when you add A and B">
+      <circle cx="100" cy="70" r="55" fill="#2563eb" fillOpacity="0.25" stroke="#2563eb" strokeWidth="2" />
+      <circle cx="160" cy="70" r="55" fill="#ea580c" fillOpacity="0.25" stroke="#ea580c" strokeWidth="2" />
+      <text x="75" y="74" textAnchor="middle" fontSize="14" fill="currentColor">only A</text>
+      <text x="185" y="74" textAnchor="middle" fontSize="14" fill="currentColor">only B</text>
+      <text x="130" y="66" textAnchor="middle" fontSize="13" fontWeight="bold" fill="currentColor">both</text>
+      <text x="130" y="82" textAnchor="middle" fontSize="11" fill="currentColor">counted 2×</text>
+      <text x="130" y="134" textAnchor="middle" fontSize="12" fill="currentColor">A + B counts the middle twice</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,6 +26,14 @@ export default function Lesson() {
         A Venn diagram draws each group as a circle. Two kinds of questions come in exams: pick the picture that fits three words, and count people
         in a survey. Both are easy once you know what each region means.
       </Lead>
+
+      <BigIdea
+        hook="A Venn diagram is a map of who stands where: fill the middle first, and count every person exactly once."
+        because="Adding two groups counts the people in both twice, so subtract the overlap once. In the centre, what you already placed shrinks what is left for the outer parts."
+        mnemonic="Heart first, then outwards: centre, then the overlaps, then the 'only' parts, then outside."
+      >
+        <TwoCirclePicture />
+      </BigIdea>
 
       <Section id="pictures" title="Which picture fits the words?" eyebrow="Basics">
         <p>
@@ -20,10 +44,12 @@ export default function Lesson() {
           Is every member of one group also in the other? (inside) Can one thing be in both? (overlap) Can nothing be in both? (apart)
         </Callout>
         <RelationPictures />
-        <Callout kind="pitfall" title="Trap: the small circle">
-          Mothers and women: every mother is a woman, so Mothers goes <em>inside</em> Women. Doctors can be women or not, so Doctors overlaps. Always
-          think of the largest group first.
-        </Callout>
+        <Trap
+          title="Mothers and Women are two overlapping circles"
+          wrong="Some women are mothers and some are not, so draw two circles that overlap. Now a mother could stand outside Women."
+          right="Every mother is a woman, so Mothers is a small circle fully inside Women. Doctors can be women or not, so Doctors overlaps both."
+          why="Ask 'is every member of one group also in the other?' before you draw. Start with the largest group."
+        />
       </Section>
 
       <Section id="two-sets" title="Two sets and a survey" eyebrow="Counting">
@@ -33,16 +59,17 @@ export default function Lesson() {
         <Formula tex={String.raw`n(A\cup B)=n(A)+n(B)-n(A\cap B)`} label="Two sets">
           People in at least one circle. Neither = total − n(A ∪ B).
         </Formula>
+        <QuickCheck
+          kind="predict"
+          question={<>In a class of 50, 30 like tea, 25 like coffee, and 10 like neither. How many like both?</>}
+          options={["5", "10", "15", "20"]}
+          answer={2}
+          explanation="At least one = 50 − 10 = 40. Add the two groups: 30 + 25 = 55, which is 15 more than 40, so 15 people were counted twice. Both = 15. Try it in the figure below."
+        />
         <TwoSetSurvey />
         <Callout kind="intuition" title="Fill the middle first">
           Write the &quot;both&quot; number in the overlap first. Then only A = A − both and only B = B − both. Last, neither = total − everything drawn.
         </Callout>
-        <QuickCheck
-          question={<>In a class of 50, 30 like tea, 25 like coffee, and 10 like neither. How many like both?</>}
-          options={["5", "10", "15", "20"]}
-          answer={2}
-          explanation="At least one = 50 − 10 = 40. Both = 30 + 25 − 40 = 15."
-        />
       </Section>
 
       <Section id="three-sets" title="Three sets: seven regions" eyebrow="Core">
@@ -53,11 +80,20 @@ export default function Lesson() {
         <Formula tex={String.raw`n(A\cup B\cup C)=n(A)+n(B)+n(C)-n(A\cap B)-n(B\cap C)-n(A\cap C)+n(A\cap B\cap C)`} label="Three sets">
           Here n(A ∩ B) means everyone in A and B, <em>including</em> the centre.
         </Formula>
+        <QuickCheck
+          kind="predict"
+          question={<>20 people like tea, 20 like coffee and 20 like juice, and every one of them likes all three drinks. How many people are there?</>}
+          options={["60", "40", "20", "3"]}
+          answer={2}
+          explanation="Everyone is in the centre, so the three groups are the same 20 people. 60 would count each person three times. The figure below shows how the centre is counted."
+        />
         <ThreeSetRegions />
-        <Callout kind="pitfall" title="Words that change the answer">
-          &quot;Exactly two&quot; leaves out the centre. &quot;At least two&quot; includes the centre. &quot;Only A&quot; means inside A and outside B and C.
-          Read the word before you add.
-        </Callout>
+        <Trap
+          title="'Exactly two' and 'at least two' mean the same"
+          wrong="Pair counts are 70, 50 and 40, with 30 in the centre. Exactly two = 70 + 50 + 40 = 160."
+          right="Each pair count includes the centre. Exactly two = 40 + 20 + 10 = 70. At least two = 70 + 30 = 100."
+          why="'Exactly two' leaves out the centre; 'at least two' includes it. Read the word before you add."
+        />
         <QuickCheck
           question={<>In a three-circle diagram, which regions make &quot;exactly one&quot;?</>}
           options={["Only A, only B, only C", "The three overlaps", "The centre", "Everything inside the circles"]}
@@ -83,6 +119,29 @@ export default function Lesson() {
           Mixed questions: pictures, two-set surveys, three-set counts and the A ∪ B formula. Try to beat the pace bar.
         </p>
         <VennDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card. Say the answer aloud before you look.</p>
+        <RecallCards
+          cards={[
+            { front: "n(A ∪ B) in terms of n(A), n(B), n(A ∩ B)?", back: "n(A) + n(B) − n(A ∩ B). The overlap is counted twice, so subtract it once." },
+            { front: "In a survey of T people, how many like neither A nor B?", back: "T − n(A ∪ B). First find the people in at least one circle, then take that from the total." },
+            { front: "The three-set formula for n(A ∪ B ∪ C)?", back: "n(A) + n(B) + n(C) − n(A ∩ B) − n(B ∩ C) − n(A ∩ C) + n(A ∩ B ∩ C)." },
+            { front: "Why do we subtract the overlap in n(A ∪ B)?", back: "People in both are counted once in A and again in B. Subtract the overlap once so each person counts once." },
+            { front: "Why add n(A ∩ B ∩ C) back in the three-set formula?", back: "The centre is added 3 times and subtracted 3 times in the pairs, so it is gone. Add it once to bring it back." },
+            { front: "Is 'exactly two' just the sum of the three pair counts?", back: "No. Each pair count includes the centre. Exactly two = sum of the pairs − 3 × centre." },
+            { front: "Mothers and Women: do the circles overlap?", back: "No. Every mother is a woman, so Mothers is a circle fully inside Women." },
+            { front: "50 people: 30 like tea, 25 like coffee, 10 like neither. How many like both?", back: "At least one = 50 − 10 = 40. Both = 30 + 25 − 40 = 15." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/syllogisms", title: "Syllogisms", why: "All, some and no statements are tested by drawing the same circles: inside, overlap, apart." },
+            { href: "/quantitative-aptitude/data-interpretation", title: "Data interpretation", why: "Overlap tables hide the same 'count once' rule, and sums of regions must match the total." },
+            { href: "/reasoning/logic-puzzles", title: "Logic puzzles", why: "Fill the sure cell first and work outward, just like filling the centre first." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

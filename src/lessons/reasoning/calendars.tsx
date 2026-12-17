@@ -1,6 +1,25 @@
 import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { CalendarDrill, DayFinder, LeapChecker, SameCalendar, WeekWheel } from "./widgets/calendars";
+
+function WeeksPicture() {
+  const cells = [];
+  for (let i = 0; i < 30; i++) {
+    const r = Math.floor(i / 7);
+    const c = i % 7;
+    const odd = i >= 28;
+    cells.push(<rect key={i} x={10 + c * 34} y={10 + r * 26} width={28} height={20} rx={4} fill={odd ? "#f59e0b" : "#e4e4e7"} />);
+  }
+  return (
+    <svg viewBox="0 0 260 170" className="h-auto w-full max-w-sm" role="img" aria-label="30 days drawn as 4 full weeks of 7 grey days and 2 leftover amber days">
+      {cells}
+      <text x="10" y="146" fontSize="13" fill="#52525b">4 full weeks (grey): ignore them</text>
+      <text x="10" y="164" fontSize="13" fill="#b45309">2 odd days (amber): only these move the day</text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -10,11 +29,26 @@ export default function Lesson() {
         leftovers are called odd days. In this lesson you will learn to do it in your head.
       </Lead>
 
+      <BigIdea
+        hook="A week is 7 days, so full weeks change nothing: only the days left over decide the weekday."
+        because="After exactly 7 days you are back on the same weekday. So you can throw away every complete week and move forward only by the leftover."
+        mnemonic="5-3-1-0: odd days of 100, 200, 300, 400 years. Down by 2, down by 2, then land on 0."
+      >
+        <WeeksPicture />
+      </BigIdea>
+
       <Section id="odd-days" title="Odd days" eyebrow="Basics">
         <p>
           Odd days are the days left over after you remove complete weeks. 30 days = 4 weeks + 2 odd days. Add days on the wheel below and watch the pointer
           move only by the remainder.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="Today is Monday. What day will it be after 100 days?"
+          options={["Tuesday", "Wednesday", "Thursday", "Monday"]}
+          answer={1}
+          explanation="100 = 14 weeks + 2 leftover days. The 14 weeks change nothing, so you move only 2 days: Monday to Wednesday. Try it on the wheel below."
+        />
         <WeekWheel />
         <CompareTable
           caption="Odd days you must remember"
@@ -38,10 +72,20 @@ export default function Lesson() {
         <p>
           A leap year has 366 days. Divisible by 4 is the usual test, but century years need a stricter test. Try 1900, 2000 and 2100 below.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="1900 is divisible by 4. Is it a leap year?"
+          options={["Yes, it is divisible by 4", "No, a century year must be divisible by 400"]}
+          answer={1}
+          explanation="1900 ÷ 400 is not a whole number, so 1900 is an ordinary year with 365 days. 2000 is a leap year. Test it in the checker below."
+        />
         <LeapChecker />
-        <Callout kind="pitfall" title="Exam trap">
-          1900 and 2100 are NOT leap years. 2000 and 2400 ARE leap years. Always check the century years first.
-        </Callout>
+        <Trap
+          title="every year divisible by 4 is a leap year"
+          wrong="1900 ÷ 4 = 475, so 1900 is a leap year with 366 days. Odd days for 1900 = 2."
+          right="1900 is a century year, so test ÷ 400. 1900 ÷ 400 is not whole, so 1900 is ordinary: 365 days, 1 odd day. 2000 ÷ 400 = 5, so 2000 is leap."
+          why="1900 and 2100 are NOT leap years. 2000 and 2400 ARE. Check century years first."
+        />
         <QuickCheck
           question="How many odd days are there in 200 years?"
           options={["2", "3", "5", "0"]}
@@ -60,10 +104,12 @@ export default function Lesson() {
           1. Centuries: take the completed years (year - 1). Use 0, 5, 3, 1 for the first, second, third and fourth century of each 400. 2. Remaining years:
           years + leap years (years / 4, drop the decimal). 3. Month: days before the month, mod 7. 4. The date itself, mod 7.
         </Callout>
-        <Callout kind="pitfall" title="Use year - 1">
-          For a date in 1947, you count 1946 completed years. The year 1947 itself is counted by its months and days. In a leap year, months after February
-          count one extra day.
-        </Callout>
+        <Trap
+          title="for a date in 1947, count 1947 full years"
+          wrong="For 15 August 1947, take the odd days of 1947 full years, then add January to July and 15 days."
+          right="Take only the 1946 completed years (1600 + 300 + 46), then add January to July and 15 days of 1947."
+          why="The full-year step covers finished years only. 1947 is still running, so its days come from its months and the date. Counting it as a full year adds it twice."
+        />
         <QuickCheck
           question="26 January 1950 was a Thursday. What day was 26 January 1951?"
           options={["Thursday", "Friday", "Saturday", "Wednesday"]}
@@ -86,6 +132,29 @@ export default function Lesson() {
       <Section id="practice" title="Practice drill" eyebrow="Speed">
         <p>Answer each question, then read the working. Aim to finish each one in under 60 seconds.</p>
         <CalendarDrill />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card in your head first. Say the answer, then check it.</p>
+        <RecallCards
+          cards={[
+            { front: "How many odd days in an ordinary year? In a leap year?", back: "Ordinary: 365 = 52 weeks + 1, so 1 odd day. Leap: 366 = 52 weeks + 2, so 2 odd days." },
+            { front: "Odd days in 100, 200, 300 and 400 years?", back: "5, 3, 1, 0. (100 years = 5, 200 years = 10 = 3, 300 years = 15 = 1, 400 years = 0.)" },
+            { front: "Which number stands for which weekday in the method?", back: "0 = Sunday, 1 = Monday, 2 = Tuesday, 3 = Wednesday, 4 = Thursday, 5 = Friday, 6 = Saturday." },
+            { front: "Why do 100 years give 5 odd days?", back: "76 ordinary years × 1 + 24 leap years × 2 = 124 odd days. 124 = 17 × 7 + 5, so 5 left over." },
+            { front: "Why do 400 years give 0 odd days?", back: "400 years have 97 leap years (the 300 year is not leap, only 400 is). 400 + 97 = 497 = 71 × 7. Nothing is left over." },
+            { front: "1900 is divisible by 4, so it is a leap year. True?", back: "False. A century year must be divisible by 400. 1900 is not, so it is ordinary. 2000 is leap." },
+            { front: "For a date in 1947, how many years do you count in the first steps?", back: "1946, the completed years. The year 1947 is counted by its months and date, not twice." },
+            { front: "26 January 1950 was a Thursday. What day was 26 January 1952?", back: "1950 is ordinary, so 1951 is Friday (+1). 1951 is ordinary, so 1952 is Saturday (+1). Saturday." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/reasoning/clocks", title: "Clocks", why: "The hands also go round and repeat, so you again keep only the leftover after full turns." },
+            { href: "/quantitative-aptitude/number-system", title: "Number system", why: "Odd days are just remainders mod 7, the same remainder idea." },
+            { href: "/reasoning/number-letter-series", title: "Number and letter series", why: "Letters and weekdays both repeat in a cycle, so you wrap around." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">

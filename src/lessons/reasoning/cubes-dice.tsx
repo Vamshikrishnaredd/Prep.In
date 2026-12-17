@@ -1,7 +1,39 @@
 import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { CubesDrill, DiceViews, NetFold, PaintedCube, StandardDie } from "./widgets/cubes-dice";
+
+function TopLayerPicture() {
+  const cells = [0, 1, 2, 3];
+  return (
+    <svg viewBox="0 0 200 210" className="h-auto w-full max-w-xs" role="img" aria-label="Top layer of a 4 by 4 by 4 painted cube: the four corners show 3, the edge cubes show 2, the four middle cubes show 1 painted face">
+      {cells.map((r) =>
+        cells.map((c) => {
+          const edgeR = r === 0 || r === 3;
+          const edgeC = c === 0 || c === 3;
+          const v = (edgeR ? 1 : 0) + (edgeC ? 1 : 0) + 1;
+          const fill = v === 3 ? "#fca5a5" : v === 2 ? "#fde68a" : "#bfdbfe";
+          return (
+            <g key={`${r}-${c}`}>
+              <rect x={20 + c * 40} y={10 + r * 40} width={40} height={40} fill={fill} stroke="#52525b" strokeWidth={1.5} />
+              <text x={40 + c * 40} y={36 + r * 40} textAnchor="middle" fontSize={20} fontWeight={700} fill="#18181b">
+                {v}
+              </text>
+            </g>
+          );
+        }),
+      )}
+      <text x={100} y={190} textAnchor="middle" fontSize={13} fill="#3f3f46">
+        Top layer of a 4 × 4 × 4 cube
+      </text>
+      <text x={100} y={206} textAnchor="middle" fontSize={11} fill="#71717a">
+        number = painted faces
+      </text>
+    </svg>
+  );
+}
 
 export default function Lesson() {
   return (
@@ -11,6 +43,14 @@ export default function Lesson() {
         position: corner, edge, face or inside. For nets and dice you only need to find which faces are opposite. This
         lesson builds each idea with a figure you can move.
       </Lead>
+
+      <BigIdea
+        hook="Sort the small cubes by where they sit: corner 3 painted faces, edge 2, face middle 1, inside 0."
+        because="Paint only reaches the outside. A small cube gets one painted face for every outer face it touches: a corner touches 3, an edge cube 2, a face-middle cube 1, an inside cube none."
+        mnemonic="Painted faces + power of (n−2) = 3. Corners 8 (power 0), edges 12(n−2) (power 1), face middles 6(n−2)² (power 2), inside (n−2)³ (power 3)."
+      >
+        <TopLayerPicture />
+      </BigIdea>
 
       <Section id="painted" title="Painted cubes: count by position" eyebrow="Basics">
         <p>
@@ -23,6 +63,13 @@ export default function Lesson() {
           <li>Middle of a face: 1 painted face. Each face has <Tex>{String.raw`(n-2)^2`}</Tex> of them.</li>
           <li>Inside: no paint. Remove one layer from every side and a cube of side <Tex>n-2</Tex> is left.</li>
         </ul>
+        <QuickCheck
+          kind="predict"
+          question="A cube of side 4 cm is painted on all faces and cut into 64 small cubes of side 1 cm. Which group is bigger: cubes with exactly 2 painted faces, or cubes with exactly 1 painted face?"
+          options={["2 painted faces", "1 painted face", "Both groups are equal", "Cannot be said"]}
+          answer={2}
+          explanation="Edges: 12 × (4 − 2) = 24. Face middles: 6 × (4 − 2)² = 24. Equal, and 8 + 24 + 24 + 8 = 64. Move the slider in the figure below and see where the groups cross."
+        />
         <PaintedCube />
         <Formula
           tex={String.raw`3\text{ faces}=8,\quad 2\text{ faces}=12(n-2),\quad 1\text{ face}=6(n-2)^2,\quad 0\text{ faces}=(n-2)^3`}
@@ -32,11 +79,12 @@ export default function Lesson() {
             ["8 + 12(n-2) + 6(n-2)^2 + (n-2)^3", "always equals n^3"],
           ]}
         />
-        <Callout kind="pitfall" title="Only some faces painted">
-          The formulas above fail if some faces are not painted. Try it in the figure: switch off faces and watch the
-          counts change. With two opposite faces painted, no small cube can touch both, so every painted cube has exactly
-          one painted face. Count the painted layers instead of using the formula.
-        </Callout>
+        <Trap
+          title="the (n − 2)³ rule always gives the unpainted cubes"
+          wrong={<>A cube of side 5 is painted on its four side faces only. Unpainted cubes: (5 − 2)³ = 27.</>}
+          right={<>Top and bottom are plain, so the inner 3 × 3 block runs through all 5 layers: 3 × 3 × 5 = 45 unpainted cubes.</>}
+          why={<>the formulas assume all six faces are painted. If some faces are plain, count layers instead. Try it in the figure: switch faces off and watch the counts change.</>}
+        />
       </Section>
 
       <Section id="nets" title="Nets: find the opposite face" eyebrow="Method">
@@ -86,6 +134,12 @@ export default function Lesson() {
           If two views share two numbers, the common face rule does not apply. Use the turning method instead: rotate one
           die in your head until the two shared faces are in the same place.
         </Callout>
+        <Trap
+          title="opposite faces on a die always add up to 7"
+          wrong={<>Views (top 1, left 2, right 3) and (top 4, left 2, right 5): 3 + 4 = 7, so 3 is opposite 4.</>}
+          right={<>Use the common face rule. The common face is 2. Pair 1 with 4 and 3 with 5, so 3 is opposite 5 (and 2 is opposite 6).</>}
+          why={<>only a standard die has the 7 rule. A puzzle die can carry any numbers, so trust the views, not the 7 rule.</>}
+        />
       </Section>
 
       <Section id="rolling" title="A standard die and rolling" eyebrow="Advanced">
@@ -94,6 +148,13 @@ export default function Lesson() {
           roll toward, and the face on the other side comes up. So the new top face is always the <i>opposite</i> of the
           face you rolled onto.
         </p>
+        <QuickCheck
+          kind="predict"
+          question="A standard die has 4 on top. It is rolled one step in any direction. Which numbers can now be on top?"
+          options={["Only 3", "1, 2, 5 or 6", "Any number except 4", "Only 4 or 3"]}
+          answer={1}
+          explanation="The new top is one of the four side faces: 1, 2, 5 or 6. It is never 4 (that face rolled to the side) and never 3 (the bottom, opposite 4, goes to the side too). Roll it in the figure below to see."
+        />
         <StandardDie />
         <p className="mt-3">
           Cutting a cube with planes is simple too. If you make <Tex>a</Tex>, <Tex>b</Tex> and <Tex>c</Tex> cuts in the
@@ -126,6 +187,29 @@ export default function Lesson() {
           options={["1 and 2", "1 and 3", "1 and 4", "2 and 3"]}
           answer={1}
           explanation="Faces with exactly one square between them in a straight line are opposite: 1 and 3 (and also 2 and 4)."
+        />
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Flip each card: say the answer first, then check it.</p>
+        <RecallCards
+          cards={[
+            { front: "How many cubes have exactly 2 painted faces? (n × n × n, all faces painted)", back: "12(n−2): 12 edges, each with n−2 cubes once the 2 corners are left out. n = 5: 12 × 3 = 36." },
+            { front: "How many have exactly 1 painted face, and how many have none?", back: "1 face: 6(n−2)². None: (n−2)³. Painted faces + power of (n−2) = 3. n = 5: 54 and 27." },
+            { front: "Two squares of a net: when are they opposite faces?", back: "One square between them in a straight line, or the two ends of a Z or S shape. A net can never contain a 2 × 2 block of squares." },
+            { front: "Why is it n−2 and not n?", back: "On an edge, the two end cubes are corners, so n−2 are left. Inside, peel one layer off both sides in each direction: n−2." },
+            { front: "Why are there always exactly 8 cubes with 3 painted faces?", back: "Only a corner touches three outer faces, and a cube has 8 corners, whatever its size (n ≥ 2)." },
+            { front: "Side 5 cube, only the 4 side faces painted. Unpainted cubes = (5−2)³ = 27?", back: "No. Top and bottom are plain, so the inner 3 × 3 block runs through all 5 layers: 3 × 3 × 5 = 45. Count layers." },
+            { front: "Two dice views: 3 is opposite 4 because 3 + 4 = 7?", back: "No. The 7 rule is only for a standard die. Use the common face rule: with the common face in the same place in both views, the faces in matching places are opposite." },
+            { front: "Side 4 cube, all faces painted. Count the cubes with 3, 2, 1, 0 painted faces.", back: "8, 24, 24, 8. They add up to 64 = 4³. (2 faces: 12 × 2. 1 face: 6 × 4. None: 2³.)" },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/quantitative-aptitude/mensuration", title: "Mensuration", why: "The cube's volume is n³ and the groups above must add up to it." },
+            { href: "/reasoning/venn-diagrams", title: "Venn diagrams", why: "Sorting things into groups that must add up to the whole is the same check." },
+            { href: "/reasoning/direction-sense", title: "Direction sense", why: "Reading the neighbours of a die face clockwise is the same turning idea as left and right." },
+          ]}
         />
       </Section>
 
