@@ -1,0 +1,8 @@
+import type { LessonLoaders } from "../types";
+
+// Register each lesson here once it typechecks: "topic-slug": () => import("./topic-slug"),
+export const lessons: LessonLoaders = {
+  "tokenization": () => import("./tokenization"),
+  "llm-training": () => import("./llm-training"),
+  "prompting": () => import("./prompting"),
+};

@@ -134,6 +134,30 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
+## Gen AI track (`gen-ai`) and the new deep-learning lessons
+
+These lessons also get the **full memory layer** above (BigIdea + picture, 1–2 guess-first predicts, 1–2 Traps,
+"Lock it in" with 8 RecallCards + Connections). With no practice drill, "Lock it in" goes after the last teaching
+section and before the cheat sheet. Cards may use plain math symbols (√, ², ×, ≈, →) but no TeX.
+
+- **Teach from zero.** Assume the reader knows Python and basic ML, nothing about LLMs. Build each idea from a concrete
+  example before any formula. Short sentences; define every term the first time (e.g. "a token is a chunk of text,
+  often part of a word").
+- **No network, no real APIs, no keys.** Simulate everything in the browser with small hard-coded toy data: a vocabulary
+  of ~20 tokens, 6–10 short documents, 2-D or 3-D embeddings you can draw, a scripted agent trace. Compute every number
+  in code from that data (don't hand-type results). Say plainly when a figure is a toy ("real embeddings have ~1,000
+  dimensions; we use 2 so you can see them").
+- **Stay timeless and factual.** Teach stable concepts. Name real systems only as well-known examples (GPT, Llama, BERT,
+  Claude, Stable Diffusion, FAISS, HNSW, BM25), never invent benchmark scores, prices or release dates.
+- **Interview focus.** InterviewQuestions should be what data-science / ML-engineer interviews ask now (e.g. "how would
+  you evaluate a RAG system?", "RAG or fine-tuning?", "why does the KV cache grow with context?").
+- **Connections slugs.** deep-learning: neuron-perceptron, activation-functions, neural-networks, loss-functions,
+  backpropagation, optimizers, training-stability, regularization-dl, cnns, rnns-lstms, attention-by-hand,
+  attention-transformers, embeddings, llms-decoding, transformer-end-to-end. gen-ai: tokenization, llm-training,
+  prompting, vector-search, rag, advanced-rag, fine-tuning-lora, agents-tools, llm-evaluation, llm-serving,
+  diffusion-models. Others you may link: /machine-learning/knn, /system-design/ml-system-design, /system-design/caching (check tracks.ts before linking
+  outside these two lists; a wrong slug is a broken link).
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

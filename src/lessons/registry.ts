@@ -11,6 +11,7 @@ import { lessons as probability } from "./probability";
 import { lessons as statistics } from "./statistics";
 import { lessons as machineLearning } from "./machine-learning";
 import { lessons as deepLearning } from "./deep-learning";
+import { lessons as genAi } from "./gen-ai";
 import { lessons as systemDesign } from "./system-design";
 import { lessons as osNetworking } from "./os-networking";
 import { lessons as puzzles } from "./puzzles";
@@ -27,6 +28,7 @@ const registry: Record<string, LessonLoaders> = {
   statistics,
   "machine-learning": machineLearning,
   "deep-learning": deepLearning,
+  "gen-ai": genAi,
   "system-design": systemDesign,
   "os-networking": osNetworking,
   puzzles,
