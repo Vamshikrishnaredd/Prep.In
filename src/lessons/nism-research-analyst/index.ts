@@ -14,4 +14,6 @@ export const lessons: LessonLoaders = {
   "risk-return": () => import("./risk-return"),
   "corporate-actions": () => import("./corporate-actions"),
   "economic-analysis": () => import("./economic-analysis"),
+  "research-reports": () => import("./research-reports"),
+  "commodities-analysis": () => import("./commodities-analysis"),
 };
