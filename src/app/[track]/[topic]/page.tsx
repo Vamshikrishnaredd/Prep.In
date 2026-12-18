@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LEVELS, getTopic, getTrack, orderedTopics, type Level, type Track } from "@/content/tracks";
+import { LEVELS, chapterLabel, getTopic, getTrack, orderedTopics, type Level, type Track } from "@/content/tracks";
 import { allLiveParams, getLessonLoader, isLive } from "@/lessons/registry";
 import { TrackIcon } from "@/components/track-icon";
 
@@ -78,6 +78,9 @@ export default async function LessonPage({ params }: PageProps<"/[track]/[topic]
         <header className="pb-2 pt-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className={`rounded-full px-2.5 py-0.5 ring-1 ${LEVEL_CHIP[topic.level]}`}>{topic.level}</span>
+            {topic.chapter && (
+              <span className="rounded-full bg-zinc-50 px-2.5 py-0.5 text-zinc-700 ring-1 ring-zinc-200">Workbook {chapterLabel(topic.chapter).toLowerCase()}</span>
+            )}
             <span className="text-zinc-400">
               {track.short} · Lesson {idx + 1} of {track.topics.length}
             </span>
@@ -154,12 +157,14 @@ function TrackNav({ track, current, compact = false }: { track: Track; current: 
                     {live ? (
                       <Link href={`/${track.slug}/${t.slug}`} className={cls} aria-current={on ? "page" : undefined}>
                         {num}
-                        {t.title}
+                        <span className="min-w-0 flex-1">{t.title}</span>
+                        {t.chapter && <span className="mt-px shrink-0 pl-1 font-mono text-[10.5px] font-normal text-zinc-400">{chapterLabel(t.chapter, true)}</span>}
                       </Link>
                     ) : (
                       <span className={cls}>
                         {num}
-                        {t.title}
+                        <span className="min-w-0 flex-1">{t.title}</span>
+                        {t.chapter && <span className="mt-px shrink-0 pl-1 font-mono text-[10.5px] font-normal text-zinc-400">{chapterLabel(t.chapter, true)}</span>}
                       </span>
                     )}
                   </li>

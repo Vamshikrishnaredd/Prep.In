@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LEVELS, getTrack, orderedTopics, tracks, type Level } from "@/content/tracks";
+import { LEVELS, chapterLabel, getTrack, orderedTopics, tracks, type Level } from "@/content/tracks";
 import { isLive, liveTopics } from "@/lessons/registry";
 import { TrackIcon } from "@/components/track-icon";
 
@@ -96,6 +96,9 @@ export default async function TrackPage({ params }: PageProps<"/[track]">) {
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={`font-semibold ${on ? "text-zinc-900 group-hover:text-indigo-700" : "text-zinc-500"}`}>{topic.title}</span>
+                          {topic.chapter && (
+                            <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-600">{chapterLabel(topic.chapter)}</span>
+                          )}
                           {!on && <span className="text-xs font-medium text-zinc-400">Coming soon</span>}
                         </span>
                         <span className="mt-1 block text-sm leading-relaxed text-zinc-600">{topic.blurb}</span>

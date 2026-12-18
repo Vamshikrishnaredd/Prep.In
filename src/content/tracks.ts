@@ -8,6 +8,8 @@ export type Topic = {
   title: string;
   blurb: string;
   level: Level;
+  /** For certification tracks: the official workbook chapter(s) the lesson covers, e.g. "8" or "1–2". */
+  chapter?: string;
 };
 
 export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams" | "Finance certifications";
@@ -23,6 +25,12 @@ export type Track = {
   group: TrackGroup;
   topics: Topic[];
 };
+
+/** "Chapter 8", "Chapters 1–2"; short form "Ch 8". */
+export function chapterLabel(chapter: string, short = false): string {
+  if (short) return `Ch ${chapter}`;
+  return `${chapter.includes("–") ? "Chapters" : "Chapter"} ${chapter}`;
+}
 
 export const LEVELS: Level[] = ["Basics", "Core", "Advanced"];
 
@@ -368,24 +376,24 @@ export const tracks: Track[] = [
     color: "#2f9e44",
     group: "Finance certifications",
     topics: [
-      { slug: "ra-profession-markets", title: "The research analyst & the securities market", blurb: "What an RA does, how markets are built, who takes part and how trades settle.", level: "Basics" },
-      { slug: "equity-debt-terms", title: "Equity, debt & commodity terms", blurb: "Market cap, EPS and book value; coupon, yield and the bond price–yield seesaw.", level: "Basics" },
-      { slug: "research-approaches", title: "Approaches to research", blurb: "Top-down vs bottom-up, fundamental vs technical, quant and behavioural investing.", level: "Basics" },
-      { slug: "economic-analysis", title: "Economic analysis", blurb: "GDP, inflation, rates, fiscal and monetary policy, and how they move stocks.", level: "Core" },
-      { slug: "industry-analysis", title: "Industry analysis", blurb: "Five forces, market sizing, life cycles, cyclicality and industry KPIs.", level: "Core" },
-      { slug: "company-analysis", title: "Company analysis: business & governance", blurb: "Business models, moats, SWOT, management quality, governance red flags and ESG.", level: "Core" },
-      { slug: "financial-statements", title: "Reading financial statements", blurb: "Balance sheet, P&L and cash flow: how the three statements fit together.", level: "Core" },
-      { slug: "ratio-analysis", title: "Ratios, DuPont & forecasting", blurb: "Profitability, leverage, liquidity and efficiency ratios; DuPont splits ROE.", level: "Core" },
-      { slug: "corporate-actions", title: "Corporate actions", blurb: "Dividends, rights, bonus, splits, buybacks and mergers: what happens to your shares.", level: "Core" },
-      { slug: "dcf-valuation", title: "Valuation: price, value & DCF", blurb: "Discount future cash flows, build WACC and see how terminal value dominates.", level: "Core" },
-      { slug: "relative-valuation", title: "Relative valuation: multiples & SOTP", blurb: "P/E, PEG, EV/EBITDA, P/B and sum-of-the-parts, with peer tables.", level: "Core" },
-      { slug: "risk-return", title: "Risk & return", blurb: "CAGR, standard deviation, beta, CAPM, Sharpe and the biases that trip investors.", level: "Core" },
-      { slug: "commodities-analysis", title: "Fundamental analysis of commodities", blurb: "Supply–demand, the dollar index, inventories, weather and hedging.", level: "Advanced" },
-      { slug: "research-reports", title: "Writing a good research report", blurb: "What a strong report contains, and a checklist to test one.", level: "Advanced" },
-      { slug: "ra-regulations", title: "SEBI rules for research analysts", blurb: "RA Regulations, conflicts and disclosures, code of conduct, GSM/ASM and the investor charter.", level: "Advanced" },
-      { slug: "technical-charts", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
-      { slug: "technical-indicators", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
-      { slug: "mock-exam", title: "Full mock exam", blurb: "100 questions in 2 hours with negative marking, weighted like the syllabus, then a chapter-by-chapter report.", level: "Advanced" },
+      { slug: "ra-profession-markets", chapter: "1–2", title: "The research analyst & the securities market", blurb: "What an RA does, how markets are built, who takes part and how trades settle.", level: "Basics" },
+      { slug: "equity-debt-terms", chapter: "3", title: "Equity, debt & commodity terms", blurb: "Market cap, EPS and book value; coupon, yield and the bond price–yield seesaw.", level: "Basics" },
+      { slug: "research-approaches", chapter: "4", title: "Approaches to research", blurb: "Top-down vs bottom-up, fundamental vs technical, quant and behavioural investing.", level: "Basics" },
+      { slug: "economic-analysis", chapter: "5", title: "Economic analysis", blurb: "GDP, inflation, rates, fiscal and monetary policy, and how they move stocks.", level: "Core" },
+      { slug: "industry-analysis", chapter: "6", title: "Industry analysis", blurb: "Five forces, market sizing, life cycles, cyclicality and industry KPIs.", level: "Core" },
+      { slug: "company-analysis", chapter: "7", title: "Company analysis: business & governance", blurb: "Business models, moats, SWOT, management quality, governance red flags and ESG.", level: "Core" },
+      { slug: "financial-statements", chapter: "8", title: "Reading financial statements", blurb: "Balance sheet, P&L and cash flow: how the three statements fit together.", level: "Core" },
+      { slug: "ratio-analysis", chapter: "8", title: "Ratios, DuPont & forecasting", blurb: "Profitability, leverage, liquidity and efficiency ratios; DuPont splits ROE.", level: "Core" },
+      { slug: "corporate-actions", chapter: "9", title: "Corporate actions", blurb: "Dividends, rights, bonus, splits, buybacks and mergers: what happens to your shares.", level: "Core" },
+      { slug: "dcf-valuation", chapter: "10", title: "Valuation: price, value & DCF", blurb: "Discount future cash flows, build WACC and see how terminal value dominates.", level: "Core" },
+      { slug: "relative-valuation", chapter: "10", title: "Relative valuation: multiples & SOTP", blurb: "P/E, PEG, EV/EBITDA, P/B and sum-of-the-parts, with peer tables.", level: "Core" },
+      { slug: "commodities-analysis", chapter: "11", title: "Fundamental analysis of commodities", blurb: "Supply–demand, the dollar index, inventories, weather and hedging.", level: "Core" },
+      { slug: "risk-return", chapter: "12", title: "Risk & return", blurb: "CAGR, standard deviation, beta, CAPM, Sharpe and the biases that trip investors.", level: "Core" },
+      { slug: "research-reports", chapter: "13", title: "Writing a good research report", blurb: "What a strong report contains, and a checklist to test one.", level: "Advanced" },
+      { slug: "ra-regulations", chapter: "14", title: "SEBI rules for research analysts", blurb: "RA Regulations, conflicts and disclosures, code of conduct, GSM/ASM and the investor charter.", level: "Advanced" },
+      { slug: "technical-charts", chapter: "15", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
+      { slug: "technical-indicators", chapter: "15", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
+      { slug: "mock-exam", chapter: "1–15", title: "Full mock exam", blurb: "100 questions in 2 hours with negative marking, weighted like the syllabus, then a chapter-by-chapter report.", level: "Advanced" },
     ],
   },
 ];

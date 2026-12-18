@@ -114,6 +114,9 @@ function shuffle<X>(arr: X[], rng: Rng): X[] {
   return arr;
 }
 
+/** "Chapter 8", or "Chapters 1–2" for the combined first two chapters. */
+const chapterLabel = (id: string) => `${id.includes("–") ? "Chapters" : "Chapter"} ${id}`;
+
 const subSeed = (rng: Rng) => Math.floor(rng() * 2147483647);
 
 /** Builds a whole paper from one seed: the same seed always gives the same 100 questions in the same order. */
@@ -494,7 +497,7 @@ export function MockExam() {
                 {weak.map((w, k) => (
                   <span key={w.chp.id}>
                     {k > 0 && "; "}
-                    chapter {w.chp.id} ({Math.max(0, Math.round(w.pct * 100))}%):{" "}
+                    {chapterLabel(w.chp.id).toLowerCase()} ({Math.max(0, Math.round(w.pct * 100))}%):{" "}
                     {w.chp.lessons.map((l, j) => (
                       <span key={l.slug}>
                         {j > 0 && " and "}
@@ -598,6 +601,9 @@ export function MockExam() {
                   <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
                     {it.caseNo === null ? "Multiple choice" : `Case-let ${it.caseNo + 1} of ${CASES} · part ${((cur - MCQ) % 4) + 1} of 4`}
                   </span>
+                </div>
+                <div className="mt-1.5 text-xs text-zinc-500">
+                  <span className="font-semibold text-zinc-700">{chapterLabel(CHAPTERS[it.ch].id)}</span> · {CHAPTERS[it.ch].name}
                 </div>
                 <div className="mt-3 text-[1.05rem] leading-relaxed text-zinc-900">{it.q.prompt}</div>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={`Answer for question ${cur + 1}`}>
@@ -724,7 +730,7 @@ function ReviewItem({ item, n, picked }: { item: Item; n: number; picked: number
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-zinc-700">
-          Q{n + 1} · chapter {chp.id}
+          Q{n + 1} · {chapterLabel(chp.id)}
           {item.caseNo !== null ? ` · case-let ${item.caseNo + 1}` : ""} ·{" "}
           <Link href={`${T}/${lesson.slug}`} className="font-medium text-indigo-700 hover:underline">
             {lesson.title}
