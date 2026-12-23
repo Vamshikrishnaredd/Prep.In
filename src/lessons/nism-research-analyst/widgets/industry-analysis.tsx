@@ -710,7 +710,7 @@ export function TaxFigures() {
         caption="GST is an indirect tax. The seller adds it to the invoice, subtracts the GST already paid on purchases, and sends the balance to the government. Amounts in ₹ thousand; same rate on inputs and sales to keep it simple."
         controls={
           <>
-            <Segmented label="GST rate" options={["0", "5", "12", "18", "28"].map((x) => ({ value: x, label: `${x}%` }))} value={rate} onChange={setRate} />
+            <Segmented label="GST rate" options={["0", "5", "18", "40"].map((x) => ({ value: x, label: `${x}%` }))} value={rate} onChange={setRate} />
             <ControlGrid cols={2}>
               <Slider label="Sales before GST" value={sale} min={100} max={2000} step={50} onChange={setSale} format={num} />
               <Slider label="Purchases before GST" value={buy} min={0} max={2000} step={50} onChange={setBuy} format={num} />
@@ -764,7 +764,8 @@ const FACTS: Fact[] = [
   { q: "Direct taxes are those where", a: "the person who bears the tax is the one who must pay it to the government", d: ["the seller collects the tax from the customer", "only imported goods are taxed", "the state government collects on behalf of the centre", "the tax is paid only by the end consumer"] },
   { q: "Under MAT, if income tax is below 15% of book profit, the company pays", a: "15% of book profit (plus cess and surcharge)", d: ["15% of taxable profit", "30% of book profit", "nothing", "4% of book profit"] },
   { q: "Surcharge and cess are, respectively, charged on", a: "the tax; and the tax plus surcharge", d: ["the profit; and the tax", "the sales; and the profit", "the tax plus cess; and the profit", "the dividend; and the surcharge"] },
-  { q: "GST rates in India (per the workbook) range from", a: "0% to 28%", d: ["0% to 18%", "5% to 28%", "0% to 12%", "12% to 40%"] },
+  { q: "GST rates in India (per the workbook) range from", a: "0% to 40%", d: ["0% to 28%", "5% to 28%", "0% to 18%", "5% to 40%"] },
+  { q: "Per the workbook, most goods and services are charged GST at", a: "5% and 18%", d: ["12% and 28%", "0% and 5%", "18% and 28%", "28% and 40%"] },
   { q: "Excise duty and VAT still apply (outside GST) to", a: "liquor, petrol and diesel", d: ["cement and steel", "food and medicines", "cars and two-wheelers", "mobile phones"] },
   { q: "Security transaction tax mainly affects", a: "stock traders and broking firms", d: ["real estate developers", "car makers", "airlines", "FMCG companies"] },
   { q: "Stamp duty on property registration most directly affects", a: "the real estate industry", d: ["the airline industry", "the textile industry", "the power industry", "the telecom industry"] },

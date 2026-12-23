@@ -68,7 +68,7 @@ export default function Lesson() {
           price gain). The return in rupees alone says little. It must be set beside the capital that earned it.
         </p>
         <Formula
-          tex={String.raw`\text{ROI}(\%) = \frac{\text{Net profit}}{\text{Investment}} \times 100`}
+          tex={String.raw`\text{ROI}(\%) = \frac{\text{Total returns} - \text{Total cost}}{\text{Total cost}} \times 100`}
           label="Return on investment (one period)"
         />
         <p>
@@ -368,7 +368,7 @@ export default function Lesson() {
       <Section id="cheat-sheet" title="Cheat sheet">
         <KeyIdeas
           items={[
-            { title: "Returns", body: "ROI = net profit ÷ investment. Holding period return ignores time. Simple annualised = HPR ÷ period × 12 (or 365). CAGR = (End ÷ Start)^(1/n) − 1; standard except under one year. Uneven dated flows: XIRR." },
+            { title: "Returns", body: "ROI = (total returns − total cost) ÷ total cost × 100. Holding period return ignores time. Simple annualised = HPR ÷ period × 12 (or 365). CAGR = (End ÷ Start)^(1/n) − 1; standard except under one year. Uneven dated flows: XIRR." },
             { title: "Risk types", body: "Systematic (undiversifiable): market, inflation, exchange rate, interest rate, reinvestment. Unsystematic (diversifiable): credit, business, liquidity. Rates up, bond prices down. Call and reinvestment risk grow when rates fall." },
             { title: "Measures", body: "SD (sample, divide by n − 1), beta (systematic), modified duration (rate risk), delta (options), VaR (loss at a confidence level). Beta = covariance ÷ index variance. CAPM: Rf + β(Rm − Rf)." },
             { title: "Risk-adjusted", body: "Sharpe = (R − Rf) ÷ SD, for the undiversified. Treynor = (R − Rf) ÷ β, for the diversified. Jensen's alpha = R − [Rf + β(Rm − Rf)]. Higher is better." },

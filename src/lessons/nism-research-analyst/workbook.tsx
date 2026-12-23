@@ -8,6 +8,60 @@ const SLUG = "nism-research-analyst";
 const SOURCE = "https://api.nism.ac.in/cmp/";
 /** The newest edition seen on NISM's site and the day that was checked. Change the three together. */
 const LATEST = { version: "September 2026", from: "30 October 2026", checked: "23 December 2026" };
+/** The edition the lessons and the mock exam were last checked against. */
+const LESSONS_VERSION = "September 2026";
+
+/** What that edition changed against the one before it (February 2026), in our own words. Only changes of substance. */
+const CHANGES: { chapter: string; slug: string; lesson: string; what: string }[] = [
+  {
+    chapter: "1 and 2",
+    slug: "ra-profession-markets",
+    lesson: "The research analyst & the securities market",
+    what: "A research report must comply with the SEBI (Research Analysts) Regulations, 2014. REITs and InvITs each keep at least 80% of asset value in completed, income-earning assets (for InvITs it was 90% of unit capital), and the 90% payout line is gone. Anchor investors pay the difference if the final price is higher and get no refund if it is lower. All stocks settle T+1, with an optional T+0 for some. Warehouse receipts are redefined, the sub-broker history is dropped, and the EPF wage ceiling is ₹ 25,000.",
+  },
+  {
+    chapter: "3",
+    slug: "equity-debt-terms",
+    lesson: "Equity, debt & commodity terms",
+    what: "Shares with differential voting rights are capped at 74% of total voting power; the older conditions (a 10% dividend for three years, 25% of post-issue capital) are gone. Contango is tied to the cost of carry, and backwardation to strong near-term demand or short supply.",
+  },
+  {
+    chapter: "4",
+    slug: "research-approaches",
+    lesson: "Approaches to research",
+    what: "Crude oil: the Middle East holds about 57% of known reserves; OPEC has about 80% of proven reserves and exports 50% of the oil sold. Major producers are now the USA, Russia, Saudi Arabia, Canada and Iraq; major consumers are the USA, China, India, Russia and Saudi Arabia.",
+  },
+  {
+    chapter: "6",
+    slug: "industry-analysis",
+    lesson: "Industry analysis",
+    what: "GST: most goods and services are charged at 5% and 18%, and rates run from 0% to 40% (it was mostly 18%, up to 28%).",
+  },
+  {
+    chapter: "7",
+    slug: "company-analysis",
+    lesson: "Company analysis: business & governance",
+    what: "Around 7,800 companies are listed and active on Indian exchanges (it was over 4,000).",
+  },
+  {
+    chapter: "11",
+    slug: "commodities-analysis",
+    lesson: "Fundamental analysis of commodities",
+    what: "The crude oil producer and consumer lists now come from chapter 4, so they changed here too. The gold lists are the same.",
+  },
+  {
+    chapter: "12",
+    slug: "risk-return",
+    lesson: "Risk & return",
+    what: "Return on investment is now written as (total returns − total cost) ÷ total cost × 100.",
+  },
+  {
+    chapter: "14",
+    slug: "ra-regulations",
+    lesson: "SEBI rules for research analysts",
+    what: "New points: real-time price data may be shared for investor education only with a 30-day lag; CARE Ratings Limited is the PaRRVA, with NSE as its data centre; investor-facing intermediaries collect funds through a structured UPI address mechanism; cyber incidents are reported by email within 6 hours and on SEBI's portal within 24 hours.",
+  },
+];
 
 export default function Lesson() {
   // Every lesson that follows particular chapters. The mock exam covers all of them, so it is left out of the table.
@@ -61,9 +115,27 @@ export default function Lesson() {
         />
         <Callout kind="pitfall" title="Check the edition">
           NISM revises the workbook, and the exam follows the newest edition. The edition is printed near the front as <b>Workbook Version</b>. On {LATEST.checked},
-          NISM&apos;s site showed version {LATEST.version} of the Research Analyst workbook, for exams on or after {LATEST.from}. The lessons in this course were written
-          from the February 2026 edition, so where a lesson and your workbook differ, go by the workbook.
+          NISM&apos;s site showed version {LATEST.version} of the Research Analyst workbook, for exams on or after {LATEST.from}. The lessons and the mock exam in this
+          course have been checked against version {LESSONS_VERSION}. If your copy is older, the lessons are the more current of the two on the points listed in the
+          next section. If a lesson and the newest workbook ever differ, go by the workbook.
         </Callout>
+      </Section>
+
+      <Section id="changes" title={`What changed in the ${LESSONS_VERSION} edition`} eyebrow="Edition check">
+        <p>
+          The exam format, the list of chapters and the weight of each chapter are the same as in the February 2026 edition. Chapters 5, 8, 9, 10, 13 and 15 changed
+          in wording only. These are the changes of substance, and each lesson named here already follows them.
+        </p>
+        <CompareTable
+          head={["Chapter", "What changed", "Lesson"]}
+          rows={CHANGES.map((c) => [
+            c.chapter,
+            c.what,
+            <Link key="lesson" href={`/${SLUG}/${c.slug}`}>
+              {c.lesson}
+            </Link>,
+          ])}
+        />
       </Section>
 
       <Section id="map" title="Which lesson covers which chapter" eyebrow="Lessons and chapters">

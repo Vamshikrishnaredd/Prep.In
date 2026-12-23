@@ -68,13 +68,13 @@ export default function Lesson() {
         <SupplyDemandFigure />
         <Callout kind="note" title="Producers and consumers (11.2)">
           Prices depend on the big producing and consuming countries as well as on the global totals. Slow growth or political trouble in a major producer constrains supply and
-          upsets world balance; trade sanctions, currency swings and trade policy add to the moves. The workbook’s lists (World Gold Council, June 2025; EIA):
+          upsets world balance; trade sanctions, currency swings and trade policy add to the moves. The workbook’s lists (gold: World Gold Council, June 2025; crude oil: the table in section 4.8.2):
         </Callout>
         <CompareTable
           head={["Commodity", "Largest producers", "Largest consumers"]}
           rows={[
             ["Gold", "China, Australia, Russia, USA, Canada", "China, India, USA, Germany, Saudi Arabia"],
-            ["Crude oil", "USA, Russia, Saudi Arabia, Canada, China", "USA, China, India, Germany, Japan"],
+            ["Crude oil", "USA, Russia, Saudi Arabia, Canada, Iraq", "USA, China, India, Russia, Saudi Arabia"],
           ]}
         />
         <p className="mt-2 text-sm">India is on both consumer lists, which is why oil and gold prices matter so much to its inflation and its import bill.</p>

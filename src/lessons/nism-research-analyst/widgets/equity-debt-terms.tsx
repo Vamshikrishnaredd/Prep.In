@@ -332,26 +332,23 @@ export function DvrBox() {
   const [disc, setDisc] = useState(25);
   const [votes, setVotes] = useState(0.1);
   const [dvrPct, setDvrPct] = useState(15);
-  const [minDiv, setMinDiv] = useState(12);
 
   const dvrPrice = price * (1 - disc / 100);
   const ordCap = 100 - dvrPct;
   const dvrVotes = dvrPct * votes;
   const voteShare = (dvrVotes / (ordCap + dvrVotes)) * 100;
-  const okCap = dvrPct <= 25;
-  const okDiv = minDiv >= 10;
+  const okVote = voteShare <= 74;
 
   return (
     <Figure
       title="A DVR share against an ordinary share"
-      caption="A DVR keeps the same claim on dividends and profits but carries fewer than one vote, so it trades at a discount. Check whether the issue would be allowed under the Companies Act, 2013 limits."
+      caption="A DVR keeps the same claim on dividends and profits but carries fewer than one vote, so it trades at a discount. The rule to check: shares with differential rights may not hold more than 74% of the company's total voting power."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Ordinary share price (₹)" value={price} onChange={setPrice} min={100} max={1000} step={10} format={(v) => `₹ ${v}`} />
           <Slider label="DVR discount to ordinary" value={disc} onChange={setDisc} min={0} max={50} step={1} format={(v) => `${v}%`} />
           <Slider label="Votes per DVR share" value={votes} onChange={setVotes} min={0.1} max={0.9} step={0.1} format={(v) => `${fx(v, 1)}`} hint="Differs from company to company" />
-          <Slider label="DVRs as % of total paid-up capital" value={dvrPct} onChange={setDvrPct} min={5} max={40} step={1} format={(v) => `${v}%`} />
-          <Slider label="Lowest dividend in the last 3 years" value={minDiv} onChange={setMinDiv} min={0} max={30} step={1} format={(v) => `${v}%`} />
+          <Slider label="DVRs as % of total paid-up capital" value={dvrPct} onChange={setDvrPct} min={5} max={95} step={1} format={(v) => `${v}%`} hint="Push this high to test the 74% cap" />
         </ControlGrid>
       }
     >
@@ -359,15 +356,10 @@ export function DvrBox() {
         <Readouts cols={3}>
           <Readout label="DVR price" value={rs(dvrPrice)} sub={`${rs(price - dvrPrice)} below ordinary`} />
           <Readout label="Capital held by DVR holders" value={`${dvrPct}%`} />
-          <Readout label="Votes held by DVR holders" value={pc(voteShare, 1)} color={C.violet} sub="Money in, voice small" />
+          <Readout label="Votes held by DVR holders" value={pc(voteShare, 1)} color={okVote ? C.violet : C.red} sub="Less voice than their share of capital" />
         </Readouts>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className={`rounded-xl px-3 py-2 text-sm ring-1 ${okCap ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-rose-50 text-rose-900 ring-rose-200"}`}>
-            {okCap ? "Within the 25% ceiling" : "Over the 25% ceiling"} on DVRs as a share of post-issue paid-up capital.
-          </div>
-          <div className={`rounded-xl px-3 py-2 text-sm ring-1 ${okDiv ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-rose-50 text-rose-900 ring-rose-200"}`}>
-            {okDiv ? "Meets" : "Fails"} the rule of a dividend of at least 10% in each of the preceding 3 years.
-          </div>
+        <div className={`rounded-xl px-3 py-2 text-sm ring-1 ${okVote ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-rose-50 text-rose-900 ring-rose-200"}`}>
+          {okVote ? "Within the cap" : "Over the cap"}: shares with differential rights would hold {pc(voteShare, 1)} of total voting power, and the limit is 74%.
         </div>
       </div>
     </Figure>
@@ -914,7 +906,7 @@ const FACTS: Fact[] = [
   { q: "P/BV is a good measure for", right: "banks and financial institutions", wrong: ["companies with thin assets in the services sector", "start-ups with no balance sheet", "companies that have never issued equity", "commodity futures contracts"] },
   { q: "A share trading below its book value", right: "may be cheap, or the market may expect asset write-downs", wrong: ["is always undervalued", "is always overvalued", "must have negative earnings", "has a P/E below 1"] },
   { q: "A DVR share carries", right: "fewer than one vote per share", wrong: ["more than one vote per share", "no claim on dividends", "a fixed coupon", "a maturity date"] },
-  { q: "Under the Companies Act, 2013 as given in the workbook, DVRs may not exceed", right: "25% of total post-issue paid-up capital", wrong: ["10% of total post-issue paid-up capital", "50% of total post-issue paid-up capital", "5% of authorised capital", "75% of total post-issue paid-up capital"] },
+  { q: "Under the Companies Act, 2013 read with the Companies (Share Capital and Debentures) Rules, 2014, the voting power of shares with differential rights may not exceed", right: "74% of the total voting power", wrong: ["25% of the total voting power", "26% of the total voting power", "50% of the total voting power", "90% of the total voting power"] },
   { q: "Debt securities issued through a public issue must be", right: "listed on a stock exchange", wrong: ["held until maturity only", "traded only over the counter", "convertible to equity", "unsecured"] },
   { q: "Secured debt differs from unsecured debt in that it", right: "gives investors rights over the issuer's assets", wrong: ["has no principal repayment", "pays no coupon", "has no maturity", "carries voting rights"] },
   { q: "The coupon rate is expressed as a percentage of", right: "face value", wrong: ["market price", "yield to maturity", "book value", "the benchmark rate"] },
@@ -944,6 +936,9 @@ const FACTS: Fact[] = [
   { q: "In the workbook, basis is defined as", right: "spot price minus futures price", wrong: ["futures price minus spot price", "spot price plus cost of carry", "futures price divided by spot", "futures price plus storage"] },
   { q: "A commodity market where futures trade above spot is in", right: "contango", wrong: ["backwardation", "par", "default", "convergence"] },
   { q: "A commodity market where futures trade below spot is in", right: "backwardation", wrong: ["contango", "par", "discount to carry", "convertibility"] },
+  { q: "Per the workbook, contango (futures above spot) may reflect", right: "the cost of carrying the underlying asset", wrong: ["a default by sellers on delivery", "a shortage of the commodity today", "zero storage and financing cost", "a ban on futures trading"] },
+  { q: "Per the workbook, backwardation (futures below spot) may occur when", right: "near-term demand is strong or the commodity is in limited supply", wrong: ["storage and financing costs are very high", "the commodity is in heavy surplus today", "the futures contract has no expiry", "interest rates rise sharply"] },
+  { q: "A Foreign Currency Convertible Bond (FCCB) is", right: "a foreign currency bond that the holder may convert into the issuer's equity shares", wrong: ["a rupee bond issued outside India", "a bond whose coupon resets to a benchmark", "a bond with no maturity date", "a government bond indexed to inflation"] },
   { q: "Cost of carry includes", right: "storage, insurance, transport and financing cost", wrong: ["only the dividend on shares", "only the brokerage on the futures", "the coupon on the bond", "the exchange's listing fee"] },
   { q: "Commodity futures that run to expiry are generally settled by", right: "delivery of the commodity", wrong: ["demat transfer only", "issue of new shares", "payment of coupon", "conversion to bonds"] },
 ];

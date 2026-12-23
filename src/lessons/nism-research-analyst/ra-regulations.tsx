@@ -243,6 +243,9 @@ export default function Lesson() {
             ["32", "Contraventions, failure or false information, missing returns, non-cooperation, or unresolved complaints are dealt with under the Act or the Intermediaries Regulations, 2008."],
           ]}
         />
+        <Callout kind="note" title="Real-time price data is not for sharing">
+          SEBI has barred Market Infrastructure Institutions (MIIs) and registered market intermediaries from sharing real-time price data with third parties. The two exceptions are where sharing is needed for the orderly functioning of the securities market, or to meet a regulatory requirement. For investor education and awareness, price data may be shared only with a <b>30-day lag</b>, with no monetary incentives to participants, and with agreements, due diligence and safeguards against misuse in place.
+        </Callout>
       </Section>
 
       <Section id="surveillance" title="Exchange surveillance and the advertisement code" eyebrow="14.5">
@@ -259,7 +262,7 @@ export default function Lesson() {
         </p>
         <p>
           It must not carry anything illegal, false, misleading, biased or deceptive, misleading testimonials, exaggerated claims, too much jargon, a claim that something is free unless it truly is, promises of assured or risk-free returns or &ldquo;target&rdquo; or percentage accuracy, comparisons that run down others, references to <b>past performance</b>, superlatives such as &ldquo;Best&rdquo; or &ldquo;No. 1&rdquo; (factual awards from independent bodies are fine) or the SEBI logo. Prior approval is taken from the SEBI-recognised supervisory body, a suspended RA issues none,
-          there are no games or prize competitions, and a copy is kept for <b>five years</b> (Regulation 25(2)). Certified past performance can be shown only by RAs enrolled with PaRRVA, within three months of its operationalisation. The brand name, logo, registration number, address and compliance and grievance officer details must show prominently on the website, notice boards, KYC forms, agreements and client reports.
+          there are no games or prize competitions, and a copy is kept for <b>five years</b> (Regulation 25(2)). Certified past performance can be shown only by RAs enrolled with PaRRVA (the Past Risk and Return Verification Agency), within three months of its operationalisation. CARE Ratings Limited is the recognised PaRRVA and NSE acts as the PaRRVA Data Centre (PDC); the recognition holds until SEBI revokes or suspends it. The brand name, logo, registration number, address and compliance and grievance officer details must show prominently on the website, notice boards, KYC forms, agreements and client reports. SEBI has also mandated a structured <b>UPI address mechanism</b> (standardised, validated UPI IDs) through which SEBI-registered, investor-facing intermediaries collect funds from their investors.
         </p>
       </Section>
 
@@ -275,6 +278,9 @@ export default function Lesson() {
         <GrievancePath />
         <p>
           <b>Cybersecurity and Cyber Resilience Framework (CSCRF).</b> All RAs must comply. It rests on five goals: anticipate, withstand, contain, recover and evolve. It grades SEBI regulated entities into Market Infrastructure Institutions, Qualified, Mid-size, Small-size and Self-certification REs.
+        </p>
+        <p>
+          Advanced AI tools are now used to hunt for weak points in systems, so SEBI has advised regulated entities to deal with AI-enabled threats before they strike. It has set up a task force, <b>cyber-suraksha.ai</b>, to examine cyber-security threats and share threat intelligence. Every regulated entity must report a cyber incident by email (mkt_incidents@sebi.gov.in) within <b>6 hours</b> and on the SEBI Incident Reporting Portal within <b>24 hours</b>. The portal follows FIRE, the Format for Incident Reporting Exchange developed by the Financial Stability Board (FSB).
         </p>
         <CyberCards />
         <Callout kind="note" title="Annexure 3: case studies in one line each">
@@ -299,6 +305,7 @@ export default function Lesson() {
             { front: "Trap: fraud needs someone to make a gain. True?", back: "No. Under PFUTP, an act, omission or concealment meant to induce a deal is fraud, whether or not anyone gains or avoids a loss." },
             { front: "Trap: a report that says 'no compensation received' has not disclosed anything. True?", back: "No. The rule asks the RA to disclose whether each conflict exists, so a clear 'none' counts. Saying nothing is what breaks the rule." },
             { front: "Three numbers: record keeping, audit, complaints?", back: "Records at least 5 years. Annual compliance audit by a CA, CS or cost accountant. Grievances redressed within 21 calendar days." },
+            { front: "A cyber incident hits. What are the two reporting deadlines?", back: "Email to SEBI within 6 hours; the SEBI Incident Reporting Portal within 24 hours. The portal follows the FSB's FIRE format." },
             { front: "GSM versus ASM in one line each?", back: "GSM: small net worth or market cap and valuation out of line (net worth ≤ ₹ 10 cr, fixed assets ≤ ₹ 25 cr, P/E negative or 2x). ASM: price and volume swings; margin 80%, then 100%." },
           ]}
         />
@@ -319,6 +326,7 @@ export default function Lesson() {
             { title: "Becoming an RA", body: "Graduate (or CFA Charter) plus NISM certification, or NISM PG program. Fresh certification within three years of registration. Deposit in liquid or overnight MF units or scheduled bank deposit, lien to RAASB. Form B (RA), Form C (part-time). Valid until suspended or cancelled. Rejection communicated within 30 days." },
             { title: "Conflict numbers", body: "Trading fence 30 before, 5 after. Quiet periods: IPO manager 40 days, FPO manager 10, IPO underwriter 25, lock-up 15 each side. Ownership at 1% or more. Compensation lookback 12 months. Pay approved annually." },
             { title: "Housekeeping numbers", body: "Records 5 years. Annual audit. Complaints within 21 calendar days. Proxy adviser alerts in 24 hours, revisions within 72 hours. Ad warning font at least 10. GSM: net worth ≤ ₹ 10 cr, fixed assets ≤ ₹ 25 cr. ASM margin 80% then 100%." },
+            { title: "New in the September 2026 workbook", body: "Real-time price data: no sharing with third parties; investor education only with a 30-day lag and no monetary incentives. PaRRVA is CARE Ratings Limited, with NSE as the data centre. Investor-facing intermediaries collect funds through a structured UPI address mechanism. Cyber incidents: email within 6 hours, portal within 24 hours, FIRE format (FSB); task force cyber-suraksha.ai." },
           ]}
         />
       </Section>

@@ -989,7 +989,7 @@ export function CyberCards() {
     <Figure
       title="CSCRF: five goals and where an RA fits"
       tag="Click through"
-      caption="Tap a goal to read it. Then flip the switch to see how an RA is treated under the framework's categories."
+      caption="Tap a goal to read it. Then flip the switch to see how an RA is treated under the framework's categories. The last box gives the two deadlines for reporting a cyber incident."
       controls={<Toggle label="The RA is also registered with SEBI in another category (institutional RA)" checked={other} onChange={setOther} />}
     >
       <div className="space-y-3">
@@ -1010,6 +1010,9 @@ export function CyberCards() {
               ? "Institutional RAs registered in another RE category are classified as Qualified, Mid-size or Small-size REs according to their category as that other RE or group entity."
               : "RAs not registered in any other RE category are excluded from submitting CSCRF compliance. They still have to give a declaration under SEBI's SaaS advisory of 3 November 2020 for any SaaS used for governance, risk and compliance functions."}
           </div>
+        </div>
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-[13.5px] leading-relaxed">
+          <b>If a cyber incident happens:</b> every regulated entity reports it by email within <b>6 hours</b> and on the SEBI Incident Reporting Portal within <b>24 hours</b>. The portal follows FIRE, the incident reporting format of the Financial Stability Board. A SEBI task force, cyber-suraksha.ai, studies threats, including AI-enabled ones.
         </div>
       </div>
     </Figure>
@@ -1091,6 +1094,14 @@ const FACTS: Fact[] = [
   ["An investor unhappy with the grievance outcome can file on which platform for online conciliation or arbitration?", "SMARTODR", ["SCORES 1.0", "NSE Connect", "CeFCoM", "BSE StAR"], "CeFCoM is the fee collection mechanism, not a dispute platform."],
   ["How many cyber resiliency goals does CSCRF rest on?", "Five: anticipate, withstand, contain, recover, evolve", ["Three: detect, respond, recover", "Four: identify, protect, detect, respond", "Six: plan, build, test, run, monitor, retire", "Seven"], "CSCRF also grades REs into five categories."],
   ["Under the CSCRF, RAs not registered in other categories of regulated entities are:", "Excluded from submitting CSCRF compliance, but they still give a SaaS declaration", ["Classified as Mid-size REs", "Classified as Market Infrastructure Institutions", "Required to file quarterly cyber audits", "Exempt from every cyber advisory"], "The SaaS advisory is dated 3 November 2020."],
+  ["SEBI allows price data to be shared for investor education and awareness only with a lag of:", "30 days", ["1 day", "7 days", "15 minutes", "90 days"], "Otherwise MIIs and registered intermediaries may share real-time price data with third parties only for the orderly functioning of the market or to meet a regulatory requirement."],
+  ["When price data is shared for investor education and awareness, which condition applies?", "No monetary incentives to participants", ["Participants must be paid a fee", "The data must be real-time", "No agreement is needed", "Only listed companies may take part"], "A 30-day lag, agreements, due diligence and safeguards against misuse apply as well."],
+  ["Which entity has been recognised as the Past Risk and Return Verification Agency (PaRRVA)?", "CARE Ratings Limited, with NSE as the PaRRVA Data Centre", ["NSE, with CARE Ratings Limited as the data centre", "BSE Ltd., with NSDL as the data centre", "NISM, with CDSL as the data centre", "SEBI itself, with BSE Ltd. as the data centre"], "RAs who want to show certified past performance must enrol with PaRRVA within three months of its operationalisation."],
+  ["Which mechanism has SEBI mandated for SEBI-registered investor-facing intermediaries to collect funds from investors?", "A structured UPI address mechanism", ["A cash counter at the stock exchange", "A cheque-only mechanism", "A common wallet held by the depository", "Payment in units of liquid mutual funds"], "The UPI IDs are standardised, validated and exclusive to SEBI-registered intermediaries."],
+  ["A regulated entity must report a cyber incident to SEBI by email within:", "6 hours", ["1 hour", "24 hours", "48 hours", "7 days"], "The report on the SEBI Incident Reporting Portal is due within 24 hours."],
+  ["A cyber incident must be reported on the SEBI Incident Reporting Portal within:", "24 hours", ["6 hours", "72 hours", "7 days", "21 days"], "The email report is due earlier, within 6 hours."],
+  ["SEBI's Incident Reporting Portal is aligned with FIRE, the Format for Incident Reporting Exchange, which was developed by:", "The Financial Stability Board (FSB)", ["The Reserve Bank of India", "IOSCO", "The Bank for International Settlements", "NISM"], "The alignment standardises how cyber incidents are reported."],
+  ["The SEBI task force set up to examine cyber-security threats and share threat intelligence is called:", "cyber-suraksha.ai", ["CSCRF-AI", "SCORES 2.0", "SMARTODR", "CeFCoM"], "SEBI has also advised regulated entities to address AI-enabled threats proactively."],
   ["Under the Insolvency and Bankruptcy Code, a creditor can start proceedings if the undisputed default is more than:", "₹ 1,00,000", ["₹ 10,000", "₹ 10 lakh", "₹ 1 crore", "₹ 25,000"], "Time-bound target: 180 days."],
   ["Which of these cannot be part of the committee of creditors?", "Operational creditors", ["Financial creditors", "Secured lenders", "Banks lending to the company", "Debenture holders lending money"], "They can start proceedings but do not sit on the committee."],
 ];

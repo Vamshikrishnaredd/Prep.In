@@ -507,7 +507,8 @@ const FACTS: Fact[] = [
   { q: "Which is a named disadvantage of hedging?", a: "Margin or premium costs, and capped gains if prices move favourably", w: ["It always increases risk", "It needs no monitoring", "It guarantees a profit", "Futures cannot be used by consumers"], why: "Hedging has costs, may cap gains, and needs skill and monitoring." },
   { q: "What is the main aim of hedging?", a: "Stable, predictable cash flows", w: ["Maximum trading profit", "Higher price than the market", "Avoiding all taxes", "Matching the dollar index"], why: "The goal is stability, not profit." },
   { q: "Per the chapter, copper supply is exposed to weather and labour strikes mainly in:", a: "Chile", w: ["Norway", "Japan", "Germany", "Brazil"], why: "Chile is named as a major producer exposed to weather and strikes." },
-  { q: "Per the workbook’s lists, which country is a top-five consumer of both gold and crude oil?", a: "India", w: ["Japan", "Saudi Arabia", "Russia", "Australia"], why: "Gold consumers: China, India, USA, Germany, Saudi Arabia. Crude consumers: USA, China, India, Germany, Japan." },
+  { q: "Per the workbook’s lists, which country is a top-five consumer of both gold and crude oil?", a: "India", w: ["Japan", "Germany", "Russia", "Australia"], why: "Gold consumers: China, India, USA, Germany, Saudi Arabia. Crude consumers: USA, China, India, Russia, Saudi Arabia. India, China, the USA and Saudi Arabia are on both lists." },
+  { q: "Per the workbook’s table, which of these is among the five major producers of crude oil?", a: "Iraq", w: ["China", "India", "Germany", "Japan"], why: "Producers: USA, Russia, Saudi Arabia, Canada, Iraq. Consumers: USA, China, India, Russia, Saudi Arabia." },
   { q: "Electric vehicles reducing oil demand are an example of which demand factor?", a: "Substitutes and alternatives", w: ["Seasonality", "Government subsidy", "Cost of production", "Weather"], why: "Substitutes can erode demand for a commodity." },
 ];
 

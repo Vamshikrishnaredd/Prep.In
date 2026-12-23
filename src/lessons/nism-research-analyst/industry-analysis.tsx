@@ -279,9 +279,9 @@ export default function Lesson() {
           rows={[
             ["Income tax (corporate)", "Direct", "30% of taxable profit, or 25% where turnover was below ₹ 400 crore; lower optional rates of 15% to 25% if some deductions are given up"],
             ["MAT", "Direct", "If income tax is below 15% of book profit, pay 15% of book profit plus cess and surcharge; the excess paid becomes MAT credit"],
-            ["Surcharge", "Direct", "Tax on tax. AY 2025-26: 12% above ₹ 10 crore of income, 7% for ₹ 1 to 10 crore, nil below ₹ 1 crore. Goes wholly to the Centre"],
+            ["Surcharge", "Direct", "Tax on tax. For a domestic company, AY 2025-26: 12% above ₹ 10 crore of income, 7% for ₹ 1 to 10 crore, nil below ₹ 1 crore. Goes wholly to the Centre"],
             ["Cess", "Direct", "Charged on tax plus surcharge, for a stated purpose; 4% for health and education"],
-            ["GST", "Indirect", "On the seller's invoice; seller subtracts GST paid on purchases and remits the balance; the end consumer bears it. Rates 0% to 28%, most items 18% (workbook). Since 22 September 2025 the main slabs are 5% and 18%, with 40% on a few luxury and sin goods"],
+            ["GST", "Indirect", "On the seller's invoice; seller subtracts GST paid on purchases and remits the balance; the end consumer bears it. Most goods and services are charged at 5% or 18%; across categories the rates run from 0% to 40%"],
             ["Excise, VAT", "Indirect", "Still apply to liquor, petrol and diesel, outside GST. Excise is on production; VAT is a state tax on sale"],
             ["Customs duty", "Indirect", "On imports"],
             ["Road tax", "Other", "Paid upfront on new vehicles, so it lifts cost and hits auto sales, auto-ancillaries and vehicle insurance"],
@@ -314,7 +314,7 @@ export default function Lesson() {
             { front: "Name Porter's five forces and which three are horizontal.", back: "Horizontal: rivalry, new entrants, substitutes. Vertical: suppliers' and buyers' bargaining power. Attractive industry = all weak." },
             { front: "Why does high rivalry hurt shareholders?", back: "Look-alike products and price cuts mean lower pricing power and lower income. Strong rivals can even sell below cost to push others out." },
             { front: "Four kinds of value migration and the life-cycle stages?", back: "Across geographies, industries, the value chain, and between rivals. Stages: pioneering, growth, matured, declining; rarely, reinvention." },
-            { front: "MAT, surcharge, cess, GST: the numbers?", back: "MAT 15% of book profit if ordinary tax is lower. Surcharge 7% (₹ 1 to 10 crore), 12% (above ₹ 10 crore). Cess 4%. GST 0% to 28%, mostly 18% (workbook; 5%/18%/40% slabs since Sept 2025)." },
+            { front: "MAT, surcharge, cess, GST: the numbers?", back: "MAT 15% of book profit if ordinary tax is lower. Surcharge 7% (₹ 1 to 10 crore), 12% (above ₹ 10 crore). Cess 4%. GST 0% to 40%, mostly 5% and 18%." },
           ]}
         />
         <Connections
@@ -335,7 +335,7 @@ export default function Lesson() {
             { title: "Value migration and life cycle", body: "Migration is across geographies, industries, the value chain, or between rivals. Stages: pioneering, growth, matured, declining, rarely reinvention." },
             { title: "Frameworks", body: "Five forces (3 horizontal, 2 vertical; weak forces mean attractive), PESTLE (STEEPLED adds ethics and demographics), BCG (star, cash cow, question mark, dog), SCP (structure, conduct, performance)." },
             { title: "KPIs follow pricing unit and constraint", body: "Airlines: passenger-km, occupancy. Banks: NIM, NPA, CASA. IT: revenue per FTE, attrition. Telecom: ARPU, churn. Retail: same-store sales. Media: TRPs. Autos, capital goods: volume, capacity utilisation." },
-            { title: "Tax rules", body: "Direct: income tax 30% (25% if turnover below ₹ 400 crore), MAT 15% of book profit, surcharge 7% or 12%, cess 4%. Indirect: GST 0 to 28% in the workbook (5% and 18% main slabs, 40% for sin goods since September 2025), excise and VAT only on liquor, petrol, diesel. STT, stamp duty, road tax affect specific industries." },
+            { title: "Tax rules", body: "Direct: income tax 30% (25% if turnover below ₹ 400 crore), MAT 15% of book profit, surcharge 7% or 12%, cess 4%. Indirect: GST 0% to 40%, most items at 5% or 18%; excise and VAT only on liquor, petrol, diesel. STT, stamp duty, road tax affect specific industries." },
           ]}
         />
       </Section>

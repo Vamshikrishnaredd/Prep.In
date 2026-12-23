@@ -75,7 +75,7 @@ export default function Lesson() {
       <Section id="business-model" title="Business and business model" eyebrow="Basics">
         <p>
           Buying shares means owning part of a business, so the first test is simple: can you say in one clear line what the
-          company does, who its customers are and why they buy? If not, stop there. Over 4,000 companies are listed in India
+          company does, who its customers are and why they buy? If not, stop there. Around 7,800 companies are listed and active on Indian exchanges
           and nobody can follow them all. It is better to hold a few firms you understand than many you do not.
         </p>
         <p className="mt-3">
