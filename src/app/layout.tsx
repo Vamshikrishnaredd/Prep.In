@@ -21,6 +21,8 @@ export const metadata: Metadata = {
   },
   description:
     "Interactive, visual lessons for data science interviews: Python, SQL, DSA, statistics, probability, linear algebra, calculus, machine learning, deep learning, system design and puzzles, plus quantitative aptitude and reasoning for government exams.",
+  // The name under the icon on an iPhone's home screen. Android and desktop read manifest.webmanifest.
+  appleWebApp: { title: "Prep.In" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
