@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { AnalogyDrill, LetterStrip, NumberRules, OddOneOut, RelationFinder } from "./widgets/analogies-classification";
+import { LevelPractice } from "./practice/analogies-classification";
 
 function LinkPicture() {
   return (
@@ -121,6 +122,14 @@ export default function Lesson() {
       <Section id="practice" title="Practice" eyebrow="Drill">
         <p>Every question is new. Name the relation or the property first, then pick the option.</p>
         <AnalogyDrill />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

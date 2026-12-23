@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { CircleSolver, LeftRightFigure, SeatingDrill, SeatPuzzle } from "./widgets/seating-arrangement";
+import { LevelPractice } from "./practice/seating-arrangement";
 
 function LeftHandPicture() {
   return (
@@ -138,6 +139,14 @@ export default function Lesson() {
         answer={1}
         explanation="Facing south, a person's left hand points east. East is the right side of the picture. So Meena is on the right side of Nitin in the picture."
       />
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
+      </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">
         <p>Flip each card. Say the answer out loud before you look.</p>

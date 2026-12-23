@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { EitherOrLab, PairBuilder, StatementViewer, SyllogismDrill } from "./widgets/syllogisms";
+import { LevelPractice } from "./practice/syllogisms";
 
 function TwoPictures() {
   return (
@@ -117,6 +118,14 @@ export default function Lesson() {
           answer={1}
           explanation="Books are inside tables and have no pens. The books are tables that are not pens, so 'Some tables are not pens' is certain. The others may fail in some diagram."
         />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

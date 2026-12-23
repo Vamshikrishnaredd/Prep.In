@@ -4,6 +4,7 @@ import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { CubesDrill, DiceViews, NetFold, PaintedCube, StandardDie } from "./widgets/cubes-dice";
+import { LevelPractice } from "./practice/cubes-dice";
 
 function TopLayerPicture() {
   const cells = [0, 1, 2, 3];
@@ -188,6 +189,14 @@ export default function Lesson() {
           answer={1}
           explanation="Faces with exactly one square between them in a straight line are opposite: 1 and 3 (and also 2 and 4)."
         />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

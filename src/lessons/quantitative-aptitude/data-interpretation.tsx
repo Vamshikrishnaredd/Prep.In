@@ -4,6 +4,7 @@ import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { DataDrill, EstimateRace, FourViews, PieBudget, QuestionLab } from "./widgets/data-interpretation";
+import { LevelPractice } from "./practice/data-interpretation";
 
 function BaseSeesaw() {
   return (
@@ -135,6 +136,14 @@ export default function Lesson() {
           answer={1}
           explanation="Change = 50. Old = 250. 50 / 250 × 100 = 20%. Dividing by 300 gives the wrong answer 16.7%."
         />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

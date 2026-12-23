@@ -5,6 +5,9 @@
 //   node scripts/check-practice.cjs percentages --show 1  also print 1 sample per question type
 // Every template is run with 400 seeds. Its own `check` (the answer verified a second way) must be true each time.
 
+// Time the questions the way the live site makes them: React's development build is several times slower.
+process.env.NODE_ENV ||= "production";
+
 const fs = require("fs");
 const path = require("path");
 const Module = require("module");
@@ -140,12 +143,14 @@ for (const [track, slug, file] of files) {
     let missing = 0;
     let bare = 0;
     let bareAt = "";
-    const t0 = Date.now();
+    let makeMs = 0;
     const N = 400;
     for (let k = 0; k < N; k++) {
       let q;
       try {
+        const m0 = process.hrtime.bigint();
         q = t.make(mulberry32(seedBase * 100003 + k * 7919));
+        makeMs += Number(process.hrtime.bigint() - m0) / 1e6;
       } catch (e) {
         say(`throws ${e.message}`);
         break;
@@ -167,11 +172,12 @@ for (const [track, slug, file] of files) {
         if (m) say(`${why}${at}: "${all.slice(Math.max(0, m.index - 25), m.index + 25).replace(/\n/g, " ")}"`);
       }
       for (const b of badSums(`${solution}\n${plain(q.shortcut ?? "")}`)) say(`wrong sum${at}: "${b}" (use ≈ for a rounded value)`);
-      // 1265 should be written 1,265 (years in the calendar lesson are left alone).
-      const big = slug === "calendars" ? null : all.match(/(?<![\d,.])\d{4,}(?![\d,])/);
+      // 1265 should be written 1,265. Years are left alone in the calendar lesson and in data tables.
+      const scan = slug === "data-interpretation" ? all.replace(/(?<![\d,.])(?:19|20)\d\d(?![\d,])/g, "year") : all;
+      const big = slug === "calendars" ? null : scan.match(/(?<![\d,.])\d{4,}(?![\d,])/);
       if (big) {
         bare++;
-        bareAt ||= all.slice(Math.max(0, big.index - 30), big.index + 20).replace(/\n/g, " ");
+        bareAt ||= scan.slice(Math.max(0, big.index - 30), big.index + 20).replace(/\n/g, " ");
       }
       const right = q.options[q.answer] ?? "";
       const norm = (s) => s.replace(/[\s,]/g, "").toLowerCase();
@@ -184,7 +190,8 @@ for (const [track, slug, file] of files) {
       }
       if (k < show) console.log(`\n[${slug}/${t.id}] L${t.level} ${t.skill}\nQ ${prompt}\n  ${q.options.map((o, i) => `${i === q.answer ? "*" : ""}${"ABCDE"[i]}) ${o}`).join("   ")}\nS ${solution}${q.shortcut ? `\nT ${plain(q.shortcut)}` : ""}`);
     }
-    if (Date.now() - t0 > 4000) say(`slow: ${Date.now() - t0} ms for ${N} questions`);
+    // Only the time spent making questions counts, not the time this script spends reading them.
+    if (makeMs > 4000) say(`slow: ${Math.round(makeMs)} ms to make ${N} questions`);
     if (prompts.size < 12) say(`only ${prompts.size} different questions in ${N}`);
     if (slots.size < 2) say("answer is always the same letter", warns);
     if (bare) say(`a number of 1,000 or more is written without commas in ${bare}/${N} (wrap it in num() or rs()): "${bareAt}"`, warns);

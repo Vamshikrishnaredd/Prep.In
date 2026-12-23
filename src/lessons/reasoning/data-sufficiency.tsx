@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { DataSufficiencyDrill, FlowWidget, PossibilityWidget, ReasoningDsWidget, TrapsWidget } from "./widgets/data-sufficiency";
+import { LevelPractice } from "./practice/data-sufficiency";
 
 function EnoughPicture() {
   return (
@@ -199,6 +200,14 @@ export default function Lesson() {
           answer={0}
           explanation="Every multiple of 6 is even, so I always says Yes. II allows 11 and 12, so Yes and No both happen. Answer A."
         />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

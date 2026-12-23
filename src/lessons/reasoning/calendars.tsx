@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { CalendarDrill, DayFinder, LeapChecker, SameCalendar, WeekWheel } from "./widgets/calendars";
+import { LevelPractice } from "./practice/calendars";
 
 function WeeksPicture() {
   const cells = [];
@@ -132,6 +133,14 @@ export default function Lesson() {
       <Section id="practice" title="Practice drill" eyebrow="Speed">
         <p>Answer each question, then read the working. Aim to finish each one in under 60 seconds.</p>
         <CalendarDrill />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">

@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { DirectionDrill, PathBuilder, ShadowLab, TurnCompass } from "./widgets/direction-sense";
+import { LevelPractice } from "./practice/direction-sense";
 
 function WalkTriangle() {
   return (
@@ -127,6 +128,14 @@ export default function Lesson() {
       <Section id="drill" title="Practice drill" eyebrow="Practice">
         <p>Ten fresh questions each round. Aim for 40 seconds each. Sketch the path first, then check with the solution.</p>
         <DirectionDrill />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">
