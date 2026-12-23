@@ -111,6 +111,9 @@ prove the answer a second way (substitute back or brute force), never `check: tr
 case and must have one answer; Hard means more ideas, not bigger numbers; use ≈ before a rounded value. Progress is kept
 in the browser (`@/lib/practice-store`). **Always run** `node scripts/check-practice.cjs <slug>` (400 seeds a template:
 answers, options, wording, and every sum written in a solution is recomputed), then read `--show 2` samples by hand.
+**Mixed practice** (`<track>/mixed-practice`): `practice/mixed.tsx` joins every lesson bank of the track with `mixBanks`
+(`@/lib/practice`); a round takes turns between topics and scores each one. A new lesson's bank must be added to that
+list (and a bank with its own time targets exports `targets`): `node scripts/check-practice.cjs mixed` fails otherwise.
 
 ## Memory layer (every aptitude lesson): make it unforgettable
 

@@ -953,6 +953,9 @@ export const bank: Template[] = [
   { id: "spare-clue", level: 3, skill: "Which clue is not needed", make: spareClue },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [60, 100, 160];
+
 export function LevelPractice() {
-  return <LevelDrill id="reasoning/logic-puzzles" bank={bank} targets={[60, 100, 160]} />;
+  return <LevelDrill id="reasoning/logic-puzzles" bank={bank} targets={targets} />;
 }

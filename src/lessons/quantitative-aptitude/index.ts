@@ -14,4 +14,5 @@ export const lessons: LessonLoaders = {
   "interest": () => import("./interest"),
   "ratio-proportion": () => import("./ratio-proportion"),
   "data-interpretation": () => import("./data-interpretation"),
+  "mixed-practice": () => import("./mixed-practice"),
 };

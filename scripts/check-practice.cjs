@@ -3,6 +3,7 @@
 //   node scripts/check-practice.cjs                       all banks, errors only
 //   node scripts/check-practice.cjs percentages           one bank
 //   node scripts/check-practice.cjs percentages --show 1  also print 1 sample per question type
+//   node scripts/check-practice.cjs mixed                 the two mixed banks: no lesson missing, rounds spread over the topics
 // Every template is run with 400 seeds. Its own `check` (the answer verified a second way) must be true each time.
 
 // Time the questions the way the live site makes them: React's development build is several times slower.
@@ -126,6 +127,34 @@ for (const [track, slug, file] of files) {
   if (!Array.isArray(bank)) {
     console.log(`FAIL ${track}/${slug}: must export \`bank\``);
     failed++;
+    continue;
+  }
+  // practice/mixed.tsx only joins the lesson banks, which are checked on their own: make sure none is missing.
+  if (slug === "mixed") {
+    const lessonBanks = files.filter(([t, s]) => t === track && s !== "mixed");
+    const want = lessonBanks.reduce((sum, [, , f]) => sum + require(f).bank.length, 0);
+    const pages = [...new Set(bank.map((t) => (t.topic ? t.topic.href : "")))];
+    if (bank.length !== want) errors.push(`has ${bank.length} types, but the ${lessonBanks.length} lesson banks have ${want}: add the missing bank to practice/mixed.tsx`);
+    if (pages.length !== lessonBanks.length) errors.push(`covers ${pages.length} lessons, expected ${lessonBanks.length}`);
+    if (new Set(bank.map((t) => t.id)).size !== bank.length) errors.push("duplicate template id");
+    for (const href of pages) if (!href || !fs.existsSync(path.join(ROOT, "src/lessons", `${href.slice(1)}.tsx`))) errors.push(`no lesson page for "${href}"`);
+    // A round must take turns between the topics and never repeat a question type.
+    const { buildRound } = require("../src/components/viz/level-drill.tsx");
+    for (const mode of ["1", "2", "3", "mix"]) {
+      for (const size of [10, 25, 50]) {
+        for (let k = 0; k < 40 && errors.length < 6; k++) {
+          const round = buildRound(bank, mode, size, 1000 + k, []);
+          const per = pages.map((p) => round.filter((x) => x.t.topic.href === p).length);
+          if (round.length !== size) errors.push(`a "${mode}" round of ${size} has ${round.length} questions`);
+          if (Math.max(...per) - Math.min(...per) > 1) errors.push(`a "${mode}" round of ${size} is not spread evenly over the topics (${per.join(" ")})`);
+          if (new Set(round.map((x) => x.t.id)).size !== round.length) errors.push(`a "${mode}" round of ${size} repeats a question type`);
+          if (mode === "mix" && round.some((x, i) => i > 0 && x.t.level < round[i - 1].t.level)) errors.push(`a "mix" round of ${size} does not go from easy to hard`);
+        }
+      }
+    }
+    if (errors.length) failed++;
+    console.log(`${errors.length ? "FAIL" : "ok  "} ${track}/${slug}: ${bank.length} types joined from ${pages.length} lessons`);
+    errors.forEach((e) => console.log(`   ERROR ${e}`));
     continue;
   }
   const n = [1, 2, 3].map((l) => bank.filter((t) => t.level === l).length);

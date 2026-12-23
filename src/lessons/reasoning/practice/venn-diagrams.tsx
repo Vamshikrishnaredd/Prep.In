@@ -656,6 +656,9 @@ export const bank: Template[] = [
   },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [40, 75, 120];
+
 export function LevelPractice() {
-  return <LevelDrill id="reasoning/venn-diagrams" bank={bank} targets={[40, 75, 120]} />;
+  return <LevelDrill id="reasoning/venn-diagrams" bank={bank} targets={targets} />;
 }

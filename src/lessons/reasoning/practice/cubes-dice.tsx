@@ -772,6 +772,9 @@ export const bank: Template[] = [
   },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [45, 75, 120];
+
 export function LevelPractice() {
-  return <LevelDrill id="reasoning/cubes-dice" bank={bank} targets={[45, 75, 120]} />;
+  return <LevelDrill id="reasoning/cubes-dice" bank={bank} targets={targets} />;
 }

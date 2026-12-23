@@ -704,6 +704,9 @@ export const bank: Template[] = [
   { id: "work-rates", level: 3, skill: "Work rates", make: (rng) => build(rng, workSpec) },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [45, 75, 120];
+
 export function LevelPractice() {
-  return <LevelDrill id="reasoning/data-sufficiency" bank={bank} targets={[45, 75, 120]} />;
+  return <LevelDrill id="reasoning/data-sufficiency" bank={bank} targets={targets} />;
 }

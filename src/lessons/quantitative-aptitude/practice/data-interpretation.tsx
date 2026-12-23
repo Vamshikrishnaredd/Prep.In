@@ -676,6 +676,9 @@ export const bank: Template[] = [
   },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [60, 90, 150];
+
 export function LevelPractice() {
-  return <LevelDrill id="quantitative-aptitude/data-interpretation" bank={bank} targets={[60, 90, 150]} />;
+  return <LevelDrill id="quantitative-aptitude/data-interpretation" bank={bank} targets={targets} />;
 }

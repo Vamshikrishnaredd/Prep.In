@@ -29,7 +29,21 @@ export type Template = {
   /** Short name of the question type, shown in the round summary: "Pass marks", "Two discounts". */
   skill: string;
   make: (rng: Rng) => PracticeQuestion;
+  /** Mixed banks only: the lesson this type comes from. A round takes turns between topics and scores each one. */
+  topic?: { title: string; href: string };
+  /** Mixed banks only: seconds to aim for, when the lesson sets its own targets. */
+  target?: number;
 };
+
+/** One lesson's bank, as it goes into a mixed bank. */
+export type BankSource = { slug: string; title: string; bank: Template[]; targets?: readonly [number, number, number] };
+
+/** Joins lesson banks into one mixed bank: each id gets its lesson's slug in front, and each type remembers its lesson. */
+export function mixBanks(track: string, sources: BankSource[]): Template[] {
+  return sources.flatMap((s) =>
+    s.bank.map((t) => ({ ...t, id: `${s.slug}/${t.id}`, topic: { title: s.title, href: `/${track}/${s.slug}` }, target: s.targets?.[t.level - 1] })),
+  );
+}
 
 /** Integer in [lo, hi], both ends included. */
 export function ri(rng: Rng, lo: number, hi: number): number {

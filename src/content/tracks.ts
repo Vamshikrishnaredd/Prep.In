@@ -342,6 +342,7 @@ export const tracks: Track[] = [
       { slug: "mixtures-alligation", title: "Mixtures & alligation", blurb: "The alligation cross, mean price and repeated replacement.", level: "Core" },
       { slug: "mensuration", title: "Mensuration: area & volume", blurb: "Areas, surfaces and volumes, and what happens when you scale them.", level: "Advanced" },
       { slug: "data-interpretation", title: "Data interpretation", blurb: "Tables, bars, lines and pies: read fast, estimate percentages, avoid traps.", level: "Advanced" },
+      { slug: "mixed-practice", title: "Mixed practice: all topics", blurb: "Questions from all 13 lessons in one round, easy to hard, with a score for every topic.", level: "Advanced" },
     ],
   },
   {
@@ -366,6 +367,7 @@ export const tracks: Track[] = [
       { slug: "logic-puzzles", title: "Logic puzzles: floors, boxes & schedules", blurb: "The elimination grid that cracks any multi-clue puzzle.", level: "Advanced" },
       { slug: "data-sufficiency", title: "Data sufficiency", blurb: "Is statement I enough? II? Both? Learn the five-option logic.", level: "Advanced" },
       { slug: "cubes-dice", title: "Cubes, dice & figure counting", blurb: "Painted cubes, opposite faces from nets, and counting triangles.", level: "Advanced" },
+      { slug: "mixed-practice", title: "Mixed practice: all topics", blurb: "Questions from all 14 lessons in one round, easy to hard, with a score for every topic.", level: "Advanced" },
     ],
   },
   {

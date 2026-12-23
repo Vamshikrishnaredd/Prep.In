@@ -15,4 +15,5 @@ export const lessons: LessonLoaders = {
   "cubes-dice": () => import("./cubes-dice"),
   "logic-puzzles": () => import("./logic-puzzles"),
   "data-sufficiency": () => import("./data-sufficiency"),
+  "mixed-practice": () => import("./mixed-practice"),
 };

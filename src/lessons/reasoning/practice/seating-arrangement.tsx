@@ -677,6 +677,9 @@ export const bank: Template[] = [
   { id: "rows-four", level: 3, skill: "Two rows of four", make: (rng) => build(rng, facing(rng, 4), ["side", "opp", "next", "end", "apart"], askSide([1, 2, 3])) },
 ];
 
+/** Seconds to aim for at Easy, Medium and Hard. */
+export const targets: [number, number, number] = [60, 100, 160];
+
 export function LevelPractice() {
-  return <LevelDrill id="reasoning/seating-arrangement" bank={bank} targets={[60, 100, 160]} />;
+  return <LevelDrill id="reasoning/seating-arrangement" bank={bank} targets={targets} />;
 }
