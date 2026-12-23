@@ -224,6 +224,14 @@ digit grouping look the same.
 
 - **Mock exam contract:** every NISM lesson's widget file exports `genNism(rng)` (one question) and `caseNism(rng)` (one case-let: four questions on one data block). Build the case-let as `function caseX(rng, force?: number)` that draws its data first and picks its question with `force ?? ri(rng, 0, 3)`, wrap it so its questions carry `caselet: true`, and add the lesson to `CHAPTERS` in `widgets/mock-exam.tsx`.
 
+- **Workbook reader:** the `workbook` lesson (`READER_SLUG` in `tracks.ts`) opens the reader's own copy of the workbook
+  PDF inside the site (`src/components/reader/`, pdf.js). The PDF is NISM's copyrighted book: never put it, or text
+  taken from it, in `public/` or anywhere in the repo. The file is read from the reader's device and kept there
+  (IndexedDB); chapter titles, the edition and the search index are worked out from that file at run time. A topic with
+  `chapter` gets a "Workbook chapter N" link into the reader automatically (`workbookHref`). When NISM publishes a new
+  edition, update `LATEST` in `src/lessons/nism-research-analyst/workbook.tsx`. To check chapter detection against a
+  PDF without a browser: `node scripts/check-workbook.cjs "<path to the PDF>" --find "price to earnings"`.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

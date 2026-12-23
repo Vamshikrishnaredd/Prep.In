@@ -20,4 +20,5 @@ export const lessons: LessonLoaders = {
   "commodities-analysis": () => import("./commodities-analysis"),
   "research-approaches": () => import("./research-approaches"),
   "ra-profession-markets": () => import("./ra-profession-markets"),
+  workbook: () => import("./workbook"),
 };

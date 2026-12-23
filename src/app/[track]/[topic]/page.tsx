@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LEVELS, chapterLabel, getTopic, getTrack, orderedTopics, type Level, type Track } from "@/content/tracks";
+import { LEVELS, chapterLabel, getTopic, getTrack, orderedTopics, workbookHref, type Level, type Track } from "@/content/tracks";
 import { allLiveParams, getLessonLoader, isLive } from "@/lessons/registry";
 import { TrackIcon } from "@/components/track-icon";
 
@@ -41,6 +41,7 @@ export default async function LessonPage({ params }: PageProps<"/[track]/[topic]
   const liveIdx = live.findIndex((t) => t.slug === topic.slug);
   const prev = live[liveIdx - 1];
   const next = live[liveIdx + 1];
+  const chapterHref = workbookHref(track, topic);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-10">
@@ -83,9 +84,18 @@ export default async function LessonPage({ params }: PageProps<"/[track]/[topic]
         <header className="pb-2 pt-5 sm:pt-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className={`rounded-full px-2.5 py-0.5 ring-1 ${LEVEL_CHIP[topic.level]}`}>{topic.level}</span>
-            {topic.chapter && (
-              <span className="rounded-full bg-zinc-50 px-2.5 py-0.5 text-zinc-700 ring-1 ring-zinc-200">Workbook {chapterLabel(topic.chapter).toLowerCase()}</span>
-            )}
+            {topic.chapter &&
+              (chapterHref ? (
+                <Link
+                  href={chapterHref}
+                  title="Open this chapter in the workbook reader"
+                  className="rounded-full bg-zinc-50 px-2.5 py-0.5 text-zinc-700 ring-1 ring-zinc-200 transition-colors hover:bg-indigo-50 hover:text-indigo-700 hover:ring-indigo-200"
+                >
+                  Workbook {chapterLabel(topic.chapter).toLowerCase()} →
+                </Link>
+              ) : (
+                <span className="rounded-full bg-zinc-50 px-2.5 py-0.5 text-zinc-700 ring-1 ring-zinc-200">Workbook {chapterLabel(topic.chapter).toLowerCase()}</span>
+              ))}
             {/* The lesson picker above already says this below the lg breakpoint. */}
             <span className="text-zinc-400 max-lg:hidden">
               {track.short} · Lesson {idx + 1} of {track.topics.length}

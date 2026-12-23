@@ -34,6 +34,16 @@ export function chapterLabel(chapter: string, short = false): string {
 
 export const LEVELS: Level[] = ["Basics", "Core", "Advanced"];
 
+/** Slug of the lesson that holds a track's in-site workbook reader, for the tracks that have one. */
+export const READER_SLUG = "workbook";
+
+/** Address of the reader opened at a lesson's first workbook chapter, or null when the track has no reader. */
+export function workbookHref(track: Track, topic: Topic): string | null {
+  if (!topic.chapter || topic.slug === READER_SLUG || !track.topics.some((t) => t.slug === READER_SLUG)) return null;
+  const first = parseInt(topic.chapter, 10);
+  return Number.isFinite(first) ? `/${track.slug}/${READER_SLUG}#chapter-${first}` : null;
+}
+
 export const GROUPS: { name: TrackGroup; blurb: string }[] = [
   { name: "Coding", blurb: "The coding rounds: Python, data structures, algorithms and SQL." },
   { name: "Math foundations", blurb: "The math every model is built on, seen instead of memorized." },
@@ -396,6 +406,7 @@ export const tracks: Track[] = [
       { slug: "technical-charts", chapter: "15", title: "Technical analysis: charts, trends & patterns", blurb: "Candlesticks, Dow theory, support and resistance, trendlines and chart patterns.", level: "Advanced" },
       { slug: "technical-indicators", chapter: "15", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
       { slug: "mock-exam", chapter: "1–15", title: "Full mock exam", blurb: "100 questions in 2 hours with negative marking, weighted like the syllabus, then a chapter-by-chapter report.", level: "Advanced" },
+      { slug: "workbook", title: "Read the workbook", blurb: "Open your own copy of the NISM workbook on this site: jump to a chapter, search it, and carry on where you stopped.", level: "Advanced" },
     ],
   },
 ];

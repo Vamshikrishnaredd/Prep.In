@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LEVELS, chapterLabel, getTrack, orderedTopics, tracks, type Level } from "@/content/tracks";
+import { LEVELS, READER_SLUG, chapterLabel, getTrack, orderedTopics, tracks, type Level } from "@/content/tracks";
 import { isLive, liveTopics } from "@/lessons/registry";
 import { TrackIcon } from "@/components/track-icon";
 
@@ -31,6 +31,7 @@ export default async function TrackPage({ params }: PageProps<"/[track]">) {
   if (!track) notFound();
   const live = liveTopics(track);
   const first = live[0];
+  const reader = live.find((t) => t.slug === READER_SLUG);
   const ordered = orderedTopics(track);
 
   return (
@@ -60,6 +61,14 @@ export default async function TrackPage({ params }: PageProps<"/[track]">) {
           {first && (
             <Link href={`/${track.slug}/${first.slug}`} className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 max-sm:w-full max-sm:py-3 max-sm:text-center">
               Start with “{first.title}” →
+            </Link>
+          )}
+          {reader && (
+            <Link
+              href={`/${track.slug}/${reader.slug}`}
+              className="rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 shadow-xs hover:bg-zinc-50 max-sm:w-full max-sm:py-3 max-sm:text-center"
+            >
+              {reader.title}
             </Link>
           )}
           <span className="text-sm text-zinc-500">
