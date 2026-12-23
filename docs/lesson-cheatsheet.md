@@ -99,6 +99,19 @@ ends included), `pick(rng, arr)`, `choices(rng, correct, distractors) => {option
 Mix 3–5 question templates in one generator. **Choose the answer first, then derive the givens** so every number is a
 clean integer; make distractors the classic mistakes. Check two instances of every template by hand.
 
+**Practice by level** (every aptitude lesson, after the warm-up drill, before "Lock it in"): a bank of 20+ question
+templates in `src/lessons/<track>/practice/<slug>.tsx` (`"use client"`), graded 1 Easy / 2 Medium / 3 Hard (6+ each).
+`export const bank: Template[]` and `export function LevelPractice() { return <LevelDrill id="<track>/<slug>" bank={bank} />; }`
+(`@/components/viz/level-drill`, optional `targets={[35, 50, 80]}` seconds per level). The lesson page adds
+`<Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">`. Types and helpers live in
+`@/lib/practice`: `Template {id, level, skill, make(rng) => {prompt, options, answer, solution, shortcut?, check}}`,
+`opts` (numbers), `textOpts`, `fixedOpts`, `num`, `rs`, `pct`, `unit`, `frac`, `mixed`, `ratio`, `ri`, `pick`, `sample`,
+`shuffle`, `gcd`, `lcm`, `near`. Rules: original questions in exam style, never copied from a paper or book; `check` must
+prove the answer a second way (substitute back or brute force), never `check: true`; puzzles are solved by trying every
+case and must have one answer; Hard means more ideas, not bigger numbers; use ≈ before a rounded value. Progress is kept
+in the browser (`@/lib/practice-store`). **Always run** `node scripts/check-practice.cjs <slug>` (400 seeds a template:
+answers, options, wording, and every sum written in a solution is recomputed), then read `--show 2` samples by hand.
+
 ## Memory layer (every aptitude lesson): make it unforgettable
 
 Goal: the reader still remembers the idea months later. Add these blocks; keep the existing figures and text.

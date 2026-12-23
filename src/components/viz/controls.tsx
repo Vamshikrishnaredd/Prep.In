@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 
 /** Labeled range slider. Shows the current value on the right. */
 export function Slider({
@@ -116,7 +116,7 @@ export function Button({
   className = "",
 }: {
   children: ReactNode;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
   variant?: "primary" | "secondary" | "ghost";
   size?: "sm" | "md";
   disabled?: boolean;

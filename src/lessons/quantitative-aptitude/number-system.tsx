@@ -10,6 +10,7 @@ import {
   RemainderClock,
   UnitDigitCycle,
 } from "./widgets/number-system";
+import { LevelPractice } from "./practice/number-system";
 
 function LoopPicture() {
   return (
@@ -149,6 +150,14 @@ export default function Lesson() {
           answer={2}
           explanation="180 = 2^2 × 3^2 × 5. Factors = (2+1)(2+1)(1+1) = 18."
         />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">
