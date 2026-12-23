@@ -457,60 +457,62 @@ function Strip({ paths }: { paths: Path[] }) {
   const cell = 22;
   const cx = (p: number) => rnd((p - 1) * cell + cell / 2);
   return (
-    <svg viewBox="0 0 572 128" className="w-full" role="img" aria-label="Alphabet strip A to Z with letter positions">
-      {Array.from({ length: 26 }, (_, i) => {
-        const p = i + 1;
-        const mark = EJOTY.includes(p);
-        return (
-          <g key={p}>
-            <rect
-              x={i * cell + 1}
-              y={80}
-              width={cell - 2}
-              height={28}
-              rx={4}
-              fill={mark ? "rgba(250,204,21,0.35)" : "rgba(127,127,127,0.16)"}
-            />
-            <text x={cx(p)} y={99} textAnchor="middle" fontSize={13} fontWeight={600} fill="currentColor">
-              {L(p)}
-            </text>
-            <text x={cx(p)} y={122} textAnchor="middle" fontSize={9} fill={C.muted}>
-              {p}
-            </text>
-          </g>
-        );
-      })}
-      {paths.map((path, pi) =>
-        path.pos.map((p, k) => {
-          const dot = <circle key={`d${pi}-${k}`} cx={cx(p)} cy={76} r={3.5} fill={path.color} />;
-          if (k === 0) return dot;
-          const x1 = cx(path.pos[k - 1]);
-          const x2 = cx(p);
-          const dist = Math.abs(x2 - x1);
-          const rise = Math.min(100, dist * 0.9 + 14 + pi * 8);
-          const ctrlY = rnd(76 - rise);
-          const midX = rnd((x1 + x2) / 2);
-          const apexY = rnd(76 - rise / 2);
+    <div className="min-w-0">
+      <svg viewBox="0 0 572 128" className="w-full" role="img" aria-label="Alphabet strip A to Z with letter positions">
+        {Array.from({ length: 26 }, (_, i) => {
+          const p = i + 1;
+          const mark = EJOTY.includes(p);
           return (
-            <g key={`a${pi}-${k}`}>
-              <path
-                d={`M ${x1} 76 Q ${midX} ${ctrlY} ${x2} 76`}
-                fill="none"
-                stroke={path.color}
-                strokeWidth={2}
-                strokeDasharray={path.dash ? "5 3" : undefined}
+            <g key={p}>
+              <rect
+                x={i * cell + 1}
+                y={80}
+                width={cell - 2}
+                height={28}
+                rx={4}
+                fill={mark ? "rgba(250,204,21,0.35)" : "rgba(127,127,127,0.16)"}
               />
-              {dot}
-              {path.labels?.[k - 1] ? (
-                <text x={midX} y={rnd(apexY - 3)} textAnchor="middle" fontSize={11} fontWeight={700} fill={path.color}>
-                  {path.labels[k - 1]}
-                </text>
-              ) : null}
+              <text x={cx(p)} y={99} textAnchor="middle" fontSize={13} fontWeight={600} fill="currentColor">
+                {L(p)}
+              </text>
+              <text x={cx(p)} y={122} textAnchor="middle" fontSize={9} fill={C.muted}>
+                {p}
+              </text>
             </g>
           );
-        }),
-      )}
-    </svg>
+        })}
+        {paths.map((path, pi) =>
+          path.pos.map((p, k) => {
+            const dot = <circle key={`d${pi}-${k}`} cx={cx(p)} cy={76} r={3.5} fill={path.color} />;
+            if (k === 0) return dot;
+            const x1 = cx(path.pos[k - 1]);
+            const x2 = cx(p);
+            const dist = Math.abs(x2 - x1);
+            const rise = Math.min(100, dist * 0.9 + 14 + pi * 8);
+            const ctrlY = rnd(76 - rise);
+            const midX = rnd((x1 + x2) / 2);
+            const apexY = rnd(76 - rise / 2);
+            return (
+              <g key={`a${pi}-${k}`}>
+                <path
+                  d={`M ${x1} 76 Q ${midX} ${ctrlY} ${x2} 76`}
+                  fill="none"
+                  stroke={path.color}
+                  strokeWidth={2}
+                  strokeDasharray={path.dash ? "5 3" : undefined}
+                />
+                {dot}
+                {path.labels?.[k - 1] ? (
+                  <text x={midX} y={rnd(apexY - 3)} textAnchor="middle" fontSize={11} fontWeight={700} fill={path.color}>
+                    {path.labels[k - 1]}
+                  </text>
+                ) : null}
+              </g>
+            );
+          }),
+        )}
+      </svg>
+    </div>
   );
 }
 

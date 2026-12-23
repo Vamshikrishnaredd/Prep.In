@@ -405,65 +405,67 @@ export function FloydCycle() {
     >
       <Narration>{cur.note}</Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Linked list with a tail and a cycle, with slow and fast pointers">
-          {Array.from({ length: total }, (_, k) => {
-            const [x1, y1] = pos(k);
-            const [x2, y2] = pos(nx(k));
-            const d = Math.hypot(x2 - x1, y2 - y1) || 1;
-            const ux = (x2 - x1) / d;
-            const uy = (y2 - y1) / d;
-            const r0 = 17;
-            const ex = x2 - ux * (r0 + 3);
-            const ey = y2 - uy * (r0 + 3);
-            return (
-              <g key={`e${k}`} stroke={C.faint} fill={C.faint}>
-                <line x1={x1 + ux * r0} y1={y1 + uy * r0} x2={ex - ux * 6} y2={ey - uy * 6} strokeWidth={1.8} />
-                <path d={`M${ex},${ey}L${ex - ux * 8 - uy * 4.5},${ey - uy * 8 + ux * 4.5}L${ex - ux * 8 + uy * 4.5},${ey - uy * 8 - ux * 4.5}Z`} stroke="none" />
-              </g>
-            );
-          })}
-          {Array.from({ length: total }, (_, k) => {
-            const [x, y] = pos(k);
-            const entry = k === mu;
-            const meet = showMeet && k === meetNode;
-            return (
-              <g key={`n${k}`}>
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={17}
-                  fill={found && entry ? mix(C.green, "#ffffff", 0.6) : "#ffffff"}
-                  stroke={entry ? C.green : meet ? C.magenta : "#a1a1aa"}
-                  strokeWidth={entry || meet ? 3 : 2}
-                  strokeDasharray={meet && !entry ? "4 3" : undefined}
-                />
-                <text x={x} y={y + 4.5} textAnchor="middle" fontSize={13} fontWeight={700} fontFamily="ui-monospace, monospace" fill={C.ink}>
-                  {k}
-                </text>
-              </g>
-            );
-          })}
-          <text x={pos(mu)[0]} y={pos(mu)[1] + 36} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.green}>
-            entry
-          </text>
-          {mu > 0 && (
-            <text x={pos(0)[0]} y={pos(0)[1] + 36} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.muted}>
-              head
+        <div className="min-w-0">
+          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Linked list with a tail and a cycle, with slow and fast pointers">
+            {Array.from({ length: total }, (_, k) => {
+              const [x1, y1] = pos(k);
+              const [x2, y2] = pos(nx(k));
+              const d = Math.hypot(x2 - x1, y2 - y1) || 1;
+              const ux = (x2 - x1) / d;
+              const uy = (y2 - y1) / d;
+              const r0 = 17;
+              const ex = x2 - ux * (r0 + 3);
+              const ey = y2 - uy * (r0 + 3);
+              return (
+                <g key={`e${k}`} stroke={C.faint} fill={C.faint}>
+                  <line x1={x1 + ux * r0} y1={y1 + uy * r0} x2={ex - ux * 6} y2={ey - uy * 6} strokeWidth={1.8} />
+                  <path d={`M${ex},${ey}L${ex - ux * 8 - uy * 4.5},${ey - uy * 8 + ux * 4.5}L${ex - ux * 8 + uy * 4.5},${ey - uy * 8 - ux * 4.5}Z`} stroke="none" />
+                </g>
+              );
+            })}
+            {Array.from({ length: total }, (_, k) => {
+              const [x, y] = pos(k);
+              const entry = k === mu;
+              const meet = showMeet && k === meetNode;
+              return (
+                <g key={`n${k}`}>
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={17}
+                    fill={found && entry ? mix(C.green, "#ffffff", 0.6) : "#ffffff"}
+                    stroke={entry ? C.green : meet ? C.magenta : "#a1a1aa"}
+                    strokeWidth={entry || meet ? 3 : 2}
+                    strokeDasharray={meet && !entry ? "4 3" : undefined}
+                  />
+                  <text x={x} y={y + 4.5} textAnchor="middle" fontSize={13} fontWeight={700} fontFamily="ui-monospace, monospace" fill={C.ink}>
+                    {k}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={pos(mu)[0]} y={pos(mu)[1] + 36} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.green}>
+              entry
             </text>
-          )}
-          {tags.map((t) => {
-            const [x, y] = pos(t.k);
-            const tw = t.label.length * 7.4 + 12;
-            return (
-              <g key={t.key} style={{ transform: `translate(${x}px, ${y + t.dy}px)`, transition: "transform 450ms ease-in-out" }}>
-                <rect x={-tw / 2} y={-9} width={tw} height={17} rx={5} fill={t.color} />
-                <text x={0} y={4} textAnchor="middle" fontSize={11.5} fontWeight={700} fontFamily="ui-monospace, monospace" fill={textOn(t.color)}>
-                  {t.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+            {mu > 0 && (
+              <text x={pos(0)[0]} y={pos(0)[1] + 36} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.muted}>
+                head
+              </text>
+            )}
+            {tags.map((t) => {
+              const [x, y] = pos(t.k);
+              const tw = t.label.length * 7.4 + 12;
+              return (
+                <g key={t.key} style={{ transform: `translate(${x}px, ${y + t.dy}px)`, transition: "transform 450ms ease-in-out" }}>
+                  <rect x={-tw / 2} y={-9} width={tw} height={17} rx={5} fill={t.color} />
+                  <text x={0} y={4} textAnchor="middle" fontSize={11.5} fontWeight={700} fontFamily="ui-monospace, monospace" fill={textOn(t.color)}>
+                    {t.label}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
         <div className="min-w-0 space-y-3">
           <CodeTrace code={FLOYD_CODE} active={cur.line} size="xs" />
           <Readouts cols={3}>

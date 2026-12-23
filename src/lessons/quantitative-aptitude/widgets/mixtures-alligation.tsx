@@ -23,7 +23,7 @@ function Jar({ bands, cap, label, sub }: { bands: { v: number; color: string }[]
   return (
     <div className="flex flex-col items-center gap-1">
       <div
-        className="relative flex w-20 flex-col-reverse overflow-hidden rounded-b-xl border-2 border-slate-400 bg-white/40"
+        className="relative flex w-20 max-sm:w-[4.5rem] flex-col-reverse overflow-hidden rounded-b-xl border-2 border-slate-400 bg-white/40"
         style={{ height: 130 }}
       >
         {bands.map((b, i) => (
@@ -90,7 +90,7 @@ export function TwoJugs() {
         <Slider label="Cheaper rice: quantity (kg)" value={q1} onChange={setQ1} min={1} max={20} step={1} />
         <Slider label="Dearer rice: quantity (kg)" value={q2} onChange={setQ2} min={1} max={20} step={1} />
       </ControlGrid>
-      <div className="flex items-end justify-center gap-4 py-3">
+      <div className="flex items-end justify-center gap-4 py-3 max-sm:gap-1.5">
         <Jar bands={[{ v: q1, color: C.orange }]} cap={20} label={`₹${p1}/kg`} sub={`${q1} kg`} />
         <div className="pb-12 text-xl">+</div>
         <Jar bands={[{ v: q2, color: C.blue }]} cap={20} label={`₹${p2}/kg`} sub={`${q2} kg`} />

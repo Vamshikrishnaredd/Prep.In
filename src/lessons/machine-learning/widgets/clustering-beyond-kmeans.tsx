@@ -427,47 +427,49 @@ export function LinkageDendrogram() {
       layout="side"
     >
       <div>
-        <svg
-          viewBox={`0 0 ${DW} ${DH}`}
-          className="w-full cursor-row-resize select-none"
-          style={{ touchAction: "none" }}
-          role="img"
-          aria-label="Dendrogram with a draggable cut line"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setFromPointer(e);
-          }}
-          onPointerMove={(e) => {
-            if (e.buttons === 1) setFromPointer(e);
-          }}
-        >
-          <line x1={DML} y1={DH - DMB} x2={DW - DMR} y2={DH - DMB} stroke={C.grid} />
-          <line x1={DML} y1={DMT} x2={DML} y2={DH - DMB} stroke={C.grid} />
-          {[0, 0.25, 0.5, 0.75, 1].map((f) => {
-            const h = f * maxH;
-            return (
-              <g key={f}>
-                <line x1={DML - 4} y1={py(h)} x2={DML} y2={py(h)} stroke={C.muted} />
-                <text x={DML - 7} y={py(h) + 4} textAnchor="end" fontSize={11} fill={C.muted}>{h.toFixed(1)}</text>
-              </g>
-            );
-          })}
-          <text x={12} y={DMT + 4} fontSize={11} fill={C.muted}>merge height</text>
-          {merges.map((m, j) => {
-            const ya = m.a < n ? 0 : merges[m.a - n].h;
-            const yb = m.b < n ? 0 : merges[m.b - n].h;
-            const done = j < k;
-            const col = done ? colorOfLeaf(m.members[0]) : C.faint;
-            const d = `M ${px(nodeX[m.a])} ${py(ya)} V ${py(m.h)} H ${px(nodeX[m.b])} V ${py(yb)}`;
-            return <path key={j} d={d} fill="none" stroke={col} strokeWidth={done ? 2.4 : 1.4} strokeDasharray={done ? undefined : "3 3"} opacity={done ? 1 : 0.7} />;
-          })}
-          {leafX.map((pos, leaf) => (
-            <text key={leaf} x={px(pos)} y={DH - DMB + 15} textAnchor="middle" fontSize={11} fontWeight={600} fill={colorOfLeaf(leaf)}>{leaf}</text>
-          ))}
-          <line x1={DML} y1={cutY} x2={DW - DMR} y2={cutY} stroke={C.ink} strokeWidth={1.8} strokeDasharray="6 4" />
-          <circle cx={DW - DMR - 8} cy={cutY} r={7} fill={C.ink} />
-          <text x={DW - DMR - 14} y={cutY - 8} textAnchor="end" fontSize={11} fontWeight={600} fill={C.ink}>cut: {state.K} clusters</text>
-        </svg>
+        <div className="min-w-0">
+          <svg
+            viewBox={`0 0 ${DW} ${DH}`}
+            className="w-full cursor-row-resize select-none"
+            style={{ touchAction: "pan-x" }}
+            role="img"
+            aria-label="Dendrogram with a draggable cut line"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setFromPointer(e);
+            }}
+            onPointerMove={(e) => {
+              if (e.buttons === 1) setFromPointer(e);
+            }}
+          >
+            <line x1={DML} y1={DH - DMB} x2={DW - DMR} y2={DH - DMB} stroke={C.grid} />
+            <line x1={DML} y1={DMT} x2={DML} y2={DH - DMB} stroke={C.grid} />
+            {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+              const h = f * maxH;
+              return (
+                <g key={f}>
+                  <line x1={DML - 4} y1={py(h)} x2={DML} y2={py(h)} stroke={C.muted} />
+                  <text x={DML - 7} y={py(h) + 4} textAnchor="end" fontSize={11} fill={C.muted}>{h.toFixed(1)}</text>
+                </g>
+              );
+            })}
+            <text x={12} y={DMT + 4} fontSize={11} fill={C.muted}>merge height</text>
+            {merges.map((m, j) => {
+              const ya = m.a < n ? 0 : merges[m.a - n].h;
+              const yb = m.b < n ? 0 : merges[m.b - n].h;
+              const done = j < k;
+              const col = done ? colorOfLeaf(m.members[0]) : C.faint;
+              const d = `M ${px(nodeX[m.a])} ${py(ya)} V ${py(m.h)} H ${px(nodeX[m.b])} V ${py(yb)}`;
+              return <path key={j} d={d} fill="none" stroke={col} strokeWidth={done ? 2.4 : 1.4} strokeDasharray={done ? undefined : "3 3"} opacity={done ? 1 : 0.7} />;
+            })}
+            {leafX.map((pos, leaf) => (
+              <text key={leaf} x={px(pos)} y={DH - DMB + 15} textAnchor="middle" fontSize={11} fontWeight={600} fill={colorOfLeaf(leaf)}>{leaf}</text>
+            ))}
+            <line x1={DML} y1={cutY} x2={DW - DMR} y2={cutY} stroke={C.ink} strokeWidth={1.8} strokeDasharray="6 4" />
+            <circle cx={DW - DMR - 8} cy={cutY} r={7} fill={C.ink} />
+            <text x={DW - DMR - 14} y={cutY - 8} textAnchor="end" fontSize={11} fontWeight={600} fill={C.ink}>cut: {state.K} clusters</text>
+          </svg>
+        </div>
         <Plot x={[-4, 4]} y={[-2.8, 2.2]} equal axes="none" width={580} height={260} ariaLabel="Points colored by the clusters at the current cut">
           {(s) => (
             <>

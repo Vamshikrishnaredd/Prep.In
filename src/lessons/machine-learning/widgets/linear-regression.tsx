@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Area, Dot, FnPath, Label, Legend, Plot, Rect, Seg, eventToData, Polyline, HLine } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -170,7 +170,7 @@ export function DragTheData() {
   const xbar = mean(pts.map((p) => p[0]));
   const ybar = mean(pts.map((p) => p[1]));
 
-  function addAt(e: PointerEvent<SVGRectElement>, s: Parameters<typeof eventToData>[1]) {
+  function addAt(e: MouseEvent<SVGRectElement>, s: Parameters<typeof eventToData>[1]) {
     if (pts.length >= 25) return;
     const [x, y] = eventToData(e, s);
     setPts([...pts, [x, y]]);
@@ -218,7 +218,7 @@ export function DragTheData() {
               height={s.bottom - s.top}
               fill="transparent"
               style={{ cursor: "crosshair" }}
-              onPointerDown={(e) => addAt(e, s)}
+              onClick={(e) => addAt(e, s)}
             />
             {pts.map(([x, y], i) => (
               <Seg key={`r${i}`} s={s} x1={x} y1={y} x2={x} y2={fit.slope * x + fit.intercept} color={C.orange} dash="3 3" width={1.5} />
@@ -392,7 +392,7 @@ export function GradientDescentLab() {
                 height={s.bottom - s.top}
                 fill="transparent"
                 style={{ cursor: "crosshair" }}
-                onPointerDown={(e) => restart(eventToData(e, s) as Pt)}
+                onClick={(e) => restart(eventToData(e, s) as Pt)}
               />
               {levels.map((L) => (
                 <Polyline

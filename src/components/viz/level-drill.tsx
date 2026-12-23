@@ -160,7 +160,7 @@ export function LevelDrill({
     ];
     return (
       <Figure title={title} tag="Exam practice" caption="New numbers every round. Your best scores and the types you miss are saved in this browser.">
-        <div className="p-4 sm:p-5">
+        <div className="p-1.5 sm:p-5">
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Level">
             {cards.map((c) => {
               const on = mode === c.m || (mode === "weak" && c.m === "1");
@@ -212,8 +212,8 @@ export function LevelDrill({
 
   // ----- Question, then the summary under the last one -----
   return (
-    <Figure title={title} tag="Exam practice" caption="Keys: 1–4 to answer, Enter for the next question.">
-      <div onKeyDown={onKey} className="p-4 sm:p-5">
+    <Figure title={title} tag="Exam practice" caption={<><span className="pointer-coarse:hidden">Keys: 1–4 to answer, Enter for the next question.</span><span className="hidden pointer-coarse:inline">Your score is saved when you finish the round.</span></>}>
+      <div onKeyDown={onKey} className="p-1.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
           <span className="flex items-center gap-2">
             <span className="font-semibold text-zinc-700">

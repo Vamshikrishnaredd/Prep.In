@@ -288,34 +288,36 @@ function SetView({ p, on1, on2 }: { p: Preset; on1: boolean; on2: boolean }) {
   const keptSet = new Set(kept.map((c) => `${c.x},${c.y}`));
   const single = kept.length === 1;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxWidth: W * 1.4 }} role="img" aria-label="Candidate cases still possible">
-      {xs.map((x, i) =>
-        oneD && xs.length > 16 && x % 5 !== 0 && !keptSet.has(`${x},0`) ? null : (
-          <text key={`lx${x}`} x={r3(ml + (i + 0.5) * cell)} y={ys.length * cell + 14} textAnchor="middle" fontSize={9} fill={C.muted}>
-            {x}
-          </text>
-        ),
-      )}
-      {!oneD &&
-        ys.map((y, j) => (
-          <text key={`ly${y}`} x={ml - 6} y={r3((j + 0.5) * cell + 3)} textAnchor="end" fontSize={9} fill={C.muted}>
-            {y}
-          </text>
-        ))}
-      {p.cands.map((c) => {
-        const i = xs.indexOf(c.x);
-        const j = ys.indexOf(c.y);
-        const key = `${c.x},${c.y}`;
-        const k = keptSet.has(key);
-        const a = p.ans(c);
-        const fill = !k ? C.faint : p.kind === "yesno" ? (a === "Yes" ? C.green : C.orange) : single ? C.green : C.blue;
-        return (
-          <circle key={key} cx={r3(ml + (i + 0.5) * cell)} cy={r3((j + 0.5) * cell)} r={cell * 0.33} fill={fill} opacity={k ? 1 : 0.3}>
-            <title>{`${oneD ? `x = ${c.x}` : `x = ${c.x}, y = ${c.y}`}: answer ${a}`}</title>
-          </circle>
-        );
-      })}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxWidth: W * 1.4 }} role="img" aria-label="Candidate cases still possible">
+        {xs.map((x, i) =>
+          oneD && xs.length > 16 && x % 5 !== 0 && !keptSet.has(`${x},0`) ? null : (
+            <text key={`lx${x}`} x={r3(ml + (i + 0.5) * cell)} y={ys.length * cell + 14} textAnchor="middle" fontSize={9} fill={C.muted}>
+              {x}
+            </text>
+          ),
+        )}
+        {!oneD &&
+          ys.map((y, j) => (
+            <text key={`ly${y}`} x={ml - 6} y={r3((j + 0.5) * cell + 3)} textAnchor="end" fontSize={9} fill={C.muted}>
+              {y}
+            </text>
+          ))}
+        {p.cands.map((c) => {
+          const i = xs.indexOf(c.x);
+          const j = ys.indexOf(c.y);
+          const key = `${c.x},${c.y}`;
+          const k = keptSet.has(key);
+          const a = p.ans(c);
+          const fill = !k ? C.faint : p.kind === "yesno" ? (a === "Yes" ? C.green : C.orange) : single ? C.green : C.blue;
+          return (
+            <circle key={key} cx={r3(ml + (i + 0.5) * cell)} cy={r3((j + 0.5) * cell)} r={cell * 0.33} fill={fill} opacity={k ? 1 : 0.3}>
+              <title>{`${oneD ? `x = ${c.x}` : `x = ${c.x}, y = ${c.y}`}: answer ${a}`}</title>
+            </circle>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -661,16 +663,18 @@ function DotRow({ items }: { items: { label: string; kept: boolean; color: strin
   const cell = 26;
   const W = items.length * cell + 4;
   return (
-    <svg viewBox={`0 0 ${W} 46`} className="w-full" style={{ maxWidth: W * 1.5 }} role="img" aria-label="Candidate values">
-      {items.map((it, i) => (
-        <g key={it.label}>
-          <circle cx={r3(2 + (i + 0.5) * cell)} cy={16} r={9} fill={it.kept ? it.color : C.faint} opacity={it.kept ? 1 : 0.3} />
-          <text x={r3(2 + (i + 0.5) * cell)} y={40} textAnchor="middle" fontSize={10} fill={C.muted}>
-            {it.label}
-          </text>
-        </g>
-      ))}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${W} 46`} className="w-full" style={{ maxWidth: W * 1.5 }} role="img" aria-label="Candidate values">
+        {items.map((it, i) => (
+          <g key={it.label}>
+            <circle cx={r3(2 + (i + 0.5) * cell)} cy={16} r={9} fill={it.kept ? it.color : C.faint} opacity={it.kept ? 1 : 0.3} />
+            <text x={r3(2 + (i + 0.5) * cell)} y={40} textAnchor="middle" fontSize={10} fill={C.muted}>
+              {it.label}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 

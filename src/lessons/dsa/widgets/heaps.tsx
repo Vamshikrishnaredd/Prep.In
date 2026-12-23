@@ -991,7 +991,7 @@ export function RunningMedian() {
           ? "Empty. Add a few values."
           : `Added ${last}: ${state.log.join("; ")}. ${full ? "That's enough values for this demo." : ""}`}
       </Narration>
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="min-w-0 rounded-xl border border-zinc-200 p-2" style={{ borderTop: `3px solid ${C.blue}` }}>
           <div className="text-center text-[12px] font-semibold text-zinc-700">low: max-heap (smaller half)</div>
           <TreeSvg

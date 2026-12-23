@@ -18,7 +18,7 @@ type TNode = { id: string; level: number; keys: number[]; kids: TNode[]; x: numb
 const KEY_W = 28;
 const LEAF_GAP = 10;
 
-function buildTree(): { root: TNode; levels: number } {
+function buildTree(): { root: TNode; levels: number; width: number } {
   const keys: number[] = [];
   for (let k = 10; k <= 300; k += 10) keys.push(k);
   let uid = 0;
@@ -53,11 +53,11 @@ function buildTree(): { root: TNode; levels: number } {
     n.y = 24 + (lv - n.level) * 78;
   };
   place(root);
-  return { root, levels: lv + 1 };
+  return { root, levels: lv + 1, width: cursor - LEAF_GAP };
 }
 
 const TREE = buildTree();
-const TREE_W = 930;
+const TREE_W = TREE.width + 2;
 
 function searchPath(key: number): { nodes: TNode[]; found: boolean } {
   const nodes: TNode[] = [];
@@ -95,46 +95,48 @@ function TreeSvg({ lit, key0, showHeap }: { lit: number; key0: number; showHeap:
   const leafNode = path.nodes[path.nodes.length - 1];
   const leafLit = litIds.has(leafNode.id);
   return (
-    <svg viewBox={`0 0 ${TREE_W} ${H}`} className="w-full" role="img" aria-label="B+tree with 30 keys; the lookup path from root to leaf is highlighted">
-      {edges.map((e, i) => (
-        <line
-          key={i}
-          x1={r3(e.a.x)}
-          y1={e.a.y + 30}
-          x2={r3(e.b.x)}
-          y2={e.b.y}
-          stroke={e.on ? C.orange : C.grid}
-          strokeWidth={e.on ? 3 : 1.5}
-        />
-      ))}
-      {leaves.slice(0, -1).map((l, i) => (
-        <line key={`ch${i}`} x1={r3(l.x + l.w / 2)} y1={l.y + 15} x2={r3(leaves[i + 1].x - leaves[i + 1].w / 2)} y2={l.y + 15} stroke={C.faint} strokeWidth={1.5} strokeDasharray="3 2" />
-      ))}
-      {all.map((n) => {
-        const on = litIds.has(n.id);
-        return (
-          <g key={n.id}>
-            <rect x={r3(n.x - n.w / 2)} y={n.y} width={n.w} height={30} rx={6} fill={on ? mix(C.orange, "#ffffff", 0.78) : "#ffffff"} stroke={on ? C.orange : C.faint} strokeWidth={on ? 2.5 : 1.2} />
-            {n.keys.map((k, i) => {
-              const hit = n.kids.length === 0 && on && k === key0;
-              return (
-                <text key={i} x={r3(n.x - n.w / 2 + 5 + KEY_W * i + KEY_W / 2)} y={n.y + 20} textAnchor="middle" fontSize={13} fontWeight={hit ? 700 : 500} fill={hit ? C.green : C.text}>
-                  {k}
-                </text>
-              );
-            })}
-            {n.level === TREE.levels - 1 && <text x={r3(n.x + n.w / 2 + 6)} y={n.y + 20} fontSize={11} fill={C.muted}>root</text>}
+    <div className="min-w-0 overflow-x-auto">
+      <svg viewBox={`-1 0 ${TREE_W} ${H}`} className="w-full max-sm:min-w-[52rem]" role="img" aria-label="B+tree with 30 keys; the lookup path from root to leaf is highlighted">
+        {edges.map((e, i) => (
+          <line
+            key={i}
+            x1={r3(e.a.x)}
+            y1={e.a.y + 30}
+            x2={r3(e.b.x)}
+            y2={e.b.y}
+            stroke={e.on ? C.orange : C.grid}
+            strokeWidth={e.on ? 3 : 1.5}
+          />
+        ))}
+        {leaves.slice(0, -1).map((l, i) => (
+          <line key={`ch${i}`} x1={r3(l.x + l.w / 2)} y1={l.y + 15} x2={r3(leaves[i + 1].x - leaves[i + 1].w / 2)} y2={l.y + 15} stroke={C.faint} strokeWidth={1.5} strokeDasharray="3 2" />
+        ))}
+        {all.map((n) => {
+          const on = litIds.has(n.id);
+          return (
+            <g key={n.id}>
+              <rect x={r3(n.x - n.w / 2)} y={n.y} width={n.w} height={30} rx={6} fill={on ? mix(C.orange, "#ffffff", 0.78) : "#ffffff"} stroke={on ? C.orange : C.faint} strokeWidth={on ? 2.5 : 1.2} />
+              {n.keys.map((k, i) => {
+                const hit = n.kids.length === 0 && on && k === key0;
+                return (
+                  <text key={i} x={r3(n.x - n.w / 2 + 5 + KEY_W * i + KEY_W / 2)} y={n.y + 20} textAnchor="middle" fontSize={13} fontWeight={hit ? 700 : 500} fill={hit ? C.green : C.text}>
+                    {k}
+                  </text>
+                );
+              })}
+              {n.level === TREE.levels - 1 && <text x={r3(n.x + n.w / 2 + 6)} y={n.y + 20} fontSize={11} fill={C.muted}>root</text>}
+            </g>
+          );
+        })}
+        {showHeap && (
+          <g>
+            <line x1={r3(leafNode.x)} y1={leafNode.y + 30} x2={r3(leafNode.x)} y2={leafNode.y + 52} stroke={path.found && leafLit ? C.green : C.faint} strokeWidth={2} strokeDasharray="4 3" />
+            <rect x={r3(leafNode.x - 46)} y={leafNode.y + 52} width={92} height={22} rx={5} fill={path.found && leafLit ? mix(C.green, "#ffffff", 0.78) : "#ffffff"} stroke={path.found && leafLit ? C.green : C.faint} />
+            <text x={r3(leafNode.x)} y={leafNode.y + 67} textAnchor="middle" fontSize={11} fill={C.text}>{path.found ? "heap page" : "no such key"}</text>
           </g>
-        );
-      })}
-      {showHeap && (
-        <g>
-          <line x1={r3(leafNode.x)} y1={leafNode.y + 30} x2={r3(leafNode.x)} y2={leafNode.y + 52} stroke={path.found && leafLit ? C.green : C.faint} strokeWidth={2} strokeDasharray="4 3" />
-          <rect x={r3(leafNode.x - 46)} y={leafNode.y + 52} width={92} height={22} rx={5} fill={path.found && leafLit ? mix(C.green, "#ffffff", 0.78) : "#ffffff"} stroke={path.found && leafLit ? C.green : C.faint} />
-          <text x={r3(leafNode.x)} y={leafNode.y + 67} textAnchor="middle" fontSize={11} fill={C.text}>{path.found ? "heap page" : "no such key"}</text>
-        </g>
-      )}
-    </svg>
+        )}
+      </svg>
+    </div>
   );
 }
 

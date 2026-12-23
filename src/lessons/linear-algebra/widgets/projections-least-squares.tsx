@@ -246,7 +246,7 @@ export function RegressionAsProjection() {
             </>
           )}
         </Plot>
-        <Plot x={[-3.6, 3.6]} y={[-2.2, 4.6]} equal axes="none" grid={false} width={460} height={420} ariaLabel="Three-dimensional view of y projected onto the column space">
+        <Plot x={[-3.6, 3.6]} y={[-2.2, 4.6]} equal axes="none" grid={false} width={460} height={420} className="touch-pan-y" ariaLabel="Three-dimensional view of y projected onto the column space">
           {(s) => (
             <>
               <rect
@@ -257,7 +257,7 @@ export function RegressionAsProjection() {
                 fill="transparent"
                 tabIndex={0}
                 aria-label="Rotate the 3-D view: drag, or use the arrow keys"
-                style={{ cursor: grabbing ? "grabbing" : "grab", touchAction: "none", outline: "none" }}
+                style={{ cursor: grabbing ? "grabbing" : "grab", outline: "none" }}
                 onPointerDown={onDown}
                 onPointerMove={onMove}
                 onPointerUp={onUp}

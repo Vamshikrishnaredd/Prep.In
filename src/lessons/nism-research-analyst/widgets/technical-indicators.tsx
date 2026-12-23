@@ -5,6 +5,7 @@ import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
 import { StepControls, useStepper } from "@/components/viz/stepper";
 import { C } from "@/components/viz/colors";
+import { usePhone } from "@/components/viz/use-phone";
 import { choices, PracticeDrill, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
 import { mulberry32, randn } from "@/lib/rng";
 
@@ -210,7 +211,8 @@ type Line = { data: readonly N_[]; color: string; width?: number; dash?: string 
 type Mark = { i: number; y: number; color: string; shape: "up" | "down" | "dot" | "ring"; title?: string };
 type Bar = { i: number; v: number; color: string };
 
-const W = 640;
+const WIDE_W = 640;
+const PHONE_W = 350;
 const PL = 40;
 const PR = 8;
 const PT = 8;
@@ -239,6 +241,7 @@ function Panel({
   n?: number;
   aria: string;
 }) {
+  const W = usePhone() ? PHONE_W : WIDE_W;
   let lo = Infinity;
   let hi = -Infinity;
   if (domain) {
@@ -267,7 +270,7 @@ function Panel({
   const tk = (v: number) => (Math.abs(hi - lo) >= 20 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1));
   const bw = Math.max(1, rd(((W - PL - PR) / n) * 0.7));
   return (
-    <svg viewBox={`0 0 ${W} ${h}`} className="h-auto w-full" role="img" aria-label={aria}>
+    <svg viewBox={`0 0 ${W} ${h}`} className="pi-plot h-auto w-full" style={{ ["--phone" as string]: `${PHONE_W} / ${h}` }} role="img" aria-label={aria}>
       <rect x={PL} y={PT} width={W - PL - PR} height={h - PT - PB} fill="none" stroke={C.grid} />
       {ticks.map((t, k) => (
         <g key={k}>
@@ -808,7 +811,7 @@ export function StrengthLab() {
     >
       {view === "adx" && (
         <>
-          <Panel h={170} label="Close (triangles: valid DMI signals, grey rings: ignored crosses)" aria="Price with ADX-confirmed buy and sell signals" lines={[{ data: close, color: C.blue, width: 1.8 }]} marks={amarks} />
+          <Panel h={170} label="Close (triangle: valid signal, grey ring: ignored)" aria="Price with ADX-confirmed buy and sell signals" lines={[{ data: close, color: C.blue, width: 1.8 }]} marks={amarks} />
           <Panel
             h={170}
             label={`ADX (${n}) with +DI and -DI`}

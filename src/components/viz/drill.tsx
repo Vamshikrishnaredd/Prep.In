@@ -184,13 +184,13 @@ export function PracticeDrill({
         caption ?? (
           <>
             Fresh numbers every round. Aim for {target} seconds a question, the pace most exams need.
-            {negative > 0 ? ` Exam marking: +1 for a right answer, −${negative} for a wrong one, 0 if you leave it blank (key S).` : ""} Keys: 1–5 to answer,
-            Enter for the next question.
+            {negative > 0 ? ` Exam marking: +1 for a right answer, −${negative} for a wrong one, 0 if you leave it blank.` : ""}
+            <span className="pointer-coarse:hidden"> Keys: 1–5 to answer,{negative > 0 ? " S to leave it blank," : ""} Enter for the next question.</span>
           </>
         )
       }
     >
-      <div onKeyDown={onKey} className="p-4 sm:p-5">
+      <div onKeyDown={onKey} className="p-1.5 sm:p-5">
         {!started ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <div className="text-lg font-semibold text-zinc-900">

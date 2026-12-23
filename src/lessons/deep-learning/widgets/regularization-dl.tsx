@@ -436,65 +436,67 @@ export function DropoutNetwork() {
     >
       <Narration>{verdict}</Narration>
       <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <svg viewBox={`0 0 ${NET_W} ${NET_H}`} className="block h-auto w-full" role="img" aria-label="Network diagram with dropped neurons">
-          {LAYERS.slice(0, -1).map((n, l) =>
-            Array.from({ length: n }, (_, a) =>
-              Array.from({ length: LAYERS[l + 1] }, (_, b) => {
-                const on = masks[l][a] && masks[l + 1][b];
-                const [x1, y1] = nodePos(l, a);
-                const [x2, y2] = nodePos(l + 1, b);
-                const focus = l === 2 && b === 0;
+        <div className="min-w-0">
+          <svg viewBox={`0 0 ${NET_W} ${NET_H}`} className="block h-auto w-full" role="img" aria-label="Network diagram with dropped neurons">
+            {LAYERS.slice(0, -1).map((n, l) =>
+              Array.from({ length: n }, (_, a) =>
+                Array.from({ length: LAYERS[l + 1] }, (_, b) => {
+                  const on = masks[l][a] && masks[l + 1][b];
+                  const [x1, y1] = nodePos(l, a);
+                  const [x2, y2] = nodePos(l + 1, b);
+                  const focus = l === 2 && b === 0;
+                  return (
+                    <line
+                      key={`${l}-${a}-${b}`}
+                      x1={x1}
+                      y1={y1}
+                      x2={x2}
+                      y2={y2}
+                      stroke={focus && on ? C.orange : C.faint}
+                      strokeWidth={focus && on ? 2 : 1}
+                      strokeOpacity={on ? (focus ? 0.9 : 0.45) : 0.06}
+                      style={{ transition: "stroke-opacity 250ms" }}
+                    />
+                  );
+                }),
+              ),
+            )}
+            {LAYERS.map((n, l) =>
+              Array.from({ length: n }, (_, a) => {
+                const [x, y] = nodePos(l, a);
+                const on = masks[l][a];
+                const hidden = l === 1 || l === 2;
                 return (
-                  <line
-                    key={`${l}-${a}-${b}`}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke={focus && on ? C.orange : C.faint}
-                    strokeWidth={focus && on ? 2 : 1}
-                    strokeOpacity={on ? (focus ? 0.9 : 0.45) : 0.06}
-                    style={{ transition: "stroke-opacity 250ms" }}
-                  />
+                  <g key={`n${l}-${a}`}>
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={13}
+                      fill={!on ? "#f4f4f5" : hidden ? C.blue : l === 0 ? C.aqua : C.orange}
+                      stroke={on ? "#ffffff" : C.faint}
+                      strokeWidth={on ? 2 : 1.2}
+                      strokeDasharray={on ? undefined : "3 2"}
+                      style={{ transition: "fill 250ms" }}
+                    />
+                    {!on && (
+                      <path d={`M${x - 6},${y - 6}L${x + 6},${y + 6}M${x + 6},${y - 6}L${x - 6},${y + 6}`} stroke={C.red} strokeWidth={2} strokeLinecap="round" />
+                    )}
+                    {on && hidden && train && scale && (
+                      <text x={x} y={y + 3.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#ffffff">
+                        ×{fmt(k, 1)}
+                      </text>
+                    )}
+                  </g>
                 );
               }),
-            ),
-          )}
-          {LAYERS.map((n, l) =>
-            Array.from({ length: n }, (_, a) => {
-              const [x, y] = nodePos(l, a);
-              const on = masks[l][a];
-              const hidden = l === 1 || l === 2;
-              return (
-                <g key={`n${l}-${a}`}>
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={13}
-                    fill={!on ? "#f4f4f5" : hidden ? C.blue : l === 0 ? C.aqua : C.orange}
-                    stroke={on ? "#ffffff" : C.faint}
-                    strokeWidth={on ? 2 : 1.2}
-                    strokeDasharray={on ? undefined : "3 2"}
-                    style={{ transition: "fill 250ms" }}
-                  />
-                  {!on && (
-                    <path d={`M${x - 6},${y - 6}L${x + 6},${y + 6}M${x + 6},${y - 6}L${x - 6},${y + 6}`} stroke={C.red} strokeWidth={2} strokeLinecap="round" />
-                  )}
-                  {on && hidden && train && scale && (
-                    <text x={x} y={y + 3.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#ffffff">
-                      ×{fmt(k, 1)}
-                    </text>
-                  )}
-                </g>
-              );
-            }),
-          )}
-          {["input", "hidden 1", "hidden 2", "output"].map((t, l) => (
-            <text key={t} x={75 + l * DX} y={NET_H - 4} textAnchor="middle" fontSize={11} fill={C.muted}>
-              {t}
-            </text>
-          ))}
-        </svg>
+            )}
+            {["input", "hidden 1", "hidden 2", "output"].map((t, l) => (
+              <text key={t} x={75 + l * DX} y={NET_H - 4} textAnchor="middle" fontSize={11} fill={C.muted}>
+                {t}
+              </text>
+            ))}
+          </svg>
+        </div>
         <div>
           <Plot
             x={[0, Math.max(20, step)]}
@@ -707,7 +709,7 @@ export function WeightDecayLab() {
                 {WEIGHTS.map((x, i) => (
                   <Dot key={i} s={s} x={x.t} y={w[i]} r={x.strong ? 4.5 : 3.2} color={x.strong ? C.blue : C.orange} opacity={0.85} />
                 ))}
-                <Label s={s} x={1.25} y={1.55} color={C.muted} size={11}>
+                <Label s={s} x={1.9} y={1.25} anchor="end" color={C.muted} size={11}>
                   y = x (no shrink)
                 </Label>
               </>

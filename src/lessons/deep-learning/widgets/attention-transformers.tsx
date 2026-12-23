@@ -514,7 +514,7 @@ export function PositionalEncodingLab() {
     >
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${PE_D * cell + 34} ${PE_N * cell + 20}`} className="block h-auto w-full min-w-[22rem]" role="img" aria-label="Positional encoding heatmap">
+          <svg viewBox={`0 0 ${PE_D * cell + 34} ${PE_N * cell + 20}`} className="block h-auto w-full min-w-[22rem] max-sm:min-w-[30rem]" role="img" aria-label="Positional encoding heatmap">
             {PE_MAT.map((r, p) =>
               r.map((v, k) => <rect key={`${p}-${k}`} x={30 + k * cell} y={p * cell} width={cell} height={cell} fill={diverging(v)} />),
             )}

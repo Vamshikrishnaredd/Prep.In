@@ -11,7 +11,7 @@ export function ReviewLink() {
   return (
     <Link
       href="/review"
-      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
+      className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-zinc-700 sm:py-1.5 hover:bg-zinc-100 hover:text-zinc-900"
       aria-label={due > 0 ? `Review, ${due} cards due` : "Review"}
     >
       Review

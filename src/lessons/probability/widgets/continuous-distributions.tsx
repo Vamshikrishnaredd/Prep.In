@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Area, Bars, Dot, FnPath, HLine, Label, Legend, Plot, Rect, Seg, VLine, eventToData, type Scale } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -152,7 +152,7 @@ export function PdfExplorer() {
     setTarget([clamp(d.mean - k * d.sd, x0, x1), clamp(d.mean + k * d.sd, x0, x1)]);
   }
 
-  function moveNearest(e: PointerEvent<SVGRectElement>, s: Scale) {
+  function moveNearest(e: MouseEvent<SVGRectElement>, s: Scale) {
     const [x] = eventToData(e, s);
     if (!Number.isFinite(x)) return;
     const cx = clamp(x, x0, x1);
@@ -270,7 +270,7 @@ export function PdfExplorer() {
         >
           {(s) => (
             <>
-              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onPointerDown={(e) => moveNearest(e, s)} />
+              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onClick={(e) => moveNearest(e, s)} />
               <g style={{ pointerEvents: "none" }}>
               <HLine s={s} y={0} color={C.axis} dash="" width={1.25} />
               <Area s={s} f={d.pdf} from={lo} to={hi} color={C.orange} opacity={0.3} samples={240} />

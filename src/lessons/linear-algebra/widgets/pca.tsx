@@ -465,8 +465,8 @@ export function StandardizeHijack() {
           const w = Math.abs(v1[i]) * 50;
           const pos = v1[i] >= 0;
           return (
-            <div key={f} className="flex items-center gap-3 text-xs">
-              <div className="w-36 shrink-0 text-zinc-700">{f}</div>
+            <div key={f} className="flex items-center gap-3 text-xs max-sm:gap-2">
+              <div className="w-36 shrink-0 text-zinc-700 max-sm:w-20 max-sm:leading-tight">{f}</div>
               <div className="relative h-5 flex-1 rounded bg-zinc-100">
                 <div className="absolute inset-y-0 left-1/2 w-px bg-zinc-400" />
                 <div
@@ -474,8 +474,8 @@ export function StandardizeHijack() {
                   style={{ backgroundColor: pos ? C.blue : C.orange, left: pos ? "50%" : `${(50 - w).toFixed(2)}%`, width: `${w.toFixed(2)}%` }}
                 />
               </div>
-              <div className="w-14 shrink-0 text-right tabular-nums text-zinc-700">{fmt(v1[i], 3)}</div>
-              <div className="w-24 shrink-0 text-right tabular-nums text-zinc-500">sd {sds[i] >= 100 ? sds[i].toFixed(0) : sds[i].toFixed(2)}</div>
+              <div className="w-14 shrink-0 text-right tabular-nums text-zinc-700 max-sm:w-11">{fmt(v1[i], 3)}</div>
+              <div className="w-24 shrink-0 text-right tabular-nums text-zinc-500 max-sm:w-[4.2rem]">sd {sds[i] >= 100 ? sds[i].toFixed(0) : sds[i].toFixed(2)}</div>
             </div>
           );
         })}

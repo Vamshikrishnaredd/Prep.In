@@ -21,17 +21,17 @@ export function BigIdea({
 }) {
   return (
     <section className="my-8 overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-white shadow-sm">
-      <div className="flex items-center gap-2 px-5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+      <div className="flex items-center gap-2 px-5 pt-4 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 max-sm:px-4">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" />
         </svg>
         The one idea to remember
       </div>
-      <p className="px-5 pt-2 text-xl font-semibold leading-snug text-zinc-900 sm:text-2xl">{hook}</p>
-      {because && <p className="px-5 pt-2 text-[15px] leading-relaxed text-zinc-700">{because}</p>}
-      {children && <div className="min-w-0 px-5 pt-4">{children}</div>}
+      <p className="px-4 pt-2 text-xl font-semibold sm:px-5 leading-snug text-zinc-900 sm:text-2xl">{hook}</p>
+      {because && <p className="px-4 pt-2 text-[15px] sm:px-5 leading-relaxed text-zinc-700">{because}</p>}
+      {children && <div className="min-w-0 px-4 pt-4 sm:px-5">{children}</div>}
       {mnemonic && (
-        <div className="mx-5 mt-4 rounded-xl bg-amber-50 px-4 py-2.5 text-[14.5px] leading-relaxed text-amber-950 ring-1 ring-amber-200">
+        <div className="mx-4 mt-4 rounded-xl bg-amber-50 sm:mx-5 px-4 py-2.5 text-[14.5px] leading-relaxed text-amber-950 ring-1 ring-amber-200">
           <span className="font-semibold">Memory trick: </span>
           {mnemonic}
         </div>

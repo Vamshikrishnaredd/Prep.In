@@ -2,7 +2,7 @@
 // Plain <p>, <ul>, <ol>, <strong>, <code> written directly inside <Section> are styled
 // automatically (see .lesson-prose in globals.css).
 
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { TexBlock } from "@/components/math/tex";
 
 /** Opening paragraph of a lesson: why this matters, in plain words. */
@@ -12,7 +12,7 @@ export function Lead({ children }: { children: ReactNode }) {
 
 export function Section({ id, title, eyebrow, children }: { id: string; title: ReactNode; eyebrow?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 pt-12">
+    <section id={id} className="scroll-mt-20 pt-10 sm:scroll-mt-24 sm:pt-12">
       {eyebrow && <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">{eyebrow}</p>}
       <h2 className="group mt-1 text-[1.45rem] font-semibold leading-snug tracking-tight text-zinc-900">
         <a href={`#${id}`} className="outline-none">
@@ -104,11 +104,14 @@ export function Callout({ kind = "note", title, children }: { kind?: keyof typeo
 /** A displayed formula with an optional name and a "where" legend. */
 export function Formula({
   tex,
+  phoneTex,
   label,
   where,
   children,
 }: {
   tex: string;
+  /** Narrower layout for phones, for a block of equations that cannot wrap by itself (aligned, cases). */
+  phoneTex?: string;
   label?: ReactNode;
   /** [symbol (TeX), meaning] pairs. */
   where?: [string, ReactNode][];
@@ -116,9 +119,10 @@ export function Formula({
   children?: ReactNode;
 }) {
   return (
-    <div className="my-6 min-w-0 rounded-xl bg-zinc-50 px-4 py-3 ring-1 ring-zinc-200 sm:px-6">
+    <div className="my-6 min-w-0 rounded-xl bg-zinc-50 px-3.5 py-3 ring-1 ring-zinc-200 sm:px-6">
       {label && <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>}
-      <TexBlock className="text-[1.05rem] text-zinc-900">{tex}</TexBlock>
+      <TexBlock className={`text-[1.05rem] text-zinc-900 ${phoneTex ? "max-sm:hidden" : ""}`}>{tex}</TexBlock>
+      {phoneTex && <TexBlock className="text-[1.05rem] text-zinc-900 sm:hidden">{phoneTex}</TexBlock>}
       {where && (
         <dl className="mt-1 grid gap-x-6 gap-y-1 border-t border-zinc-200 pt-2.5 text-[13.5px] text-zinc-600 sm:grid-cols-2">
           {where.map(([sym, meaning], i) => (
@@ -164,25 +168,57 @@ export function KeyIdeas({ items, title = "Cheat sheet" }: { items: { title: Rea
   );
 }
 
+/** Rough length of the text inside a node, to choose a table layout. TeX commands count as one character. */
+function textLen(n: ReactNode): number {
+  if (typeof n === "string") return n.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
+  if (typeof n === "number") return String(n).length;
+  if (Array.isArray(n)) return n.reduce((a: number, c: ReactNode) => a + textLen(c), 0);
+  return isValidElement<{ children?: ReactNode }>(n) ? textLen(n.props.children) : 0;
+}
+
+/**
+ * A comparison table. On phones a table of short values stays a table; one with sentences in it becomes
+ * a list of cards, one per row, with the column names as labels, so nothing is cut off at the edge.
+ */
 export function CompareTable({ head, rows, caption }: { head: ReactNode[]; rows: ReactNode[][]; caption?: ReactNode }) {
+  const longest = Math.max(0, ...rows.flatMap((r) => r.map(textLen)));
+  const cards = head.length > 2 ? longest > 14 : longest > 70;
+  // Long cells get their label above the text, short ones beside it.
+  const above = Math.max(0, ...rows.flatMap((r) => r.slice(1).map(textLen))) > 42;
   return (
     <div className="my-6 overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-xs">
-      <table className="w-full min-w-[32rem] border-collapse text-left text-[14px]">
-        <thead>
+      <table className={`w-full border-collapse text-left text-[14px] sm:min-w-[32rem] ${cards ? "max-sm:block" : "max-sm:text-[13px]"}`}>
+        <thead className={cards ? "max-sm:hidden" : ""}>
           <tr className="border-b border-zinc-200 bg-zinc-50/80">
             {head.map((h, i) => (
-              <th key={i} className="px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">
+              <th key={i} className="px-4 py-2.5 text-[12px] font-semibold uppercase tracking-wide text-zinc-500 max-sm:px-2.5 max-sm:text-[11px] max-sm:tracking-normal">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={cards ? "max-sm:block" : ""}>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-zinc-100 last:border-0">
+            <tr key={i} className={`border-b border-zinc-100 last:border-0 ${cards ? "max-sm:block max-sm:border-zinc-200 max-sm:px-4 max-sm:py-3.5" : ""}`}>
               {r.map((c, j) => (
-                <td key={j} className={`px-4 py-2.5 align-top leading-relaxed ${j === 0 ? "font-medium text-zinc-900" : "text-zinc-700"}`}>
-                  {c}
+                <td
+                  key={j}
+                  className={`px-4 py-2.5 align-top leading-relaxed ${j === 0 ? "font-medium text-zinc-900" : "text-zinc-700"} ${
+                    !cards
+                      ? "max-sm:px-2.5"
+                      : j === 0
+                        ? "max-sm:block max-sm:p-0 max-sm:text-[15px] max-sm:font-semibold"
+                        : `max-sm:p-0 max-sm:pt-2 ${above ? "max-sm:block" : "max-sm:grid max-sm:grid-cols-[6.5rem_minmax(0,1fr)] max-sm:gap-x-3"}`
+                  }`}
+                >
+                  {cards && j > 0 ? (
+                    <>
+                      <span className={`text-[11px] font-semibold uppercase text-zinc-500 sm:hidden ${above ? "block leading-relaxed" : "pt-[3px] leading-snug"}`}>{head[j]}</span>
+                      <div className="min-w-0">{c}</div>
+                    </>
+                  ) : (
+                    c
+                  )}
                 </td>
               ))}
             </tr>
@@ -239,18 +275,19 @@ export type InterviewQuestion = { q: ReactNode; a: ReactNode; level?: keyof type
 /** Interview questions with model answers, collapsed by default. */
 export function InterviewQuestions({ items, title = "Interview questions" }: { items: InterviewQuestion[]; title?: ReactNode }) {
   return (
-    <section id="interview-questions" className="scroll-mt-24 pt-12">
+    <section id="interview-questions" className="scroll-mt-20 pt-10 sm:scroll-mt-24 sm:pt-12">
       <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Practice</p>
       <h2 className="mt-1 text-[1.45rem] font-semibold tracking-tight text-zinc-900">{title}</h2>
       <p className="mt-1 text-sm text-zinc-500">Answer out loud first, then open the card to compare with a strong answer.</p>
       <div className="mt-4 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
         {items.map((it, i) => (
           <details key={i} className="group">
-            <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-4 hover:bg-zinc-50/80 sm:px-5 [&::-webkit-details-marker]:hidden">
+            {/* Phones: number, level and + on the first row, then the question at full width. */}
+            <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-2 px-4 py-4 hover:bg-zinc-50/80 sm:flex-nowrap sm:px-5 [&::-webkit-details-marker]:hidden">
               <span className="mt-0.5 font-mono text-xs font-semibold text-zinc-400">Q{i + 1}</span>
-              <span className="min-w-0 flex-1 font-medium leading-snug text-zinc-900">{it.q}</span>
-              {it.level && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${LEVEL_STYLE[it.level]}`}>{it.level}</span>}
-              <span aria-hidden className="mt-0.5 text-lg leading-none text-zinc-400 transition-transform group-open:rotate-45">
+              <span className="min-w-0 font-medium leading-snug text-zinc-900 max-sm:order-4 max-sm:basis-full sm:flex-1">{it.q}</span>
+              {it.level && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 max-sm:order-2 ${LEVEL_STYLE[it.level]}`}>{it.level}</span>}
+              <span aria-hidden className="mt-0.5 text-lg leading-none text-zinc-400 transition-transform group-open:rotate-45 max-sm:order-3 max-sm:ml-auto">
                 +
               </span>
             </summary>

@@ -24,7 +24,7 @@ export function RateButtons({ intervals, onRate }: { intervals: [number, number,
   return (
     <div className="mt-4 grid grid-cols-3 gap-2">
       {opts.map((o) => (
-        <button key={o.r} type="button" onClick={() => onRate(o.r)} className={`rounded-xl border px-2 py-2 text-center transition-colors ${o.cls}`}>
+        <button key={o.r} type="button" onClick={() => onRate(o.r)} className={`rounded-xl border px-1.5 py-2.5 text-center sm:px-2 sm:py-2 transition-colors ${o.cls}`}>
           <span className="block text-sm font-semibold">{o.label}</span>
           <span className="block text-[11px] opacity-80">back {inDays(intervals[o.r])}</span>
         </button>
@@ -106,7 +106,7 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
             <button
               type="button"
               onClick={() => setFlipped(true)}
-              className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-violet-700"
+              className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm sm:py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-violet-700"
             >
               I have my answer: show it
             </button>

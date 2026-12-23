@@ -55,10 +55,10 @@ const PRESETS: Record<string, { label: string; v: Inputs; note: string }> = {
 
 function Step({ n, label, expr, result, accent }: { n: number; label: string; expr: string; result: string; accent?: string }) {
   return (
-    <div className="flex items-baseline gap-3 border-b border-dashed border-zinc-200 py-1.5 last:border-0">
+    <div className="flex items-baseline gap-3 border-b border-dashed border-zinc-200 py-1.5 last:border-0 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0.5">
       <span className="w-5 shrink-0 font-mono text-[11px] font-semibold text-zinc-400">{n}</span>
-      <span className="w-28 shrink-0 text-[13px] font-medium text-zinc-700 sm:w-32">{label}</span>
-      <span className="min-w-0 flex-1 font-mono text-[12.5px] text-zinc-500">{expr}</span>
+      <span className="text-[13px] font-medium text-zinc-700 sm:w-32 sm:shrink-0">{label}</span>
+      <span className="min-w-0 flex-1 font-mono text-[12.5px] text-zinc-500 max-sm:order-1 max-sm:col-span-2 max-sm:col-start-2">{expr}</span>
       <span className="shrink-0 font-mono text-[13.5px] font-semibold tabular-nums" style={{ color: accent ?? C.ink }}>
         {result}
       </span>
@@ -358,7 +358,7 @@ export function LatencyNumbers() {
                 onClick={() => setSel(on ? null : i)}
                 className={`grid w-full grid-cols-[42%_1fr_18%] items-center gap-2 rounded-md px-1 py-1 text-left transition-colors sm:grid-cols-[38%_1fr_18%] ${on ? "bg-indigo-50 ring-1 ring-indigo-200" : "hover:bg-zinc-50"}`}
               >
-                <span className="truncate text-[12.5px] text-zinc-700">{l.name}</span>
+                <span className="truncate text-[12.5px] text-zinc-700 max-sm:whitespace-normal max-sm:leading-tight">{l.name}</span>
                 <span className="relative h-4">
                   {[0, 1, 2, 3].map((k) => (
                     <span key={k} className="absolute inset-y-0 w-px bg-zinc-200" style={{ left: `${(k * 3 + 0) * 10}%` }} />

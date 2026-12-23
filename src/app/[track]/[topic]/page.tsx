@@ -51,7 +51,7 @@ export default async function LessonPage({ params }: PageProps<"/[track]/[topic]
       </aside>
 
       <article className="min-w-0 max-w-[52rem] pb-8">
-        <nav className="flex flex-wrap items-center gap-x-2 pt-8 text-sm text-zinc-500">
+        <nav className="flex flex-wrap items-center gap-x-2 pt-5 text-sm text-zinc-500 sm:pt-8">
           <Link href="/" className="hover:text-zinc-900">
             Home
           </Link>
@@ -63,30 +63,36 @@ export default async function LessonPage({ params }: PageProps<"/[track]/[topic]
           <span className="truncate text-zinc-700">{topic.title}</span>
         </nav>
 
-        <details className="mt-4 rounded-xl border border-zinc-200 bg-white lg:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm font-medium text-zinc-700 [&::-webkit-details-marker]:hidden">
+        <details className="group mt-4 rounded-xl border border-zinc-200 bg-white lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-zinc-700 [&::-webkit-details-marker]:hidden">
             <span>
               Lesson {idx + 1} of {track.topics.length} in {track.short}
             </span>
-            <span className="text-zinc-400">All lessons ▾</span>
+            <span className="flex shrink-0 items-center gap-1 text-zinc-500">
+              All lessons
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="transition-transform group-open:rotate-180" aria-hidden>
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
           </summary>
           <div className="border-t border-zinc-100 px-3 py-3">
             <TrackNav track={track} current={topic.slug} compact />
           </div>
         </details>
 
-        <header className="pb-2 pt-6">
+        <header className="pb-2 pt-5 sm:pt-6">
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className={`rounded-full px-2.5 py-0.5 ring-1 ${LEVEL_CHIP[topic.level]}`}>{topic.level}</span>
             {topic.chapter && (
               <span className="rounded-full bg-zinc-50 px-2.5 py-0.5 text-zinc-700 ring-1 ring-zinc-200">Workbook {chapterLabel(topic.chapter).toLowerCase()}</span>
             )}
-            <span className="text-zinc-400">
+            {/* The lesson picker above already says this below the lg breakpoint. */}
+            <span className="text-zinc-400 max-lg:hidden">
               {track.short} · Lesson {idx + 1} of {track.topics.length}
             </span>
           </div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-[2.6rem] sm:leading-[1.12]">{topic.title}</h1>
-          <p className="mt-3 text-lg leading-relaxed text-zinc-500">{topic.blurb}</p>
+          <h1 className="mt-3 text-[1.75rem] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[2.6rem] sm:leading-[1.12]">{topic.title}</h1>
+          <p className="mt-2.5 text-[1.05rem] leading-relaxed text-zinc-500 sm:mt-3 sm:text-lg">{topic.blurb}</p>
         </header>
 
         <div className="mt-6">
@@ -146,7 +152,7 @@ function TrackNav({ track, current, compact = false }: { track: Track; current: 
                 const n = ordered.indexOf(t) + 1;
                 const on = t.slug === current;
                 const live = isLive(track.slug, t.slug);
-                const cls = `flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-[13.5px] leading-snug ${
+                const cls = `flex items-start gap-2.5 rounded-lg px-2 leading-snug ${compact ? "py-2.5 text-[14.5px]" : "py-1.5 text-[13.5px]"} ${
                   on ? "bg-indigo-50 font-semibold text-indigo-900" : live ? "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900" : "text-zinc-400"
                 }`;
                 const num = (

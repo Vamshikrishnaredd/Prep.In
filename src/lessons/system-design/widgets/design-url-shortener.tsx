@@ -127,7 +127,7 @@ export function Estimator() {
         <div>code length = smallest k with 62^k &gt;= {group(total)} → <b>k = {k}</b></div>
       </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
         {lengths.map((L) => {
           const cap = Math.pow(62, L);
           const ok = cap >= total;

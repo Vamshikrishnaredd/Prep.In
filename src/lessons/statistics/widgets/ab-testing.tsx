@@ -1042,7 +1042,7 @@ export function ShipItScorecard() {
           {sc.rows.map((r) => (
             <div key={r.name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_4.5rem] items-center gap-3 rounded-lg border border-zinc-100 px-3 py-1.5">
               <div className="min-w-0">
-                <div className="truncate text-[13px] font-medium text-zinc-800">{r.name}</div>
+                <div className="truncate text-[13px] font-medium text-zinc-800 max-sm:whitespace-normal max-sm:leading-tight">{r.name}</div>
                 <div className="text-[11px] text-zinc-500">
                   {r.kind}
                   {r.tol !== undefined ? ` · tolerance ${signed(r.tol, 0)}%` : ""}

@@ -475,43 +475,45 @@ export function MroLab() {
           </div>
         </div>
         <div className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-2">
-          <svg viewBox="0 0 600 262" className="block h-auto w-full" role="img" aria-label="Class inheritance graph with MRO order">
-            <defs>
-              <marker id="mro-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill={C.faint} />
-              </marker>
-            </defs>
-            {edges.map(([c, b]) => {
-              const [x1, y1] = h.pos[c];
-              const [x2, y2] = h.pos[b];
-              const len = Math.hypot(x2 - x1, y2 - y1);
-              const ux = (x2 - x1) / len;
-              const uy = (y2 - y1) / len;
-              return <line key={`${c}-${b}`} x1={x1 + ux * 20} y1={y1 + uy * 20} x2={x2 - ux * 22} y2={y2 - uy * 22} stroke={C.faint} strokeWidth={1.6} markerEnd="url(#mro-head)" />;
-            })}
-            {Object.entries(h.pos).map(([c, [x, y]]) => {
-              const idx = outIdx.get(c);
-              const isCand = step?.cand === c;
-              const fill = idx ? C.green : c === h.target ? C.ink : "#ffffff";
-              const stroke = isCand ? (step?.blocker === -1 ? C.green : C.red) : idx ? C.green : C.muted;
-              return (
-                <g key={c}>
-                  <circle cx={x} cy={y} r={19} fill={fill} stroke={stroke} strokeWidth={isCand ? 4 : 1.5} />
-                  <text x={x} y={y + 4} textAnchor="middle" fontSize={c.length > 2 ? 9.5 : 13} fontWeight={700} fill={idx || c === h.target ? "#fff" : C.ink} fontFamily="ui-monospace, monospace">
-                    {c === "object" ? "obj" : c}
-                  </text>
-                  {idx && (
-                    <g key={`b${idx}`} className="pi-pop" style={POP}>
-                      <circle cx={x + 17} cy={y - 15} r={9} fill={C.orange} />
-                      <text x={x + 17} y={y - 11.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff">
-                        {idx}
-                      </text>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
+          <div className="min-w-0">
+            <svg viewBox="0 0 600 262" className="block h-auto w-full" role="img" aria-label="Class inheritance graph with MRO order">
+              <defs>
+                <marker id="mro-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill={C.faint} />
+                </marker>
+              </defs>
+              {edges.map(([c, b]) => {
+                const [x1, y1] = h.pos[c];
+                const [x2, y2] = h.pos[b];
+                const len = Math.hypot(x2 - x1, y2 - y1);
+                const ux = (x2 - x1) / len;
+                const uy = (y2 - y1) / len;
+                return <line key={`${c}-${b}`} x1={x1 + ux * 20} y1={y1 + uy * 20} x2={x2 - ux * 22} y2={y2 - uy * 22} stroke={C.faint} strokeWidth={1.6} markerEnd="url(#mro-head)" />;
+              })}
+              {Object.entries(h.pos).map(([c, [x, y]]) => {
+                const idx = outIdx.get(c);
+                const isCand = step?.cand === c;
+                const fill = idx ? C.green : c === h.target ? C.ink : "#ffffff";
+                const stroke = isCand ? (step?.blocker === -1 ? C.green : C.red) : idx ? C.green : C.muted;
+                return (
+                  <g key={c}>
+                    <circle cx={x} cy={y} r={19} fill={fill} stroke={stroke} strokeWidth={isCand ? 4 : 1.5} />
+                    <text x={x} y={y + 4} textAnchor="middle" fontSize={c.length > 2 ? 9.5 : 13} fontWeight={700} fill={idx || c === h.target ? "#fff" : C.ink} fontFamily="ui-monospace, monospace">
+                      {c === "object" ? "obj" : c}
+                    </text>
+                    {idx && (
+                      <g key={`b${idx}`} className="pi-pop" style={POP}>
+                        <circle cx={x + 17} cy={y - 15} r={9} fill={C.orange} />
+                        <text x={x + 17} y={y - 11.5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff">
+                          {idx}
+                        </text>
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
           {hk.startsWith("diamond") && atEnd && (
             <div className="pi-pop mx-2 mb-2 rounded-lg bg-white px-3 py-2 text-[12.5px] text-zinc-700 ring-1 ring-zinc-200">
               If each <code>hi()</code> prints its class and calls <code>super().hi()</code>, then <code>D().hi()</code> prints{" "}

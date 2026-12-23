@@ -56,7 +56,7 @@ export default function LinearRegression() {
         </p>
         <Formula
           label="Simple linear regression (one feature)"
-          tex={String.raw`w^\* = \frac{\sum_i (x_i-\bar x)(y_i-\bar y)}{\sum_i (x_i-\bar x)^2} = \frac{\operatorname{Cov}(x,y)}{\operatorname{Var}(x)} = r\,\frac{s_y}{s_x}, \qquad b^\* = \bar y - w^\*\bar x`}
+          tex={String.raw`w^* = \frac{\sum_i (x_i-\bar x)(y_i-\bar y)}{\sum_i (x_i-\bar x)^2} = \frac{\operatorname{Cov}(x,y)}{\operatorname{Var}(x)} = r\,\frac{s_y}{s_x}, \qquad b^* = \bar y - w^*\bar x`}
         >
           The second equation says the fitted line always passes through the mean point <Tex>{String.raw`(\bar x, \bar y)`}</Tex>. The slope is the
           correlation <Tex>r</Tex> rescaled from standard-deviation units into the units of y per unit of x.

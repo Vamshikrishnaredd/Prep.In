@@ -173,7 +173,7 @@ export default function Lesson() {
           <b>Holding period return (HPR)</b> adds up what you earned between buying and selling: coupons, interest earned on reinvested coupons and the price gain or loss, as a percentage of the purchase price. It is a raw total over the holding period, so do not compare it with an annual figure. <b>Realised yield</b> converts the same result to a per-year, compounded figure for a holding period shorter than maturity.
         </p>
         <Formula
-          tex={String.raw`RY = \left(\frac{\text{Coupons compounded at the reinvestment rate} + \text{Sale price}}{\text{Purchase price}}\right)^{1/h} - 1`}
+          tex={String.raw`RY = \left(\frac{\begin{gathered}\text{Coupons compounded at the}\\ \text{reinvestment rate} + \text{Sale price}\end{gathered}}{\text{Purchase price}}\right)^{1/h} - 1`}
           label="Realised yield over h years"
         />
         <p>

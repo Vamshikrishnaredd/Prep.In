@@ -7,6 +7,7 @@ import { StepControls, useStepper } from "@/components/viz/stepper";
 import { DragPoint } from "@/components/viz/drag";
 import { Plot } from "@/components/viz/plot";
 import { C } from "@/components/viz/colors";
+import { usePhone } from "@/components/viz/use-phone";
 import { choices, PracticeDrill, pick, ri, type DrillQuestion, type Rng } from "@/components/viz/drill";
 import { mulberry32, randn, uniform } from "@/lib/rng";
 
@@ -107,14 +108,17 @@ function pointFigure(closes: number[], box: number): Col[] {
   return cols;
 }
 
+/** Chart width on phones: close to the real width there, so labels keep their size. */
+const PHONE_W = 350;
+
 export function ChartTypesFigure() {
   const [mode, setMode] = useState<"line" | "ohlc" | "candle" | "pf">("candle");
   const [hover, setHover] = useState(29);
   const [box, setBox] = useState(2);
-  const W = 640;
+  const W = usePhone() ? PHONE_W : 640;
   const H = 300;
   const L = 46;
-  const R = 630;
+  const R = W - 10;
   const T = 14;
   const B = 284;
   const n = TYPE_DATA.length;
@@ -176,7 +180,7 @@ export function ChartTypesFigure() {
         {mode === "pf" ? <Slider label="Box size (₹)" value={box} onChange={setBox} min={1} max={4} step={1} /> : <div />}
       </ControlGrid>
     }>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Synthetic price series drawn as the chosen chart type">
+      <svg viewBox={`0 0 ${W} ${H}`} className="pi-plot h-auto w-full" style={{ ["--phone" as string]: `${PHONE_W} / ${H}` }} role="img" aria-label="Synthetic price series drawn as the chosen chart type">
         {mode !== "pf" &&
           ticks.map((t) => (
             <g key={t}>
@@ -378,10 +382,10 @@ function TrendBody({ sc, showPhases }: { sc: ScenKey; showPhases: boolean }) {
   const st = useStepper(data.swings.length);
   const shown = data.swings.slice(0, st.i + 1);
   const cur = data.swings[st.i];
-  const W = 640;
+  const W = usePhone() ? PHONE_W : 640;
   const H = 280;
   const L = 40;
-  const R = 630;
+  const R = W - 10;
   const T = 16;
   const B = 262;
   const lo = Math.floor(Math.min(...wps) - 4);
@@ -395,7 +399,7 @@ function TrendBody({ sc, showPhases }: { sc: ScenKey; showPhases: boolean }) {
   const colorFor = (lab: string) => (lab === "HH" || lab === "HL" ? C.green : lab === "LH" || lab === "LL" ? C.red : C.muted);
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Synthetic price series with swing highs and lows marked">
+      <svg viewBox={`0 0 ${W} ${H}`} className="pi-plot h-auto w-full" style={{ ["--phone" as string]: `${PHONE_W} / ${H}` }} role="img" aria-label="Synthetic price series with swing highs and lows marked">
         {sc === "cycle" && showPhases && PHASES.map((p) => (
           <g key={p.name}>
             <rect x={sx(p.from * STEPS)} y={T} width={rd(sx(p.to * STEPS) - sx(p.from * STEPS))} height={B - T} fill={p.color} opacity={0.12} />
@@ -548,11 +552,11 @@ function CandlePatternBody({ pk }: { pk: string }) {
   const all = [...before, ...pat, ...next];
   const lo = Math.floor(Math.min(...all.map((k) => k.l)) - 2);
   const hi = Math.ceil(Math.max(...all.map((k) => k.h)) + 2);
-  const W = 480;
+  const W = usePhone() ? PHONE_W : 480;
   const T = 12;
   const B = 190;
   const sy = (v: number) => rd(B - ((v - lo) / (hi - lo)) * (B - T));
-  const step = 480 / (all.length + 1);
+  const step = W / (all.length + 1);
   const checks = def.checks(x);
   const okAll = checks.every((c) => c[1]);
   const confirmed = !def.confirm || conf;
@@ -560,7 +564,7 @@ function CandlePatternBody({ pk }: { pk: string }) {
     <>
       <Slider label={def.slider.label} value={x} onChange={setX} min={def.slider.min} max={def.slider.max} step={0.5} format={(v) => String(v)} />
       {def.confirm && <Toggle label={`${def.confirm} (confirmation)`} checked={conf} onChange={setConf} />}
-      <svg viewBox={`0 0 ${W} 200`} className="h-auto w-full" role="img" aria-label={`${def.label} drawn from synthetic candles`}>
+      <svg viewBox={`0 0 ${W} 200`} className="pi-plot h-auto w-full" style={{ ["--phone" as string]: `${PHONE_W} / ${200}` }} role="img" aria-label={`${def.label} drawn from synthetic candles`}>
         {all.map((k, i) => {
           const inPat = i >= before.length && i < before.length + pat.length;
           return (
@@ -648,16 +652,17 @@ function ConsolidationBody({ kind }: { kind: Cons }) {
   const n = d.closes.length;
   const lo = 200 - 6;
   const hi = Math.max(...d.closes) + h * 0.6 + (kind === "flag" || kind === "pennant" ? d.pole * 0.4 : 0);
-  const W = 640;
+  const W = usePhone() ? PHONE_W : 640;
   const T = 14;
   const B = 220;
   const L = 36;
-  const R = 630;
+  const R = W - 10;
   const sx = (i: number) => rd(L + (i / (n + 6)) * (R - L));
   const sy = (v: number) => rd(B - ((v - lo) / (hi - lo)) * (B - T));
   const width = d.upper(0) - d.lower(0);
   const target = kind === "flag" || kind === "pennant" ? d.bp + d.pole : d.bp + (forceUp ? 1 : -1) * h;
   const confirmed = vmult > 1;
+  const barW = Math.min(6, rd(sx(1) - sx(0) - 1));
   const bIdx = d.endIdx + 1;
   const tl = (f: (i: number) => number) => `${sx(d.startIdx)},${sy(f(0))} ${sx(d.endIdx)},${sy(f(d.N))}`;
   return (
@@ -667,7 +672,7 @@ function ConsolidationBody({ kind }: { kind: Cons }) {
         <Slider label="Volume on the breakout bar (× its recent average)" value={vmult} onChange={setVmult} min={0.5} max={3} step={0.5} format={(v) => `${v}×`} />
       </ControlGrid>
       {kind !== "flag" && kind !== "pennant" && <Toggle label="Breakout upward (off = breakdown through the lower line)" checked={up} onChange={setUp} />}
-      <svg viewBox={`0 0 ${W} 250`} className="h-auto w-full" role="img" aria-label={`${CONS_LABEL[kind]} drawn from synthetic prices`}>
+      <svg viewBox={`0 0 ${W} 250`} className="pi-plot h-auto w-full" style={{ ["--phone" as string]: `${PHONE_W} / ${250}` }} role="img" aria-label={`${CONS_LABEL[kind]} drawn from synthetic prices`}>
         <polyline points={d.closes.map((v, i) => `${sx(i)},${sy(v)}`).join(" ")} fill="none" stroke={C.blue} strokeWidth={2.2} strokeLinejoin="round" />
         <polyline points={tl(d.upper)} fill="none" stroke={C.magenta} strokeWidth={1.6} strokeDasharray="6 4" />
         <polyline points={tl(d.lower)} fill="none" stroke={C.aqua} strokeWidth={1.6} strokeDasharray="6 4" />
@@ -676,7 +681,7 @@ function ConsolidationBody({ kind }: { kind: Cons }) {
         <circle cx={sx(bIdx)} cy={sy(d.closes[bIdx] ?? d.bp)} r={5} fill={C.orange} />
         {d.pole > 0 && <text x={sx(Math.floor(d.lead / 2))} y={rd(sy(d.closes[Math.floor(d.lead / 2)]) - 14)} fontSize={11} fill={C.muted}>flagpole</text>}
         {d.closes.map((_, i) => (
-          <rect key={i} x={rd(sx(i) - 3)} y={rd(244 - 20 * (i === bIdx ? Math.min(vmult, 3) * 0.9 : d.vol[i] * 0.9))} width={6} height={rd(20 * (i === bIdx ? Math.min(vmult, 3) * 0.9 : d.vol[i] * 0.9))} fill={i === bIdx ? (confirmed ? C.green : C.red) : C.faint} opacity={0.8} />
+          <rect key={i} x={rd(sx(i) - barW / 2)} y={rd(244 - 20 * (i === bIdx ? Math.min(vmult, 3) * 0.9 : d.vol[i] * 0.9))} width={barW} height={rd(20 * (i === bIdx ? Math.min(vmult, 3) * 0.9 : d.vol[i] * 0.9))} fill={i === bIdx ? (confirmed ? C.green : C.red) : C.faint} opacity={0.8} />
         ))}
         <line x1={L} x2={R} y1={244} y2={244} stroke={C.grid} />
       </svg>

@@ -254,7 +254,7 @@ export function Bm25Figure() {
               <div className="flex items-center gap-2">
                 <span className="w-5 shrink-0 text-right text-xs text-neutral-500">{i + 1}</span>
                 <IdTag id={r.id} />
-                <span className="min-w-0 flex-1 truncate text-xs text-neutral-700" title={DOC_BY_ID[r.id].text}>
+                <span className="min-w-0 flex-1 truncate text-xs text-neutral-700 max-sm:whitespace-normal" title={DOC_BY_ID[r.id].text}>
                   {short(DOC_BY_ID[r.id].text)}
                 </span>
                 <Chip grade={g} />
@@ -439,7 +439,7 @@ export function RerankFigure() {
                 <span className="w-4 shrink-0 text-right text-neutral-500">{i + 1}</span>
                 <IdTag id={id} />
                 <Chip grade={q.grades[id] ?? 0} />
-                <span className="min-w-0 flex-1 truncate text-neutral-700" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 44)}</span>
+                <span className="min-w-0 flex-1 truncate text-neutral-700 max-sm:whitespace-normal" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 44)}</span>
               </li>
             ))}
           </ol>
@@ -453,7 +453,7 @@ export function RerankFigure() {
                   <span className="w-4 shrink-0 text-right text-neutral-500">{i + 1}</span>
                   <IdTag id={id} />
                   <Chip grade={q.grades[id] ?? 0} />
-                  <span className="min-w-0 flex-1 truncate text-neutral-700" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 44)}</span>
+                  <span className="min-w-0 flex-1 truncate text-neutral-700 max-sm:whitespace-normal" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 44)}</span>
                   <span className="w-10 shrink-0 text-right font-mono text-[11px]">{(q.rerank[id] ?? 0).toFixed(2)}</span>
                 </div>
               </li>
@@ -543,7 +543,7 @@ export function MetricsFigure() {
               <span className="w-5 shrink-0 text-right text-neutral-500">{i + 1}</span>
               <IdTag id={id} />
               <Chip grade={g} />
-              <span className="min-w-0 flex-1 truncate text-neutral-700" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 56)}</span>
+              <span className="min-w-0 flex-1 truncate text-neutral-700 max-sm:whitespace-normal" title={DOC_BY_ID[id].text}>{short(DOC_BY_ID[id].text, 56)}</span>
               <span className="hidden w-24 shrink-0 text-right font-mono text-[11px] text-neutral-500 sm:inline">
                 {inK ? `gain ${g}/log2(${i + 2})` : ""}
               </span>

@@ -720,62 +720,64 @@ export function ChannelsAndParams() {
       }
     >
       <div className="grid items-center gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <svg viewBox="0 0 470 250" className="block h-auto w-full" role="img" aria-label="Input volume, filters and output volume">
-          {/* input volume */}
-          {/* channel 0 is in front; draw back to front so nearer slabs cover farther ones */}
-          {Array.from({ length: slabsIn }, (_, r) => slabsIn - 1 - r).map((c) => (
-            <Box key={`in${c}`} x={20 + c * 9} y={70 - c * 6} w={92} h={92} dd={7} fill={Cin === 3 ? [C.red, C.green, C.blue][c] : mix(C.aqua, "#ffffff", c * 0.08)} />
-          ))}
-          <Box x={42} y={94} w={(92 * k) / 9} h={(92 * k) / 9} dd={7 + ((slabsIn - 1) * 9) / 0.7} fill={C.orange} opacity={0.85} />
-          <text x={70} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
-            input {Hs}×{Hs}×{Cin}
-          </text>
-          <text x={70} y={204} textAnchor="middle" fontSize={10.5} fill={C.orange}>
-            one filter: {k}×{k}×{Cin}
-          </text>
-          {/* filter bank */}
-          {Array.from({ length: slabsOut }, (_, f) => (
-            <g key={`f${f}`} onClick={() => setFilter(f)} style={{ cursor: "pointer" }}>
-              <Box x={196 + (f % 4) * 26} y={78 + Math.floor(f / 4) * 46} w={16} h={16} dd={10} fill={f === shownFilter ? C.orange : C.faint} />
-              <title>{`Filter ${f + 1}`}</title>
-            </g>
-          ))}
-          <text x={246} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
-            {Cout} filters{Cout > slabsOut ? ` (${slabsOut} drawn)` : ""}
-          </text>
-          <text x={246} y={204} textAnchor="middle" fontSize={10.5} fill={C.muted}>
-            click one
-          </text>
-          {/* output volume */}
-          {Array.from({ length: slabsOut }, (_, r) => slabsOut - 1 - r).map((c) => (
-            <Box
-              key={`out${c}`}
-              x={340 + c * 8}
-              y={78 - c * 5.5}
-              w={80}
-              h={80}
-              dd={6}
-              fill={c === shownFilter ? C.orange : mix(C.blue, "#ffffff", 0.25 + 0.06 * c)}
-              opacity={c === shownFilter ? 1 : 0.85}
-            />
-          ))}
-          <text x={392} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
-            output {Hs}×{Hs}×{Cout}
-          </text>
-          <text x={392} y={204} textAnchor="middle" fontSize={10.5} fill={C.orange}>
-            channel {shownFilter + 1} ← filter {shownFilter + 1}
-          </text>
-          <path d="M150,118 L186,118" stroke={C.muted} strokeWidth={1.5} markerEnd="url(#cnn-arrow)" />
-          <path d="M306,118 L332,118" stroke={C.muted} strokeWidth={1.5} markerEnd="url(#cnn-arrow)" />
-          <defs>
-            <marker id="cnn-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0L10,5L0,10Z" fill={C.muted} />
-            </marker>
-          </defs>
-          <text x={235} y={236} textAnchor="middle" fontSize={11} fill={C.text}>
-            each filter: {k * k * Cin} weights + 1 bias, reused at all {Hs * Hs} positions
-          </text>
-        </svg>
+        <div className="min-w-0 overflow-x-auto">
+          <svg viewBox="0 0 470 250" className="block h-auto w-full max-sm:min-w-[26rem]" role="img" aria-label="Input volume, filters and output volume">
+            {/* input volume */}
+            {/* channel 0 is in front; draw back to front so nearer slabs cover farther ones */}
+            {Array.from({ length: slabsIn }, (_, r) => slabsIn - 1 - r).map((c) => (
+              <Box key={`in${c}`} x={20 + c * 9} y={70 - c * 6} w={92} h={92} dd={7} fill={Cin === 3 ? [C.red, C.green, C.blue][c] : mix(C.aqua, "#ffffff", c * 0.08)} />
+            ))}
+            <Box x={42} y={94} w={(92 * k) / 9} h={(92 * k) / 9} dd={7 + ((slabsIn - 1) * 9) / 0.7} fill={C.orange} opacity={0.85} />
+            <text x={70} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
+              input {Hs}×{Hs}×{Cin}
+            </text>
+            <text x={70} y={204} textAnchor="middle" fontSize={10.5} fill={C.orange}>
+              one filter: {k}×{k}×{Cin}
+            </text>
+            {/* filter bank */}
+            {Array.from({ length: slabsOut }, (_, f) => (
+              <g key={`f${f}`} onClick={() => setFilter(f)} style={{ cursor: "pointer" }}>
+                <Box x={196 + (f % 4) * 26} y={78 + Math.floor(f / 4) * 46} w={16} h={16} dd={10} fill={f === shownFilter ? C.orange : C.faint} />
+                <title>{`Filter ${f + 1}`}</title>
+              </g>
+            ))}
+            <text x={246} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
+              {Cout} filters{Cout > slabsOut ? ` (${slabsOut} drawn)` : ""}
+            </text>
+            <text x={246} y={204} textAnchor="middle" fontSize={10.5} fill={C.muted}>
+              click one
+            </text>
+            {/* output volume */}
+            {Array.from({ length: slabsOut }, (_, r) => slabsOut - 1 - r).map((c) => (
+              <Box
+                key={`out${c}`}
+                x={340 + c * 8}
+                y={78 - c * 5.5}
+                w={80}
+                h={80}
+                dd={6}
+                fill={c === shownFilter ? C.orange : mix(C.blue, "#ffffff", 0.25 + 0.06 * c)}
+                opacity={c === shownFilter ? 1 : 0.85}
+              />
+            ))}
+            <text x={392} y={190} textAnchor="middle" fontSize={11.5} fill={C.text}>
+              output {Hs}×{Hs}×{Cout}
+            </text>
+            <text x={392} y={204} textAnchor="middle" fontSize={10.5} fill={C.orange}>
+              channel {shownFilter + 1} ← filter {shownFilter + 1}
+            </text>
+            <path d="M150,118 L186,118" stroke={C.muted} strokeWidth={1.5} markerEnd="url(#cnn-arrow)" />
+            <path d="M306,118 L332,118" stroke={C.muted} strokeWidth={1.5} markerEnd="url(#cnn-arrow)" />
+            <defs>
+              <marker id="cnn-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0L10,5L0,10Z" fill={C.muted} />
+              </marker>
+            </defs>
+            <text x={235} y={236} textAnchor="middle" fontSize={11} fill={C.text}>
+              each filter: {k * k * Cin} weights + 1 bias, reused at all {Hs * Hs} positions
+            </text>
+          </svg>
+        </div>
         <div>
           <div className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">Parameters (log scale)</div>
           {[

@@ -403,71 +403,73 @@ export function LSTMCellLab() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <svg viewBox="0 0 560 290" className="block h-auto w-full" role="img" aria-label="LSTM cell diagram with gate values">
-          <rect x={60} y={30} width={440} height={225} rx={16} fill="#fafafa" stroke={C.grid} />
-          {/* cell state highway */}
-          <line x1={10} y1={60} x2={170} y2={60} stroke={C.blue} strokeWidth={flowWidth(cPrev)} strokeLinecap="round" />
-          <line x1={170} y1={60} x2={300} y2={60} stroke={C.blue} strokeWidth={flowWidth(keep)} strokeLinecap="round" />
-          <line x1={300} y1={60} x2={550} y2={60} stroke={C.blue} strokeWidth={flowWidth(c)} strokeLinecap="round" />
-          {/* forget gate */}
-          <line x1={170} y1={205} x2={170} y2={60} stroke={C.violet} strokeWidth={1 + 4 * f} />
-          {/* input path: i * g */}
-          <line x1={250} y1={205} x2={250} y2={135} stroke={C.green} strokeWidth={1 + 4 * i} />
-          <line x1={330} y1={205} x2={330} y2={135} stroke={C.aqua} strokeWidth={flowWidth(g)} />
-          <line x1={250} y1={135} x2={330} y2={135} stroke={C.text} strokeWidth={1.2} />
-          <line x1={300} y1={135} x2={300} y2={60} stroke={C.green} strokeWidth={flowWidth(write)} />
-          {/* output path */}
-          <line x1={455} y1={60} x2={455} y2={110} stroke={C.blue} strokeWidth={flowWidth(c)} />
-          <line x1={455} y1={135} x2={455} y2={170} stroke={C.orange} strokeWidth={flowWidth(tc)} />
-          <line x1={410} y1={205} x2={410} y2={170} stroke={C.magenta} strokeWidth={1 + 4 * o} />
-          <line x1={410} y1={170} x2={455} y2={170} stroke={C.text} strokeWidth={1.2} />
-          <path d="M455,170 L455,232 L550,232" fill="none" stroke={C.orange} strokeWidth={flowWidth(h)} strokeLinecap="round" />
-          {/* inputs bus */}
-          <line x1={10} y1={232} x2={420} y2={232} stroke={C.faint} strokeWidth={2} />
-          {[170, 250, 330, 410].map((x) => (
-            <line key={x} x1={x} y1={232} x2={x} y2={218} stroke={C.faint} strokeWidth={2} />
-          ))}
-          {/* gate boxes */}
-          {[
-            { x: 170, t: "σ", v: f, c: C.violet, n: "f" },
-            { x: 250, t: "σ", v: i, c: C.green, n: "i" },
-            { x: 330, t: "tanh", v: g, c: C.aqua, n: "g" },
-            { x: 410, t: "σ", v: o, c: C.magenta, n: "o" },
-          ].map((b) => (
-            <g key={b.n}>
-              <rect x={b.x - 20} y={192} width={40} height={26} rx={6} fill={b.c} />
-              <text x={b.x} y={209} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">
-                {b.t}
-              </text>
-              {lab(b.x + 26, 186, `${b.n}=${fmt(b.v, 2)}`, b.c)}
-            </g>
-          ))}
-          {/* pointwise ops */}
-          {[
-            { x: 170, y: 60, t: "×" },
-            { x: 300, y: 60, t: "+" },
-            { x: 300, y: 135, t: "×" },
-            { x: 455, y: 170, t: "×" },
-          ].map((p) => (
-            <g key={`${p.x}-${p.y}`}>
-              <circle cx={p.x} cy={p.y} r={11} fill="#fff" stroke={C.ink} strokeWidth={1.5} />
-              <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>
-                {p.t}
-              </text>
-            </g>
-          ))}
-          <rect x={433} y={111} width={44} height={22} rx={6} fill={C.orange} />
-          <text x={455} y={126} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
-            tanh
-          </text>
-          {lab(28, 48, `c=${fmt(cPrev, 2)}`, C.blue)}
-          {lab(235, 48, `${fmt(keep, 2)}`, C.blue)}
-          {lab(520, 48, `c=${fmt(c, 2)}`, C.blue)}
-          {lab(276, 112, `i·g=${fmt(write, 2)}`, C.green)}
-          {lab(520, 222, `h=${fmt(h, 2)}`, C.orange)}
-          {lab(40, 250, "[h_{t−1}, x_t]", C.muted)}
-          {lab(100, 20, "cell state (memory)", C.blue)}
-        </svg>
+        <div className="min-w-0">
+          <svg viewBox="0 0 560 290" className="block h-auto w-full" role="img" aria-label="LSTM cell diagram with gate values">
+            <rect x={60} y={30} width={440} height={225} rx={16} fill="#fafafa" stroke={C.grid} />
+            {/* cell state highway */}
+            <line x1={10} y1={60} x2={170} y2={60} stroke={C.blue} strokeWidth={flowWidth(cPrev)} strokeLinecap="round" />
+            <line x1={170} y1={60} x2={300} y2={60} stroke={C.blue} strokeWidth={flowWidth(keep)} strokeLinecap="round" />
+            <line x1={300} y1={60} x2={550} y2={60} stroke={C.blue} strokeWidth={flowWidth(c)} strokeLinecap="round" />
+            {/* forget gate */}
+            <line x1={170} y1={205} x2={170} y2={60} stroke={C.violet} strokeWidth={1 + 4 * f} />
+            {/* input path: i * g */}
+            <line x1={250} y1={205} x2={250} y2={135} stroke={C.green} strokeWidth={1 + 4 * i} />
+            <line x1={330} y1={205} x2={330} y2={135} stroke={C.aqua} strokeWidth={flowWidth(g)} />
+            <line x1={250} y1={135} x2={330} y2={135} stroke={C.text} strokeWidth={1.2} />
+            <line x1={300} y1={135} x2={300} y2={60} stroke={C.green} strokeWidth={flowWidth(write)} />
+            {/* output path */}
+            <line x1={455} y1={60} x2={455} y2={110} stroke={C.blue} strokeWidth={flowWidth(c)} />
+            <line x1={455} y1={135} x2={455} y2={170} stroke={C.orange} strokeWidth={flowWidth(tc)} />
+            <line x1={410} y1={205} x2={410} y2={170} stroke={C.magenta} strokeWidth={1 + 4 * o} />
+            <line x1={410} y1={170} x2={455} y2={170} stroke={C.text} strokeWidth={1.2} />
+            <path d="M455,170 L455,232 L550,232" fill="none" stroke={C.orange} strokeWidth={flowWidth(h)} strokeLinecap="round" />
+            {/* inputs bus */}
+            <line x1={10} y1={232} x2={420} y2={232} stroke={C.faint} strokeWidth={2} />
+            {[170, 250, 330, 410].map((x) => (
+              <line key={x} x1={x} y1={232} x2={x} y2={218} stroke={C.faint} strokeWidth={2} />
+            ))}
+            {/* gate boxes */}
+            {[
+              { x: 170, t: "σ", v: f, c: C.violet, n: "f" },
+              { x: 250, t: "σ", v: i, c: C.green, n: "i" },
+              { x: 330, t: "tanh", v: g, c: C.aqua, n: "g" },
+              { x: 410, t: "σ", v: o, c: C.magenta, n: "o" },
+            ].map((b) => (
+              <g key={b.n}>
+                <rect x={b.x - 20} y={192} width={40} height={26} rx={6} fill={b.c} />
+                <text x={b.x} y={209} textAnchor="middle" fontSize={12} fontWeight={700} fill="#fff">
+                  {b.t}
+                </text>
+                {lab(b.x + 26, 186, `${b.n}=${fmt(b.v, 2)}`, b.c)}
+              </g>
+            ))}
+            {/* pointwise ops */}
+            {[
+              { x: 170, y: 60, t: "×" },
+              { x: 300, y: 60, t: "+" },
+              { x: 300, y: 135, t: "×" },
+              { x: 455, y: 170, t: "×" },
+            ].map((p) => (
+              <g key={`${p.x}-${p.y}`}>
+                <circle cx={p.x} cy={p.y} r={11} fill="#fff" stroke={C.ink} strokeWidth={1.5} />
+                <text x={p.x} y={p.y + 4.5} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>
+                  {p.t}
+                </text>
+              </g>
+            ))}
+            <rect x={433} y={111} width={44} height={22} rx={6} fill={C.orange} />
+            <text x={455} y={126} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff">
+              tanh
+            </text>
+            {lab(28, 48, `c=${fmt(cPrev, 2)}`, C.blue)}
+            {lab(235, 48, `${fmt(keep, 2)}`, C.blue)}
+            {lab(520, 48, `c=${fmt(c, 2)}`, C.blue)}
+            {lab(276, 112, `i·g=${fmt(write, 2)}`, C.green)}
+            {lab(520, 222, `h=${fmt(h, 2)}`, C.orange)}
+            {lab(40, 250, "[h_{t−1}, x_t]", C.muted)}
+            {lab(100, 20, "cell state (memory)", C.blue)}
+          </svg>
+        </div>
         <div>
           <Plot x={[-0.5, 19.5]} y={[0, 1.05]} width={340} height={230} xLabel="steps after writing" yLabel="memory left" ariaLabel="Memory decay f^t">
             {(s) => (

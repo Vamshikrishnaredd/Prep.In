@@ -753,7 +753,12 @@ export function ProbabilityTree() {
                 className="flex items-center justify-center overflow-hidden whitespace-nowrap text-[11.5px] font-semibold transition-[width] duration-300"
                 style={{ width: `${share * 100}%`, background: PART_COLORS[i], color: i === 2 ? C.ink : "#ffffff" }}
               >
-                {share > 0.09 ? `${nm}: ${pct(share)}` : ""}
+                {share > 0.09 && (
+                  <span>
+                    <span className={share < 0.3 ? "max-sm:hidden" : undefined}>{nm}: </span>
+                    {pct(share)}
+                  </span>
+                )}
               </div>
             );
           })}

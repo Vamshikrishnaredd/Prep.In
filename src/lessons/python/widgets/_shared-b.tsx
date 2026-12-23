@@ -157,14 +157,14 @@ export function KeyChip({ label, color }: { label: ReactNode; color: string }) {
 /** Dark "console" block for printing expressions and errors. */
 export function Console({ prompt, children, error = false }: { prompt?: ReactNode; children?: ReactNode; error?: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-zinc-900 px-4 py-3 font-mono text-[13px] leading-6">
+    <div className="overflow-x-auto rounded-xl bg-zinc-900 px-4 py-3 font-mono text-[13px] leading-6 max-sm:px-3 max-sm:text-[12px] max-sm:leading-[1.4rem]">
       {prompt && (
-        <div className="whitespace-pre text-zinc-100">
+        <div className="whitespace-pre text-zinc-100 max-sm:whitespace-pre-wrap max-sm:pl-[4ch] max-sm:-indent-[4ch]">
           <span className="text-zinc-500">&gt;&gt;&gt; </span>
           {prompt}
         </div>
       )}
-      {children && <div className={`whitespace-pre ${error ? "text-rose-300" : "text-emerald-300"}`}>{children}</div>}
+      {children && <div className={`whitespace-pre max-sm:whitespace-pre-wrap ${error ? "text-rose-300" : "text-emerald-300"}`}>{children}</div>}
     </div>
   );
 }

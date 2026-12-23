@@ -426,21 +426,23 @@ export function LetterStrip() {
         <div className="text-center text-2xl font-semibold tracking-wide" style={{ color: C.text }}>
           {pz.a} : {b} :: {pz.c} : {step2 ? ans : "?"}
         </div>
-        <svg viewBox="0 0 582 120" width="100%" role="img" aria-label="Alphabet strip with arrows showing how each letter moves">
-          {Array.from({ length: 26 }, (_, i) => i + 1).map((p) => {
-            const f = fill(p);
-            return (
-              <g key={p}>
-                <rect x={11 + (p - 1) * CELL} y={48} width={CELL} height={24} fill={f} stroke={C.grid} />
-                <text x={cx(p)} y={65} textAnchor="middle" fontSize={13} fontWeight={600} fill={f === "transparent" ? C.muted : textOn(f)}>
-                  {L(p)}
-                </text>
-              </g>
-            );
-          })}
-          <Arcs from={pz.a} to={b} up color={C.blue} />
-          {step2 && <Arcs from={pz.c} to={ans} up={false} color={C.orange} />}
-        </svg>
+        <div className="min-w-0">
+          <svg viewBox="0 0 582 120" className="block h-auto w-full" role="img" aria-label="Alphabet strip with arrows showing how each letter moves">
+            {Array.from({ length: 26 }, (_, i) => i + 1).map((p) => {
+              const f = fill(p);
+              return (
+                <g key={p}>
+                  <rect x={11 + (p - 1) * CELL} y={48} width={CELL} height={24} fill={f} stroke={C.grid} />
+                  <text x={cx(p)} y={65} textAnchor="middle" fontSize={13} fontWeight={600} fill={f === "transparent" ? C.muted : textOn(f)}>
+                    {L(p)}
+                  </text>
+                </g>
+              );
+            })}
+            <Arcs from={pz.a} to={b} up color={C.blue} />
+            {step2 && <Arcs from={pz.c} to={ans} up={false} color={C.orange} />}
+          </svg>
+        </div>
         <Narration>
           {step2
             ? `Same rule on ${pz.c}: ${pz.c.split("").join(" ")} becomes ${ans.split("").join(" ")}. Answer: ${ans}.`

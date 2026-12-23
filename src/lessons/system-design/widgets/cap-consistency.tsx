@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
 import { useAnimationFrame } from "@/components/viz/stepper";
+import { usePhone } from "@/components/viz/use-phone";
 import { C, SERIES } from "@/components/viz/colors";
 import { choose } from "@/lib/stats";
 import { mulberry32, newSeed, type Rng } from "@/lib/rng";
@@ -531,65 +532,67 @@ export function QuorumPlayground() {
             : `Stale read: none of the ${r} replicas you asked has v2, so the client gets v1 even though the write was acknowledged. Possible only because R + W ≤ N.`}
       </Narration>
       <div className="mt-3">
-        <svg viewBox="0 0 720 330" className="block h-auto w-full select-none" role="img" aria-label="Replicas around a coordinator, colored by version, with the read set outlined">
-          {Array.from({ length: N }, (_, i) => {
-            const p = pos(i);
-            return (
-              <g key={`l${i}`}>
-                <line x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="#e4e4e7" strokeWidth={1.5} />
-                <text x={(cx + p.x) / 2} y={(cy + p.y) / 2 - 4} textAnchor="middle" fontSize={10} fill={C.muted} paintOrder="stroke" stroke="#fff" strokeWidth={3}>
-                  {RTT[i]} ms
-                </text>
-              </g>
-            );
-          })}
-          <circle cx={cx} cy={cy} r={34} fill="#fff" stroke={C.indigo} strokeWidth={2} />
-          <text x={cx} y={cy - 3} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>
-            coordinator
-          </text>
-          <text x={cx} y={cy + 12} textAnchor="middle" fontSize={11} fontWeight={700} fill={readComplete ? (fresh ? C.green : C.red) : C.muted}>
-            {readComplete ? (fresh ? "reads v2 ✓" : "reads v1 ✗") : "…"}
-          </text>
-          {Array.from({ length: N }, (_, i) => {
-            const p = pos(i);
-            const inW = ws.includes(i);
-            const inR = rs.includes(i);
-            const both = inW && inR;
-            return (
-              <g
-                key={i}
-                role="button"
-                tabIndex={0}
-                aria-label={`Replica ${i + 1}, ${inW ? "has v2" : "has v1"}${inR ? ", in read set" : ""}`}
-                style={{ cursor: "pointer", outline: "none" }}
-                onClick={() => toggleRead(i)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    toggleRead(i);
-                  }
-                }}
-              >
-                {both && <circle cx={p.x} cy={p.y} r={36} fill={C.yellow} opacity={0.3} className="pi-pop" />}
-                <circle cx={p.x} cy={p.y} r={27} fill={inW ? C.orange : C.blue} stroke={inR ? C.ink : "#fff"} strokeWidth={inR ? 3.5 : 2} strokeDasharray={inR ? undefined : undefined} />
-                <text x={p.x} y={p.y - 2} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff">
-                  {inW ? "v2" : "v1"}
-                </text>
-                <text x={p.x} y={p.y + 11} textAnchor="middle" fontSize={9.5} fontWeight={600} fill="#fff">
-                  #{i + 1}
-                </text>
-                <text x={p.x} y={p.y + (p.y > cy ? 44 : -34)} textAnchor="middle" fontSize={9.5} fill={C.muted}>
-                  {PLACE[i]}
-                </text>
-                {inR && (
-                  <text x={p.x + 30} y={p.y - 22} fontSize={10} fontWeight={700} fill={C.ink}>
-                    R
+        <div className="min-w-0">
+          <svg viewBox="0 0 720 330" className="block h-auto w-full select-none" role="img" aria-label="Replicas around a coordinator, colored by version, with the read set outlined">
+            {Array.from({ length: N }, (_, i) => {
+              const p = pos(i);
+              return (
+                <g key={`l${i}`}>
+                  <line x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="#e4e4e7" strokeWidth={1.5} />
+                  <text x={(cx + p.x) / 2} y={(cy + p.y) / 2 - 4} textAnchor="middle" fontSize={10} fill={C.muted} paintOrder="stroke" stroke="#fff" strokeWidth={3}>
+                    {RTT[i]} ms
                   </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                </g>
+              );
+            })}
+            <circle cx={cx} cy={cy} r={34} fill="#fff" stroke={C.indigo} strokeWidth={2} />
+            <text x={cx} y={cy - 3} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>
+              coordinator
+            </text>
+            <text x={cx} y={cy + 12} textAnchor="middle" fontSize={11} fontWeight={700} fill={readComplete ? (fresh ? C.green : C.red) : C.muted}>
+              {readComplete ? (fresh ? "reads v2 ✓" : "reads v1 ✗") : "…"}
+            </text>
+            {Array.from({ length: N }, (_, i) => {
+              const p = pos(i);
+              const inW = ws.includes(i);
+              const inR = rs.includes(i);
+              const both = inW && inR;
+              return (
+                <g
+                  key={i}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Replica ${i + 1}, ${inW ? "has v2" : "has v1"}${inR ? ", in read set" : ""}`}
+                  style={{ cursor: "pointer", outline: "none" }}
+                  onClick={() => toggleRead(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleRead(i);
+                    }
+                  }}
+                >
+                  {both && <circle cx={p.x} cy={p.y} r={36} fill={C.yellow} opacity={0.3} className="pi-pop" />}
+                  <circle cx={p.x} cy={p.y} r={27} fill={inW ? C.orange : C.blue} stroke={inR ? C.ink : "#fff"} strokeWidth={inR ? 3.5 : 2} strokeDasharray={inR ? undefined : undefined} />
+                  <text x={p.x} y={p.y - 2} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff">
+                    {inW ? "v2" : "v1"}
+                  </text>
+                  <text x={p.x} y={p.y + 11} textAnchor="middle" fontSize={9.5} fontWeight={600} fill="#fff">
+                    #{i + 1}
+                  </text>
+                  <text x={p.x} y={p.y + (p.y > cy ? 44 : -34)} textAnchor="middle" fontSize={9.5} fill={C.muted}>
+                    {PLACE[i]}
+                  </text>
+                  {inR && (
+                    <text x={p.x + 30} y={p.y - 22} fontSize={10} fontWeight={700} fill={C.ink}>
+                      R
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3 rounded-full" style={{ background: C.orange }} /> has the new write (v2): the W set
@@ -710,6 +713,7 @@ export function GossipConvergence() {
   const agree = st.nodes.filter((n) => n.ts === winner.ts).length;
   const lostNewest = latestReal && agree === GN && winner.v !== latestReal.v;
 
+  const phone = usePhone();
   const cx = 360;
   const cy = 160;
   const rad = 120;
@@ -786,44 +790,46 @@ export function GossipConvergence() {
       <div ref={box}>
         <Narration>{text}</Narration>
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
-          <svg viewBox="0 0 720 320" className="block h-auto w-full" role="img" aria-label="Six replicas in a ring exchanging state by gossip">
-            {st.pairs.map(([a, b], k) => {
-              const p = pos(a);
-              const q = pos(b);
-              const t = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-              return (
-                <g key={k}>
-                  <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#e4e4e7" strokeWidth={1.2} />
-                  <circle cx={p.x + (q.x - p.x) * t} cy={p.y + (q.y - p.y) * t} r={5} fill={SERIES[st.nodes[a].v % SERIES.length]} stroke="#fff" strokeWidth={1.2} />
-                  <circle cx={q.x + (p.x - q.x) * t} cy={q.y + (p.y - q.y) * t} r={5} fill={SERIES[st.nodes[b].v % SERIES.length]} stroke="#fff" strokeWidth={1.2} />
-                </g>
-              );
-            })}
-            {st.nodes.map((n, i) => {
-              const p = pos(i);
-              const color = SERIES[n.v % SERIES.length];
-              const isWinner = n.ts === winner.ts;
-              return (
-                <g key={i}>
-                  {isWinner && st.written.length > 0 && <circle cx={p.x} cy={p.y} r={36} fill={color} opacity={0.15} />}
-                  <circle cx={p.x} cy={p.y} r={28} fill={color} stroke="#fff" strokeWidth={2} style={{ transition: "fill 300ms" }} />
-                  <text x={p.x} y={p.y + 1} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff">
-                    v{n.v}
-                  </text>
-                  <text x={p.x} y={p.y + 14} textAnchor="middle" fontSize={9} fill="#fff">
-                    ts {fmt(n.ts, 1)}
-                  </text>
-                  <text x={p.x} y={p.y + (p.y > cy ? 46 : -36)} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={i === 0 && skew > 0 ? C.red : C.muted}>
-                    node {i + 1}
-                    {i === 0 && skew > 0 ? ` (clock +${fmt(skew, 1)} s)` : ""}
-                  </text>
-                </g>
-              );
-            })}
-            <text x={cx} y={cy + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.muted}>
-              round {st.round}
-            </text>
-          </svg>
+          <div className="min-w-0">
+            <svg viewBox={phone ? `${cx - 172} -10 344 340` : "0 0 720 320"} className="pi-plot block h-auto w-full overflow-visible" style={{ ["--phone" as string]: "344 / 340" }} role="img" aria-label="Six replicas in a ring exchanging state by gossip">
+              {st.pairs.map(([a, b], k) => {
+                const p = pos(a);
+                const q = pos(b);
+                const t = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+                return (
+                  <g key={k}>
+                    <line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#e4e4e7" strokeWidth={1.2} />
+                    <circle cx={p.x + (q.x - p.x) * t} cy={p.y + (q.y - p.y) * t} r={5} fill={SERIES[st.nodes[a].v % SERIES.length]} stroke="#fff" strokeWidth={1.2} />
+                    <circle cx={q.x + (p.x - q.x) * t} cy={q.y + (p.y - q.y) * t} r={5} fill={SERIES[st.nodes[b].v % SERIES.length]} stroke="#fff" strokeWidth={1.2} />
+                  </g>
+                );
+              })}
+              {st.nodes.map((n, i) => {
+                const p = pos(i);
+                const color = SERIES[n.v % SERIES.length];
+                const isWinner = n.ts === winner.ts;
+                return (
+                  <g key={i}>
+                    {isWinner && st.written.length > 0 && <circle cx={p.x} cy={p.y} r={36} fill={color} opacity={0.15} />}
+                    <circle cx={p.x} cy={p.y} r={28} fill={color} stroke="#fff" strokeWidth={2} style={{ transition: "fill 300ms" }} />
+                    <text x={p.x} y={p.y + 1} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff">
+                      v{n.v}
+                    </text>
+                    <text x={p.x} y={p.y + 14} textAnchor="middle" fontSize={9} fill="#fff">
+                      ts {fmt(n.ts, 1)}
+                    </text>
+                    <text x={p.x} y={p.y + (p.y > cy ? 46 : -36)} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={i === 0 && skew > 0 ? C.red : C.muted}>
+                      node {i + 1}
+                      {i === 0 && skew > 0 ? ` (clock +${fmt(skew, 1)} s)` : ""}
+                    </text>
+                  </g>
+                );
+              })}
+              <text x={cx} y={cy + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.muted}>
+                round {st.round}
+              </text>
+            </svg>
+          </div>
           <div>
             <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Writes</div>
             <EventLog items={st.log} empty="No writes yet." height="h-56" />
@@ -994,31 +1000,33 @@ export function ConsistencyGame() {
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14.5rem]">
         <div className="min-w-0">
-          <svg viewBox={`0 0 720 ${HH}`} className="block h-auto w-full" role="img" aria-label={`Operation history: ${hist.name}`}>
-            {lanes.map((p) => (
-              <g key={p}>
-                <line x1={X0} x2={X1} y1={laneY(p)} y2={laneY(p)} stroke="#e4e4e7" strokeWidth={1.5} />
-                <text x={X0 - 12} y={laneY(p) + 4} textAnchor="end" fontSize={12} fontWeight={700} fill={C.text}>
-                  P{p + 1}
-                </text>
-              </g>
-            ))}
-            {hist.ops.map((o, i) => {
-              const color = o.kind === "w" ? C.orange : C.blue;
-              return (
-                <g key={`${h}-${i}`} className="pi-pop">
-                  <rect x={sx(o.s)} y={laneY(o.p) - 13} width={sx(o.e) - sx(o.s)} height={26} rx={6} fill={color} opacity={0.15} stroke={color} strokeWidth={1.5} />
-                  <text x={(sx(o.s) + sx(o.e)) / 2} y={laneY(o.p) + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={o.kind === "w" ? "#c2410c" : "#1d4ed8"}>
-                    {o.kind === "w" ? `w(${o.key})=${o.v}` : `r(${o.key})=${o.v}`}
+          <div className="min-w-0">
+            <svg viewBox={`0 0 720 ${HH}`} className="block h-auto w-full" role="img" aria-label={`Operation history: ${hist.name}`}>
+              {lanes.map((p) => (
+                <g key={p}>
+                  <line x1={X0} x2={X1} y1={laneY(p)} y2={laneY(p)} stroke="#e4e4e7" strokeWidth={1.5} />
+                  <text x={X0 - 12} y={laneY(p) + 4} textAnchor="end" fontSize={12} fontWeight={700} fill={C.text}>
+                    P{p + 1}
                   </text>
                 </g>
-              );
-            })}
-            <line x1={X0} x2={X1} y1={HH - 12} y2={HH - 12} stroke={C.axis} />
-            <text x={X1} y={HH - 1} textAnchor="end" fontSize={10.5} fill={C.muted}>
-              real time →
-            </text>
-          </svg>
+              ))}
+              {hist.ops.map((o, i) => {
+                const color = o.kind === "w" ? C.orange : C.blue;
+                return (
+                  <g key={`${h}-${i}`} className="pi-pop">
+                    <rect x={sx(o.s)} y={laneY(o.p) - 13} width={sx(o.e) - sx(o.s)} height={26} rx={6} fill={color} opacity={0.15} stroke={color} strokeWidth={1.5} />
+                    <text x={(sx(o.s) + sx(o.e)) / 2} y={laneY(o.p) + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={o.kind === "w" ? "#c2410c" : "#1d4ed8"}>
+                      {o.kind === "w" ? `w(${o.key})=${o.v}` : `r(${o.key})=${o.v}`}
+                    </text>
+                  </g>
+                );
+              })}
+              <line x1={X0} x2={X1} y1={HH - 12} y2={HH - 12} stroke={C.axis} />
+              <text x={X1} y={HH - 1} textAnchor="end" fontSize={10.5} fill={C.muted}>
+                real time →
+              </text>
+            </svg>
+          </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {MODELS.map((m) => {
               const picked = g === m.id;

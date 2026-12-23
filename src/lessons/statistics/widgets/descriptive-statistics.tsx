@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Bars, FnPath, Label, Legend, Plot, Polyline, Rect, Seg, eventToData, type Scale } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -76,7 +76,7 @@ export function CenterLab() {
     setAngle(angle + (target - angle) * (1 - Math.exp(-dt * 9)));
   });
 
-  function addAt(e: PointerEvent<SVGRectElement>, s: Scale) {
+  function addAt(e: MouseEvent<SVGRectElement>, s: Scale) {
     if (xs.length >= 25) return;
     const [x] = eventToData(e, s);
     if (!Number.isFinite(x)) return;
@@ -149,13 +149,13 @@ export function CenterLab() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={CX} y={[-9.2, 8]} height={500} axes="none" grid={false} clip={false} margin={{ left: 18, right: 18, top: 8, bottom: 8 }} ariaLabel="Dot plot of delivery times balanced on a fulcrum at the mean, with a box plot and histogram below">
+        <Plot x={CX} y={[-9.2, 8]} height={500} phoneHeight={480} axes="none" grid={false} clip={false} margin={{ left: 18, right: 18, top: 8, bottom: 8 }} ariaLabel="Dot plot of delivery times balanced on a fulcrum at the mean, with a box plot and histogram below">
           {(s) => {
             const px = s.x(f);
             const py = s.y(0);
             return (
               <>
-                <rect x={s.left} y={s.top} width={s.right - s.left} height={s.y(AXIS_Y) - s.top} fill="transparent" style={{ cursor: "crosshair" }} onPointerDown={(e) => addAt(e, s)} />
+                <rect x={s.left} y={s.top} width={s.right - s.left} height={s.y(AXIS_Y) - s.top} fill="transparent" style={{ cursor: "crosshair" }} onClick={(e) => addAt(e, s)} />
                 <g transform={`rotate(${angle} ${px} ${py})`}>
                   <line x1={s.x(0)} x2={s.x(60)} y1={py} y2={py} stroke={C.ink} strokeWidth={4} strokeLinecap="round" />
                   {showStats && <Marker s={s} x={med} y0={0} y1={7.2} color={C.aqua} dash="5 4" label={`median ${fmt(med, 1)}`} labelY={7.2} />}
@@ -196,7 +196,7 @@ export function CenterLab() {
                 {box.loFence > 0 && <line x1={s.x(box.loFence)} x2={s.x(box.loFence)} y1={s.y(BOX_Y) - 14} y2={s.y(BOX_Y) + 14} stroke={C.red} strokeDasharray="3 3" strokeOpacity={0.7} />}
 
                 <text x={s.left} y={s.y(HIST_TOP) - 4} fontSize={11} fontWeight={600} fill={C.muted}>
-                  HISTOGRAM (5-min bins)
+                  {s.right - s.left < 400 ? "HISTOGRAM" : "HISTOGRAM (5-min bins)"}
                 </text>
                 <Bars s={s} base={HIST_BASE} data={bins.map((b) => ({ x0: b.x0, x1: b.x1, y: HIST_BASE + b.count * k, title: `${b.x0}–${b.x1} min: ${b.count}` }))} color={C.blue} opacity={0.75} />
                 {bins.map((b, i) =>

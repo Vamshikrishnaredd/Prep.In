@@ -253,7 +253,7 @@ const HEX = "17 03 03 02 1a 8f 3c e1 7b 09 d4 52 ...";
 
 const TLS_FULL: TlsStep[] = [
   {
-    msg: { from: "c", to: "s", label: "ClientHello + key_share", color: C.blue, leftState: "picks ephemeral key a" },
+    msg: { from: "c", to: "s", label: "ClientHello + key_share", color: C.blue, leftState: "ephemeral key a" },
     wire: { readable: true, shows: "Version, offered cipher suites, client's public key share, SNI = example.com, ALPN (h2, http/1.1).", hides: "Nothing yet: this message is plaintext. (The SNI hostname leaks unless Encrypted Client Hello is used.)" },
     narration: "The client sends the TLS version it speaks, cipher suites it supports, and its half of an ephemeral Diffie-Hellman exchange (key_share, a public value g^a). Sending the key share in the first flight is what lets TLS 1.3 finish in 1 round trip instead of 2.",
   },

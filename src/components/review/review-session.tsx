@@ -45,7 +45,7 @@ function Overview({ deck, day, onStart }: { deck: Deck; day: number; onStart: ()
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Due today" value={due} strong />
         <Stat label="Due tomorrow" value={tomorrow} />
         <Stat label="Next 7 days" value={week} />
@@ -183,7 +183,7 @@ export function ReviewSession() {
           I have my answer: show it
         </button>
       )}
-      <button type="button" onClick={() => setQueue(null)} className="mt-4 text-xs font-medium text-zinc-500 hover:text-zinc-800">
+      <button type="button" onClick={() => setQueue(null)} className="mt-4 text-xs font-medium text-zinc-500 hover:text-zinc-800 max-sm:-mb-2 max-sm:mt-2 max-sm:py-2.5 max-sm:text-sm">
         Stop and go back
       </button>
     </div>

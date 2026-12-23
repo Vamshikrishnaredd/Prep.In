@@ -200,57 +200,61 @@ function MemoryLane({ kind, active, done }: { kind: "py" | "np"; active: number;
   const W = 640;
   if (kind === "py") {
     return (
-      <svg viewBox={`0 0 ${W} 160`} className="block h-auto w-full" role="img" aria-label="Python list: an array of pointers to float objects scattered on the heap">
+      <div className="min-w-0">
+        <svg viewBox={`0 0 ${W} 160`} className="block h-auto w-full" role="img" aria-label="Python list: an array of pointers to float objects scattered on the heap">
+          <text x={8} y={14} fontSize={11} fill={C.muted}>
+            list object: array of pointers (8 B each)
+          </text>
+          {HEAP_SLOTS.map((h, i) => {
+            const px = 8 + i * 39 + 18;
+            const on = !done && i === active;
+            return (
+              <g key={i}>
+                <line x1={px} y1={44} x2={h.x + 22} y2={h.y - 12} stroke={on ? C.orange : "#d4d4d8"} strokeWidth={on ? 2.2 : 1} />
+                <rect x={8 + i * 39} y={22} width={36} height={22} rx={4} fill={on ? mix("#ffffff", C.orange, 0.35) : "#f4f4f5"} stroke={on ? C.orange : "#d4d4d8"} />
+                <text x={px} y={37} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
+                  •→
+                </text>
+                <rect x={h.x} y={h.y - 12} width={44} height={26} rx={4} fill={on ? mix("#ffffff", C.orange, 0.35) : "#ffffff"} stroke={on ? C.orange : C.faint} />
+                <text x={h.x + 22} y={h.y + 5} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
+                  {i}.0
+                </text>
+              </g>
+            );
+          })}
+          <text x={8} y={156} fontSize={11} fill={C.muted}>
+            heap: each float is a separate 24-byte object (refcount, type pointer, value), wherever the allocator put it
+          </text>
+        </svg>
+      </div>
+    );
+  }
+  const lo = Math.floor(active / 4) * 4;
+  return (
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${W} 74`} className="block h-auto w-full" role="img" aria-label="NumPy array: one contiguous buffer of raw doubles processed four at a time">
         <text x={8} y={14} fontSize={11} fill={C.muted}>
-          list object: array of pointers (8 B each)
+          one contiguous buffer of raw float64 (8 B each), no per-element objects
         </text>
-        {HEAP_SLOTS.map((h, i) => {
-          const px = 8 + i * 39 + 18;
-          const on = !done && i === active;
+        {Array.from({ length: MEM_N }, (_, i) => {
+          const on = !done && i >= lo && i < lo + 4;
           return (
             <g key={i}>
-              <line x1={px} y1={44} x2={h.x + 22} y2={h.y - 12} stroke={on ? C.orange : "#d4d4d8"} strokeWidth={on ? 2.2 : 1} />
-              <rect x={8 + i * 39} y={22} width={36} height={22} rx={4} fill={on ? mix("#ffffff", C.orange, 0.35) : "#f4f4f5"} stroke={on ? C.orange : "#d4d4d8"} />
-              <text x={px} y={37} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
-                •→
-              </text>
-              <rect x={h.x} y={h.y - 12} width={44} height={26} rx={4} fill={on ? mix("#ffffff", C.orange, 0.35) : "#ffffff"} stroke={on ? C.orange : C.faint} />
-              <text x={h.x + 22} y={h.y + 5} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
+              <rect x={8 + i * 39} y={24} width={39} height={26} fill={on ? mix("#ffffff", C.blue, 0.4) : "#ffffff"} stroke={on ? C.blue : C.faint} />
+              <text x={8 + i * 39 + 19.5} y={41} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
                 {i}.0
               </text>
             </g>
           );
         })}
-        <text x={8} y={156} fontSize={11} fill={C.muted}>
-          heap: each float is a separate 24-byte object (refcount, type pointer, value), wherever the allocator put it
+        {!done && (
+          <rect x={8 + lo * 39} y={21} width={156} height={32} rx={5} fill="none" stroke={C.blue} strokeWidth={2.5} className="transition-all duration-75" />
+        )}
+        <text x={8} y={68} fontSize={11} fill={C.muted}>
+          SIMD: one AVX2 instruction handles 4 doubles (outlined), AVX-512 handles 8
         </text>
       </svg>
-    );
-  }
-  const lo = Math.floor(active / 4) * 4;
-  return (
-    <svg viewBox={`0 0 ${W} 74`} className="block h-auto w-full" role="img" aria-label="NumPy array: one contiguous buffer of raw doubles processed four at a time">
-      <text x={8} y={14} fontSize={11} fill={C.muted}>
-        one contiguous buffer of raw float64 (8 B each), no per-element objects
-      </text>
-      {Array.from({ length: MEM_N }, (_, i) => {
-        const on = !done && i >= lo && i < lo + 4;
-        return (
-          <g key={i}>
-            <rect x={8 + i * 39} y={24} width={39} height={26} fill={on ? mix("#ffffff", C.blue, 0.4) : "#ffffff"} stroke={on ? C.blue : C.faint} />
-            <text x={8 + i * 39 + 19.5} y={41} fontSize={10} textAnchor="middle" fill={C.text} fontFamily="monospace">
-              {i}.0
-            </text>
-          </g>
-        );
-      })}
-      {!done && (
-        <rect x={8 + lo * 39} y={21} width={156} height={32} rx={5} fill="none" stroke={C.blue} strokeWidth={2.5} className="transition-all duration-75" />
-      )}
-      <text x={8} y={68} fontSize={11} fill={C.muted}>
-        SIMD: one AVX2 instruction handles 4 doubles (outlined), AVX-512 handles 8
-      </text>
-    </svg>
+    </div>
   );
 }
 
@@ -728,7 +732,7 @@ export function BroadcastAligner() {
       ) : (
         <div className="pi-pop mt-5 overflow-x-auto rounded-xl bg-zinc-900 px-4 py-3 font-mono text-[13px] text-rose-300">
           <div className="text-zinc-500">&gt;&gt;&gt; np.ones({pyShape(a)}) + np.ones({pyShape(b)})</div>
-          <div className="whitespace-pre">{bc.error}</div>
+          <div className="whitespace-pre max-sm:whitespace-pre-wrap">{bc.error}</div>
         </div>
       )}
     </Figure>

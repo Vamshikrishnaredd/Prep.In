@@ -228,7 +228,7 @@ export function TrueFalseQuiz({ items, title }: { items: TFItem[]; title: ReactN
               <div className="flex flex-wrap items-start gap-3">
                 <span className="mt-0.5 font-mono text-xs font-semibold text-zinc-400">{i + 1}</span>
                 <div className="min-w-0 flex-1 text-[14.5px] leading-relaxed text-zinc-800">{it.statement}</div>
-                <div className="flex shrink-0 gap-1.5">
+                <div className="flex shrink-0 gap-1.5 max-sm:w-full max-sm:gap-2 max-sm:pl-5">
                   {[true, false].map((v) => {
                     const chosen = p === v;
                     const cls = !done
@@ -244,7 +244,7 @@ export function TrueFalseQuiz({ items, title }: { items: TFItem[]; title: ReactN
                         type="button"
                         disabled={done}
                         onClick={() => setPicks(picks.map((q, j) => (j === i ? v : q)))}
-                        className={`rounded-lg border px-3 py-1 text-[13px] font-semibold transition-colors ${cls}`}
+                        className={`rounded-lg border px-3 py-1 text-[13px] font-semibold transition-colors max-sm:flex-1 ${cls}`}
                       >
                         {v ? "True" : "False"}
                       </button>

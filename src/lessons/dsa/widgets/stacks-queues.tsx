@@ -309,51 +309,53 @@ export function MonotonicStack() {
       <Narration>{story}</Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Temperature bars with arcs to the next warmer day">
-            {TEMPS.map((v, k) => {
-              const active = k === cur.i;
-              const waiting = inStack.has(k);
-              const resolved = cur.ans[k] !== null;
-              const fill = active ? C.orange : waiting ? C.blue : resolved ? "#d4d4d8" : "#e4e4e7";
-              return (
-                <g key={k}>
-                  <rect
-                    x={xc(k) - colW * 0.32}
-                    y={yv(v)}
-                    width={colW * 0.64}
-                    height={H - padB - yv(v)}
-                    rx={4}
-                    fill={fill}
-                    style={{ transition: "fill 300ms" }}
+          <div className="min-w-0">
+            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Temperature bars with arcs to the next warmer day">
+              {TEMPS.map((v, k) => {
+                const active = k === cur.i;
+                const waiting = inStack.has(k);
+                const resolved = cur.ans[k] !== null;
+                const fill = active ? C.orange : waiting ? C.blue : resolved ? "#d4d4d8" : "#e4e4e7";
+                return (
+                  <g key={k}>
+                    <rect
+                      x={xc(k) - colW * 0.32}
+                      y={yv(v)}
+                      width={colW * 0.64}
+                      height={H - padB - yv(v)}
+                      rx={4}
+                      fill={fill}
+                      style={{ transition: "fill 300ms" }}
+                    />
+                    <text x={xc(k)} y={yv(v) - 6} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.ink}>
+                      {v}°
+                    </text>
+                    <text x={xc(k)} y={H - 8} textAnchor="middle" fontSize={11} fill={C.muted} fontFamily="ui-monospace, monospace">
+                      {k}
+                    </text>
+                  </g>
+                );
+              })}
+              {cur.ans.map((a, j) => {
+                if (a === null) return null;
+                const x1 = xc(j);
+                const x2 = xc(a);
+                const top = Math.min(yv(TEMPS[j]), yv(TEMPS[a])) - 18 - (a - j) * 4;
+                const fresh = cur.kind === "pop" && j === cur.j;
+                return (
+                  <path
+                    key={`arc${j}`}
+                    d={`M${x1},${yv(TEMPS[j]) - 18} C${x1},${top} ${x2},${top} ${x2},${yv(TEMPS[a]) - 18}`}
+                    fill="none"
+                    stroke={fresh ? C.orange : C.aqua}
+                    strokeWidth={fresh ? 3 : 2}
+                    className="pi-pop"
+                    opacity={fresh ? 1 : 0.75}
                   />
-                  <text x={xc(k)} y={yv(v) - 6} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.ink}>
-                    {v}°
-                  </text>
-                  <text x={xc(k)} y={H - 8} textAnchor="middle" fontSize={11} fill={C.muted} fontFamily="ui-monospace, monospace">
-                    {k}
-                  </text>
-                </g>
-              );
-            })}
-            {cur.ans.map((a, j) => {
-              if (a === null) return null;
-              const x1 = xc(j);
-              const x2 = xc(a);
-              const top = Math.min(yv(TEMPS[j]), yv(TEMPS[a])) - 18 - (a - j) * 4;
-              const fresh = cur.kind === "pop" && j === cur.j;
-              return (
-                <path
-                  key={`arc${j}`}
-                  d={`M${x1},${yv(TEMPS[j]) - 18} C${x1},${top} ${x2},${top} ${x2},${yv(TEMPS[a]) - 18}`}
-                  fill="none"
-                  stroke={fresh ? C.orange : C.aqua}
-                  strokeWidth={fresh ? 3 : 2}
-                  className="pi-pop"
-                  opacity={fresh ? 1 : 0.75}
-                />
-              );
-            })}
-          </svg>
+                );
+              })}
+            </svg>
+          </div>
           <div className="mt-2">
             <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">ans</div>
             <ArrayStrip

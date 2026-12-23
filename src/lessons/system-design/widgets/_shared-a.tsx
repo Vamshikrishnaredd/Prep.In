@@ -560,19 +560,21 @@ export function ArchCanvas({
 }) {
   const pid = `dots${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={`block h-auto w-full select-none ${className}`} style={{ fontVariantNumeric: "tabular-nums" }}>
-      {grid && (
-        <>
-          <defs>
-            <pattern id={pid} width={18} height={18} patternUnits="userSpaceOnUse">
-              <circle cx={1.2} cy={1.2} r={1} fill="#e4e4e7" />
-            </pattern>
-          </defs>
-          <rect x={0} y={0} width={width} height={height} rx={12} fill={`url(#${pid})`} />
-        </>
-      )}
-      {children}
-    </svg>
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={`block h-auto w-full select-none ${className}`} style={{ fontVariantNumeric: "tabular-nums" }}>
+        {grid && (
+          <>
+            <defs>
+              <pattern id={pid} width={18} height={18} patternUnits="userSpaceOnUse">
+                <circle cx={1.2} cy={1.2} r={1} fill="#e4e4e7" />
+              </pattern>
+            </defs>
+            <rect x={0} y={0} width={width} height={height} rx={12} fill={`url(#${pid})`} />
+          </>
+        )}
+        {children}
+      </svg>
+    </div>
   );
 }
 

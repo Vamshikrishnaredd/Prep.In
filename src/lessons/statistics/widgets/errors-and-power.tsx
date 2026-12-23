@@ -401,7 +401,7 @@ export function DecisionTable() {
         type="button"
         onClick={() => setSel(key)}
         aria-pressed={active}
-        className="rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2"
+        className="min-w-0 rounded-lg border p-3 text-left transition focus:outline-none focus-visible:ring-2 max-sm:p-2"
         style={{
           borderColor: active ? CELL_COLORS[key] : "var(--border, #d4d4d8)",
           borderWidth: active ? 2 : 1,

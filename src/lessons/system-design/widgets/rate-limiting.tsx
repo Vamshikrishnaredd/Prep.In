@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Bars, HLine, Label, Legend, Plot, Polyline, Rect, Seg, VLine, eventToData, type Scale } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
@@ -100,6 +100,7 @@ export function TokenBucketLab() {
   const [b, setB] = useState(5);
   const [now, setNow] = useState(0);
   const [painting, setPainting] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const { running, on, toggle } = useAutoPlay(box);
 
@@ -243,6 +244,7 @@ export function TokenBucketLab() {
             xTicks={[0, 5, 10, 15, 20]}
             yTicks={[0, 5, 10]}
             yLabel="requests / s"
+            className="touch-pan-y"
             ariaLabel="Editable bar chart of requests per second, split into accepted and rejected"
           >
             {(s) => (
@@ -260,16 +262,28 @@ export function TokenBucketLab() {
                   width={s.right - s.left}
                   height={s.bottom - s.top}
                   fill="transparent"
-                  style={{ cursor: "ns-resize", touchAction: "none" }}
+                  style={{ cursor: "ns-resize" }}
+                  // A finger paints on a tap or a sideways drag; an up/down swipe scrolls the page.
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
+                    touch.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
                     setPainting(true);
-                    paint(e, s);
+                    if (!touch.current) paint(e, s);
                   }}
                   onPointerMove={(e) => {
-                    if (painting) paint(e, s);
+                    if (!painting) return;
+                    const t = touch.current;
+                    if (t) {
+                      const dx = Math.abs(e.clientX - t.x);
+                      if (dx < 6 || dx < Math.abs(e.clientY - t.y)) return;
+                      touch.current = null;
+                    }
+                    paint(e, s);
                   }}
-                  onPointerUp={() => setPainting(false)}
+                  onPointerUp={(e) => {
+                    if (touch.current) paint(e, s);
+                    setPainting(false);
+                  }}
                   onPointerCancel={() => setPainting(false)}
                 />
               </>
@@ -502,7 +516,7 @@ export function WindowAlgorithms() {
   const overlap = 1 - (probe - w * WIN) / WIN;
   const estimate = prev * overlap + curr;
 
-  function add(e: PointerEvent<SVGRectElement>, s: Scale) {
+  function add(e: MouseEvent<SVGRectElement>, s: Scale) {
     const [x] = eventToData(e, s);
     if (x < 0 || x > T_END || times.length >= 40) return;
     setTimes([...times, Math.round(x * 10) / 10]);
@@ -573,14 +587,14 @@ export function WindowAlgorithms() {
                   const n = acceptedTimes.filter((a) => Math.floor(a / WIN) === k).length;
                   return (
                     <Label key={`c${k}`} s={s} x={k * WIN + WIN / 2} y={2.75} anchor="middle" color={n >= LIMIT ? C.red : C.muted} size={11}>
-                      {`window ${k + 1}: ${n}/${LIMIT}`}
+                      {s.x(WIN) - s.x(0) < 90 ? `${n} of ${LIMIT}` : `window ${k + 1}: ${n}/${LIMIT}`}
                     </Label>
                   );
                 })}
-              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "copy" }} onPointerDown={(e) => add(e, s)} />
+              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "copy" }} onClick={(e) => add(e, s)} />
               <Rect s={s} x0={Math.max(0, probe - WIN)} x1={probe} y0={0.35} y1={0.85} fill={inProbe > LIMIT ? C.red : C.indigo} opacity={0.18} stroke={inProbe > LIMIT ? C.red : C.indigo} />
-              <Label s={s} x={probe - WIN / 2} y={0.6} dy={4} anchor="middle" color={inProbe > LIMIT ? C.red : C.indigo} size={11} weight={700}>
-                {`${inProbe} in the last 10 s`}
+              <Label s={s} x={probe - WIN / 2} y={0.6} dx={s.x(WIN) - s.x(0) < 90 ? -7 : 0} dy={4} anchor="middle" color={inProbe > LIMIT ? C.red : C.indigo} size={11} weight={700}>
+                {s.x(WIN) - s.x(0) < 90 ? `${inProbe} in 10 s` : `${inProbe} in the last 10 s`}
               </Label>
               {worst.count > LIMIT && <Rect s={s} x0={worst.end - WIN} x1={worst.end} y0={1.05} y1={1.2} fill={C.red} opacity={0.5} />}
               {times.map((t, i) => (
@@ -593,7 +607,7 @@ export function WindowAlgorithms() {
                   stroke="#fff"
                   strokeWidth={1.5}
                   style={{ cursor: "pointer" }}
-                  onPointerDown={() => setTimes(times.filter((_, j) => j !== i))}
+                  onClick={() => setTimes(times.filter((_, j) => j !== i))}
                 >
                   <title>{`t = ${fmt(t, 1)} s: ${ok[i] ? "accepted" : "rejected"} (click to remove)`}</title>
                 </circle>

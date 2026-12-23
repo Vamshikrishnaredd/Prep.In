@@ -247,7 +247,7 @@ export function RiskSorter() {
           return (
             <div key={r.name} className="rounded-md border p-2" style={{ borderColor: C.grid }}>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="min-w-0 flex-1 text-sm font-medium">{r.name}</span>
+                <span className="min-w-0 flex-1 text-sm font-medium max-sm:basis-full">{r.name}</span>
                 <Button size="sm" variant={a === true ? "primary" : "secondary"} onClick={() => setPicked((p) => ({ ...p, [r.name]: true }))}>
                   Systematic
                 </Button>

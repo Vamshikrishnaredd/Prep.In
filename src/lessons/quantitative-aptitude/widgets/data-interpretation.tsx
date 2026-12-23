@@ -140,41 +140,43 @@ function BarChart({ d, lit, onPick }: { d: Data; lit: Lit; onPick?: Pick }) {
   const gw = (CW - ML - MR) / 5;
   const bw = (gw * 0.82) / 4;
   return (
-    <svg viewBox={`0 0 ${CW} ${CH}`} className="w-full" role="img" aria-label="Grouped bar chart of sales by company and year">
-      <Axes top={top} />
-      {NAMES.map((n, c) =>
-        YEARS.map((y, yi) => {
-          const h = (d[c][yi] / top) * (CH - MB - MT);
-          const x = ML + yi * gw + gw * 0.09 + c * bw;
-          const on = lit?.has(key(c, yi));
-          return (
-            <g key={key(c, yi)}>
-              <rect
-                x={r3(x)}
-                y={r3(CH - MB - h)}
-                width={r3(bw - 1)}
-                height={r3(h)}
-                fill={COLORS[c]}
-                opacity={dimmed(lit, key(c, yi)) ? 0.25 : 1}
-                stroke={on ? C.ink : "none"}
-                strokeWidth={2}
-                className="cursor-pointer"
-                onMouseEnter={() => onPick?.(key(c, yi))}
-                onMouseLeave={() => onPick?.(null)}
-                onClick={() => onPick?.(key(c, yi))}
-              >
-                <title>{`${n} ${y}: ${d[c][yi]}`}</title>
-              </rect>
-              {on && (
-                <text x={r3(x + bw / 2)} y={r3(CH - MB - h - 4)} textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ink}>
-                  {d[c][yi]}
-                </text>
-              )}
-            </g>
-          );
-        }),
-      )}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${CW} ${CH}`} className="w-full" role="img" aria-label="Grouped bar chart of sales by company and year">
+        <Axes top={top} />
+        {NAMES.map((n, c) =>
+          YEARS.map((y, yi) => {
+            const h = (d[c][yi] / top) * (CH - MB - MT);
+            const x = ML + yi * gw + gw * 0.09 + c * bw;
+            const on = lit?.has(key(c, yi));
+            return (
+              <g key={key(c, yi)}>
+                <rect
+                  x={r3(x)}
+                  y={r3(CH - MB - h)}
+                  width={r3(bw - 1)}
+                  height={r3(h)}
+                  fill={COLORS[c]}
+                  opacity={dimmed(lit, key(c, yi)) ? 0.25 : 1}
+                  stroke={on ? C.ink : "none"}
+                  strokeWidth={2}
+                  className="cursor-pointer"
+                  onMouseEnter={() => onPick?.(key(c, yi))}
+                  onMouseLeave={() => onPick?.(null)}
+                  onClick={() => onPick?.(key(c, yi))}
+                >
+                  <title>{`${n} ${y}: ${d[c][yi]}`}</title>
+                </rect>
+                {on && (
+                  <text x={r3(x + bw / 2)} y={r3(CH - MB - h - 4)} textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ink}>
+                    {d[c][yi]}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -184,48 +186,50 @@ function LineChart({ d, lit, onPick }: { d: Data; lit: Lit; onPick?: Pick }) {
   const px = (yi: number) => r3(ML + (yi + 0.5) * gw);
   const py = (v: number) => r3(CH - MB - (v / top) * (CH - MB - MT));
   return (
-    <svg viewBox={`0 0 ${CW} ${CH}`} className="w-full" role="img" aria-label="Line chart of sales by company and year">
-      <Axes top={top} />
-      {NAMES.map((n, c) => {
-        const anyLit = lit === null || lit.size === 0 || YEARS.some((_, yi) => lit.has(key(c, yi)));
-        return (
-          <g key={n} opacity={anyLit ? 1 : 0.2}>
-            <polyline
-              points={YEARS.map((_, yi) => `${px(yi)},${py(d[c][yi])}`).join(" ")}
-              fill="none"
-              stroke={COLORS[c]}
-              strokeWidth={2.5}
-            />
-            {YEARS.map((y, yi) => {
-              const on = lit?.has(key(c, yi));
-              return (
-                <g key={y}>
-                  <circle
-                    cx={px(yi)}
-                    cy={py(d[c][yi])}
-                    r={on ? 7 : 4.5}
-                    fill={COLORS[c]}
-                    stroke={on ? C.ink : "#fff"}
-                    strokeWidth={on ? 2 : 1.5}
-                    className="cursor-pointer"
-                    onMouseEnter={() => onPick?.(key(c, yi))}
-                    onMouseLeave={() => onPick?.(null)}
-                    onClick={() => onPick?.(key(c, yi))}
-                  >
-                    <title>{`${n} ${y}: ${d[c][yi]}`}</title>
-                  </circle>
-                  {on && (
-                    <text x={px(yi)} y={r3(py(d[c][yi]) - 11)} textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ink}>
-                      {d[c][yi]}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </g>
-        );
-      })}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${CW} ${CH}`} className="w-full" role="img" aria-label="Line chart of sales by company and year">
+        <Axes top={top} />
+        {NAMES.map((n, c) => {
+          const anyLit = lit === null || lit.size === 0 || YEARS.some((_, yi) => lit.has(key(c, yi)));
+          return (
+            <g key={n} opacity={anyLit ? 1 : 0.2}>
+              <polyline
+                points={YEARS.map((_, yi) => `${px(yi)},${py(d[c][yi])}`).join(" ")}
+                fill="none"
+                stroke={COLORS[c]}
+                strokeWidth={2.5}
+              />
+              {YEARS.map((y, yi) => {
+                const on = lit?.has(key(c, yi));
+                return (
+                  <g key={y}>
+                    <circle
+                      cx={px(yi)}
+                      cy={py(d[c][yi])}
+                      r={on ? 7 : 4.5}
+                      fill={COLORS[c]}
+                      stroke={on ? C.ink : "#fff"}
+                      strokeWidth={on ? 2 : 1.5}
+                      className="cursor-pointer"
+                      onMouseEnter={() => onPick?.(key(c, yi))}
+                      onMouseLeave={() => onPick?.(null)}
+                      onClick={() => onPick?.(key(c, yi))}
+                    >
+                      <title>{`${n} ${y}: ${d[c][yi]}`}</title>
+                    </circle>
+                    {on && (
+                      <text x={px(yi)} y={r3(py(d[c][yi]) - 11)} textAnchor="middle" fontSize="11" fontWeight="700" fill={C.ink}>
+                        {d[c][yi]}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

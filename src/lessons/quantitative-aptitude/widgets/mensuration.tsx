@@ -258,9 +258,11 @@ function ShapeSvg({ shape, p }: { shape: ShapeKey; p: number[] }) {
     );
   }
   return (
-    <svg viewBox="0 0 560 220" className="h-auto w-full" role="img" aria-label="Selected 2D shape with its dimensions">
-      {body}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox="0 0 560 220" className="h-auto w-full" role="img" aria-label="Selected 2D shape with its dimensions">
+        {body}
+      </svg>
+    </div>
   );
 }
 

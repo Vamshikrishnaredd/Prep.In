@@ -803,68 +803,70 @@ export function SelfJoin() {
       controls={<Segmented size="sm" label="Question" value={q} onChange={setQ} options={(Object.keys(SELF) as SelfQ[]).map((k) => ({ value: k, label: SELF[k].label }))} />}
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <svg viewBox="0 0 600 250" className="block h-auto w-full" role="img" aria-label="Org chart with manager arrows">
-          <defs>
-            <marker id="sj-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill={C.indigo} />
-            </marker>
-            <marker id="sj-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill={C.red} />
-            </marker>
-          </defs>
-          {EMPS.filter((e) => e.manager_id !== null).map((e) => {
-            const [x1, y1] = POS[e.id];
-            const [x2, y2] = POS[e.manager_id as number];
-            const hot = q === "richer" && highlighted(e);
-            const on = q === "reports" || q === "left" || q === "inner" || hot;
-            return (
-              <line
-                key={e.id}
-                x1={x1}
-                y1={y1 - 18}
-                x2={x2}
-                y2={y2 + 20}
-                stroke={hot ? C.red : C.indigo}
-                strokeWidth={hot ? 3 : 1.8}
-                strokeOpacity={on ? 0.9 : 0.25}
-                markerEnd={hot ? "url(#sj-arrow-hot)" : "url(#sj-arrow)"}
-                className="transition-all duration-300"
-              />
-            );
-          })}
-          {EMPS.map((e) => {
-            const [x, y] = POS[e.id];
-            const hot = highlighted(e);
-            const isCeoDropped = q === "inner" && e.manager_id === null;
-            const reports = EMPS.filter((x2) => x2.manager_id === e.id).length;
-            return (
-              <g key={e.id} className="transition-opacity duration-300" opacity={isCeoDropped ? 0.35 : 1}>
-                <rect
-                  x={x - 52}
-                  y={y - 18}
-                  width={104}
-                  height={38}
-                  rx={9}
-                  fill={q === "richer" && hot ? tint(C.red, 0.85) : hot ? tint(C.indigo, 0.9) : "#fff"}
-                  stroke={q === "richer" && hot ? C.red : C.indigo}
-                  strokeWidth={hot ? 2 : 1}
-                  strokeDasharray={isCeoDropped ? "4 3" : undefined}
+        <div className="min-w-0">
+          <svg viewBox="0 0 600 250" className="block h-auto w-full" role="img" aria-label="Org chart with manager arrows">
+            <defs>
+              <marker id="sj-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill={C.indigo} />
+              </marker>
+              <marker id="sj-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill={C.red} />
+              </marker>
+            </defs>
+            {EMPS.filter((e) => e.manager_id !== null).map((e) => {
+              const [x1, y1] = POS[e.id];
+              const [x2, y2] = POS[e.manager_id as number];
+              const hot = q === "richer" && highlighted(e);
+              const on = q === "reports" || q === "left" || q === "inner" || hot;
+              return (
+                <line
+                  key={e.id}
+                  x1={x1}
+                  y1={y1 - 18}
+                  x2={x2}
+                  y2={y2 + 20}
+                  stroke={hot ? C.red : C.indigo}
+                  strokeWidth={hot ? 3 : 1.8}
+                  strokeOpacity={on ? 0.9 : 0.25}
+                  markerEnd={hot ? "url(#sj-arrow-hot)" : "url(#sj-arrow)"}
+                  className="transition-all duration-300"
                 />
-                <text x={x} y={y - 2} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.ink}>
-                  {e.name}
-                </text>
-                <text x={x} y={y + 13} textAnchor="middle" fontSize={10.5} fill={C.muted} fontFamily="ui-monospace, monospace">
-                  {q === "reports" ? `${reports} report${reports === 1 ? "" : "s"}` : `id ${e.id} · $${e.salary}k`}
-                </text>
-              </g>
-            );
-          })}
-          {q === "inner" && (
-            <text x={300} y={12} textAnchor="middle" fontSize={11} fill={C.red} fontWeight={600}>
-              manager_id NULL → no match → dropped
-            </text>
-          )}
-        </svg>
+              );
+            })}
+            {EMPS.map((e) => {
+              const [x, y] = POS[e.id];
+              const hot = highlighted(e);
+              const isCeoDropped = q === "inner" && e.manager_id === null;
+              const reports = EMPS.filter((x2) => x2.manager_id === e.id).length;
+              return (
+                <g key={e.id} className="transition-opacity duration-300" opacity={isCeoDropped ? 0.35 : 1}>
+                  <rect
+                    x={x - 52}
+                    y={y - 18}
+                    width={104}
+                    height={38}
+                    rx={9}
+                    fill={q === "richer" && hot ? tint(C.red, 0.85) : hot ? tint(C.indigo, 0.9) : "#fff"}
+                    stroke={q === "richer" && hot ? C.red : C.indigo}
+                    strokeWidth={hot ? 2 : 1}
+                    strokeDasharray={isCeoDropped ? "4 3" : undefined}
+                  />
+                  <text x={x} y={y - 2} textAnchor="middle" fontSize={12.5} fontWeight={700} fill={C.ink}>
+                    {e.name}
+                  </text>
+                  <text x={x} y={y + 13} textAnchor="middle" fontSize={10.5} fill={C.muted} fontFamily="ui-monospace, monospace">
+                    {q === "reports" ? `${reports} report${reports === 1 ? "" : "s"}` : `id ${e.id} · $${e.salary}k`}
+                  </text>
+                </g>
+              );
+            })}
+            {q === "inner" && (
+              <text x={300} y={12} textAnchor="middle" fontSize={11} fill={C.red} fontWeight={600}>
+                manager_id NULL → no match → dropped
+              </text>
+            )}
+          </svg>
+        </div>
         <div className="space-y-3">
           <SqlView code={cfg.sql} title="Query" />
           <SqlTable title="result" cols={cols} rows={rows} dense rowKey={(r, i) => `${q}${i}`} />

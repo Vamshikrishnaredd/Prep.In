@@ -456,7 +456,7 @@ export function GradientDescent2D() {
                   height={s.bottom - s.top}
                   fill="transparent"
                   style={{ cursor: "crosshair" }}
-                  onPointerDown={(e) => {
+                  onClick={(e) => {
                     const svg = (e.currentTarget as Element).closest("svg[data-plot]") as SVGSVGElement | null;
                     if (!svg) return;
                     const ctm = svg.getScreenCTM();

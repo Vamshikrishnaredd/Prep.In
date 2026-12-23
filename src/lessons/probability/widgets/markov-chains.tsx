@@ -168,72 +168,74 @@ function ChainDiagram({
   const active = token ? `${token.from}-${token.to}` : "";
   const tp = token ? tokenPos(nodes, center, R, bend, token) : null;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full select-none" role="img" aria-label={ariaLabel}>
-      {nodes.map((a, i) =>
-        nodes.map((b, j) => {
-          const p = P[i][j];
-          if (p < 0.005) return null;
-          const on = active === `${i}-${j}`;
-          const col = on ? C.orange : C.muted;
-          const sw = weighted ? 1 + 6 * p : 2;
-          if (i === j) {
-            const g = loopGeom(a, center, R);
-            const tipAng = g.base + Math.PI * 1.55;
-            const tip: Pt = [g.cx + g.r * Math.cos(tipAng), g.cy + g.r * Math.sin(tipAng)];
-            const prev: Pt = [g.cx + g.r * Math.cos(tipAng - 0.4), g.cy + g.r * Math.sin(tipAng - 0.4)];
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full select-none" role="img" aria-label={ariaLabel}>
+        {nodes.map((a, i) =>
+          nodes.map((b, j) => {
+            const p = P[i][j];
+            if (p < 0.005) return null;
+            const on = active === `${i}-${j}`;
+            const col = on ? C.orange : C.muted;
+            const sw = weighted ? 1 + 6 * p : 2;
+            if (i === j) {
+              const g = loopGeom(a, center, R);
+              const tipAng = g.base + Math.PI * 1.55;
+              const tip: Pt = [g.cx + g.r * Math.cos(tipAng), g.cy + g.r * Math.sin(tipAng)];
+              const prev: Pt = [g.cx + g.r * Math.cos(tipAng - 0.4), g.cy + g.r * Math.sin(tipAng - 0.4)];
+              return (
+                <g key={`${i}-${j}`} opacity={on ? 1 : 0.75}>
+                  <circle cx={g.cx} cy={g.cy} r={g.r} fill="none" stroke={col} strokeWidth={sw} />
+                  {arrowHead(tip, prev, 7 + sw, col)}
+                  {labels && (
+                    <text
+                      x={g.cx + g.ux * (g.r + 12)}
+                      y={g.cy + g.uy * (g.r + 12) + 4}
+                      textAnchor="middle"
+                      fontSize={12}
+                      fontWeight={600}
+                      fill={on ? C.orange : C.text}
+                      paintOrder="stroke"
+                      stroke="#fff"
+                      strokeWidth={4}
+                    >
+                      {fmt(p, 2)}
+                    </text>
+                  )}
+                </g>
+              );
+            }
+            const g = edgeGeom(a, b, sizes ? sizes[i] : R, sizes ? sizes[j] : R, bend);
+            const mid = bez(g, 0.5);
+            const lab: Pt = [mid[0] + (g.c[0] - (a.x + b.x) / 2) * 0.35, mid[1] + (g.c[1] - (a.y + b.y) / 2) * 0.35];
             return (
               <g key={`${i}-${j}`} opacity={on ? 1 : 0.75}>
-                <circle cx={g.cx} cy={g.cy} r={g.r} fill="none" stroke={col} strokeWidth={sw} />
-                {arrowHead(tip, prev, 7 + sw, col)}
+                <path d={`M${g.s[0]},${g.s[1]}Q${g.c[0]},${g.c[1]} ${g.e[0] - ((g.e[0] - g.c[0]) / Math.hypot(g.e[0] - g.c[0], g.e[1] - g.c[1])) * 6},${g.e[1] - ((g.e[1] - g.c[1]) / Math.hypot(g.e[0] - g.c[0], g.e[1] - g.c[1])) * 6}`} fill="none" stroke={col} strokeWidth={sw} strokeLinecap="round" />
+                {arrowHead(g.e, g.c, 8 + sw, col)}
                 {labels && (
-                  <text
-                    x={g.cx + g.ux * (g.r + 12)}
-                    y={g.cy + g.uy * (g.r + 12) + 4}
-                    textAnchor="middle"
-                    fontSize={12}
-                    fontWeight={600}
-                    fill={on ? C.orange : C.text}
-                    paintOrder="stroke"
-                    stroke="#fff"
-                    strokeWidth={4}
-                  >
+                  <text x={lab[0]} y={lab[1] + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={on ? C.orange : C.text} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
                     {fmt(p, 2)}
                   </text>
                 )}
               </g>
             );
-          }
-          const g = edgeGeom(a, b, sizes ? sizes[i] : R, sizes ? sizes[j] : R, bend);
-          const mid = bez(g, 0.5);
-          const lab: Pt = [mid[0] + (g.c[0] - (a.x + b.x) / 2) * 0.35, mid[1] + (g.c[1] - (a.y + b.y) / 2) * 0.35];
+          }),
+        )}
+        {nodes.map((n, i) => {
+          const r = sizes ? sizes[i] : R;
           return (
-            <g key={`${i}-${j}`} opacity={on ? 1 : 0.75}>
-              <path d={`M${g.s[0]},${g.s[1]}Q${g.c[0]},${g.c[1]} ${g.e[0] - ((g.e[0] - g.c[0]) / Math.hypot(g.e[0] - g.c[0], g.e[1] - g.c[1])) * 6},${g.e[1] - ((g.e[1] - g.c[1]) / Math.hypot(g.e[0] - g.c[0], g.e[1] - g.c[1])) * 6}`} fill="none" stroke={col} strokeWidth={sw} strokeLinecap="round" />
-              {arrowHead(g.e, g.c, 8 + sw, col)}
-              {labels && (
-                <text x={lab[0]} y={lab[1] + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={on ? C.orange : C.text} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
-                  {fmt(p, 2)}
-                </text>
-              )}
+            <g key={`n${i}`} onClick={onNode ? () => onNode(i) : undefined} style={onNode ? { cursor: "pointer" } : undefined}>
+              {selected === i && <circle cx={n.x} cy={n.y} r={r + 7} fill="none" stroke={C.indigo} strokeWidth={3} strokeDasharray="5 3" />}
+              <circle cx={n.x} cy={n.y} r={r} fill={n.color} fillOpacity={0.9} stroke="#fff" strokeWidth={3} style={{ transition: "r 300ms ease" }} />
+              <text x={n.x} y={n.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink} paintOrder="stroke" stroke="#fff" strokeWidth={3}>
+                {n.label}
+              </text>
             </g>
           );
-        }),
-      )}
-      {nodes.map((n, i) => {
-        const r = sizes ? sizes[i] : R;
-        return (
-          <g key={`n${i}`} onClick={onNode ? () => onNode(i) : undefined} style={onNode ? { cursor: "pointer" } : undefined}>
-            {selected === i && <circle cx={n.x} cy={n.y} r={r + 7} fill="none" stroke={C.indigo} strokeWidth={3} strokeDasharray="5 3" />}
-            <circle cx={n.x} cy={n.y} r={r} fill={n.color} fillOpacity={0.9} stroke="#fff" strokeWidth={3} style={{ transition: "r 300ms ease" }} />
-            <text x={n.x} y={n.y + 4.5} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink} paintOrder="stroke" stroke="#fff" strokeWidth={3}>
-              {n.label}
-            </text>
-          </g>
-        );
-      })}
-      {tp && <circle cx={tp[0]} cy={tp[1]} r={9} fill={C.orange} stroke="#fff" strokeWidth={2.5} />}
-      {!tp && idle !== undefined && <circle cx={nodes[idle].x} cy={nodes[idle].y - R + 4} r={9} fill={C.orange} stroke="#fff" strokeWidth={2.5} />}
-    </svg>
+        })}
+        {tp && <circle cx={tp[0]} cy={tp[1]} r={9} fill={C.orange} stroke="#fff" strokeWidth={2.5} />}
+        {!tp && idle !== undefined && <circle cx={nodes[idle].x} cy={nodes[idle].y - R + 4} r={9} fill={C.orange} stroke="#fff" strokeWidth={2.5} />}
+      </svg>
+    </div>
   );
 }
 

@@ -81,6 +81,15 @@ coordinates you compute yourself (custom projections, layouts; `s.x`/`s.y` alrea
 Phones (390 px): fixed widths must fit, e.g. three `w-32` items plus gaps don't. In `layout="side"` the controls column is
 17.5rem, so use `ControlGrid cols={1}` there (or add `className="lg:grid-cols-1"`). A `<button>` with no `onClick` should
 be a `<div>`/`<span>`. Index animation frames with `Math.max(0, …)`.
+`<Plot>` is laid out again at 340 units wide on phones, so place everything through `s` and never with fixed numbers
+(a chart with stacked rows: also give it a `phoneHeight`). A raw
+`<svg>` with a viewBox 500+ units wide keeps a readable size there and scrolls sideways: give it a parent of its own (legend
+and buttons outside that parent). Better: compute it from a width and use `usePhone() ? 350 : 640` (`viz/use-phone`). To add a
+point where the reader taps a chart, use `onClick`, not `onPointerDown`, or scrolling past the chart adds points. Use
+`DragPoint` for anything draggable: `touch-action` has no effect on elements inside an SVG, so a hand-made handle needs
+`ref={noTouchScroll}` (`viz/drag`) or the page scrolls away with the drag.
+Formulas shrink or wrap by themselves on phones, except an `aligned` or `cases` block: if one is wider than about 45
+characters, give `<Formula>` a stacked `phoneTex` too.
 
 ## Aptitude tracks (`quantitative-aptitude`, `reasoning`)
 

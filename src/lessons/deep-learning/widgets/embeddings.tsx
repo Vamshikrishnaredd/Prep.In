@@ -441,7 +441,7 @@ export function AnalogyMap() {
         </div>
       }
     >
-      <Plot x={[-10, 10]} y={[-10.5, 10.5]} width={640} height={440} axes="none" ariaLabel="Two-dimensional map of word vectors with analogy arrows">
+      <Plot x={[-10, 10]} y={[-10.5, 10.5]} width={640} height={440} phoneHeight={440} axes="none" ariaLabel="Two-dimensional map of word vectors with analogy arrows">
         {(s) => (
           <>
             {pts.map(({ w, p }) => (

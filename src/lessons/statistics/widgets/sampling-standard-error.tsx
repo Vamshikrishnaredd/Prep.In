@@ -144,7 +144,7 @@ export function SamplingMachine() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 40]} y={[-0.9, 9.6]} height={460} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 8, bottom: 8 }} ariaLabel="Population histogram, one sample, and the histogram of sample means">
+        <Plot x={[0, 40]} y={[-0.9, 9.6]} height={460} phoneHeight={440} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 8, bottom: 8 }} ariaLabel="Population histogram, one sample, and the histogram of sample means">
           {(s) => (
             <>
               <text x={s.left} y={s.y(POP_TOP) - 2} fontSize={11} fontWeight={600} fill={C.muted}>
@@ -544,7 +544,7 @@ export function BiasedFrame() {
       <Narration>{story}</Narration>
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${GCOLS * cell + 36} ${GROWS * cell + 6}`} className="block h-auto w-full" role="img" aria-label="Grid of residents by age showing who the frame can reach and who was sampled">
+          <svg viewBox={`0 0 ${GCOLS * cell + 36} ${GROWS * cell + 6}`} className="block h-auto w-full max-sm:min-w-[27rem]" role="img" aria-label="Grid of residents by age showing who the frame can reach and who was sampled">
             {[0, 5, 10, 15, 19].map((r) => (
               <text key={r} x={30} y={r * cell + cell / 2 + 7} textAnchor="end" fontSize={9.5} fill={C.muted}>
                 {18 + 3 * r}

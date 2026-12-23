@@ -661,7 +661,7 @@ export function PageReplacementLab() {
                 setText(e.target.value);
                 st.reset();
               }}
-              className="min-w-0 flex-1 rounded-lg bg-white px-2.5 py-1.5 font-mono text-[13px] text-zinc-900 ring-1 ring-zinc-300 outline-none focus:ring-indigo-400"
+              className="min-w-0 flex-1 rounded-lg bg-white px-2.5 py-1.5 max-sm:basis-full font-mono text-[13px] text-zinc-900 ring-1 ring-zinc-300 outline-none focus:ring-indigo-400"
             />
             {REF_PRESETS.map((p) => (
               <Button

@@ -26,6 +26,20 @@ X\sim\text{Binomial}(n,p):&\ P(X=k)=\binom{n}{k}p^k(1-p)^{n-k},\ \ E[X]=np,\ \op
 X\sim\text{Geometric}(p):&\ P(X=k)=(1-p)^{k-1}p,\ k\ge1,\ \ E[X]=\tfrac1p,\ \operatorname{Var}(X)=\tfrac{1-p}{p^2}\\
 X\sim\text{Poisson}(\lambda):&\ P(X=k)=\frac{e^{-\lambda}\lambda^k}{k!},\ \ E[X]=\lambda,\ \operatorname{Var}(X)=\lambda
 \end{aligned}`}
+          phoneTex={String.raw`\begin{gathered}
+X\sim\text{Bernoulli}(p)\\
+P(X=1)=p\\
+E[X]=p,\ \ \operatorname{Var}(X)=p(1-p)\\[14pt]
+X\sim\text{Binomial}(n,p)\\
+P(X=k)=\binom{n}{k}p^k(1-p)^{n-k}\\
+E[X]=np,\ \ \operatorname{Var}(X)=np(1-p)\\[14pt]
+X\sim\text{Geometric}(p)\\
+P(X=k)=(1-p)^{k-1}p,\ \ k\ge1\\
+E[X]=\tfrac1p,\ \ \operatorname{Var}(X)=\tfrac{1-p}{p^2}\\[14pt]
+X\sim\text{Poisson}(\lambda)\\
+P(X=k)=\frac{e^{-\lambda}\lambda^k}{k!}\\
+E[X]=\lambda,\ \ \operatorname{Var}(X)=\lambda
+\end{gathered}`}
           label="PMFs, means and variances"
           where={[
             ["p", "success probability per trial"],

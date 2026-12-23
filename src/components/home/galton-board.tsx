@@ -122,7 +122,7 @@ export function GaltonBoard() {
           const [x, y] = ballPos(b);
           return <circle key={b.id} cx={x} cy={y} r={4.6} fill={C.orange} stroke="#fff" strokeWidth={1.2} />;
         })}
-        <text x={W - 10} y={H - 4} textAnchor="end" fontSize={11} fill={C.muted}>
+        <text x={W - 10} y={H - 4} textAnchor="end" fontSize={13} fill={C.muted}>
           {total} balls
         </text>
       </svg>

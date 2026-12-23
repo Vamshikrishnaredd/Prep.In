@@ -593,63 +593,65 @@ export function NetDiagram({
   const half = nodeSize / 2;
   const last = net.sizes.length - 1;
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className="block h-auto w-full select-none">
-      {net.sizes.slice(0, -1).map((nIn, l) =>
-        Array.from({ length: net.sizes[l + 1] * nIn }, (_, k) => {
-          const to = Math.floor(k / nIn);
-          const from = k % nIn;
-          const w = weightAt(net, lay, l, to, from);
-          const t = w / maxW;
-          const [x1, y1] = pos[l][from];
-          const [x2, y2] = pos[l + 1][to];
-          return (
-            <line
-              key={`e${l}-${k}`}
-              x1={x1 + half}
-              y1={y1}
-              x2={x2 - half}
-              y2={y2}
-              stroke={diverging(Math.sign(t) * (0.35 + 0.65 * Math.abs(t)))}
-              strokeWidth={0.6 + 4 * Math.abs(t)}
-              strokeOpacity={0.9}
-            >
-              <title>{`weight ${w.toFixed(3)}`}</title>
-            </line>
-          );
-        }),
-      )}
-      {pos.map((col, l) =>
-        col.map(([x, y], i) => {
-          const img = l === 0 ? undefined : l === last ? outputImage : images?.[l - 1]?.[i];
-          return (
-            <g key={`n${l}-${i}`}>
-              <rect x={x - half} y={y - half} width={nodeSize} height={nodeSize} rx={l === 0 ? half : 5} fill={l === 0 ? C.panel : "#fff"} stroke={C.faint} strokeWidth={1} />
-              {img && (
-                <>
-                  <clipPath id={`${uid}-c${l}-${i}`}>
-                    <rect x={x - half + 1} y={y - half + 1} width={nodeSize - 2} height={nodeSize - 2} rx={4} />
-                  </clipPath>
-                  <image
-                    href={img}
-                    x={x - half + 1}
-                    y={y - half + 1}
-                    width={nodeSize - 2}
-                    height={nodeSize - 2}
-                    preserveAspectRatio="none"
-                    clipPath={`url(#${uid}-c${l}-${i})`}
-                  />
-                </>
-              )}
-              {l === 0 && (
-                <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={C.text}>
-                  {inputLabels?.[i] ?? `x${i + 1}`}
-                </text>
-              )}
-            </g>
-          );
-        }),
-      )}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className="block h-auto w-full select-none">
+        {net.sizes.slice(0, -1).map((nIn, l) =>
+          Array.from({ length: net.sizes[l + 1] * nIn }, (_, k) => {
+            const to = Math.floor(k / nIn);
+            const from = k % nIn;
+            const w = weightAt(net, lay, l, to, from);
+            const t = w / maxW;
+            const [x1, y1] = pos[l][from];
+            const [x2, y2] = pos[l + 1][to];
+            return (
+              <line
+                key={`e${l}-${k}`}
+                x1={x1 + half}
+                y1={y1}
+                x2={x2 - half}
+                y2={y2}
+                stroke={diverging(Math.sign(t) * (0.35 + 0.65 * Math.abs(t)))}
+                strokeWidth={0.6 + 4 * Math.abs(t)}
+                strokeOpacity={0.9}
+              >
+                <title>{`weight ${w.toFixed(3)}`}</title>
+              </line>
+            );
+          }),
+        )}
+        {pos.map((col, l) =>
+          col.map(([x, y], i) => {
+            const img = l === 0 ? undefined : l === last ? outputImage : images?.[l - 1]?.[i];
+            return (
+              <g key={`n${l}-${i}`}>
+                <rect x={x - half} y={y - half} width={nodeSize} height={nodeSize} rx={l === 0 ? half : 5} fill={l === 0 ? C.panel : "#fff"} stroke={C.faint} strokeWidth={1} />
+                {img && (
+                  <>
+                    <clipPath id={`${uid}-c${l}-${i}`}>
+                      <rect x={x - half + 1} y={y - half + 1} width={nodeSize - 2} height={nodeSize - 2} rx={4} />
+                    </clipPath>
+                    <image
+                      href={img}
+                      x={x - half + 1}
+                      y={y - half + 1}
+                      width={nodeSize - 2}
+                      height={nodeSize - 2}
+                      preserveAspectRatio="none"
+                      clipPath={`url(#${uid}-c${l}-${i})`}
+                    />
+                  </>
+                )}
+                {l === 0 && (
+                  <text x={x} y={y + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={C.text}>
+                    {inputLabels?.[i] ?? `x${i + 1}`}
+                  </text>
+                )}
+              </g>
+            );
+          }),
+        )}
+      </svg>
+    </div>
   );
 }
 

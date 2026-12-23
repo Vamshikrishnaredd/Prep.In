@@ -424,13 +424,13 @@ export function DnsLookup() {
         </div>
       }
     >
-      <div className="grid grid-cols-5 gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5 max-sm:flex max-sm:flex-wrap">
         {PARTIES.map((p) => {
           const on = cur.from === p.id || cur.to === p.id;
           return (
             <div
               key={p.id}
-              className="rounded-lg px-1 py-2 text-center text-[11.5px] font-semibold leading-tight"
+              className="rounded-lg px-1 py-2 text-center text-[11.5px] font-semibold leading-tight max-sm:grow max-sm:px-2"
               style={{
                 backgroundColor: on ? `${p.color}26` : "#fafafa",
                 boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? p.color : C.grid}`,

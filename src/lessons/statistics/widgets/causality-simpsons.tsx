@@ -833,63 +833,65 @@ export function ConfounderDag() {
         <span className="font-semibold text-zinc-900">Goal:</span> {d.goal}
       </div>
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <svg viewBox="0 0 600 330" className="block h-auto w-full" role="img" aria-label="Causal graph. Click nodes to condition on them.">
-          {d.edges.map(([u, v]) => {
-            const a = pos.get(u);
-            const b = pos.get(v);
-            if (!a || !b) return null;
-            const st = edgeState(`${u}>${v}`);
-            const color = st === "spurious" ? C.red : st === "causal" ? C.aqua : st === "blocked-hl" ? C.muted : "#b4b4bc";
-            return (
-              <DagEdge
-                key={`${u}>${v}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
-                color={color}
-                width={st === "idle" ? 2 : 3.2}
-                dash={st === "blocked-hl" ? "3 5" : undefined}
-                flow={st === "spurious" || st === "causal"}
-              />
-            );
-          })}
-          {d.nodes.map((n) => {
-            const isEnd = n.id === d.x || n.id === d.y;
-            const on = condSet.has(n.id);
-            return (
-              <g
-                key={n.id}
-                role="button"
-                tabIndex={isEnd ? -1 : 0}
-                aria-pressed={on}
-                aria-label={`${n.id}${n.sub ? ` (${n.sub})` : ""}${isEnd ? "" : on ? ", conditioned. Click to release." : ". Click to condition on it."}`}
-                onClick={() => toggle(n.id)}
-                onKeyDown={(e) => onKey(e, n.id)}
-                style={{ cursor: isEnd ? "default" : "pointer", outline: "none" }}
-              >
-                {on ? (
-                  <rect x={n.x - NODE_R - 3} y={n.y - NODE_R - 3} width={2 * NODE_R + 6} height={2 * NODE_R + 6} rx={8} fill="#eef2ff" stroke={C.indigo} strokeWidth={2.5} className="pi-pop" />
-                ) : (
-                  <circle cx={n.x} cy={n.y} r={NODE_R} fill={isEnd ? (n.id === d.x ? "#e8f1fd" : "#fef0e8") : "#ffffff"} stroke={isEnd ? (n.id === d.x ? C.blue : C.orange) : C.text} strokeWidth={2} />
-                )}
-                <text x={n.x} y={n.y + 5} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>
-                  {n.id}
-                </text>
-                {n.sub && (
-                  <text x={n.x} y={n.y + NODE_R + 18} textAnchor="middle" fontSize={12} fill={C.text} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
-                    {n.sub}
+        <div className="min-w-0">
+          <svg viewBox="0 0 600 330" className="block h-auto w-full" role="img" aria-label="Causal graph. Click nodes to condition on them.">
+            {d.edges.map(([u, v]) => {
+              const a = pos.get(u);
+              const b = pos.get(v);
+              if (!a || !b) return null;
+              const st = edgeState(`${u}>${v}`);
+              const color = st === "spurious" ? C.red : st === "causal" ? C.aqua : st === "blocked-hl" ? C.muted : "#b4b4bc";
+              return (
+                <DagEdge
+                  key={`${u}>${v}`}
+                  x1={a.x}
+                  y1={a.y}
+                  x2={b.x}
+                  y2={b.y}
+                  color={color}
+                  width={st === "idle" ? 2 : 3.2}
+                  dash={st === "blocked-hl" ? "3 5" : undefined}
+                  flow={st === "spurious" || st === "causal"}
+                />
+              );
+            })}
+            {d.nodes.map((n) => {
+              const isEnd = n.id === d.x || n.id === d.y;
+              const on = condSet.has(n.id);
+              return (
+                <g
+                  key={n.id}
+                  role="button"
+                  tabIndex={isEnd ? -1 : 0}
+                  aria-pressed={on}
+                  aria-label={`${n.id}${n.sub ? ` (${n.sub})` : ""}${isEnd ? "" : on ? ", conditioned. Click to release." : ". Click to condition on it."}`}
+                  onClick={() => toggle(n.id)}
+                  onKeyDown={(e) => onKey(e, n.id)}
+                  style={{ cursor: isEnd ? "default" : "pointer", outline: "none" }}
+                >
+                  {on ? (
+                    <rect x={n.x - NODE_R - 3} y={n.y - NODE_R - 3} width={2 * NODE_R + 6} height={2 * NODE_R + 6} rx={8} fill="#eef2ff" stroke={C.indigo} strokeWidth={2.5} className="pi-pop" />
+                  ) : (
+                    <circle cx={n.x} cy={n.y} r={NODE_R} fill={isEnd ? (n.id === d.x ? "#e8f1fd" : "#fef0e8") : "#ffffff"} stroke={isEnd ? (n.id === d.x ? C.blue : C.orange) : C.text} strokeWidth={2} />
+                  )}
+                  <text x={n.x} y={n.y + 5} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>
+                    {n.id}
                   </text>
-                )}
-                {!isEnd && (
-                  <text x={n.x} y={n.y - NODE_R - 9} textAnchor="middle" fontSize={10} fill={on ? C.indigo : C.faint} fontWeight={600}>
-                    {on ? "conditioned" : "click"}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                  {n.sub && (
+                    <text x={n.x} y={n.y + NODE_R + 18} textAnchor="middle" fontSize={12} fill={C.text} paintOrder="stroke" stroke="#fff" strokeWidth={4}>
+                      {n.sub}
+                    </text>
+                  )}
+                  {!isEnd && (
+                    <text x={n.x} y={n.y - NODE_R - 9} textAnchor="middle" fontSize={10} fill={on ? C.indigo : C.faint} fontWeight={600}>
+                      {on ? "conditioned" : "click"}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
         <div className="min-w-0">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Paths between X and Y</div>
           <ul className="space-y-1.5">

@@ -1,15 +1,18 @@
-// SVG plotting primitives. No hooks and no "use client", so they work inside server and client
-// components alike. Pattern:
+// SVG plotting primitives. Everything except <Plot> is hook-free, so marks and helpers work inside
+// server and client components alike. <Plot> itself must be rendered from a client component: it
+// redraws at phone proportions on small screens (see phoneSize). Pattern:
 //
 //   <Plot x={[-3, 3]} y={[0, 1]} ariaLabel="Normal density">
 //     {(s) => <FnPath s={s} f={(x) => normalPdf(x)} />}
 //   </Plot>
 //
 // Everything drawn in the render function is clipped to the plot area. Use `overlay` for
-// things that may stick out (labels near edges).
+// things that may stick out (labels near edges). Always position things through the scale `s`
+// (s.x, s.left, s.width…), never with fixed pixel numbers: the size changes on phones.
 
-import type { PointerEvent as ReactPointerEvent, ReactNode, SVGProps } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode, SVGProps } from "react";
 import { C } from "./colors";
+import { usePhone } from "./use-phone";
 
 export type Margin = { top: number; right: number; bottom: number; left: number };
 
@@ -115,18 +118,51 @@ export function clientToData(svg: SVGSVGElement, clientX: number, clientY: numbe
 }
 
 /** Data coordinates of a pointer event fired on (or inside) a <Plot>. */
-export function eventToData(e: ReactPointerEvent<Element>, s: Scale): [number, number] {
+export function eventToData(e: ReactMouseEvent<Element>, s: Scale): [number, number] {
   const el = e.currentTarget as Element;
   const svg = (el.closest("svg[data-plot]") ?? el) as SVGSVGElement;
   return clientToData(svg, e.clientX, e.clientY, s);
 }
 
+/** Chart width on phones, close to the real width of a figure there, so text keeps its size. */
+export const PHONE_W = 340;
+
+/**
+ * Size of a chart on phones. Shrinking a 560-unit chart into a phone would shrink its text to 6px, so
+ * the chart is laid out again at PHONE_W instead. The plot area keeps its shape when units are equal;
+ * otherwise it may get relatively taller, so curves stay readable.
+ */
+export function phoneSize(width: number, height: number, m: Margin, equal: boolean): [number, number] {
+  if (width <= PHONE_W) return [width, height];
+  const pw = width - m.left - m.right;
+  const ph = height - m.top - m.bottom;
+  const scaled = (ph * (PHONE_W - m.left - m.right)) / pw;
+  const h = equal ? scaled : Math.min(ph, Math.max(scaled, 200));
+  return [PHONE_W, Math.round((h + m.top + m.bottom) * 1000) / 1000];
+}
+
+/** Every k-th label, with the smallest k that keeps neighbours from touching (labels are about 6.2 units a character). */
+function thin(ticks: number[], pos: (v: number) => number, format: (v: number) => string): Set<number> {
+  for (let k = 1; k < ticks.length; k++) {
+    const kept = ticks.filter((_, i) => i % k === 0);
+    const clear = kept.every((v, i) => {
+      if (!i) return true;
+      const u = kept[i - 1];
+      return Math.abs(pos(v) - pos(u)) >= ((format(v).length + format(u).length) / 2) * 6.2 + 4;
+    });
+    if (clear) return new Set(kept);
+  }
+  return new Set(ticks.slice(0, 1));
+}
+
 export type PlotProps = {
   x: [number, number];
   y: [number, number];
-  /** SVG coordinate size. The SVG scales to its container width, keeping this aspect ratio. */
+  /** SVG coordinate size on wide screens. The SVG scales to its container width, keeping this aspect ratio. */
   width?: number;
   height?: number;
+  /** Height on phones. Give it when the chart stacks several rows that must not get closer together. */
+  phoneHeight?: number;
   margin?: Partial<Margin>;
   /** Tick values, or an approximate count. Pass [] to hide. */
   xTicks?: number[] | number;
@@ -154,8 +190,9 @@ export type PlotProps = {
 export function Plot({
   x,
   y,
-  width = 560,
-  height = 340,
+  width: fullWidth = 560,
+  height: fullHeight = 340,
+  phoneHeight,
   margin,
   xTicks = 6,
   yTicks = 5,
@@ -181,11 +218,16 @@ export function Plot({
     left: frame ? (yLabel ? 58 : 42) : 14,
     ...margin,
   };
+  const phone = usePhone();
+  const small = phoneSize(fullWidth, fullHeight, m, equal);
+  if (phoneHeight) small[1] = phoneHeight;
+  const [width, height] = phone ? small : [fullWidth, fullHeight];
   const s = makeScale(x, y, width, height, m, equal);
   const [x0, x1] = s.xDomain;
   const [y0, y1] = s.yDomain;
   const xt = (Array.isArray(xTicks) ? xTicks : niceTicks(x0, x1, xTicks)).filter((v) => v >= x0 - 1e-9 && v <= x1 + 1e-9);
   const yt = (Array.isArray(yTicks) ? yTicks : niceTicks(y0, y1, yTicks)).filter((v) => v >= y0 - 1e-9 && v <= y1 + 1e-9);
+  const xLabels = phone ? thin(xt, s.x, formatX) : new Set(xt);
   const pw = s.right - s.left;
   const ph = s.bottom - s.top;
 
@@ -199,8 +241,9 @@ export function Plot({
       viewBox={`0 0 ${width} ${height}`}
       role="img"
       aria-label={ariaLabel}
-      className={`block h-auto w-full select-none ${className}`}
-      style={{ fontVariantNumeric: "tabular-nums" }}
+      className={`pi-plot block h-auto w-full select-none ${className}`}
+      // --phone reserves the phone-sized box in the prerendered page, so nothing jumps when it hydrates.
+      style={{ fontVariantNumeric: "tabular-nums", ["--phone" as string]: `${small[0]} / ${small[1]}` }}
       {...svgProps}
     >
       {grid && (
@@ -219,7 +262,7 @@ export function Plot({
           <line x1={s.left} x2={s.right} y1={oy} y2={oy} stroke={C.axis} strokeWidth={1.25} />
           <line x1={ox} x2={ox} y1={s.top} y2={s.bottom} stroke={C.axis} strokeWidth={1.25} />
           {xt.map((v) =>
-            axes === "origin" && Math.abs(v) < 1e-12 ? null : (
+            !xLabels.has(v) || (axes === "origin" && Math.abs(v) < 1e-12) ? null : (
               <text key={`tx${v}`} x={s.x(v)} y={oy + (frame ? 18 : 15)} textAnchor="middle">
                 {formatX(v)}
               </text>

@@ -576,26 +576,29 @@ export function HockeyStick() {
       />
       <div className="mt-4 rounded-xl bg-zinc-50 px-3 py-2 ring-1 ring-zinc-200">
         <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Average requests in the system at {pct(rho, 0)}</div>
-        <svg viewBox="0 0 640 44" className="mt-1 block h-auto w-full" aria-hidden>
-          <rect x={560} y={6} width={72} height={32} rx={8} fill="#fff" stroke={C.blue} strokeWidth={1.6} />
-          <KindIcon kind="server" color={C.blue} x={578} y={22} size={16} />
-          <text x={592} y={26} fontSize={11} fontWeight={600} fill={C.ink}>
-            server
-          </text>
-          {Array.from({ length: shown }, (_, i) => (
-            <circle key={i} cx={548 - i * 19} cy={22} r={7} fill={i === 0 ? C.blue : C.orange} opacity={i === 0 ? 1 : 0.85} />
-          ))}
-          {Math.round(L) > shown && (
-            <text x={548 - shown * 19} y={26} textAnchor="end" fontSize={12} fontWeight={700} fill={C.red}>
-              +{Math.round(L) - shown}
+        <div className="min-w-0 overflow-hidden">
+          {/* The queue grows to the left, so a phone shows the end next to the server. */}
+          <svg viewBox="0 0 640 44" className="mt-1 block h-auto w-full max-sm:float-right max-sm:w-[34rem]" aria-hidden>
+            <rect x={560} y={6} width={72} height={32} rx={8} fill="#fff" stroke={C.blue} strokeWidth={1.6} />
+            <KindIcon kind="server" color={C.blue} x={578} y={22} size={16} />
+            <text x={592} y={26} fontSize={11} fontWeight={600} fill={C.ink}>
+              server
             </text>
-          )}
-          {Math.round(L) === 0 && (
-            <text x={540} y={26} textAnchor="end" fontSize={12} fill={C.muted}>
-              usually nobody waiting
-            </text>
-          )}
-        </svg>
+            {Array.from({ length: shown }, (_, i) => (
+              <circle key={i} cx={548 - i * 19} cy={22} r={7} fill={i === 0 ? C.blue : C.orange} opacity={i === 0 ? 1 : 0.85} />
+            ))}
+            {Math.round(L) > shown && (
+              <text x={548 - shown * 19} y={26} textAnchor="end" fontSize={12} fontWeight={700} fill={C.red}>
+                +{Math.round(L) - shown}
+              </text>
+            )}
+            {Math.round(L) === 0 && (
+              <text x={540} y={26} textAnchor="end" fontSize={12} fill={C.muted}>
+                usually nobody waiting
+              </text>
+            )}
+          </svg>
+        </div>
       </div>
     </Figure>
   );

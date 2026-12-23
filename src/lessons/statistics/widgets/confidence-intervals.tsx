@@ -137,7 +137,7 @@ export function HundredStudies() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[MU - span, MU + span]} y={[0, 101]} height={520} xLabel="value of the mean" yTicks={[]} ariaLabel="One hundred confidence intervals with the true mean marked">
+        <Plot x={[MU - span, MU + span]} y={[0, 101]} height={520} phoneHeight={460} xLabel="value of the mean" yTicks={[]} ariaLabel="One hundred confidence intervals with the true mean marked">
           {(s) => (
             <>
               {view.map((st, i) => {

@@ -118,7 +118,7 @@ export function NullDistribution() {
               <Label s={s} x={0} y={0.2} anchor="middle" size={12} color={C.muted}>
                 H₀ world
               </Label>
-              {[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((v) => (
+              {(s.x(1) - s.x(0) < 40 ? [-4, -2, 0, 2, 4] : [-4, -3, -2, -1, 0, 1, 2, 3, 4]).map((v) => (
                 <text key={v} x={s.x(v)} y={s.y(-0.045)} textAnchor="middle" fontSize={10.5} fill={C.blue}>
                   {`$${fmt(MU0 + v * SE0, 1)}`}
                 </text>
@@ -516,8 +516,8 @@ export function PHacking() {
             >
               <div className="mx-auto h-4 w-7 rounded-full" style={{ background: hex, color: textOn(hex) }} />
               <div className="mt-1 text-[12px] font-medium text-zinc-700">{name}</div>
-              <div className={`font-mono text-[12px] tabular-nums ${hit ? "font-bold text-rose-600" : "text-zinc-500"}`}>p = {fmtP(p)}</div>
-              {hit && <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600">significant!</div>}
+              <div className={`whitespace-nowrap font-mono text-[12px] tabular-nums max-sm:-mx-1.5 max-sm:text-[11px] ${hit ? "font-bold text-rose-600" : "text-zinc-500"}`}>p = {fmtP(p)}</div>
+              {hit && <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600 max-sm:-mx-1.5 max-sm:text-[9.5px] max-sm:normal-case max-sm:tracking-normal">significant!</div>}
             </div>
           );
         })}

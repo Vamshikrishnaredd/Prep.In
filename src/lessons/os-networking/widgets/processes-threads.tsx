@@ -253,7 +253,7 @@ export function AddressSpace() {
                   className={`flex w-full items-center gap-2 whitespace-pre px-3 text-left transition-colors ${on ? "bg-indigo-100/80" : clickable ? "hover:bg-indigo-50" : ""}`}
                 >
                   <span className="w-5 shrink-0 select-none text-right text-zinc-300">{i + 1}</span>
-                  <span className="min-w-0 flex-1 text-zinc-800">{c.code || " "}</span>
+                  <span className="min-w-0 flex-1 text-zinc-800 max-sm:whitespace-pre-wrap max-sm:[overflow-wrap:anywhere]">{c.code || " "}</span>
                   {on &&
                     c.regions.map((r) => (
                       <span key={r} className="size-2 shrink-0 rounded-full" style={{ background: REGION[r].color }} />

@@ -166,7 +166,7 @@ const FUNCS = new Set(["DENSE_RANK", "ROW_NUMBER", "RANK", "SUM", "AVG", "LAG", 
 function SqlText({ code }: { code: string }) {
   return (
     <pre
-      className="overflow-x-auto rounded-lg px-4 py-3 text-[12.5px] leading-relaxed"
+      className="overflow-x-auto rounded-lg px-4 py-3 text-[12.5px] leading-relaxed max-sm:whitespace-pre-wrap max-sm:px-3 max-sm:text-[11.5px]"
       style={{ backgroundColor: "#0f172a", color: "#e2e8f0" }}
     >
       {code.split("\n").map((line, li) => {

@@ -25,6 +25,17 @@ type DragPointProps = {
 };
 
 /**
+ * Ref for anything inside an SVG that is dragged by touch. Browsers ignore `touch-action` on SVG children,
+ * so without this the first few pixels of a drag turn into page scrolling and the drag is cancelled.
+ */
+export function noTouchScroll(el: Element | null) {
+  if (!el) return;
+  const stop = (e: Event) => e.preventDefault();
+  el.addEventListener("touchstart", stop, { passive: false });
+  return () => el.removeEventListener("touchstart", stop);
+}
+
+/**
  * A draggable handle inside a <Plot>. Works with mouse, touch and keyboard.
  * Render it inside the Plot's children (or overlay) and keep the position in state.
  */
@@ -92,6 +103,7 @@ export function DragPoint({
   const cy = s.y(y);
   return (
     <g
+      ref={noTouchScroll}
       role="slider"
       tabIndex={0}
       aria-label={label}

@@ -67,7 +67,7 @@ Visual quality rules:
 - With two or more series, add a `<Legend>` and make identity not depend on color alone (dashes, labels, shapes).
 - Non-plot visuals (arrays, tables, stacks, memory, network diagrams, architecture diagrams) are welcome: build them with HTML +
   Tailwind or raw SVG. For systems topics, animate requests/packets moving along paths.
-- Must work on a phone: plots scale to width; wrap wide tables in `overflow-x-auto`; keep controls in a `ControlGrid`.
+- Must work on a phone: plots redraw at phone width (position marks through `s` only); wrap wide tables in `overflow-x-auto`; keep controls in a `ControlGrid`.
 
 ## The toolkit
 

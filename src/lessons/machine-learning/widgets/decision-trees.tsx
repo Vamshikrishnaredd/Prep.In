@@ -354,54 +354,56 @@ function TreeDiagram({
     return { cx: p.x * W + W / 2, cy: p.y * H + bh / 2 + 4 };
   };
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label="Decision tree diagram">
-      {visible.map((nd) =>
-        nd.left && nd.right && revealed.has(nd.id)
-          ? [nd.left, nd.right].map((ch, k) => {
-              const a = P(nd);
-              const b = P(ch);
-              return (
-                <g key={`${nd.id}-${k}`}>
-                  <line x1={a.cx} y1={a.cy + bh / 2} x2={b.cx} y2={b.cy - bh / 2} stroke={C.faint} strokeWidth={1.5} />
-                  <text x={(a.cx + b.cx) / 2 + (k ? 6 : -6)} y={(a.cy + bh / 2 + b.cy - bh / 2) / 2} fontSize={10} fill={C.muted} textAnchor={k ? "start" : "end"}>
-                    {k ? "no" : "yes"}
-                  </text>
-                </g>
-              );
-            })
-          : null,
-      )}
-      {visible.map((nd) => {
-        const { cx, cy } = P(nd);
-        const split = nd.left && nd.right && revealed.has(nd.id);
-        const n = nd.n;
-        const sel = nd.id === selected;
-        const starts = nd.counts.map((_, c) => nd.counts.slice(0, c).reduce((a, b) => a + b, 0));
-        return (
-          <g key={nd.id} onClick={() => onSelect(nd.id)} style={{ cursor: "pointer" }}>
-            <rect
-              x={cx - bw / 2}
-              y={cy - bh / 2}
-              width={bw}
-              height={bh}
-              rx={8}
-              fill={split ? "#ffffff" : classTint(nd.value, 0.72)}
-              stroke={sel ? C.ink : nd.id === newest ? C.violet : C.faint}
-              strokeWidth={sel ? 2.5 : nd.id === newest ? 2 : 1}
-            />
-            <text x={cx} y={cy - 7} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.ink}>
-              {split ? `${FEAT[nd.feature]} ≤ ${fmt(nd.threshold, 2)}` : `leaf → ${["●", "■", "▲"][nd.value]}`}
-            </text>
-            <text x={cx} y={cy + 7} textAnchor="middle" fontSize={10} fill={C.text}>
-              n={n} · G {fmt(nd.impurity, 2)}
-            </text>
-            {nd.counts.map((k, c) => (
-              <rect key={c} x={cx - bw / 2 + 8 + ((bw - 16) * starts[c]) / n} y={cy + 12} width={((bw - 16) * k) / n} height={5} fill={classColor(c)} />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label="Decision tree diagram">
+        {visible.map((nd) =>
+          nd.left && nd.right && revealed.has(nd.id)
+            ? [nd.left, nd.right].map((ch, k) => {
+                const a = P(nd);
+                const b = P(ch);
+                return (
+                  <g key={`${nd.id}-${k}`}>
+                    <line x1={a.cx} y1={a.cy + bh / 2} x2={b.cx} y2={b.cy - bh / 2} stroke={C.faint} strokeWidth={1.5} />
+                    <text x={(a.cx + b.cx) / 2 + (k ? 6 : -6)} y={(a.cy + bh / 2 + b.cy - bh / 2) / 2} fontSize={10} fill={C.muted} textAnchor={k ? "start" : "end"}>
+                      {k ? "no" : "yes"}
+                    </text>
+                  </g>
+                );
+              })
+            : null,
+        )}
+        {visible.map((nd) => {
+          const { cx, cy } = P(nd);
+          const split = nd.left && nd.right && revealed.has(nd.id);
+          const n = nd.n;
+          const sel = nd.id === selected;
+          const starts = nd.counts.map((_, c) => nd.counts.slice(0, c).reduce((a, b) => a + b, 0));
+          return (
+            <g key={nd.id} onClick={() => onSelect(nd.id)} style={{ cursor: "pointer" }}>
+              <rect
+                x={cx - bw / 2}
+                y={cy - bh / 2}
+                width={bw}
+                height={bh}
+                rx={8}
+                fill={split ? "#ffffff" : classTint(nd.value, 0.72)}
+                stroke={sel ? C.ink : nd.id === newest ? C.violet : C.faint}
+                strokeWidth={sel ? 2.5 : nd.id === newest ? 2 : 1}
+              />
+              <text x={cx} y={cy - 7} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={C.ink}>
+                {split ? `${FEAT[nd.feature]} ≤ ${fmt(nd.threshold, 2)}` : `leaf → ${["●", "■", "▲"][nd.value]}`}
+              </text>
+              <text x={cx} y={cy + 7} textAnchor="middle" fontSize={10} fill={C.text}>
+                n={n} · G {fmt(nd.impurity, 2)}
+              </text>
+              {nd.counts.map((k, c) => (
+                <rect key={c} x={cx - bw / 2 + 8 + ((bw - 16) * starts[c]) / n} y={cy + 12} width={((bw - 16) * k) / n} height={5} fill={classColor(c)} />
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

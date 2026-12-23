@@ -514,7 +514,7 @@ export function CriticalPointClassifier() {
               width={s.right - s.left}
               height={s.bottom - s.top}
               fill="transparent"
-              onPointerDown={(e) => {
+              onClick={(e) => {
                 const [x, y] = eventToData(e, s);
                 setProbe(snap(x, y));
               }}

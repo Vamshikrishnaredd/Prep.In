@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Arrow, Bars, Dot, FnPath, HLine, Label, Legend, Plot, Polyline, Rect, VLine, eventToData, type Scale } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -74,7 +74,7 @@ export function QuadrantCovariance() {
   const r = pearson(xs, ys);
   const share = pos + neg > 0 ? pos / (pos + neg) : 0.5;
 
-  function addAt(e: PointerEvent<SVGRectElement>, s: Scale) {
+  function addAt(e: MouseEvent<SVGRectElement>, s: Scale) {
     if (pts.length >= 25) return;
     const [x, y] = eventToData(e, s);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
@@ -139,7 +139,7 @@ export function QuadrantCovariance() {
         <Plot x={[0, 10]} y={[0, 10]} equal height={400} xLabel="x" yLabel="y" ariaLabel="Scatter plot with signed rectangles from the mean point to each data point">
           {(s) => (
             <>
-              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onPointerDown={(e) => addAt(e, s)} />
+              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onClick={(e) => addAt(e, s)} />
               <g style={{ pointerEvents: "none" }}>
                 {pts.map(([x, y], i) => {
                   const t = prods[i] / maxAbs;
@@ -463,7 +463,7 @@ export function AnscombeLab() {
                     strokeWidth={off ? 2 : 1.5}
                     strokeDasharray={off ? "3 2" : undefined}
                     style={{ cursor: "pointer" }}
-                    onPointerDown={() => toggle(i)}
+                    onClick={() => toggle(i)}
                   >
                     <title>{off ? "Click to restore this point" : "Click to drop this point"}</title>
                   </circle>

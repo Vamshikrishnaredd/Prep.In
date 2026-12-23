@@ -34,7 +34,7 @@ const mono = "rounded-lg bg-zinc-900 px-3 py-2 font-mono text-[12px] leading-5 t
 
 function Sql({ lines, hot }: { lines: string[]; hot?: (i: number) => boolean }) {
   return (
-    <pre className={`${mono} overflow-x-auto whitespace-pre`}>
+    <pre className={`${mono} overflow-x-auto whitespace-pre max-sm:whitespace-pre-wrap max-sm:text-[11.5px]`}>
       {lines.map((l, i) => (
         <div
           key={i}

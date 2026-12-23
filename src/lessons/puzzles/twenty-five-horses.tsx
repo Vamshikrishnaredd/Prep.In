@@ -96,7 +96,7 @@ export default function Lesson() {
         </p>
         <TopKVariants />
         <Formula
-          tex={String.raw`\text{races to find the fastest of } n \text{ horses on tracks of size } m \;=\; \left\lceil \frac{n-1}{m-1} \right\rceil`}
+          tex={String.raw`\text{races to find the fastest of } n \allowbreak\text{ horses on tracks of size } m \;=\; \left\lceil \frac{n-1}{m-1} \right\rceil`}
           label="Fastest horse only"
           where={[
             ["n", "number of horses"],

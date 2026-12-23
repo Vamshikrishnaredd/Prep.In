@@ -459,51 +459,53 @@ export function DeadlockLab() {
       <AnimStyles />
       <Narration>{story}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <svg viewBox="0 0 600 260" className={`block h-auto w-full ${dead ? "osn-shake" : ""}`} role="img" aria-label="Resource allocation graph">
-          {(["A", "B"] as Res[]).map((r) =>
-            s.held[r].map((t) => (
-              <Edge key={`h${r}${t}`} from={POS[r]} to={t === 0 ? POS.T0 : POS.T1} color={cycle ? C.red : C.green} label="held by" />
-            )),
-          )}
-          {([0, 1] as T2[]).map((t) => {
-            const w = s.wait[t];
-            return w ? <Edge key={`w${t}${w}`} from={t === 0 ? POS.T0 : POS.T1} to={POS[w]} color={cycle ? C.red : C.yellow} dashed label="waits for" /> : null;
-          })}
-          {(["A", "B"] as Res[]).map((r) => {
-            const [x, y] = POS[r];
-            return (
-              <g key={r}>
-                <rect x={x - 30} y={y - 26} width={60} height={52} rx={8} fill="#fff" stroke={C.ink} strokeWidth={2} />
-                <text x={x} y={y + 2} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>
-                  lock {r}
-                </text>
-                <text x={x} y={y + 17} textAnchor="middle" fontSize={10} fill={C.muted}>
-                  {s.held[r].length ? `owner: ${s.held[r].map((t) => `T${t + 1}`).join(", ")}` : "free"}
-                </text>
-              </g>
-            );
-          })}
-          {([0, 1] as T2[]).map((t) => {
-            const [x, y] = t === 0 ? POS.T0 : POS.T1;
-            const col = t === 0 ? C.blue : C.orange;
-            return (
-              <g key={t}>
-                <circle cx={x} cy={y} r={32} fill={done(t) ? "#ecfdf5" : "#fff"} stroke={col} strokeWidth={2.5} />
-                <text x={x} y={y + 2} textAnchor="middle" fontSize={15} fontWeight={700} fill={col}>
-                  T{t + 1}
-                </text>
-                <text x={x} y={y + 17} textAnchor="middle" fontSize={9.5} fill={C.muted}>
-                  {done(t) ? "done" : s.wait[t] ? "blocked" : "runnable"}
-                </text>
-              </g>
-            );
-          })}
-          {dead && (
-            <text x={300} y={135} textAnchor="middle" fontSize={20} fontWeight={800} fill={C.red} className="osn-pulse">
-              CYCLE = DEADLOCK
-            </text>
-          )}
-        </svg>
+        <div className="min-w-0">
+          <svg viewBox="0 0 600 260" className={`block h-auto w-full ${dead ? "osn-shake" : ""}`} role="img" aria-label="Resource allocation graph">
+            {(["A", "B"] as Res[]).map((r) =>
+              s.held[r].map((t) => (
+                <Edge key={`h${r}${t}`} from={POS[r]} to={t === 0 ? POS.T0 : POS.T1} color={cycle ? C.red : C.green} label="held by" />
+              )),
+            )}
+            {([0, 1] as T2[]).map((t) => {
+              const w = s.wait[t];
+              return w ? <Edge key={`w${t}${w}`} from={t === 0 ? POS.T0 : POS.T1} to={POS[w]} color={cycle ? C.red : C.yellow} dashed label="waits for" /> : null;
+            })}
+            {(["A", "B"] as Res[]).map((r) => {
+              const [x, y] = POS[r];
+              return (
+                <g key={r}>
+                  <rect x={x - 30} y={y - 26} width={60} height={52} rx={8} fill="#fff" stroke={C.ink} strokeWidth={2} />
+                  <text x={x} y={y + 2} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>
+                    lock {r}
+                  </text>
+                  <text x={x} y={y + 17} textAnchor="middle" fontSize={10} fill={C.muted}>
+                    {s.held[r].length ? `owner: ${s.held[r].map((t) => `T${t + 1}`).join(", ")}` : "free"}
+                  </text>
+                </g>
+              );
+            })}
+            {([0, 1] as T2[]).map((t) => {
+              const [x, y] = t === 0 ? POS.T0 : POS.T1;
+              const col = t === 0 ? C.blue : C.orange;
+              return (
+                <g key={t}>
+                  <circle cx={x} cy={y} r={32} fill={done(t) ? "#ecfdf5" : "#fff"} stroke={col} strokeWidth={2.5} />
+                  <text x={x} y={y + 2} textAnchor="middle" fontSize={15} fontWeight={700} fill={col}>
+                    T{t + 1}
+                  </text>
+                  <text x={x} y={y + 17} textAnchor="middle" fontSize={9.5} fill={C.muted}>
+                    {done(t) ? "done" : s.wait[t] ? "blocked" : "runnable"}
+                  </text>
+                </g>
+              );
+            })}
+            {dead && (
+              <text x={300} y={135} textAnchor="middle" fontSize={20} fontWeight={800} fill={C.red} className="osn-pulse">
+                CYCLE = DEADLOCK
+              </text>
+            )}
+          </svg>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {([0, 1] as T2[]).map((t) => (
             <div key={t} className="rounded-xl border p-2" style={{ borderColor: t === 0 ? C.blue : C.orange }}>

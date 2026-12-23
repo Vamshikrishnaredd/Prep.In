@@ -185,75 +185,77 @@ function wrap(s: string, max: number): string[] {
 function Tree({ nodes, edges, width, height, label }: { nodes: TNode[]; edges: TEdge[]; width: number; height: number; label: string }) {
   const byId = new Map(nodes.map((n) => [n.id, n] as const));
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-[560px]">
-      {edges.map((e, k) => {
-        const a = byId.get(e.a);
-        const b = byId.get(e.b);
-        if (!a || !b) return null;
-        const col = EDGE_COLOR[e.kind];
-        const sw = e.hl ? 4.5 : 2.5;
-        const dash = e.dashed ? "6 4" : undefined;
-        if (e.kind === "parent") {
-          const y1 = a.y + HALF;
-          const y2 = b.y - HALF;
-          const ym = r3((y1 + y2) / 2);
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} className="mx-auto block h-auto w-full max-w-[560px]">
+        {edges.map((e, k) => {
+          const a = byId.get(e.a);
+          const b = byId.get(e.b);
+          if (!a || !b) return null;
+          const col = EDGE_COLOR[e.kind];
+          const sw = e.hl ? 4.5 : 2.5;
+          const dash = e.dashed ? "6 4" : undefined;
+          if (e.kind === "parent") {
+            const y1 = a.y + HALF;
+            const y2 = b.y - HALF;
+            const ym = r3((y1 + y2) / 2);
+            return (
+              <g key={k}>
+                <path d={`M ${a.x} ${y1} L ${a.x} ${ym} L ${b.x} ${ym} L ${b.x} ${y2}`} fill="none" stroke={col} strokeWidth={sw} strokeDasharray={dash} />
+                {e.label && (
+                  <text x={r3((a.x + b.x) / 2)} y={r3(ym - 4)} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>
+                )}
+              </g>
+            );
+          }
+          const x1 = a.x < b.x ? a.x + HALF + 2 : a.x - HALF - 2;
+          const x2 = a.x < b.x ? b.x - HALF - 2 : b.x + HALF + 2;
+          const mid = r3((x1 + x2) / 2);
+          if (e.kind === "sib") {
+            return (
+              <g key={k}>
+                <line x1={x1} y1={a.y} x2={x2} y2={b.y} stroke={col} strokeWidth={sw} strokeDasharray={dash} />
+                {e.label && <text x={mid} y={a.y - 8} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>}
+              </g>
+            );
+          }
           return (
             <g key={k}>
-              <path d={`M ${a.x} ${y1} L ${a.x} ${ym} L ${b.x} ${ym} L ${b.x} ${y2}`} fill="none" stroke={col} strokeWidth={sw} strokeDasharray={dash} />
-              {e.label && (
-                <text x={r3((a.x + b.x) / 2)} y={r3(ym - 4)} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>
+              <line x1={x1} y1={a.y - 3} x2={x2} y2={b.y - 3} stroke={col} strokeWidth={e.hl ? 3 : 2} />
+              <line x1={x1} y1={a.y + 3} x2={x2} y2={b.y + 3} stroke={col} strokeWidth={e.hl ? 3 : 2} />
+              {e.label && <text x={mid} y={a.y - 10} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>}
+            </g>
+          );
+        })}
+        {nodes.map((n) => {
+          const fill = n.fill ?? "#ffffff";
+          const stroke = n.ring ?? "#3f3f46";
+          const sw = n.ring ? 3.5 : 2;
+          const lines = wrap(n.name, 12);
+          return (
+            <g key={n.id}>
+              {n.g === "m" && <rect x={n.x - HALF} y={n.y - HALF} width={HALF * 2} height={HALF * 2} rx={4} fill={fill} stroke={stroke} strokeWidth={sw} />}
+              {n.g === "f" && <circle cx={n.x} cy={n.y} r={HALF} fill={fill} stroke={stroke} strokeWidth={sw} />}
+              {n.g === "u" && (
+                <polygon
+                  points={`${n.x},${n.y - HALF - 4} ${n.x + HALF + 4},${n.y} ${n.x},${n.y + HALF + 4} ${n.x - HALF - 4},${n.y}`}
+                  fill={fill}
+                  stroke={stroke}
+                  strokeWidth={sw}
+                />
               )}
+              <text x={n.x} y={n.y + 6} textAnchor="middle" fontSize={17} fontWeight={700} fill="#27272a">
+                {n.g === "m" ? "+" : n.g === "f" ? "−" : "?"}
+              </text>
+              <text textAnchor="middle" fontSize={12.5} fontWeight={600} fill="#18181b">
+                {lines.map((ln, k) => (
+                  <tspan key={k} x={n.x} y={n.y + HALF + 17 + k * 14}>{ln}</tspan>
+                ))}
+              </text>
             </g>
           );
-        }
-        const x1 = a.x < b.x ? a.x + HALF + 2 : a.x - HALF - 2;
-        const x2 = a.x < b.x ? b.x - HALF - 2 : b.x + HALF + 2;
-        const mid = r3((x1 + x2) / 2);
-        if (e.kind === "sib") {
-          return (
-            <g key={k}>
-              <line x1={x1} y1={a.y} x2={x2} y2={b.y} stroke={col} strokeWidth={sw} strokeDasharray={dash} />
-              {e.label && <text x={mid} y={a.y - 8} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>}
-            </g>
-          );
-        }
-        return (
-          <g key={k}>
-            <line x1={x1} y1={a.y - 3} x2={x2} y2={b.y - 3} stroke={col} strokeWidth={e.hl ? 3 : 2} />
-            <line x1={x1} y1={a.y + 3} x2={x2} y2={b.y + 3} stroke={col} strokeWidth={e.hl ? 3 : 2} />
-            {e.label && <text x={mid} y={a.y - 10} textAnchor="middle" fontSize={10} fill="#52525b">{e.label}</text>}
-          </g>
-        );
-      })}
-      {nodes.map((n) => {
-        const fill = n.fill ?? "#ffffff";
-        const stroke = n.ring ?? "#3f3f46";
-        const sw = n.ring ? 3.5 : 2;
-        const lines = wrap(n.name, 12);
-        return (
-          <g key={n.id}>
-            {n.g === "m" && <rect x={n.x - HALF} y={n.y - HALF} width={HALF * 2} height={HALF * 2} rx={4} fill={fill} stroke={stroke} strokeWidth={sw} />}
-            {n.g === "f" && <circle cx={n.x} cy={n.y} r={HALF} fill={fill} stroke={stroke} strokeWidth={sw} />}
-            {n.g === "u" && (
-              <polygon
-                points={`${n.x},${n.y - HALF - 4} ${n.x + HALF + 4},${n.y} ${n.x},${n.y + HALF + 4} ${n.x - HALF - 4},${n.y}`}
-                fill={fill}
-                stroke={stroke}
-                strokeWidth={sw}
-              />
-            )}
-            <text x={n.x} y={n.y + 6} textAnchor="middle" fontSize={17} fontWeight={700} fill="#27272a">
-              {n.g === "m" ? "+" : n.g === "f" ? "−" : "?"}
-            </text>
-            <text textAnchor="middle" fontSize={12.5} fontWeight={600} fill="#18181b">
-              {lines.map((ln, k) => (
-                <tspan key={k} x={n.x} y={n.y + HALF + 17 + k * 14}>{ln}</tspan>
-              ))}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+        })}
+      </svg>
+    </div>
   );
 }
 

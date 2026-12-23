@@ -597,20 +597,22 @@ export function TreeSvg({
   for (const s of specs) targets[s.id] = [padX + s.x * (width - 2 * padX), padTop + s.depth * levelGap];
   const pos = useTween(targets);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label={ariaLabel}>
-      <TreeSvgInner
-        specs={specs}
-        edges={edges}
-        pos={pos}
-        r={r}
-        look={look}
-        linkLook={linkLook}
-        badge={badge}
-        onNodeClick={onNodeClick}
-        onNodeHover={onNodeHover}
-      />
-      {children?.(pos)}
-    </svg>
+    <div className="min-w-0">
+      <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none overflow-visible" role="img" aria-label={ariaLabel}>
+        <TreeSvgInner
+          specs={specs}
+          edges={edges}
+          pos={pos}
+          r={r}
+          look={look}
+          linkLook={linkLook}
+          badge={badge}
+          onNodeClick={onNodeClick}
+          onNodeHover={onNodeHover}
+        />
+        {children?.(pos)}
+      </svg>
+    </div>
   );
 }
 
@@ -677,80 +679,82 @@ export function GraphSvg({
 }) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label={ariaLabel}>
-      {edges.map((e) => {
-        const a = byId.get(e.u);
-        const b = byId.get(e.v);
-        if (!a || !b) return null;
-        const st = edgeLook?.(e);
-        const g = edgeGeom(a, b, r, e.bend ?? 0, !!e.directed);
-        const col = st?.color ?? "#c4c4cc";
-        const wd = st?.width ?? 2;
-        const ah = 7 + wd;
-        return (
-          <g key={e.key} opacity={st?.opacity ?? 1} onClick={onEdgeClick ? () => onEdgeClick(e) : undefined} style={{ cursor: onEdgeClick ? "pointer" : undefined }}>
-            {onEdgeClick && <path d={g.d} stroke="transparent" strokeWidth={16} fill="none" />}
-            <path d={g.d} stroke={col} strokeWidth={wd} strokeDasharray={st?.dash} fill="none" strokeLinecap="round" className="transition-[stroke,stroke-width] duration-200" />
-            {e.directed && (
-              <path
-                d={`M${g.ex},${g.ey} L${g.ex - g.tx * ah - g.ty * ah * 0.5},${g.ey - g.ty * ah + g.tx * ah * 0.5} L${g.ex - g.tx * ah + g.ty * ah * 0.5},${g.ey - g.ty * ah - g.tx * ah * 0.5} Z`}
-                fill={col}
-                className="transition-[fill] duration-200"
-              />
-            )}
-            {e.w !== undefined && (
-              <g transform={`translate(${g.lx} ${g.ly})`}>
-                <rect x={-11} y={-9} width={22} height={18} rx={5} fill={st?.labelBg ?? "#ffffff"} stroke={col} strokeWidth={1} />
-                <text textAnchor="middle" dy="0.35em" fontSize={11.5} fontWeight={700} fill={st?.labelColor ?? C.text} style={{ pointerEvents: "none" }}>
-                  {e.w}
-                </text>
-              </g>
-            )}
-          </g>
-        );
-      })}
-      {nodes.map((nd) => {
-        const st = look?.(nd.id);
-        const fill = st?.fill ?? "#ffffff";
-        const bd = badge?.(nd.id);
-        const bp = bd?.pos ?? "above";
-        const bx = bp === "left" ? -r - 5 : bp === "right" ? r + 5 : 0;
-        const by = bp === "above" ? -r - 7 : bp === "below" ? r + 14 : 4;
-        return (
-          <g
-            key={nd.id}
-            transform={`translate(${nd.x} ${nd.y})`}
-            onClick={onNodeClick ? () => onNodeClick(nd.id) : undefined}
-            style={{ cursor: onNodeClick ? "pointer" : undefined }}
-            opacity={st?.opacity ?? 1}
-          >
-            {st?.ring && <circle r={r + 5} fill="none" stroke={st.ring} strokeWidth={3} />}
-            <circle r={r} fill={fill} stroke={st?.stroke ?? "#a1a1aa"} strokeWidth={2} strokeDasharray={st?.dashed ? "4 3" : undefined} className="transition-[fill,stroke] duration-200" />
-            <text textAnchor="middle" dy="0.35em" fontSize={13} fontWeight={700} fill={st?.text ?? textOn(fill)} style={{ pointerEvents: "none" }}>
-              {nd.label}
-            </text>
-            {bd && (
-              <text
-                x={bx}
-                y={by}
-                textAnchor={bp === "left" ? "end" : bp === "right" ? "start" : "middle"}
-                fontSize={11}
-                fontWeight={700}
-                fill={bd.color ?? C.muted}
-                paintOrder="stroke"
-                stroke="#ffffff"
-                strokeWidth={3.5}
-                strokeLinejoin="round"
-                style={{ pointerEvents: "none" }}
-              >
-                {bd.text}
+    <div className="min-w-0 overflow-x-auto">
+      <svg viewBox={`0 0 ${width} ${height}`} className={`block h-auto w-full select-none ${width >= 440 ? "max-sm:min-w-[26rem]" : ""}`} role="img" aria-label={ariaLabel}>
+        {edges.map((e) => {
+          const a = byId.get(e.u);
+          const b = byId.get(e.v);
+          if (!a || !b) return null;
+          const st = edgeLook?.(e);
+          const g = edgeGeom(a, b, r, e.bend ?? 0, !!e.directed);
+          const col = st?.color ?? "#c4c4cc";
+          const wd = st?.width ?? 2;
+          const ah = 7 + wd;
+          return (
+            <g key={e.key} opacity={st?.opacity ?? 1} onClick={onEdgeClick ? () => onEdgeClick(e) : undefined} style={{ cursor: onEdgeClick ? "pointer" : undefined }}>
+              {onEdgeClick && <path d={g.d} stroke="transparent" strokeWidth={16} fill="none" />}
+              <path d={g.d} stroke={col} strokeWidth={wd} strokeDasharray={st?.dash} fill="none" strokeLinecap="round" className="transition-[stroke,stroke-width] duration-200" />
+              {e.directed && (
+                <path
+                  d={`M${g.ex},${g.ey} L${g.ex - g.tx * ah - g.ty * ah * 0.5},${g.ey - g.ty * ah + g.tx * ah * 0.5} L${g.ex - g.tx * ah + g.ty * ah * 0.5},${g.ey - g.ty * ah - g.tx * ah * 0.5} Z`}
+                  fill={col}
+                  className="transition-[fill] duration-200"
+                />
+              )}
+              {e.w !== undefined && (
+                <g transform={`translate(${g.lx} ${g.ly})`}>
+                  <rect x={-11} y={-9} width={22} height={18} rx={5} fill={st?.labelBg ?? "#ffffff"} stroke={col} strokeWidth={1} />
+                  <text textAnchor="middle" dy="0.35em" fontSize={11.5} fontWeight={700} fill={st?.labelColor ?? C.text} style={{ pointerEvents: "none" }}>
+                    {e.w}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {nodes.map((nd) => {
+          const st = look?.(nd.id);
+          const fill = st?.fill ?? "#ffffff";
+          const bd = badge?.(nd.id);
+          const bp = bd?.pos ?? "above";
+          const bx = bp === "left" ? -r - 5 : bp === "right" ? r + 5 : 0;
+          const by = bp === "above" ? -r - 7 : bp === "below" ? r + 14 : 4;
+          return (
+            <g
+              key={nd.id}
+              transform={`translate(${nd.x} ${nd.y})`}
+              onClick={onNodeClick ? () => onNodeClick(nd.id) : undefined}
+              style={{ cursor: onNodeClick ? "pointer" : undefined }}
+              opacity={st?.opacity ?? 1}
+            >
+              {st?.ring && <circle r={r + 5} fill="none" stroke={st.ring} strokeWidth={3} />}
+              <circle r={r} fill={fill} stroke={st?.stroke ?? "#a1a1aa"} strokeWidth={2} strokeDasharray={st?.dashed ? "4 3" : undefined} className="transition-[fill,stroke] duration-200" />
+              <text textAnchor="middle" dy="0.35em" fontSize={13} fontWeight={700} fill={st?.text ?? textOn(fill)} style={{ pointerEvents: "none" }}>
+                {nd.label}
               </text>
-            )}
-          </g>
-        );
-      })}
-      {children}
-    </svg>
+              {bd && (
+                <text
+                  x={bx}
+                  y={by}
+                  textAnchor={bp === "left" ? "end" : bp === "right" ? "start" : "middle"}
+                  fontSize={11}
+                  fontWeight={700}
+                  fill={bd.color ?? C.muted}
+                  paintOrder="stroke"
+                  stroke="#ffffff"
+                  strokeWidth={3.5}
+                  strokeLinejoin="round"
+                  style={{ pointerEvents: "none" }}
+                >
+                  {bd.text}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {children}
+      </svg>
+    </div>
   );
 }
 

@@ -460,25 +460,27 @@ export function ArchCanvas({
   const uid = `ac${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const geom = makeGeom(nodes, edges);
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={`block h-auto w-full select-none ${className}`} style={{ fontVariantNumeric: "tabular-nums" }}>
-      <defs>
-        <filter id={`${uid}-sh`} x="-10%" y="-20%" width="120%" height="150%">
-          <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#18181b" floodOpacity="0.08" />
-        </filter>
-        <style>{`.sdb-flow{stroke-dasharray:6 5;animation:sdb-march 0.9s linear infinite}@keyframes sdb-march{to{stroke-dashoffset:-11}}@media (prefers-reduced-motion: reduce){.sdb-flow{animation:none}}`}</style>
-      </defs>
-      {background?.(geom)}
-      {edges.map((e, i) => (
-        <EdgeShape key={e.id ?? `${e.from}-${e.to}-${i}`} e={e} g={edgeGeom(geom.node(e.from), geom.node(e.to), e.curve ?? 0)} onClick={onEdgeClick} />
-      ))}
-      {nodes.map((n) => (
-        <NodeShape key={n.id} n={n} uid={uid} onClick={onNodeClick} />
-      ))}
-      {packets.map((p) => (
-        <PacketShape key={p.id} p={p} at={geom.point(p.from, p.to, p.t, p.curve)} />
-      ))}
-      {children?.(geom)}
-    </svg>
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className={`block h-auto w-full select-none ${className}`} style={{ fontVariantNumeric: "tabular-nums" }}>
+        <defs>
+          <filter id={`${uid}-sh`} x="-10%" y="-20%" width="120%" height="150%">
+            <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#18181b" floodOpacity="0.08" />
+          </filter>
+          <style>{`.sdb-flow{stroke-dasharray:6 5;animation:sdb-march 0.9s linear infinite}@keyframes sdb-march{to{stroke-dashoffset:-11}}@media (prefers-reduced-motion: reduce){.sdb-flow{animation:none}}`}</style>
+        </defs>
+        {background?.(geom)}
+        {edges.map((e, i) => (
+          <EdgeShape key={e.id ?? `${e.from}-${e.to}-${i}`} e={e} g={edgeGeom(geom.node(e.from), geom.node(e.to), e.curve ?? 0)} onClick={onEdgeClick} />
+        ))}
+        {nodes.map((n) => (
+          <NodeShape key={n.id} n={n} uid={uid} onClick={onNodeClick} />
+        ))}
+        {packets.map((p) => (
+          <PacketShape key={p.id} p={p} at={geom.point(p.from, p.to, p.t, p.curve)} />
+        ))}
+        {children?.(geom)}
+      </svg>
+    </div>
   );
 }
 

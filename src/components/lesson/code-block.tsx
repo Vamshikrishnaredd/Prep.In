@@ -77,13 +77,13 @@ export function CodeBlock({
           <span className="font-mono uppercase tracking-wider text-zinc-400">{lang === "python" ? "py" : lang}</span>
         </div>
       )}
-      <pre className="overflow-x-auto py-3 font-mono text-[13px] leading-6">
+      <pre className="overflow-x-auto py-3 font-mono text-[13px] leading-6 max-sm:text-[12px] max-sm:leading-[1.4rem]">
         <code className="grid min-w-max grid-cols-[auto_1fr]">
           {lines.map((line, idx) => {
             const on = hl.has(idx + 1);
             return (
               <span key={idx} className="contents">
-                <span className={`select-none pl-4 pr-4 text-right text-zinc-300 ${on ? "bg-amber-50" : ""}`}>{idx + 1}</span>
+                <span className={`select-none pl-4 pr-4 text-right max-sm:pl-3 max-sm:pr-3 text-zinc-300 ${on ? "bg-amber-50" : ""}`}>{idx + 1}</span>
                 <span className={`pr-6 text-zinc-800 ${on ? "bg-amber-50" : ""}`}>{line ? highlight(line, lang) : " "}</span>
               </span>
             );

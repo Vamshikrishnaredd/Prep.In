@@ -280,38 +280,40 @@ export function ChunkingLab() {
       }
     >
       <div className="space-y-3">
-        <svg viewBox={`0 0 ${SVG_W} 106`} className="h-auto w-full" role="img" aria-label="Chunks laid along the document, coloured by similarity to the question">
-          <rect x={sx(FACT[0])} y={8} width={Math.max(3, r3(sx(FACT[1]) - sx(FACT[0])))} height={84} fill={C.orange} opacity={0.35} />
-          <text x={sx(FACT[0])} y={100} fontSize={10} fill={C.orange} textAnchor="middle">key fact</text>
-          {chunks.map((c) => {
-            const x0 = sx(c.start);
-            const w = Math.max(2, r3(sx(c.end) - x0 - 1));
-            const bg = seq(c.score);
-            const stroke = c.fact === "whole" ? C.green : c.fact === "part" ? C.red : "#d4d4d8";
-            return (
-              <g key={c.index}>
-                <rect
-                  x={x0}
-                  y={rowY[c.index % 2]}
-                  width={w}
-                  height={26}
-                  rx={3}
-                  fill={bg}
-                  stroke={stroke}
-                  strokeWidth={c.index === best.index ? 3 : 1.5}
-                  strokeDasharray={c.fact === "part" ? "4 3" : undefined}
-                >
-                  <title>{`Words ${c.start + 1} to ${c.end}: score ${c.score.toFixed(3)}`}</title>
-                </rect>
-                {w >= 30 && (
-                  <text x={r3(x0 + w / 2)} y={rowY[c.index % 2] + 17} fontSize={10} textAnchor="middle" fill={textOn(bg)}>
-                    {c.score.toFixed(2)}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+        <div className="min-w-0">
+          <svg viewBox={`0 0 ${SVG_W} 106`} className="h-auto w-full" role="img" aria-label="Chunks laid along the document, coloured by similarity to the question">
+            <rect x={sx(FACT[0])} y={8} width={Math.max(3, r3(sx(FACT[1]) - sx(FACT[0])))} height={84} fill={C.orange} opacity={0.35} />
+            <text x={sx(FACT[0])} y={100} fontSize={10} fill={C.orange} textAnchor="middle">key fact</text>
+            {chunks.map((c) => {
+              const x0 = sx(c.start);
+              const w = Math.max(2, r3(sx(c.end) - x0 - 1));
+              const bg = seq(c.score);
+              const stroke = c.fact === "whole" ? C.green : c.fact === "part" ? C.red : "#d4d4d8";
+              return (
+                <g key={c.index}>
+                  <rect
+                    x={x0}
+                    y={rowY[c.index % 2]}
+                    width={w}
+                    height={26}
+                    rx={3}
+                    fill={bg}
+                    stroke={stroke}
+                    strokeWidth={c.index === best.index ? 3 : 1.5}
+                    strokeDasharray={c.fact === "part" ? "4 3" : undefined}
+                  >
+                    <title>{`Words ${c.start + 1} to ${c.end}: score ${c.score.toFixed(3)}`}</title>
+                  </rect>
+                  {w >= 30 && (
+                    <text x={r3(x0 + w / 2)} y={rowY[c.index % 2] + 17} fontSize={10} textAnchor="middle" fill={textOn(bg)}>
+                      {c.score.toFixed(2)}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
+        </div>
         <div className="text-[11px] text-zinc-500">Green outline: holds the whole fact. Red dashed: cuts the fact. Thick outline: the best-scoring chunk.</div>
 
         <Readouts cols={4}>

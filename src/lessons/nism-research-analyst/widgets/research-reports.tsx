@@ -466,17 +466,19 @@ export function TargetRating() {
           <Readout label="12-month equivalent" value={`${r1(r12)}%`} sub={h === 12 ? "same as above" : "annualised"} />
           <Readout label="Rating" value={rating} color={col} />
         </Readouts>
-        <svg viewBox="0 0 560 70" className="mt-4 h-auto w-full max-w-xl" role="img" aria-label="Rating bands from sell to buy with a marker at the 12-month equivalent return">
-          <rect x={bandX(-40)} y={22} width={bandX(-10) - bandX(-40)} height={18} fill={mix(C.red, "#ffffff", 0.6)} />
-          <rect x={bandX(-10)} y={22} width={bandX(10) - bandX(-10)} height={18} fill={mix(C.yellow, "#ffffff", 0.6)} />
-          <rect x={bandX(10)} y={22} width={bandX(40) - bandX(10)} height={18} fill={mix(C.green, "#ffffff", 0.6)} />
-          <text x={bandX(-25)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Sell</text>
-          <text x={bandX(0)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Hold</text>
-          <text x={bandX(25)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Buy</text>
-          <text x={bandX(-10)} y={16} textAnchor="middle" fontSize={10} fill="#52525b">−10%</text>
-          <text x={bandX(10)} y={16} textAnchor="middle" fontSize={10} fill="#52525b">+10%</text>
-          <polygon points={`${bandX(r12)},40 ${bandX(r12) - 6},30 ${bandX(r12) + 6},30`} fill="#18181b" />
-        </svg>
+        <div className="min-w-0">
+          <svg viewBox="0 0 560 70" className="mt-4 h-auto w-full max-w-xl" role="img" aria-label="Rating bands from sell to buy with a marker at the 12-month equivalent return">
+            <rect x={bandX(-40)} y={22} width={bandX(-10) - bandX(-40)} height={18} fill={mix(C.red, "#ffffff", 0.6)} />
+            <rect x={bandX(-10)} y={22} width={bandX(10) - bandX(-10)} height={18} fill={mix(C.yellow, "#ffffff", 0.6)} />
+            <rect x={bandX(10)} y={22} width={bandX(40) - bandX(10)} height={18} fill={mix(C.green, "#ffffff", 0.6)} />
+            <text x={bandX(-25)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Sell</text>
+            <text x={bandX(0)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Hold</text>
+            <text x={bandX(25)} y={55} textAnchor="middle" fontSize={11} fill="#3f3f46">Buy</text>
+            <text x={bandX(-10)} y={16} textAnchor="middle" fontSize={10} fill="#52525b">−10%</text>
+            <text x={bandX(10)} y={16} textAnchor="middle" fontSize={10} fill="#52525b">+10%</text>
+            <polygon points={`${bandX(r12)},40 ${bandX(r12) - 6},30 ${bandX(r12) + 6},30`} fill="#18181b" />
+          </svg>
+        </div>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[420px] border-collapse text-center text-xs">
             <caption className="pb-1 text-left text-[11px] text-zinc-600">12-month equivalent return if the estimate or the multiple turns out different</caption>

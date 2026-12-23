@@ -196,3 +196,149 @@ body {
     animation: none;
   }
 }
+
+/* ---------- Phones and touch screens ---------- */
+
+@layer base {
+  /* A quick double tap on "Next" steps twice; it should not zoom the page. */
+  a,
+  button,
+  summary,
+  label,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Chips and small text buttons inside figures: tall enough for a finger. */
+  @media (pointer: coarse) {
+    main button[class*="px-"][class*="py-"] {
+      min-height: 2.25rem;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  /* Sliders: a thumb a finger can grab, while an up/down swipe over the slider still scrolls the page. */
+  .pi-range {
+    height: 36px;
+    touch-action: pan-y;
+  }
+  .pi-range::-webkit-slider-thumb {
+    margin-top: -10px;
+    width: 26px;
+    height: 26px;
+  }
+  .pi-range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+  /* iPhones zoom the whole page when a field with smaller text gets focus. */
+  input:not([type="range"], [type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 639.98px) {
+  /* Charts are laid out again at phone size (see Plot); --phone is that size. */
+  .pi-plot {
+    aspect-ratio: var(--phone);
+    overflow: visible;
+  }
+  /* Hand-drawn diagrams with a wide coordinate system (viewBox 500 or more units across) would shrink
+     to unreadable text. They keep a readable size and their parent scrolls sideways instead. */
+  main svg[viewBox^="0 0 5"]:not(.pi-plot, [width], [aria-hidden]) {
+    min-width: 30rem;
+  }
+  main svg[viewBox^="0 0 6"]:not(.pi-plot, [width], [aria-hidden]) {
+    min-width: 35rem;
+  }
+  main svg[viewBox^="0 0 7"]:not(.pi-plot, [width], [aria-hidden]) {
+    min-width: 39rem;
+  }
+  main svg[viewBox^="0 0 8"]:not(.pi-plot, [width], [aria-hidden]) {
+    min-width: 44rem;
+  }
+  main svg[viewBox^="0 0 9"]:not(.pi-plot, [width], [aria-hidden]) {
+    min-width: 48rem;
+  }
+  main :has(> svg:is([viewBox^="0 0 5"], [viewBox^="0 0 6"], [viewBox^="0 0 7"], [viewBox^="0 0 8"], [viewBox^="0 0 9"]):not(.pi-plot, [width], [aria-hidden])) {
+    overflow: auto hidden;
+  }
+}
+
+/* A formula that wraps at its operators (see FitMath). */
+.katex-display.pi-wrap > .katex {
+  white-space: normal;
+}
+.pi-wrap .pi-line {
+  display: block;
+}
+.pi-wrap .pi-line + .pi-line {
+  margin-top: 0.5em;
+}
+.pi-wrap .pi-keep {
+  display: inline-block;
+  white-space: nowrap;
+}
+.pi-wrap .katex-base {
+  margin-block: 0.22em;
+}
+/* The gap that separated two statements would push a line of its own off centre. */
+.pi-wrap .katex-base > .mspace:has(+ .allowbreak) {
+  display: none;
+}
+
+/* Boxes that lessons place straight under each other keep a gap when they stack on a phone. The margin
+   collapses with any spacing already there, and a margin class on the box itself wins. */
+@layer components {
+  @media (max-width: 639.98px) {
+    :not([class*="grid"], [class*="flex"]) > * + .pi-gap {
+      margin-top: 0.75rem;
+    }
+  }
+}
+
+/* Anything that scrolls sideways fades out at the edge that has more to show. Without overflow the
+   scroll timeline is inactive, so nothing fades; browsers without scroll timelines just scroll. */
+@property --fade-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes pi-edges {
+  0% {
+    --fade-l: 0px;
+    --fade-r: 36px;
+  }
+  12% {
+    --fade-l: 36px;
+  }
+  88% {
+    --fade-r: 36px;
+  }
+  100% {
+    --fade-l: 36px;
+    --fade-r: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  main .overflow-x-auto {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    animation: pi-edges linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @media (max-width: 639.98px) {
+    main :has(> svg:is([viewBox^="0 0 5"], [viewBox^="0 0 6"], [viewBox^="0 0 7"], [viewBox^="0 0 8"], [viewBox^="0 0 9"]):not(.pi-plot, [width], [aria-hidden])) {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+      animation: pi-edges linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}

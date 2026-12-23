@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Bars, FnPath, HLine, Label, Legend, Plot, Polyline, Seg, VLine, eventToData, type Scale } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -258,7 +258,7 @@ export function LogRegTrainer() {
     setPlaying(false);
   }
 
-  function addAt(e: PointerEvent<SVGRectElement>, s: Scale) {
+  function addAt(e: MouseEvent<SVGRectElement>, s: Scale) {
     if (pts.length >= 140) return;
     const [x, y] = eventToData(e, s);
     setPts([...pts, { x, y, c: addClass }]);
@@ -349,7 +349,7 @@ export function LogRegTrainer() {
           {(s) => (
             <>
               <RegionRects s={s} grid={grid} />
-              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onPointerDown={(e) => addAt(e, s)} />
+              <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onClick={(e) => addAt(e, s)} />
               {thrLine && Math.abs(thr - 0.5) > 0.005 && <Seg s={s} x1={thrLine[0][0]} y1={thrLine[0][1]} x2={thrLine[1][0]} y2={thrLine[1][1]} color={C.violet} width={2} dash="7 5" />}
               {boundary && <Seg s={s} x1={boundary[0][0]} y1={boundary[0][1]} x2={boundary[1][0]} y2={boundary[1][1]} color={C.ink} width={2.5} />}
               {pts.map((p, i) => (

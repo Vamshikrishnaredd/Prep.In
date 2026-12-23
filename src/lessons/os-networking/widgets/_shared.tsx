@@ -132,167 +132,169 @@ export function SequenceDiagram({
   const hasRight = messages.some((m) => m.rightState);
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className="block h-auto w-full select-none" style={{ fontVariantNumeric: "tabular-nums" }}>
-      {/* lane headers and lifelines */}
-      {lanes.map((l) => {
-        const x = laneX.get(l.id) ?? 0;
-        const col = l.color ?? C.ink;
-        return (
-          <g key={l.id}>
-            <line x1={x} x2={x} y1={top - 4} y2={height - 6} stroke={C.faint} strokeDasharray="3 4" strokeWidth={1.25} />
-            <rect x={x - 62} y={4} width={124} height={l.sub ? 38 : 30} rx={9} fill="#fff" stroke={col} strokeWidth={1.75} />
-            <text x={x} y={l.sub ? 20 : 24} textAnchor="middle" fontSize={13} fontWeight={650} fill={col}>
-              {l.label}
-            </text>
-            {l.sub && (
-              <text x={x} y={34} textAnchor="middle" fontSize={10.5} fill={C.muted}>
-                {l.sub}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      {hasLeft && (
-        <text x={8} y={top - 6} fontSize={10} fontWeight={600} fill={C.faint} letterSpacing={0.6}>
-          STATE
-        </text>
-      )}
-      {hasRight && (
-        <text x={width - 8} y={top - 6} textAnchor="end" fontSize={10} fontWeight={600} fill={C.faint} letterSpacing={0.6}>
-          STATE
-        </text>
-      )}
-
-      {messages.map((m, k) => {
-        if (k >= shown) return null;
-        const y0 = top + k * rowH + 10;
-        const y1 = y0 + rowH * 0.5;
-        const xf = laneX.get(m.from) ?? 0;
-        const xt = laneX.get(m.to) ?? 0;
-        const col = m.color ?? C.blue;
-        const isActive = animate && k === shown - 1;
-        const emph = k === hi;
-        const faded = !emph && shown > 1 ? 0.78 : 1;
-
-        const states = (
-          <>
-            {m.leftState && (
-              <g className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 300ms ease-out 550ms both" } : undefined}>
-                <rect x={4} y={y1 - 11} width={margin - 22} height={19} rx={5} fill={emph ? C.ink : "#f4f4f5"} />
-                <text x={4 + (margin - 22) / 2} y={y1 + 2.5} textAnchor="middle" fontSize={9.5} fontWeight={650} fill={emph ? "#fff" : C.text} fontFamily="ui-monospace, monospace">
-                  {m.leftState}
-                </text>
-              </g>
-            )}
-            {m.rightState && (
-              <g className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 300ms ease-out 550ms both" } : undefined}>
-                <rect x={width - margin + 18} y={y1 - 11} width={margin - 22} height={19} rx={5} fill={emph ? C.ink : "#f4f4f5"} />
-                <text x={width - margin + 18 + (margin - 22) / 2} y={y1 + 2.5} textAnchor="middle" fontSize={9.5} fontWeight={650} fill={emph ? "#fff" : C.text} fontFamily="ui-monospace, monospace">
-                  {m.rightState}
-                </text>
-              </g>
-            )}
-          </>
-        );
-
-        if (m.note) {
-          const xa = Math.min(xf, xt) - 50;
-          const xb = Math.max(xf, xt) + 50;
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel} className="block h-auto w-full select-none" style={{ fontVariantNumeric: "tabular-nums" }}>
+        {/* lane headers and lifelines */}
+        {lanes.map((l) => {
+          const x = laneX.get(l.id) ?? 0;
+          const col = l.color ?? C.ink;
           return (
-            <g key={k} opacity={faded} className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 400ms ease-out both" } : undefined}>
-              <rect x={xa} y={y0 - 2} width={xb - xa} height={rowH - 12} rx={8} fill={col} fillOpacity={0.1} stroke={col} strokeOpacity={0.5} />
-              <text x={(xa + xb) / 2} y={y0 + (m.detail ? 13 : 19)} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
+            <g key={l.id}>
+              <line x1={x} x2={x} y1={top - 4} y2={height - 6} stroke={C.faint} strokeDasharray="3 4" strokeWidth={1.25} />
+              <rect x={x - 62} y={4} width={124} height={l.sub ? 38 : 30} rx={9} fill="#fff" stroke={col} strokeWidth={1.75} />
+              <text x={x} y={l.sub ? 20 : 24} textAnchor="middle" fontSize={13} fontWeight={650} fill={col}>
+                {l.label}
+              </text>
+              {l.sub && (
+                <text x={x} y={34} textAnchor="middle" fontSize={10.5} fill={C.muted}>
+                  {l.sub}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {hasLeft && (
+          <text x={8} y={top - 6} fontSize={10} fontWeight={600} fill={C.faint} letterSpacing={0.6}>
+            STATE
+          </text>
+        )}
+        {hasRight && (
+          <text x={width - 8} y={top - 6} textAnchor="end" fontSize={10} fontWeight={600} fill={C.faint} letterSpacing={0.6}>
+            STATE
+          </text>
+        )}
+
+        {messages.map((m, k) => {
+          if (k >= shown) return null;
+          const y0 = top + k * rowH + 10;
+          const y1 = y0 + rowH * 0.5;
+          const xf = laneX.get(m.from) ?? 0;
+          const xt = laneX.get(m.to) ?? 0;
+          const col = m.color ?? C.blue;
+          const isActive = animate && k === shown - 1;
+          const emph = k === hi;
+          const faded = !emph && shown > 1 ? 0.78 : 1;
+
+          const states = (
+            <>
+              {m.leftState && (
+                <g className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 300ms ease-out 550ms both" } : undefined}>
+                  <rect x={4} y={y1 - 11} width={margin - 22} height={19} rx={5} fill={emph ? C.ink : "#f4f4f5"} />
+                  <text x={4 + (margin - 22) / 2} y={y1 + 2.5} textAnchor="middle" fontSize={9.5} fontWeight={650} fill={emph ? "#fff" : C.text} fontFamily="ui-monospace, monospace">
+                    {m.leftState}
+                  </text>
+                </g>
+              )}
+              {m.rightState && (
+                <g className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 300ms ease-out 550ms both" } : undefined}>
+                  <rect x={width - margin + 18} y={y1 - 11} width={margin - 22} height={19} rx={5} fill={emph ? C.ink : "#f4f4f5"} />
+                  <text x={width - margin + 18 + (margin - 22) / 2} y={y1 + 2.5} textAnchor="middle" fontSize={9.5} fontWeight={650} fill={emph ? "#fff" : C.text} fontFamily="ui-monospace, monospace">
+                    {m.rightState}
+                  </text>
+                </g>
+              )}
+            </>
+          );
+
+          if (m.note) {
+            const xa = Math.min(xf, xt) - 50;
+            const xb = Math.max(xf, xt) + 50;
+            return (
+              <g key={k} opacity={faded} className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 400ms ease-out both" } : undefined}>
+                <rect x={xa} y={y0 - 2} width={xb - xa} height={rowH - 12} rx={8} fill={col} fillOpacity={0.1} stroke={col} strokeOpacity={0.5} />
+                <text x={(xa + xb) / 2} y={y0 + (m.detail ? 13 : 19)} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
+                  {m.label}
+                </text>
+                {m.detail && (
+                  <text x={(xa + xb) / 2} y={y0 + 27} textAnchor="middle" fontSize={10.5} fill={C.text}>
+                    {m.detail}
+                  </text>
+                )}
+                {states}
+              </g>
+            );
+          }
+
+          const xe = m.lost ? xf + (xt - xf) * 0.55 : xt;
+          const ye = m.lost ? y0 + (y1 - y0) * 0.55 : y1;
+          const dir = Math.sign(xt - xf) || 1;
+          const len = Math.hypot(xe - xf, ye - y0);
+          const ux = (xe - xf) / len;
+          const uy = (ye - y0) / len;
+          const hx = xe - ux * 9;
+          const hy = ye - uy * 9;
+          const mx = (xf + xt) / 2;
+          const my = (y0 + y1) / 2;
+          return (
+            <g key={k} opacity={faded}>
+              <line
+                x1={xf}
+                y1={y0}
+                x2={hx}
+                y2={hy}
+                stroke={col}
+                strokeWidth={emph ? 2.6 : 2}
+                strokeDasharray={m.dashed ? "6 4" : isActive ? "1" : undefined}
+                pathLength={isActive && !m.dashed ? 1 : undefined}
+                className={isActive ? "osn-anim" : undefined}
+                style={isActive && !m.dashed ? { animation: "osn-draw 650ms ease-in-out both" } : undefined}
+              />
+              {!m.lost && (
+                <path
+                  d={`M${xe},${ye}L${hx - uy * 5},${hy + ux * 5}L${hx + uy * 5},${hy - ux * 5}Z`}
+                  fill={col}
+                  className={isActive ? "osn-anim" : undefined}
+                  style={isActive ? { animation: "osn-appear 150ms ease-out 560ms both" } : undefined}
+                />
+              )}
+              {m.lost && (
+                <g stroke={C.red} strokeWidth={3} strokeLinecap="round" className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 150ms ease-out 560ms both" } : undefined}>
+                  <line x1={xe - 7} y1={ye - 7} x2={xe + 7} y2={ye + 7} />
+                  <line x1={xe - 7} y1={ye + 7} x2={xe + 7} y2={ye - 7} />
+                </g>
+              )}
+              {isActive && (
+                <g className="osn-anim" style={flyStyle(xf, y0, xe, ye, 650)}>
+                  <circle r={6.5} fill={col} stroke="#fff" strokeWidth={2} />
+                </g>
+              )}
+              <text
+                x={mx}
+                y={my - 7 - (dir > 0 ? 0 : 0)}
+                textAnchor="middle"
+                fontSize={12.5}
+                fontWeight={700}
+                fill={m.lost ? C.red : col}
+                paintOrder="stroke"
+                stroke="#fff"
+                strokeWidth={4}
+                strokeLinejoin="round"
+              >
                 {m.label}
               </text>
+              {m.locked && <Padlock x={mx - m.label.length * 4.1 - 12} y={my - 11} color={col} />}
               {m.detail && (
-                <text x={(xa + xb) / 2} y={y0 + 27} textAnchor="middle" fontSize={10.5} fill={C.text}>
+                <text
+                  x={mx}
+                  y={my + 15}
+                  textAnchor="middle"
+                  fontSize={10.5}
+                  fill={C.text}
+                  fontFamily="ui-monospace, monospace"
+                  paintOrder="stroke"
+                  stroke="#fff"
+                  strokeWidth={4}
+                  strokeLinejoin="round"
+                >
                   {m.detail}
                 </text>
               )}
               {states}
             </g>
           );
-        }
-
-        const xe = m.lost ? xf + (xt - xf) * 0.55 : xt;
-        const ye = m.lost ? y0 + (y1 - y0) * 0.55 : y1;
-        const dir = Math.sign(xt - xf) || 1;
-        const len = Math.hypot(xe - xf, ye - y0);
-        const ux = (xe - xf) / len;
-        const uy = (ye - y0) / len;
-        const hx = xe - ux * 9;
-        const hy = ye - uy * 9;
-        const mx = (xf + xt) / 2;
-        const my = (y0 + y1) / 2;
-        return (
-          <g key={k} opacity={faded}>
-            <line
-              x1={xf}
-              y1={y0}
-              x2={hx}
-              y2={hy}
-              stroke={col}
-              strokeWidth={emph ? 2.6 : 2}
-              strokeDasharray={m.dashed ? "6 4" : isActive ? "1" : undefined}
-              pathLength={isActive && !m.dashed ? 1 : undefined}
-              className={isActive ? "osn-anim" : undefined}
-              style={isActive && !m.dashed ? { animation: "osn-draw 650ms ease-in-out both" } : undefined}
-            />
-            {!m.lost && (
-              <path
-                d={`M${xe},${ye}L${hx - uy * 5},${hy + ux * 5}L${hx + uy * 5},${hy - ux * 5}Z`}
-                fill={col}
-                className={isActive ? "osn-anim" : undefined}
-                style={isActive ? { animation: "osn-appear 150ms ease-out 560ms both" } : undefined}
-              />
-            )}
-            {m.lost && (
-              <g stroke={C.red} strokeWidth={3} strokeLinecap="round" className={isActive ? "osn-anim" : undefined} style={isActive ? { animation: "osn-appear 150ms ease-out 560ms both" } : undefined}>
-                <line x1={xe - 7} y1={ye - 7} x2={xe + 7} y2={ye + 7} />
-                <line x1={xe - 7} y1={ye + 7} x2={xe + 7} y2={ye - 7} />
-              </g>
-            )}
-            {isActive && (
-              <g className="osn-anim" style={flyStyle(xf, y0, xe, ye, 650)}>
-                <circle r={6.5} fill={col} stroke="#fff" strokeWidth={2} />
-              </g>
-            )}
-            <text
-              x={mx}
-              y={my - 7 - (dir > 0 ? 0 : 0)}
-              textAnchor="middle"
-              fontSize={12.5}
-              fontWeight={700}
-              fill={m.lost ? C.red : col}
-              paintOrder="stroke"
-              stroke="#fff"
-              strokeWidth={4}
-              strokeLinejoin="round"
-            >
-              {m.label}
-            </text>
-            {m.locked && <Padlock x={mx - m.label.length * 4.1 - 12} y={my - 11} color={col} />}
-            {m.detail && (
-              <text
-                x={mx}
-                y={my + 15}
-                textAnchor="middle"
-                fontSize={10.5}
-                fill={C.text}
-                fontFamily="ui-monospace, monospace"
-                paintOrder="stroke"
-                stroke="#fff"
-                strokeWidth={4}
-                strokeLinejoin="round"
-              >
-                {m.detail}
-              </text>
-            )}
-            {states}
-          </g>
-        );
-      })}
-    </svg>
+        })}
+      </svg>
+    </div>
   );
 }
 
