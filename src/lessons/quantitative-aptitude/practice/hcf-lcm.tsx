@@ -5,7 +5,10 @@ import { frac, gcd, lcm, num, opts, pick, ri, sample, shuffle, textOpts, unit, t
 
 const hcfAll = (a: readonly number[]) => a.reduce((x, y) => gcd(x, y));
 const lcmAll = (a: readonly number[]) => a.reduce((x, y) => lcm(x, y));
-const list = (a: readonly (number | string)[]) => `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
+const list = (a: readonly (number | string)[]) => {
+  const t = a.map((v) => (typeof v === "number" ? num(v) : v));
+  return `${t.slice(0, -1).join(", ")} and ${t[t.length - 1]}`;
+};
 /** HCF by trying every number from the smallest downwards. */
 function bruteHcf(a: readonly number[]): number {
   let d = Math.min(...a);
@@ -59,7 +62,7 @@ export const bank: Template[] = [
       return {
         prompt: `What is the HCF of ${list(nums)}?`,
         ...opts(rng, h, [h / 2, h * 2, h / 3, h * 3, lcmAll(nums), Math.min(...nums)]),
-        solution: `${nums.map((n) => `${n}: ${primesOf(n)}`).join("\n")}\nTake the smallest power of each common prime: the HCF is ${h}.`,
+        solution: `${nums.map((n) => `${num(n)}: ${primesOf(n)}`).join("\n")}\nTake the smallest power of each common prime: the HCF is ${num(h)}.`,
         shortcut: `The HCF also divides the difference of any two of the numbers. Test the options from the biggest down.`,
         check: bruteHcf(nums) === h,
       };
@@ -75,8 +78,8 @@ export const bank: Template[] = [
       return {
         prompt: `What is the LCM of ${list(nums)}?`,
         ...opts(rng, L, [L / 2, L * 2, nums[0] * nums[1] * nums[2], L / 3, L + nums[2], hcfAll(nums)]),
-        solution: `${nums.map((n) => `${n}: ${primesOf(n)}`).join("\n")}\nTake the biggest power of every prime: the LCM is ${num(L)}.`,
-        shortcut: `Count up in multiples of ${nums[2]} until the other two also divide it.`,
+        solution: `${nums.map((n) => `${num(n)}: ${primesOf(n)}`).join("\n")}\nTake the biggest power of every prime: the LCM is ${num(L)}.`,
+        shortcut: `Count up in multiples of ${num(nums[2])} until the other two also divide it.`,
         check: bruteLcm(nums) === L,
       };
     },
@@ -94,8 +97,8 @@ export const bank: Template[] = [
       return {
         prompt: `The HCF of two numbers is ${h} and their LCM is ${num(L)}. If one number is ${a}, what is the other?`,
         ...opts(rng, b, [L / a, (L * a) / h, b + h, b - h, L / h, b * 2]),
-        solution: `Product of the two numbers = HCF × LCM.\nOther number = ${h} × ${num(L)} ÷ ${a} = ${b}.`,
-        shortcut: `Divide the known number by the HCF first: ${a} ÷ ${h} = ${p}. Then ${num(L)} ÷ ${p} = ${b}.`,
+        solution: `Product of the two numbers = HCF × LCM.\nOther number = ${num(h)} × ${num(L)} ÷ ${num(a)} = ${num(b)}.`,
+        shortcut: `Divide the known number by the HCF first: ${num(a)} ÷ ${num(h)} = ${num(p)}. Then ${num(L)} ÷ ${num(p)} = ${num(b)}.`,
         check: bruteHcf([a, b]) === h && bruteLcm([a, b]) === L,
       };
     },
@@ -152,7 +155,7 @@ export const bank: Template[] = [
       return {
         prompt: `What is the longest tape that can measure ${list(cms.map(show))} exactly, using the tape a whole number of times?`,
         ...opts(rng, h, [h / 5, h * 2, h * 3, h + 10, 5, h - 5], unit("cm")),
-        solution: `In centimetres the lengths are ${list(cms)}.\n${cms.map((c, i) => `${c} = ${h} × ${ks[i]}`).join(", ")}.\nThe other factors share nothing, so the HCF is ${h} and the tape is ${h} cm.`,
+        solution: `In centimetres the lengths are ${list(cms)}.\n${cms.map((c, i) => `${num(c)} = ${num(h)} × ${num(ks[i])}`).join(", ")}.\nThe other factors share nothing, so the HCF is ${num(h)} and the tape is ${num(h)} cm.`,
         shortcut: `Change everything to cm, then take the HCF. Longest or largest piece always means HCF.`,
         check: bruteHcf(cms) === h,
       };
@@ -174,7 +177,7 @@ export const bank: Template[] = [
         return {
           prompt: `Three bells ring every ${list(gaps)} minutes. At ${clock(start)} they ring together. At what time will they next ring together?`,
           ...textOpts(rng, clock(start + L), [clock(start + L / 2), clock(start + sum), clock(start + 2 * L), clock(start + L + gaps[0]), clock(start + L - gaps[2]), clock(start + L + 60)]),
-          solution: `They meet again after the LCM of ${list(gaps)}.\nLCM = ${L} minutes.\n${L} minutes after ${clock(start)}, the time is ${clock(start + L)}`,
+          solution: `They meet again after the LCM of ${list(gaps)}.\nLCM = ${num(L)} minutes.\n${num(L)} minutes after ${clock(start)}, the time is ${clock(start + L)}`,
           shortcut: `"Together again" means LCM. Add it to the starting time.`,
           check: t === L,
         };
@@ -193,7 +196,7 @@ export const bank: Template[] = [
       return {
         prompt: `Two ropes of ${a} m and ${b} m are cut into pieces of equal length, as long as possible, with nothing wasted. How many pieces are there in all?`,
         ...opts(rng, ans, [h, ks[0] * ks[1], ans - 1, ans + 2, ans * 2]),
-        solution: `Longest piece = HCF of ${a} and ${b} = ${h} m.\nPieces = ${a} ÷ ${h} + ${b} ÷ ${h} = ${ks[0]} + ${ks[1]} = ${ans}.`,
+        solution: `Longest piece = HCF of ${num(a)} and ${num(b)} = ${num(h)} m.\nPieces = ${num(a)} ÷ ${num(h)} + ${num(b)} ÷ ${num(h)} = ${num(ks[0])} + ${num(ks[1])} = ${num(ans)}.`,
         shortcut: `Find the HCF, then add the two quotients. The HCF itself is not the answer.`,
         check: bruteHcf([a, b]) === h && a / h + b / h === ans,
       };
@@ -213,7 +216,7 @@ export const bank: Template[] = [
       return {
         prompt: `Two numbers are in the ratio ${p} : ${q} and their LCM is ${num(L)}. What is the sum of the two numbers?`,
         ...opts(rng, sum, [h * q, L / (p + q), sum + h, sum - h, h * p * q, 2 * sum]),
-        solution: `Let the numbers be ${p}x and ${q}x. Since ${p} and ${q} are co-prime, LCM = ${p * q}x.\nx = ${num(L)} ÷ ${p * q} = ${h}.\nSum = ${h * p} + ${h * q} = ${sum}.`,
+        solution: `Let the numbers be ${num(p)}x and ${num(q)}x. Since ${num(p)} and ${num(q)} are co-prime, LCM = ${num(p * q)}x.\nx = ${num(L)} ÷ ${num(p * q)} = ${num(h)}.\nSum = ${num(h * p)} + ${num(h * q)} = ${num(sum)}.`,
         shortcut: `HCF = LCM ÷ (product of the ratio terms). Then multiply by the sum of the terms.`,
         check: bruteLcm([h * p, h * q]) === L && h * p + h * q === sum,
       };
@@ -230,7 +233,7 @@ export const bank: Template[] = [
       return {
         prompt: `Three numbers are in the ratio ${ks.join(" : ")} and their HCF is ${h}. What is their LCM?`,
         ...opts(rng, L, [lcmAll(ks), h * ks[0] * ks[1] * ks[2], L / 2, L * 2, h * (ks[0] + ks[1] + ks[2]), L + h * ks[2]]),
-        solution: `The numbers are ${list(ks.map((k) => `${h} × ${k} = ${h * k}`))}.\nLCM of ${list(ks)} is ${lcmAll(ks)}.\nLCM of the numbers = ${h} × ${lcmAll(ks)} = ${num(L)}.`,
+        solution: `The numbers are ${list(ks.map((k) => `${num(h)} × ${num(k)} = ${num(h * k)}`))}.\nLCM of ${list(ks)} is ${lcmAll(ks)}.\nLCM of the numbers = ${num(h)} × ${lcmAll(ks)} = ${num(L)}.`,
         shortcut: `LCM = HCF × LCM of the ratio terms. Do not just multiply the terms if two of them share a factor.`,
         check: bruteLcm(ks.map((k) => h * k)) === L && bruteHcf(ks.map((k) => h * k)) === h,
       };
@@ -252,7 +255,7 @@ export const bank: Template[] = [
         return {
           prompt: `What is the smallest number greater than ${r} that leaves a remainder of ${r} when divided by ${list(ds)}?`,
           ...opts(rng, ans, [L, L - r, 2 * L + r, ds[0] * ds[1] * ds[2] + r, ans + ds[0], ans - ds[0]]),
-          solution: `LCM of ${list(ds)} = ${L}.\nThe LCM leaves remainder 0, so add the remainder: ${L} + ${r} = ${num(ans)}.`,
+          solution: `LCM of ${list(ds)} = ${num(L)}.\nThe LCM leaves remainder 0, so add the remainder: ${num(L)} + ${num(r)} = ${num(ans)}.`,
           shortcut: `Same remainder: LCM + remainder.`,
           check: n === ans,
         };
@@ -273,7 +276,7 @@ export const bank: Template[] = [
       return {
         prompt: `What is the greatest number that divides ${list(ns)} leaving a remainder of ${r} in each case?`,
         ...opts(rng, h, [h / 2, hcfAll(ns), h * 2, h + r, h - r, h / 3]),
-        solution: `Take away the remainder first: ${ns.map((n) => `${n} − ${r} = ${n - r}`).join(", ")}.\nThe HCF of ${list(ns.map((n) => n - r))} is ${h}.\nSo the greatest number is ${h}.`,
+        solution: `Take away the remainder first: ${ns.map((n) => `${num(n)} − ${num(r)} = ${num(n - r)}`).join(", ")}.\nThe HCF of ${list(ns.map((n) => n - r))} is ${num(h)}.\nSo the greatest number is ${num(h)}.`,
         shortcut: `Subtract the remainder from each number, then take the HCF.`,
         check: d === h,
       };
@@ -295,7 +298,7 @@ export const bank: Template[] = [
         return {
           prompt: `Find the greatest number that divides ${list(ns)} leaving remainders ${list(rs)} respectively.`,
           ...opts(rng, h, [h / 2, hcfAll(ns), h * 2, h + 2, h - 2, h + Math.max(...rs)]),
-          solution: `Subtract each remainder: ${ns.map((n, i) => `${n} − ${rs[i]} = ${n - rs[i]}`).join(", ")}.\nThe HCF of ${list(ns.map((n, i) => n - rs[i]))} is ${h}.\nSo the number is ${h}.`,
+          solution: `Subtract each remainder: ${ns.map((n, i) => `${num(n)} − ${num(rs[i])} = ${num(n - rs[i])}`).join(", ")}.\nThe HCF of ${list(ns.map((n, i) => n - rs[i]))} is ${num(h)}.\nSo the number is ${num(h)}.`,
           shortcut: `Different remainders: subtract each one from its own number, then HCF.`,
           check: ns.every((n, i) => n % h === rs[i]) && d === h,
         };
@@ -316,7 +319,7 @@ export const bank: Template[] = [
       return {
         prompt: `A hall floor ${show(L)} long and ${show(B)} wide is to be covered with equal square tiles. What is the smallest number of tiles needed?`,
         ...opts(rng, ans, [p + q, 2 * (p + q), ans * 4, ans - p, ans + q, ans * 2]),
-        solution: `Sides in cm: ${L} and ${B}. The biggest tile has side equal to their HCF = ${h} cm.\nTiles along the length = ${L} ÷ ${h} = ${q}. Along the width = ${B} ÷ ${h} = ${p}.\nTiles = ${q} × ${p} = ${ans}.`,
+        solution: `Sides in cm: ${num(L)} and ${num(B)}. The biggest tile has side equal to their HCF = ${num(h)} cm.\nTiles along the length = ${num(L)} ÷ ${num(h)} = ${num(q)}. Along the width = ${num(B)} ÷ ${num(h)} = ${num(p)}.\nTiles = ${num(q)} × ${num(p)} = ${num(ans)}.`,
         shortcut: `Number of tiles = area ÷ (HCF × HCF).`,
         check: bruteHcf([L, B]) === h && (L * B) / (h * h) === ans,
       };
@@ -335,8 +338,8 @@ export const bank: Template[] = [
       return {
         prompt: `${name} has ${a} mango, ${b} guava and ${c} lemon saplings. Each row must hold one kind only and all rows must have the same number of saplings. What is the minimum number of rows?`,
         ...opts(rng, ans, [h, 3, ans - 1, ans + 2, ans * 2, ks[2]]),
-        solution: `Fewest rows means the most saplings in a row: the HCF of ${a}, ${b} and ${c}, which is ${h}.\nRows = ${a} ÷ ${h} + ${b} ÷ ${h} + ${c} ÷ ${h} = ${ks[0]} + ${ks[1]} + ${ks[2]} = ${ans}.`,
-        shortcut: `Total ÷ HCF: ${a + b + c} ÷ ${h} = ${ans}.`,
+        solution: `Fewest rows means the most saplings in a row: the HCF of ${num(a)}, ${num(b)} and ${num(c)}, which is ${num(h)}.\nRows = ${num(a)} ÷ ${num(h)} + ${num(b)} ÷ ${num(h)} + ${num(c)} ÷ ${num(h)} = ${num(ks[0])} + ${num(ks[1])} + ${num(ks[2])} = ${num(ans)}.`,
+        shortcut: `Total ÷ HCF: ${num(a + b + c)} ÷ ${num(h)} = ${num(ans)}.`,
         check: bruteHcf([a, b, c]) === h && (a + b + c) / h === ans,
       };
     },
@@ -358,7 +361,7 @@ export const bank: Template[] = [
         return {
           prompt: `What is the least number that must be added to ${num(N)} so that the sum is divisible by ${list(ds)}?`,
           ...opts(rng, ans, [r, L, ds[2] - (N % ds[2]), ans + L, ans + 2, ans - 2]),
-          solution: `LCM of ${list(ds)} = ${L}.\n${num(N)} − ${L} × ${Math.floor(N / L)} = ${r}, so the remainder is ${r}.\nAdd ${L} − ${r} = ${ans}.`,
+          solution: `LCM of ${list(ds)} = ${num(L)}.\n${num(N)} − ${num(L)} × ${Math.floor(N / L)} = ${num(r)}, so the remainder is ${num(r)}.\nAdd ${num(L)} − ${num(r)} = ${num(ans)}.`,
           shortcut: `One number to divide by: the LCM. Answer = LCM − remainder.`,
           check: k === ans,
         };
@@ -384,7 +387,7 @@ export const bank: Template[] = [
         return {
           prompt: `What is the smallest number which, when divided by ${list(ds)}, leaves remainders ${list(rs)} respectively?`,
           ...opts(rng, ans, [L + k, L, 2 * L - k, ans - k, L - rs[0], ans + ds[0]]),
-          solution: `Each remainder is ${k} less than its divisor: ${ds.map((d, i) => `${d} − ${rs[i]} = ${k}`).join(", ")}.\nSo the number is ${k} short of a common multiple.\nLCM of ${list(ds)} = ${L}, and ${L} − ${k} = ${num(ans)}.`,
+          solution: `Each remainder is ${num(k)} less than its divisor: ${ds.map((d, i) => `${num(d)} − ${num(rs[i])} = ${num(k)}`).join(", ")}.\nSo the number is ${num(k)} short of a common multiple.\nLCM of ${list(ds)} = ${num(L)}, and ${num(L)} − ${num(k)} = ${num(ans)}.`,
           shortcut: `Constant gap between divisor and remainder: LCM − gap.`,
           check: n === ans,
         };
@@ -411,7 +414,7 @@ export const bank: Template[] = [
         return {
           prompt: `What is the ${big ? "greatest" : "smallest"} four-digit number that leaves a remainder of ${r} when divided by ${list(ds)}?`,
           ...opts(rng, ans, [base, base - r, big ? ans - L : ans + L, big ? 9999 : 1000 + r, ans + 10, ans - 10]),
-          solution: `LCM of ${list(ds)} = ${L}.\n${big ? `The greatest four-digit multiple of ${L} is ${L} × ${base / L} = ${num(base)}.` : `The smallest four-digit multiple of ${L} is ${L} × ${base / L} = ${num(base)}.`}\nAdd the remainder: ${num(base)} + ${r} = ${num(ans)}.`,
+          solution: `LCM of ${list(ds)} = ${num(L)}.\n${big ? `The greatest four-digit multiple of ${num(L)} is ${num(L)} × ${num(base / L)} = ${num(base)}.` : `The smallest four-digit multiple of ${num(L)} is ${num(L)} × ${num(base / L)} = ${num(base)}.`}\nAdd the remainder: ${num(base)} + ${num(r)} = ${num(ans)}.`,
           shortcut: `Find the multiple of the LCM first, then add the remainder. Check it still has four digits.`,
           check: n === ans && ds.every((d) => ans % d === r),
         };
@@ -437,8 +440,8 @@ export const bank: Template[] = [
         return {
           prompt: `Find the smallest number that leaves a remainder of ${r} when divided by ${list(ds)}, but is exactly divisible by ${k}.`,
           ...opts(rng, ans, [L + r, m * L, ans + L, ans - L, L * k + r, m * L - r]),
-          solution: `LCM of ${list(ds)} = ${L}, so the number has the form ${L}m + ${r}.\nTry m = 1, 2, 3 ... until ${L} × m + ${r} divides by ${k}.\nIt first works at m = ${m}: ${L} × ${m} + ${r} = ${num(ans)}, and ${num(ans)} ÷ ${k} = ${num(ans / k)}.`,
-          shortcut: `Test the options: first divide by ${k}, then check the remainder.`,
+          solution: `LCM of ${list(ds)} = ${num(L)}, so the number has the form ${num(L)}m + ${num(r)}.\nTry m = 1, 2, 3 ... until ${num(L)} × m + ${num(r)} divides by ${num(k)}.\nIt first works at m = ${num(m)}: ${num(L)} × ${num(m)} + ${num(r)} = ${num(ans)}, and ${num(ans)} ÷ ${num(k)} = ${num(ans / k)}.`,
+          shortcut: `Test the options: first divide by ${num(k)}, then check the remainder.`,
           check: n === ans,
         };
       }
@@ -487,7 +490,7 @@ export const bank: Template[] = [
         return {
           prompt: `Four bells ring at intervals of ${list(gaps)} seconds. They start ringing together. How many times do they ring together in ${span}, counting the start?`,
           ...opts(rng, ans, [times, ans + 1, times - 1, Math.floor((hours * 60) / L) + 1, ans * 2 - 1]),
-          solution: `LCM of ${list(gaps)} = ${L} seconds.\n${span} = ${num(secs)} seconds.\nWhole intervals: ${num(secs)} ÷ ${L}${secs % L ? ` ≈ ${num(secs / L)}, so ${times} full ones` : ` = ${times}`}.\nAdd 1 for the start: ${times} + 1 = ${ans}.`,
+          solution: `LCM of ${list(gaps)} = ${num(L)} seconds.\n${span} = ${num(secs)} seconds.\nWhole intervals: ${num(secs)} ÷ ${num(L)}${secs % L ? ` ≈ ${num(secs / L)}, so ${num(times)} full ones` : ` = ${num(times)}`}.\nAdd 1 for the start: ${num(times)} + 1 = ${num(ans)}.`,
           shortcut: `Count = whole part of (time ÷ LCM) + 1. Keep the units the same.`,
           check: c === ans,
         };
@@ -512,7 +515,7 @@ export const bank: Template[] = [
         return {
           prompt: `Find the greatest number that divides ${list(ns)} leaving the same remainder in each case.`,
           ...opts(rng, h, [hcfAll(ns), r, h / 2, h * 2, h - r, h + r]),
-          solution: `If the remainder is the same, the number divides the differences exactly.\n${ns[1]} − ${ns[0]} = ${h * d1}, and ${ns[2]} − ${ns[1]} = ${h * d2}.\nHCF of ${h * d1} and ${h * d2} = ${h}.`,
+          solution: `If the remainder is the same, the number divides the differences exactly.\n${num(ns[1])} − ${num(ns[0])} = ${num(h * d1)}, and ${num(ns[2])} − ${num(ns[1])} = ${num(h * d2)}.\nHCF of ${num(h * d1)} and ${num(h * d2)} = ${num(h)}.`,
           shortcut: `Unknown remainder: take the HCF of the differences.`,
           check: d === h,
         };
@@ -537,7 +540,7 @@ export const bank: Template[] = [
         return {
           prompt: `The sum of two numbers is ${sum} and their HCF is ${h}. How many such pairs of numbers are possible? (Count (a, b) and (b, a) as one pair.)`,
           ...opts(rng, ans, [Math.floor(s / 2), ans * 2, ans - 1, ans + 1, s - 1, ans + 2]),
-          solution: `Let the numbers be ${h}a and ${h}b with a and b co-prime.\n${h} × (a + b) = ${sum}, so a + b = ${s}.\nCo-prime pairs with sum ${s}: ${coprime.map((a) => `(${a}, ${s - a})`).join(", ")}.\nThat is ${ans} pairs.`,
+          solution: `Let the numbers be ${num(h)}a and ${num(h)}b with a and b co-prime.\n${num(h)} × (a + b) = ${num(sum)}, so a + b = ${num(s)}.\nCo-prime pairs with sum ${num(s)}: ${coprime.map((a) => `(${num(a)}, ${num(s - a)})`).join(", ")}.\nThat is ${num(ans)} pairs.`,
           shortcut: `Divide the sum by the HCF, then count only the co-prime splits.`,
           check: c === ans,
         };
@@ -564,7 +567,7 @@ export const bank: Template[] = [
         return {
           prompt: `The product of two numbers is ${num(P)} and their HCF is ${h}. How many such pairs of numbers are possible? (Count (a, b) and (b, a) as one pair.)`,
           ...opts(rng, ans, [allPairs, ans * 2, ans - 1, ans + 1, ans + 2]),
-          solution: `Let the numbers be ${h}a and ${h}b with a and b co-prime.\n${h} × ${h} × a × b = ${num(P)}, so a × b = ${k}.\nCo-prime pairs: ${coprime.map(([a, b]) => `(${a}, ${b})`).join(", ")}.\nThat is ${ans} pairs.`,
+          solution: `Let the numbers be ${num(h)}a and ${num(h)}b with a and b co-prime.\n${num(h)} × ${num(h)} × a × b = ${num(P)}, so a × b = ${num(k)}.\nCo-prime pairs: ${coprime.map(([a, b]) => `(${num(a)}, ${num(b)})`).join(", ")}.\nThat is ${num(ans)} pairs.`,
           shortcut: `Divide the product by HCF², then keep only co-prime factor pairs.`,
           check: c === ans,
         };

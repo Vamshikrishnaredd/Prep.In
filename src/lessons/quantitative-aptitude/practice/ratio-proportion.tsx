@@ -26,7 +26,7 @@ export const bank: Template[] = [
       return {
         prompt: `${rs(total)} is divided among ${A}, ${B} and ${C} in the ratio ${parts.join(" : ")}. What is the share of ${who}?`,
         ...opts(rng, share, [parts[(i + 1) % 3] * k, parts[(i + 2) % 3] * k, total / 3, share + k, share - k], rs),
-        solution: `Total blocks = ${parts.join(" + ")} = ${s}.\nOne block = ${num(total)} ÷ ${s} = ${rs(k)}.\n${who} has ${parts[i]} blocks = ${parts[i]} × ${num(k)} = ${rs(share)}.`,
+        solution: `Total blocks = ${parts.join(" + ")} = ${num(s)}.\nOne block = ${num(total)} ÷ ${num(s)} = ${rs(k)}.\n${who} has ${num(parts[i])} blocks = ${num(parts[i])} × ${num(k)} = ${rs(share)}.`,
         shortcut: `Find one block first, then count blocks.`,
         check: near(share / total, parts[i] / s) && parts.reduce((t, p) => t + p * (share / parts[i]), 0) === total,
       };
@@ -57,7 +57,7 @@ export const bank: Template[] = [
             ratio(z, L, x),
             ratio(x, L, d),
           ]),
-          solution: `B must be the same in both ratios. The LCM of ${b} and ${c} is ${L}.\nA : B = ${x} : ${L} and B : C = ${L} : ${z}.\nSo A : B : C = ${right}.`,
+          solution: `B must be the same in both ratios. The LCM of ${num(b)} and ${num(c)} is ${num(L)}.\nA : B = ${num(x)} : ${num(L)} and B : C = ${num(L)} : ${num(z)}.\nSo A : B : C = ${right}.`,
           shortcut: `Make the B values equal first. Never just write the three outer numbers side by side.`,
           check: p * b === q * a && q * d === r * c,
         };
@@ -77,7 +77,7 @@ export const bank: Template[] = [
       return {
         prompt: `What is the mean proportional between ${a} and ${b}?`,
         ...opts(rng, x, [(a + b) / 2, x + p, x - p, b - a, x + m]),
-        solution: `The mean proportional x satisfies ${a} : x = x : ${b}.\nSo x² = ${a} × ${b} = ${num(a * b)}.\nx = √${a * b} = ${x}.`,
+        solution: `The mean proportional x satisfies ${num(a)} : x = x : ${num(b)}.\nSo x² = ${num(a)} × ${num(b)} = ${num(a * b)}.\nx = √${num(a * b)} = ${num(x)}.`,
         shortcut: `Mean proportional = square root of the product. It is not the average.`,
         check: x * x === a * b,
       };
@@ -97,8 +97,8 @@ export const bank: Template[] = [
       return {
         prompt: `What is the fourth proportional to ${a}, ${b} and ${c}?`,
         ...opts(rng, d, [(a * c) / b, b + c - a, (a * b) / c, d + q, d - q, d + p]),
-        solution: `Fourth proportional x means ${a} : ${b} = ${c} : x.\nSo x = ${b} × ${c} ÷ ${a} = ${d}.`,
-        shortcut: `${a} : ${b} is ${p} : ${q} in lowest terms. ${c} is ${m} blocks of ${p}, so x is ${m} blocks of ${q}.`,
+        solution: `Fourth proportional x means ${num(a)} : ${num(b)} = ${num(c)} : x.\nSo x = ${num(b)} × ${num(c)} ÷ ${num(a)} = ${num(d)}.`,
+        shortcut: `${num(a)} : ${num(b)} is ${num(p)} : ${num(q)} in lowest terms. ${num(c)} is ${num(m)} blocks of ${num(p)}, so x is ${num(m)} blocks of ${num(q)}.`,
         check: a * d === b * c,
       };
     },
@@ -118,7 +118,7 @@ export const bank: Template[] = [
       return {
         prompt: `The present ages of ${x} and ${y} are in the ratio ${p} : ${q}. The sum of their ages is ${sum} years. What is the present age of ${who}?`,
         ...opts(rng, age, [sum - age, sum / 2, age + k, age - k, age + 2], unit("years")),
-        solution: `Total blocks = ${p} + ${q} = ${p + q}.\nOne block = ${sum} ÷ ${p + q} = ${k} years.\n${who} = ${askFirst ? p : q} × ${k} = ${age} years.`,
+        solution: `Total blocks = ${num(p)} + ${num(q)} = ${num(p + q)}.\nOne block = ${num(sum)} ÷ ${num(p + q)} = ${num(k)} years.\n${who} = ${askFirst ? p : q} × ${num(k)} = ${num(age)} years.`,
         shortcut: `The sum of the ages is shared in the ratio, just like money.`,
         check: (sum - age) * (askFirst ? p : q) === age * (askFirst ? q : p),
       };
@@ -140,7 +140,7 @@ export const bank: Template[] = [
       return {
         prompt: `${x} invests ${rs(a)} and ${y} invests ${rs(b)} in a business for the same time. The profit is ${rs(P)}. What is the share of ${y}?`,
         ...opts(rng, share, [p * k, P / 2, Math.round((P * p) / q), share + k, share - k], rs),
-        solution: `Time is the same, so profit is shared in the ratio of money: ${num(a)} : ${num(b)} = ${p} : ${q}.\nOne block = ${num(P)} ÷ ${p + q} = ${rs(k)}.\n${y} = ${q} × ${num(k)} = ${rs(share)}.`,
+        solution: `Time is the same, so profit is shared in the ratio of money: ${num(a)} : ${num(b)} = ${num(p)} : ${num(q)}.\nOne block = ${num(P)} ÷ ${num(p + q)} = ${rs(k)}.\n${y} = ${num(q)} × ${num(k)} = ${rs(share)}.`,
         shortcut: `Cancel the zeros and reduce the investments before touching the profit.`,
         check: near(share / (P - share), b / a),
       };
@@ -159,7 +159,7 @@ export const bank: Template[] = [
       return {
         prompt: `${x} and ${y} share some money in the ratio ${p} : ${q}. ${y} gets ${rs(diff)} more than ${x}. What is the total money?`,
         ...opts(rng, total, [q * k, p * k, diff * (p + q), total + k, total - k, diff * q], rs),
-        solution: `The difference in blocks = ${q} − ${p} = ${q - p}.\nOne block = ${num(diff)} ÷ ${q - p} = ${rs(k)}.\nTotal = ${p + q} blocks = ${p + q} × ${num(k)} = ${rs(total)}.`,
+        solution: `The difference in blocks = ${num(q)} − ${num(p)} = ${num(q - p)}.\nOne block = ${num(diff)} ÷ ${num(q - p)} = ${rs(k)}.\nTotal = ${num(p + q)} blocks = ${num(p + q)} × ${num(k)} = ${rs(total)}.`,
         shortcut: `A difference in rupees matches a difference in blocks.`,
         check: near((total * q) / (p + q) - (total * p) / (p + q), diff),
       };
@@ -185,8 +185,8 @@ export const bank: Template[] = [
         return {
           prompt: `Two numbers are in the ratio ${p} : ${q}. If ${n} is added to each, the ratio becomes ${r}. What is the smaller number?`,
           ...opts(rng, ans, [q * k, ans + n, ans + p, ans - p, s * k]),
-          solution: `Let the numbers be ${p}k and ${q}k.\nAfter adding ${n}, cross-multiply: ${t} × (${p}k + ${n}) is equal to ${s} × (${q}k + ${n}).\nThis gives k = ${k}.\nSmaller number = ${p} × ${k} = ${ans}.`,
-          shortcut: `Test the options: the other number is option × ${q}/${p}. Add ${n} to both and see which gives ${r}.`,
+          solution: `Let the numbers be ${num(p)}k and ${num(q)}k.\nAfter adding ${num(n)}, cross-multiply: ${num(t)} × (${num(p)}k + ${num(n)}) is equal to ${num(s)} × (${num(q)}k + ${num(n)}).\nThis gives k = ${num(k)}.\nSmaller number = ${num(p)} × ${num(k)} = ${num(ans)}.`,
+          shortcut: `Test the options: the other number is option × ${num(q)}/${num(p)}. Add ${num(n)} to both and see which gives ${r}.`,
           check: hits.length === 1 && hits[0] === ans,
         };
       }
@@ -219,8 +219,8 @@ export const bank: Template[] = [
         return {
           prompt: `${x} puts ${rs(a)} into a business for ${m} months and ${y} puts ${rs(b)} for ${n} months. The total profit is ${rs(P)}. What is the share of ${y}?`,
           ...opts(rng, share, [p * k, Math.round((P * b) / (a + b)), Math.round((P * n) / (m + n)), P / 2, share + k], rs),
-          solution: `Money × months: ${x} = ${num(a)} × ${m} = ${num(u)} and ${y} = ${num(b)} × ${n} = ${num(v)}.\nRatio = ${p} : ${q}.\n${y} = ${q}/${p + q} of ${rs(P)} = ${rs(share)}.`,
-          shortcut: `Drop the common thousands: compare ${a / 1000} × ${m} with ${b / 1000} × ${n}.`,
+          solution: `Money × months: ${x} = ${num(a)} × ${num(m)} = ${num(u)} and ${y} = ${num(b)} × ${num(n)} = ${num(v)}.\nRatio = ${num(p)} : ${num(q)}.\n${y} = ${num(q)}/${num(p + q)} of ${rs(P)} = ${rs(share)}.`,
+          shortcut: `Drop the common thousands: compare ${num(a / 1000)} × ${num(m)} with ${num(b / 1000)} × ${num(n)}.`,
           check: near(share * (am + bm), P * bm),
         };
       }
@@ -246,7 +246,7 @@ export const bank: Template[] = [
       return {
         prompt: `A bag has ₹1, ₹2 and ₹5 coins. Their numbers are in the ratio ${r.join(" : ")}. The total value of the coins is ${rs(total)}. How many ₹${coin} coins are there?`,
         ...opts(rng, ans, [Math.round((total * r[i]) / (r[0] + r[1] + r[2])), k, ans * coin, r[(i + 1) % 3] * k, r[(i + 2) % 3] * k, ans + r[i]]),
-        solution: `Take ${r[0]}, ${r[1]} and ${r[2]} coins as one set.\nValue of one set = ${r[0]} × 1 + ${r[1]} × 2 + ${r[2]} × 5 = ${rs(per)}.\nNumber of sets = ${num(total)} ÷ ${per} = ${k}.\n₹${coin} coins = ${r[i]} × ${k} = ${ans}.`,
+        solution: `Take ${num(r[0])}, ${num(r[1])} and ${num(r[2])} coins as one set.\nValue of one set = ${num(r[0])} × 1 + ${num(r[1])} × 2 + ${num(r[2])} × 5 = ${rs(per)}.\nNumber of sets = ${num(total)} ÷ ${num(per)} = ${num(k)}.\n₹${num(coin)} coins = ${num(r[i])} × ${num(k)} = ${num(ans)}.`,
         shortcut: `The ratio is of the number of coins, so multiply each by its value before adding.`,
         check: found.length === 1 && found[0] === ans,
       };
@@ -271,8 +271,8 @@ export const bank: Template[] = [
         return {
           prompt: `The present ages of ${x} and ${y} are in the ratio ${p} : ${q}. After ${t} years, the ratio will be ${later}. What is the present age of ${y}?`,
           ...opts(rng, ans, [p * k, ans + t, s * k, ans + q, ans - q], unit("years")),
-          solution: `Let the present ages be ${p}k and ${q}k.\nCross-multiply: ${s} × (${p}k + ${t}) is equal to ${r} × (${q}k + ${t}).\nThis gives k = ${k}.\n${y} = ${q} × ${k} = ${ans} years.`,
-          shortcut: `The age gap never changes. Test each option: ${x} = option × ${p}/${q}, then add ${t} to both.`,
+          solution: `Let the present ages be ${num(p)}k and ${num(q)}k.\nCross-multiply: ${num(s)} × (${num(p)}k + ${num(t)}) is equal to ${num(r)} × (${num(q)}k + ${num(t)}).\nThis gives k = ${num(k)}.\n${y} = ${num(q)} × ${num(k)} = ${num(ans)} years.`,
+          shortcut: `The age gap never changes. Test each option: ${x} = option × ${num(p)}/${num(q)}, then add ${num(t)} to both.`,
           check: found.length === 1 && found[0] === ans,
         };
       }
@@ -301,8 +301,8 @@ export const bank: Template[] = [
         return {
           prompt: `The monthly incomes of ${x} and ${y} are in the ratio ${a} : ${b} and their monthly spendings are in the ratio ${c} : ${d}. ${x} saves ${rs(s1)} and ${y} saves ${rs(s2)} a month. What is the monthly income of ${x}?`,
           ...opts(rng, ans, [b * k, c * m, ans + k, ans - k, s1 * a], rs),
-          solution: `Incomes are ${a}k and ${b}k. So spendings are (${a}k − ${num(s1)}) and (${b}k − ${num(s2)}).\nSpendings are ${c} : ${d}, so ${d} × (${a}k − ${num(s1)}) is equal to ${c} × (${b}k − ${num(s2)}).\nThis gives k = ${num(k)}.\nIncome of ${x} = ${a} × ${num(k)} = ${rs(ans)}.`,
-          shortcut: `Income − saving = spending. Put each option in and check the spending ratio ${c} : ${d}.`,
+          solution: `Incomes are ${num(a)}k and ${num(b)}k. So spendings are (${num(a)}k − ${num(s1)}) and (${num(b)}k − ${num(s2)}).\nSpendings are ${num(c)} : ${num(d)}, so ${num(d)} × (${num(a)}k − ${num(s1)}) is equal to ${num(c)} × (${num(b)}k − ${num(s2)}).\nThis gives k = ${num(k)}.\nIncome of ${x} = ${num(a)} × ${num(k)} = ${rs(ans)}.`,
+          shortcut: `Income − saving = spending. Put each option in and check the spending ratio ${num(c)} : ${num(d)}.`,
           check: found.length === 1 && found[0] === ans,
         };
       }
@@ -341,7 +341,7 @@ export const bank: Template[] = [
             ratio(top + 1, bot),
             ratio(top, bot + 1),
           ]),
-          solution: `Put a = ${a} and b = ${b}.\nFirst part = ${m} × ${a} + ${n} × ${b} = ${top}.\nSecond part = ${u} × ${a} − ${v} × ${b} = ${bot}.\nSo the ratio is ${right}.`,
+          solution: `Put a = ${num(a)} and b = ${num(b)}.\nFirst part = ${num(m)} × ${num(a)} + ${num(n)} × ${num(b)} = ${num(top)}.\nSecond part = ${num(u)} × ${num(a)} − ${num(v)} × ${num(b)} = ${num(bot)}.\nSo the ratio is ${right}.`,
           shortcut: `Both parts are of the same degree, so you can put the ratio numbers straight in.`,
           check: near((m * A + n * B) / (u * A - v * B), p / q),
         };
@@ -365,7 +365,7 @@ export const bank: Template[] = [
         return {
           prompt: `What number must be added to each of ${a}, ${b}, ${c} and ${d} so that the results are in proportion?`,
           ...opts(rng, x, [x + 1, x - 1, x + 2, Math.abs(b - a), x * 2, x + 3]),
-          solution: `Let the number be x. Then (${a} + x) × (${d} + x) is equal to (${b} + x) × (${c} + x).\nTry x = ${x}: the numbers become ${a + x}, ${b + x}, ${c + x}, ${d + x}.\n${a + x} × ${d + x} = ${(a + x) * (d + x)} and ${b + x} × ${c + x} = ${(b + x) * (c + x)}, so the answer is ${x}.`,
+          solution: `Let the number be x. Then (${num(a)} + x) × (${num(d)} + x) is equal to (${num(b)} + x) × (${num(c)} + x).\nTry x = ${num(x)}: the numbers become ${num(a + x)}, ${num(b + x)}, ${num(c + x)}, ${num(d + x)}.\n${num(a + x)} × ${num(d + x)} = ${num((a + x) * (d + x))} and ${num(b + x)} × ${num(c + x)} = ${num((b + x) * (c + x))}, so the answer is ${num(x)}.`,
           shortcut: `Do not solve: add each option and see which makes first × fourth equal to second × third.`,
           check: found.length === 1 && found[0] === x,
         };
@@ -404,8 +404,8 @@ export const bank: Template[] = [
         return {
           prompt: `${x} and ${y} start a business with ${rs(a)} and ${rs(b)}. After ${t} months, ${x} takes out ${rs(w)} and ${z} joins with ${rs(c)}. The profit at the end of one year is ${rs(P)}. What is the share of ${z}?`,
           ...opts(rng, ans, [Math.round((P * c * 12) / (A + B + c * 12)), Math.round((P * c * t) / (A + B + c * t)), p * k, q * k, ans + k], rs),
-          solution: `${x}: ${num(a)} × ${t} + ${num(a - w)} × ${12 - t} = ${num(A)}.\n${y}: ${num(b)} × 12 = ${num(B)}. ${z}: ${num(c)} × ${12 - t} = ${num(C)}.\nRatio = ${p} : ${q} : ${r}.\n${z} = ${r}/${p + q + r} of ${rs(P)} = ${rs(ans)}.`,
-          shortcut: `Split the year at month ${t}. ${z} stays only ${12 - t} months, not ${t}.`,
+          solution: `${x}: ${num(a)} × ${num(t)} + ${num(a - w)} × ${num(12 - t)} = ${num(A)}.\n${y}: ${num(b)} × 12 = ${num(B)}. ${z}: ${num(c)} × ${num(12 - t)} = ${num(C)}.\nRatio = ${num(p)} : ${num(q)} : ${num(r)}.\n${z} = ${num(r)}/${num(p + q + r)} of ${rs(P)} = ${rs(ans)}.`,
+          shortcut: `Split the year at month ${num(t)}. ${z} stays only ${num(12 - t)} months, not ${num(t)}.`,
           check: near(ans * (months[0] + months[1] + months[2]), P * months[2]),
         };
       }
@@ -427,7 +427,7 @@ export const bank: Template[] = [
       return {
         prompt: `${x} invests ${rs(p * u)} and ${y} invests ${rs(q * u)}. ${x} also manages the business and is paid ${rs(sal)} a month from the profit. The rest is shared in the ratio of the investments. In one year ${x} receives ${rs(got)} in all. What is the total profit for the year?`,
         ...opts(rng, P, [Math.round((got * (p + q)) / p), rest, (got - sal) * 1 + q * k, P + sal * 12, P - sal], rs),
-        solution: `Salary for the year = ${num(sal)} × 12 = ${rs(sal * 12)}.\n${x}'s share of the rest = ${num(got)} − ${num(sal * 12)} = ${rs(p * k)}.\nThis is ${p} blocks, so one block = ${rs(k)} and the rest = ${p + q} × ${num(k)} = ${rs(rest)}.\nTotal profit = ${num(sal * 12)} + ${num(rest)} = ${rs(P)}.`,
+        solution: `Salary for the year = ${num(sal)} × 12 = ${rs(sal * 12)}.\n${x}'s share of the rest = ${num(got)} − ${num(sal * 12)} = ${rs(p * k)}.\nThis is ${num(p)} blocks, so one block = ${rs(k)} and the rest = ${num(p + q)} × ${num(k)} = ${rs(rest)}.\nTotal profit = ${num(sal * 12)} + ${num(rest)} = ${rs(P)}.`,
         shortcut: `Remove the salary before using the ratio, and add it back at the end.`,
         check: near(sal * 12 + ((P - sal * 12) * p * u) / (p * u + q * u), got),
       };
@@ -459,7 +459,7 @@ export const bank: Template[] = [
         return {
           prompt: `The incomes of ${x} and ${y} are in the ratio ${a} : ${b} and their spendings are in the ratio ${c} : ${d}. Both save the same amount. Their total income is ${rs(T)}. How much does each save?`,
           ...opts(rng, s, [k, m, s * 2, c * m, Math.abs(b * k - a * k), s + t, s - t], rs),
-          solution: `One income block = ${num(T)} ÷ ${a + b} = ${rs(k)}, so incomes are ${rs(a * k)} and ${rs(b * k)}.\nEqual savings means the difference in spendings equals the difference in incomes: ${num(b * k)} − ${num(a * k)} = ${rs((b - a) * k)}.\nSpendings differ by ${d - c} blocks, so one spending block = ${num((b - a) * k)} ÷ ${d - c} = ${rs(m)}.\nSaving = ${num(a * k)} − ${c} × ${num(m)} = ${rs(s)}.`,
+          solution: `One income block = ${num(T)} ÷ ${num(a + b)} = ${rs(k)}, so incomes are ${rs(a * k)} and ${rs(b * k)}.\nEqual savings means the difference in spendings equals the difference in incomes: ${num(b * k)} − ${num(a * k)} = ${rs((b - a) * k)}.\nSpendings differ by ${num(d - c)} blocks, so one spending block = ${num((b - a) * k)} ÷ ${num(d - c)} = ${rs(m)}.\nSaving = ${num(a * k)} − ${num(c)} × ${num(m)} = ${rs(s)}.`,
           shortcut: `Same saving means same gap: the income gap equals the spending gap.`,
           check: found.length === 1 && found[0] === s,
         };
@@ -482,8 +482,8 @@ export const bank: Template[] = [
       return {
         prompt: `Some money is divided among ${x}, ${y} and ${z} in the ratio 1/${d[0]} : 1/${d[1]} : 1/${d[2]}. ${x} gets ${rs(diff)} more than ${z}. What is the total money?`,
         ...opts(rng, total, [wrongTotal, w[0] * k, diff * 3, total + k * w[2], total - k * w[2], total + diff], rs),
-        solution: `Multiply each fraction by ${L}: the ratio is ${w.join(" : ")}.\n${x} − ${z} = ${w[0]} − ${w[2]} = ${w[0] - w[2]} blocks, so one block = ${num(diff)} ÷ ${w[0] - w[2]} = ${rs(k)}.\nTotal = (${w.join(" + ")}) × ${num(k)} = ${rs(total)}.`,
-        shortcut: `1/${d[0]} : 1/${d[1]} : 1/${d[2]} is not ${d.join(" : ")}. Multiply by the LCM first.`,
+        solution: `Multiply each fraction by ${num(L)}: the ratio is ${w.join(" : ")}.\n${x} − ${z} = ${num(w[0])} − ${num(w[2])} = ${num(w[0] - w[2])} blocks, so one block = ${num(diff)} ÷ ${num(w[0] - w[2])} = ${rs(k)}.\nTotal = (${w.join(" + ")}) × ${num(k)} = ${rs(total)}.`,
+        shortcut: `1/${num(d[0])} : 1/${num(d[1])} : 1/${num(d[2])} is not ${d.join(" : ")}. Multiply by the LCM first.`,
         check: (() => {
           const share = (i: number) => (total * (1 / d[i])) / (1 / d[0] + 1 / d[1] + 1 / d[2]);
           return near(share(0) - share(2), diff);
@@ -505,7 +505,7 @@ export const bank: Template[] = [
       return {
         prompt: `The value of a diamond varies as the square of its weight. A diamond breaks into ${r.length === 2 ? "two" : "three"} pieces whose weights are in the ratio ${r.join(" : ")}. Because of this, ${rs(loss)} is lost. What was the value of the whole diamond?`,
         ...opts(rng, V, [sq * u, loss * 2, Math.round((loss * t * t) / sq), V + loss, V - u * t, V + u * t], rs),
-        solution: `Let the weights be ${r.join(", ")} units. The whole weighs ${t} units.\nValue before is ${t}² = ${t * t} blocks. Value after is ${r.map((v) => `${v}²`).join(" + ")} = ${sq} blocks.\nLoss = ${t * t} − ${sq} = ${t * t - sq} blocks = ${rs(loss)}, so one block = ${rs(u)}.\nOriginal value = ${t * t} × ${num(u)} = ${rs(V)}.`,
+        solution: `Let the weights be ${r.join(", ")} units. The whole weighs ${num(t)} units.\nValue before is ${num(t)}² = ${num(t * t)} blocks. Value after is ${r.map((v) => `${num(v)}²`).join(" + ")} = ${num(sq)} blocks.\nLoss = ${num(t * t)} − ${num(sq)} = ${num(t * t - sq)} blocks = ${rs(loss)}, so one block = ${rs(u)}.\nOriginal value = ${num(t * t)} × ${num(u)} = ${rs(V)}.`,
         shortcut: `Square the weights before adding, not after.`,
         check: near(V - r.reduce((s: number, v) => s + V * (v / t) ** 2, 0), loss),
       };
@@ -533,8 +533,8 @@ export const bank: Template[] = [
         return {
           prompt: `The numbers of boys and girls in a school are in the ratio ${p} : ${q}. Then ${join} more boys join and ${leave} girls leave. The ratio becomes ${later}. How many boys were there at first?`,
           ...opts(rng, ans, [q * k, B, ans + p, ans - p, G, ans + join]),
-          solution: `Boys = ${p}k and girls = ${q}k.\nCross-multiply: ${s} × (${p}k + ${join}) is equal to ${r} × (${q}k − ${leave}).\nThis gives k = ${k}.\nBoys at first = ${p} × ${k} = ${ans}.`,
-          shortcut: `Original boys must be a multiple of ${p}. Test the options with the girls count.`,
+          solution: `Boys = ${num(p)}k and girls = ${num(q)}k.\nCross-multiply: ${num(s)} × (${num(p)}k + ${num(join)}) is equal to ${num(r)} × (${num(q)}k − ${num(leave)}).\nThis gives k = ${num(k)}.\nBoys at first = ${num(p)} × ${num(k)} = ${num(ans)}.`,
+          shortcut: `Original boys must be a multiple of ${num(p)}. Test the options with the girls count.`,
           check: found.length === 1 && found[0] === ans,
         };
       }
@@ -568,8 +568,8 @@ export const bank: Template[] = [
         return {
           prompt: `The present ages of ${x} and ${y} are in the ratio ${p} : ${q}, and those of ${y} and ${z} are in the ratio ${r} : ${s}. After ${t} years, the sum of the ages of all three will be ${T} years. What is the present age of ${z}?`,
           ...opts(rng, ans, [ans + t, a * k, b * k, Math.round((T * c) / (a + b + c)), ans - c, ans + c], unit("years")),
-          solution: `Make ${y} the same in both ratios: ${x} : ${y} : ${z} = ${a} : ${b} : ${c}.\nPresent sum = ${T} − 3 × ${t} = ${T - 3 * t} years.\nOne block = ${T - 3 * t} ÷ ${a + b + c} = ${k}.\n${z} = ${c} × ${k} = ${ans} years.`,
-          shortcut: `Three people each grow ${t} years, so take away 3 × ${t}, not ${t}.`,
+          solution: `Make ${y} the same in both ratios: ${x} : ${y} : ${z} = ${num(a)} : ${num(b)} : ${num(c)}.\nPresent sum = ${num(T)} − 3 × ${num(t)} = ${num(T - 3 * t)} years.\nOne block = ${num(T - 3 * t)} ÷ ${num(a + b + c)} = ${num(k)}.\n${z} = ${num(c)} × ${num(k)} = ${num(ans)} years.`,
+          shortcut: `Three people each grow ${num(t)} years, so take away 3 × ${num(t)}, not ${num(t)}.`,
           check: found.length === 1 && found[0] === ans,
         };
       }

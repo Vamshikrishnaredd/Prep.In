@@ -138,6 +138,8 @@ for (const [track, slug, file] of files) {
     let extreme = [0, 0];
     let numeric = 0;
     let missing = 0;
+    let bare = 0;
+    let bareAt = "";
     const t0 = Date.now();
     const N = 400;
     for (let k = 0; k < N; k++) {
@@ -165,6 +167,12 @@ for (const [track, slug, file] of files) {
         if (m) say(`${why}${at}: "${all.slice(Math.max(0, m.index - 25), m.index + 25).replace(/\n/g, " ")}"`);
       }
       for (const b of badSums(`${solution}\n${plain(q.shortcut ?? "")}`)) say(`wrong sum${at}: "${b}" (use ≈ for a rounded value)`);
+      // 1265 should be written 1,265 (years in the calendar lesson are left alone).
+      const big = slug === "calendars" ? null : all.match(/(?<![\d,.])\d{4,}(?![\d,])/);
+      if (big) {
+        bare++;
+        bareAt ||= all.slice(Math.max(0, big.index - 30), big.index + 20).replace(/\n/g, " ");
+      }
       const right = q.options[q.answer] ?? "";
       const norm = (s) => s.replace(/[\s,]/g, "").toLowerCase();
       if (!norm(solution).includes(norm(right))) missing++;
@@ -179,6 +187,7 @@ for (const [track, slug, file] of files) {
     if (Date.now() - t0 > 4000) say(`slow: ${Date.now() - t0} ms for ${N} questions`);
     if (prompts.size < 12) say(`only ${prompts.size} different questions in ${N}`);
     if (slots.size < 2) say("answer is always the same letter", warns);
+    if (bare) say(`a number of 1,000 or more is written without commas in ${bare}/${N} (wrap it in num() or rs()): "${bareAt}"`, warns);
     if (missing > N * 0.25) say(`the solution does not state the chosen option's text in ${missing}/${N}`, warns);
     if (numeric > N * 0.8 && (extreme[0] > numeric * 0.85 || extreme[1] > numeric * 0.85)) say(`the answer is almost always the ${extreme[0] > extreme[1] ? "largest" : "smallest"} option`, warns);
   }

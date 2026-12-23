@@ -4,6 +4,7 @@ import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { BuyGetFree, FalseWeight, PriceLadder, ProfitDrill, SameSP, SuccessiveDiscounts } from "./widgets/profit-loss";
+import { LevelPractice } from "./practice/profit-loss";
 
 function LadderPicture() {
   return (
@@ -137,6 +138,14 @@ export default function Lesson() {
       <Section id="drill" title="Drill: speed round" eyebrow="Practice">
         <p>Ten questions, mixed. Try to answer in under 40 seconds each. Read the shortcut after every miss.</p>
         <ProfitDrill />
+      </Section>
+
+      <Section id="levels" title="Practice by level: easy to hard" eyebrow="Exam practice">
+        <p>
+          Original questions in the style of SSC, Railway, bank, UPSC CSAT and state Group exams. Start at Easy. When you score 80% or more, move up a
+          level. Read the solution after every question, even the ones you get right.
+        </p>
+        <LevelPractice />
       </Section>
 
       <Section id="remember" title="Lock it in" eyebrow="Remember">
