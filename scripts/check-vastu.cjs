@@ -26,6 +26,7 @@ Module._resolveFilename = function (request, ...rest) {
 
 const V = require("../src/lib/vastu/index.ts");
 const R = require("../src/lib/vastu/rules.ts");
+const FR = require("../src/lib/vastu/front.ts");
 const F = require("../src/lib/vastu/floor.ts");
 const G = require("../src/lib/vastu/geom.ts");
 
@@ -255,6 +256,12 @@ function rules() {
   eq("doorCentreRange S 20.75 3.5 (narrowest south wall)", R.doorCentreRange("S", 20.75, 3.5)?.map((v) => +v.toFixed(2)), [12.13, 12.87]);
   eq("doorCentreRange N 12 3.5 (too short)", R.doorCentreRange("N", 12, 3.5), null);
   eq("doorSpan with a wall that starts too late", R.doorSpan("N", 23, 3.5, 12, 23), null);
+  // The front wall: the door beside an outside staircase (quoted in the plans-by-facing lesson).
+  const sides = ["N", "E", "S", "W"];
+  eq("shortestFront, door alone", sides.map((s) => FR.shortestFront(s, false)), [15.25, 14, 14.75, 15.25]);
+  eq("shortestFront, door and staircase", sides.map((s) => FR.shortestFront(s, true)), [25.5, 21.25, 22.75, 25.5]);
+  eq("shortestFront, staircase slid 3'3\"", sides.map((s) => FR.shortestFront(s, true, 3.25)), [20.25, 17, 17.5, 20.25]);
+  eq("doorBesideStair on a 23 ft wall", sides.map((s) => Boolean(FR.doorBesideStair(s, 23, true))), [false, true, true, false]);
 }
 
 function sweep() {

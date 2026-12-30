@@ -11,6 +11,7 @@ export const lessons: LessonLoaders = {
   "staircases-and-floors": () => import("./staircases-and-floors"),
   interiors: () => import("./interiors"),
   "ayadi-calculation": () => import("./ayadi-calculation"),
+  "plans-by-facing": () => import("./plans-by-facing"),
   "defects-and-remedies": () => import("./defects-and-remedies"),
   "construction-sequence": () => import("./construction-sequence"),
   "house-plan-maker": () => import("./house-plan-maker"),
