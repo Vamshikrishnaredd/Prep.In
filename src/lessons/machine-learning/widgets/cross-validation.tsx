@@ -75,12 +75,12 @@ export function KFoldRotation() {
 
   return (
     <Figure
-      title="k-fold rotation with a 3-nearest-neighbour model"
-      caption="Every point is used for validation exactly once. The mean of the k scores is the CV estimate; the spread tells you how much to trust it."
+      title="Taking turns: each fold is the test once (3-nearest-neighbour model)"
+      caption="Every dot is tested exactly once. The average of the k scores is the CV estimate. The spread is a rough guide to how much it can move."
       controls={
         <ControlGrid cols={2}>
           <Slider
-            label="k (number of folds)"
+            label="k (number of parts, called folds)"
             value={k}
             min={2}
             max={15}
@@ -89,7 +89,7 @@ export function KFoldRotation() {
               setK(v);
               st.reset();
             }}
-            hint={k === 15 ? "k = 15 means 2 points per fold" : undefined}
+            hint={k === 15 ? "k = 15 means 2 dots per fold" : undefined}
           />
           <StepControls stepper={st} />
         </ControlGrid>
@@ -99,7 +99,7 @@ export function KFoldRotation() {
         <div className="space-y-3">
           <div>
             <div className="mb-1 text-xs font-semibold text-zinc-500">
-              {`30 samples, fold ${cur + 1} of ${k}: yellow = validation, blue = training`}
+              {`30 rows, round ${cur + 1} of ${k}: yellow = test now, blue = learn from`}
             </div>
             <div className="grid gap-[2px]" style={{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))` }}>
               {DATA.map((p, i) => (
@@ -125,7 +125,7 @@ export function KFoldRotation() {
           </div>
 
           <div>
-            <div className="mb-1 text-xs font-semibold text-zinc-500">Validation accuracy per fold</div>
+            <div className="mb-1 text-xs font-semibold text-zinc-500">Share right on each validation fold (%)</div>
             <div className="flex h-24 items-end gap-1">
               {scores.map((s, f) => {
                 const shown = f <= cur;
@@ -157,7 +157,7 @@ export function KFoldRotation() {
                 <Dot s={s} key={i} x={p.x} y={p.y} r={4.5} color={CLASS_COLORS[p.c]} />
               ))}
               <Label s={s} x={-3.2} y={3.1} anchor="start" color={C.muted} size={11}>
-                {`fold ${cur + 1} held out`}
+                {`fold ${cur + 1} is hidden`}
               </Label>
             </>
           )}
@@ -165,9 +165,9 @@ export function KFoldRotation() {
       </div>
 
       <Readouts cols={3}>
-        <Readout label="This fold" value={`${fmt(scores[cur] * 100, 0)}%`} sub={`${fold.val.length} validation points`} color={C.yellow} />
+        <Readout label="This fold" value={`${fmt(scores[cur] * 100, 0)}%`} sub={`${fold.val.length} dots tested`} color={C.yellow} />
         <Readout label={`Mean of ${done.length} fold${done.length === 1 ? "" : "s"}`} value={`${fmt(mean * 100, 1)}%`} color={C.blue} />
-        <Readout label="Std across folds" value={`± ${fmt(std * 100, 1)}`} sub={k === N ? "leave-one-out: each score is 0 or 100" : undefined} color={C.orange} />
+        <Readout label="Spread (std) of scores" value={`± ${fmt(std * 100, 1)}`} color={C.orange} />
       </Readouts>
     </Figure>
   );
@@ -228,10 +228,10 @@ function variantFolds(v: Variant, k: number): Fold[] {
 }
 
 const VARIANT_NOTE: Record<Variant, string> = {
-  kfold: "Plain k-fold shuffles rows into folds. Rare positives can pile up in one fold, the same user lands on both sides, and the model trains on rows that happened after the ones it is scored on.",
-  stratified: "Stratified k-fold deals each class out separately, so every fold has about the same positive rate. It still ignores users and time.",
-  group: "Group k-fold keeps every row of a user in one fold. A user is never in training and validation at once, so the model cannot memorise a person.",
-  time: "Time-series split trains on an expanding past and validates on the block right after it. Rows later than the validation block are not used, so there is no peeking at the future.",
+  kfold: "Plain k-fold shuffles rows into folds. Rare positives can pile up in one fold. The same user lands in training and test. The model also learns from rows newer than the ones it is tested on.",
+  stratified: "Stratified k-fold deals out each class separately, so every fold has about the same share of positives. It still ignores users and time.",
+  group: "Grouped k-fold keeps all rows of a user in one fold. A user is never in training and test at once, so a memorised person cannot help the score.",
+  time: "Time-series split trains on the past, which grows each time, and tests on the block right after it. Newer rows are not used, so there is no peeking at the future.",
 };
 
 export function CVVariants() {
@@ -258,12 +258,12 @@ export function CVVariants() {
 
   return (
     <Figure
-      title="Four ways to cut the same 30 rows"
-      caption="Columns are rows in time order. Each line is one fold: blue trains, yellow validates, grey is unused. The dot is the class (magenta = positive); switch the marker to see the user instead."
+      title="Four ways to cut the same 30 rows into folds"
+      caption="Each small box is one row, oldest on the left. Each line is one fold: blue boxes train, yellow boxes are tested, grey ones are unused. A magenta dot is the rare class (positive). You can show the user letter instead."
       controls={
         <ControlGrid cols={2}>
           <Segmented
-            label="Splitter"
+            label="Way to cut"
             value={v}
             onChange={setV}
             options={[
@@ -325,9 +325,9 @@ export function CVVariants() {
       </div>
 
       <Readouts cols={3}>
-        <Readout label="Folds with no positives" value={`${emptyPos}`} sub="a fold with none has undefined recall" color={emptyPos ? C.red : C.green} />
-        <Readout label="Users on both sides" value={`${totalShared}`} sub="summed over folds (leak when > 0)" color={totalShared ? C.red : C.green} />
-        <Readout label="Training rows from the future" value={`${totalFuture}`} sub="newer than the validation block" color={totalFuture ? C.red : C.green} />
+        <Readout label="Folds with no positives" value={`${emptyPos}`} sub="then recall (share caught) has no value" color={emptyPos ? C.red : C.green} />
+        <Readout label="Users on both sides" value={`${totalShared}`} sub="added over folds; above 0 is a leak" color={totalShared ? C.red : C.green} />
+        <Readout label="Training rows from the future" value={`${totalFuture}`} sub="newer than the test block" color={totalFuture ? C.red : C.green} />
       </Readouts>
       <p className="mt-3 text-sm leading-relaxed text-zinc-600">{VARIANT_NOTE[v]}</p>
     </Figure>
@@ -432,20 +432,20 @@ export function LeakageDemo() {
 
   return (
     <Figure
-      title="Pure noise, honestly scored vs leaky"
-      caption={`Every dot is one random dataset: ${REPEATS} runs of 5-fold CV. The features and labels are independent coin flips, so the true accuracy is 50% for any model. Selecting features on all the rows first still makes the CV score look great.`}
+      title="Pure noise: leaky score vs honest score"
+      caption={`Every dot is one random dataset: ${REPEATS} runs of 5-fold CV. The columns are random numbers and the yes/no answers are shuffled at random, so no model can truly beat 50%. Still, choosing columns on all the rows first makes the CV score look great.`}
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Features kept (top-m by correlation)" value={m} min={1} max={50} step={1} onChange={setM} />
-          <Slider label="Noise features available (p)" value={p} min={20} max={500} step={20} onChange={setP} />
-          <Slider label="Samples (n)" value={n} min={40} max={120} step={20} onChange={setN} />
+          <Slider label="Columns kept (the m that match best)" value={m} min={1} max={50} step={1} onChange={setM} />
+          <Slider label="Random columns to choose from (p)" value={p} min={20} max={500} step={20} onChange={setP} />
+          <Slider label="Rows (n)" value={n} min={40} max={120} step={20} onChange={setN} />
           <Button onClick={() => setRound((r) => r + 1)} variant="secondary">
             Draw new noise
           </Button>
         </ControlGrid>
       }
     >
-      <Plot x={[0, REPEATS + 1]} y={[0.2, 1]} width={620} height={280} ariaLabel="CV accuracy on noise data, leaky and honest, per run" xLabel="random dataset" yLabel="5-fold CV accuracy" grid>
+      <Plot x={[0, REPEATS + 1]} y={[0.2, 1]} width={620} height={280} ariaLabel="Accuracy on random data, leaky and honest, one pair of dots per dataset" xLabel="random dataset" yLabel="5-fold CV score" grid>
         {(s) => (
           <>
             <HLine s={s} y={0.5} color={C.muted} dash="5 4" />
@@ -462,12 +462,12 @@ export function LeakageDemo() {
         )}
       </Plot>
       <Readouts cols={3}>
-        <Readout label="Leaky: select, then CV" value={`${fmt(a * 100, 1)}%`} sub="selection saw the validation labels" color={C.red} />
-        <Readout label="Honest: select inside each fold" value={`${fmt(b * 100, 1)}%`} sub="selection saw only training rows" color={C.blue} />
-        <Readout label="Inflation" value={`+${fmt((a - b) * 100, 1)} pts`} sub="pure optimism, zero signal" color={C.orange} />
+        <Readout label="Leaky: choose, then CV" value={`${fmt(a * 100, 1)}%`} sub="the choice saw the test answers" color={C.red} />
+        <Readout label="Honest: choose in each fold" value={`${fmt(b * 100, 1)}%`} sub="the choice saw training rows only" color={C.blue} />
+        <Readout label="Fake gain" value={`+${fmt((a - b) * 100, 1)} pts`} sub="luck only, nothing real" color={C.orange} />
       </Readouts>
       <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-        {`Try p = 500 with m = 10: more candidate features means more chances for one to correlate by luck. Drop p to 20 and the gap shrinks, because there is less to cherry-pick from. The honest line stays near 50% every time.`}
+        {`Try p = 500 with m = 10: more columns means more chances for some to match by luck. Drop p to 20 and the gap shrinks, because there is less to pick from. Single blue dots jump around, but their average stays near 50%.`}
       </p>
     </Figure>
   );
@@ -512,8 +512,8 @@ export function NestedCV() {
 
   return (
     <Figure
-      title="Nested CV: tune inside, score outside"
-      caption="The outer test fold is locked away. Inside the other 24 rows, an inner 3-fold CV picks the best k for k-NN. Only then is that choice scored, once, on the locked fold."
+      title="Nested CV: choose inside, score outside"
+      caption="The red rows are locked away. On the other 24 rows, a small 3-fold CV picks k, the number of neighbours (here k is not the number of folds). Only then is that choice scored, once, on the red rows."
       controls={
         <ControlGrid cols={2}>
           <Segmented label="Outer fold" value={`${o}`} onChange={(x) => setO(Number(x))} options={Array.from({ length: OUTER }, (_, i) => ({ value: `${i}`, label: `${i + 1}` }))} />
@@ -536,7 +536,7 @@ export function NestedCV() {
         <span><span className="mr-1 inline-block h-2 w-3 rounded-sm" style={{ backgroundColor: TRAIN_BG }} />inner training</span>
       </div>
 
-      <div className="mt-4 text-xs font-semibold text-zinc-500">{`Inner CV mean accuracy for each candidate k (outer fold ${o + 1})`}</div>
+      <div className="mt-4 text-xs font-semibold text-zinc-500">{`Inner loop: average % right for each number of neighbours k (outer fold ${o + 1})`}</div>
       <div className="mt-1 flex h-20 items-end gap-2">
         {KS.map((kk, j) => (
           <div key={kk} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
@@ -548,9 +548,9 @@ export function NestedCV() {
       </div>
 
       <Readouts cols={3}>
-        <Readout label="Winner of the inner loop" value={`k = ${KS[cur.best]}`} sub="picked without touching the test fold" color={C.green} />
-        <Readout label={`Outer fold ${o + 1} score`} value={`${fmt(cur.outerScore * 100, 0)}%`} sub="winner refit on 24 rows, scored on 6" color={C.red} />
-        <Readout label="Nested CV estimate" value={`${fmt(mean * 100, 1)}% ± ${fmt(std * 100, 1)}`} sub="mean over all 5 outer folds" color={C.blue} />
+        <Readout label="Winner of the inner loop" value={`k = ${KS[cur.best]}`} sub="picked without seeing the red rows" color={C.green} />
+        <Readout label={`Outer fold ${o + 1} score`} value={`${fmt(cur.outerScore * 100, 0)}%`} sub="winner retrained on 24 rows, tested on 6" color={C.red} />
+        <Readout label="Nested CV estimate" value={`${fmt(mean * 100, 1)}% ± ${fmt(std * 100, 1)}`} sub="average of all 5 outer folds" color={C.blue} />
       </Readouts>
     </Figure>
   );

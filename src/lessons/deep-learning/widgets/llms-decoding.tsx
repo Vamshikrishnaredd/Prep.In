@@ -94,13 +94,13 @@ export function BpeTokenizer() {
 
   return (
     <Figure
-      title="Train a BPE tokenizer, then use it"
-      caption="Each step merges the most frequent adjacent pair in the corpus (counts are weighted by word frequency). Your own text is then tokenized with the merges learned so far. The marker ▁ ends a word."
+      title="Build a tokenizer by merging pairs, then use it"
+      caption="Each step glues the most common pair of neighbours in a small set of words. A pair in a word that occurs 6 times counts 6 times. Your text is then cut using the merges made so far. The mark ▁ ends a word."
       controls={<StepControls stepper={st} />}
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Corpus (word x frequency)</div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Training words (and how often)</div>
           <div className="grid gap-1.5">
             {state.words.map((w, k) => (
               <div key={k} className="flex items-center gap-2">
@@ -122,7 +122,7 @@ export function BpeTokenizer() {
               </div>
             ))}
           </div>
-          <div className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">Adjacent pair counts</div>
+          <div className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-zinc-500">How often each pair appears</div>
           <div className="grid gap-1">
             {state.counts.slice(0, 6).map(([a, b, n], k) => (
               <div key={`${a}${b}${k}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-[13px]">
@@ -154,7 +154,7 @@ export function BpeTokenizer() {
               <TokenChip
                 key={k}
                 tint={t.unk ? "#e4e4e7" : mix(TOKEN_COLORS[t.id % TOKEN_COLORS.length], "#ffffff", 0.72)}
-                title={t.unk ? "Not in vocabulary: falls back to a byte/character id" : `token id ${t.id}`}
+                title={t.unk ? "Not in the vocabulary: gets a fallback id for the character" : `token id ${t.id}`}
               >
                 {vis(t.tok)}
                 <span className="ml-1 text-[10px] text-zinc-500">{t.id}</span>
@@ -165,17 +165,17 @@ export function BpeTokenizer() {
             <Readouts cols={3}>
               <Readout label="Characters" value={String(chars)} />
               <Readout label="Tokens" value={String(tokens.length)} color={C.blue} />
-              <Readout label="Chars / token" value={tokens.length ? fmt(chars / tokens.length, 2) : "-"} sub={`vocab size ${VOCAB.length - (BPE.merges.length - nMerges)}`} />
+              <Readout label="Chars / token" value={tokens.length ? fmt(chars / tokens.length, 2) : "-"} sub={`vocabulary: ${VOCAB.length - (BPE.merges.length - nMerges)}`} />
             </Readouts>
           </div>
         </div>
       </div>
       <Narration>
         {st.i === 0
-          ? "Start: every word is a sequence of characters plus an end marker. Every text is tokenized into single characters, the longest sequences."
+          ? "Start: every word is a row of single characters plus an end mark. Text is cut into single characters, so it takes the most tokens."
           : state.next === null && nMerges === BPE.merges.length
-            ? `Merge ${nMerges} produced "${vis(lastMerged ?? "")}". No pair occurs twice any more, so training stops. Frequent words now cost one or two tokens; unseen words still decompose into smaller pieces.`
-            : `Merge ${nMerges} fused the most frequent pair into "${vis(lastMerged ?? "")}" (orange). The vocabulary grew by one and common text got shorter.`}
+            ? `Merge ${nMerges} produced "${vis(lastMerged ?? "")}". No pair appears twice any more, so training stops. Common words now take one or two tokens. New words still break into smaller pieces.`
+            : `Merge ${nMerges} glued the most common pair into "${vis(lastMerged ?? "")}" (orange). The vocabulary grew by one, and common text got shorter.`}
       </Narration>
     </Figure>
   );
@@ -268,7 +268,7 @@ export function NextTokenSampler() {
   return (
     <Figure
       title={'Prompt: "Once upon a time, there was a ..."'}
-      caption="Toy 12-token vocabulary with hand-set logits. Order of operations (as in Hugging Face): divide logits by T, softmax, keep the top-k, keep the smallest prefix reaching mass p, renormalize, sample. The thin orange bars are the empirical frequencies of your draws."
+      caption="A toy with 12 words and scores we chose ourselves. Steps, in order: divide the scores by T, turn them into chances, keep the top-k, keep the smallest top set that reaches p, rescale to 100%, then draw. Thin orange bars show how often each word was drawn."
       controls={
         <div className="grid gap-3">
           <ControlGrid cols={3}>
@@ -339,9 +339,9 @@ export function NextTokenSampler() {
       <div className="mt-3">
         <Readouts cols={4}>
           <Readout label="Tokens kept" value={`${pl.n} / ${CANDS.length}`} />
-          <Readout label="Mass kept" value={`${(pl.massKept * 100).toFixed(1)}%`} sub="of tempered distribution" />
-          <Readout label="Entropy now" value={`${fmt(hFin, 2)} bits`} color={C.blue} sub={`was ${fmt(bits(pl.base), 2)} at T=1, no cut`} />
-          <Readout label="Effective choices" value={fmt(Math.pow(2, hFin), 1)} sub="2 to the entropy" />
+          <Readout label="Chance kept" value={`${(pl.massKept * 100).toFixed(1)}%`} sub="after temperature" />
+          <Readout label="Entropy (unsureness)" value={`${fmt(hFin, 2)} bits`} color={C.blue} sub={`was ${fmt(bits(pl.base), 2)} at T=1, no cut`} />
+          <Readout label="Effective choices" value={fmt(Math.pow(2, hFin), 1)} sub="2 to the power of entropy" />
         </Readouts>
       </div>
     </Figure>
@@ -446,14 +446,14 @@ export function BeamSearchTree() {
   return (
     <Figure
       title="Greedy vs beam search"
-      caption="Each node shows a token and its conditional probability given the path so far (only the two or three most likely children are drawn). Blue nodes survive the beam, dashed red nodes were scored but cut, faded nodes were never reached. The orange path is the best sequence the search returns."
+      caption="Each box shows a word and its chance of coming next after the words before it (only a few likely words are drawn). Blue boxes are kept, dashed red boxes were scored and dropped, faded boxes were never reached. The orange path is the best sentence the search found."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Beam width" value={width} onChange={setWidth} min={1} max={3} step={1} format={(v) => (v === 1 ? "1 (greedy)" : String(v))} />
         </ControlGrid>
       }
     >
-      <svg viewBox={`0 0 600 ${TREE_H}`} className="h-auto w-full" role="img" aria-label="Search tree comparing greedy decoding and beam search">
+      <svg viewBox={`0 0 600 ${TREE_H}`} className="h-auto w-full" role="img" aria-label="Tree of possible sentences, comparing greedy picking with beam search">
         {NODES.filter((n) => n.parent >= 0).map((n) => {
           const par = NODES[n.parent];
           const x1 = COL_X[par.depth] + NODE_W;
@@ -510,10 +510,10 @@ export function BeamSearchTree() {
       </div>
       <Narration>
         {width === 1
-          ? `Greedy takes "The" (0.50) because it is the best first token, then locks in. Its sequence ends with probability ${fmt(greedy.p, 3)}, but "A quick brown" has ${fmt(BEST.p, 3)}: a weaker first step opens a much stronger continuation.`
+          ? `Greedy takes "The" (0.50) because it is the best first token, and cannot go back. Its sentence has chance ${fmt(greedy.p, 3)}, but "A quick brown" has ${fmt(BEST.p, 3)}: a weaker first word leads to much stronger next words.`
           : top.p >= BEST.p - 1e-12
-            ? `With ${width} beams the search keeps "A" alive after the first step, finds "A quick brown" (${fmt(BEST.p, 3)}) and beats greedy (${fmt(greedy.p, 3)}). Beam search is still a heuristic: it is exact only when the beam is wide enough.`
-            : "This beam is still too narrow to find the best path."}
+            ? `With ${width} beams the search keeps "A" after the first step, finds "A quick brown" (${fmt(BEST.p, 3)}) and beats greedy (${fmt(greedy.p, 3)}). Beam search is still a rule of thumb: a beam that is too narrow can miss the best sentence.`
+            : "This beam is still too narrow to find the best sentence."}
       </Narration>
     </Figure>
   );
@@ -541,8 +541,8 @@ export function KvCacheLoop() {
 
   return (
     <Figure
-      title="The autoregressive loop, with and without a KV cache"
-      caption="Each row is one decoding step; each square is one token position pushed through all the layers at that step. Gray squares are keys and values reused from the cache instead of being recomputed."
+      title="Writing one token at a time, with and without a KV cache"
+      caption="Each row is one step that writes one new token. Each square is one token in the text. A coloured square is computed in that step. A gray square is read from the cache instead."
       controls={
         <ControlGrid cols={3}>
           <Slider label="Prompt tokens" value={P} onChange={setP} min={1} max={16} step={1} />
@@ -580,11 +580,11 @@ export function KvCacheLoop() {
         </Readouts>
       </div>
       <div className="mt-4 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-200">
-        <Slider label="Context length for memory estimate" value={ctx} onChange={setCtx} min={256} max={32768} step={256} />
+        <Slider label="Text length (tokens) for the memory estimate" value={ctx} onChange={setCtx} min={256} max={32768} step={256} />
         <div className="mt-2 text-sm text-zinc-700">
-          {`A 32-layer, d_model 4096 model in fp16 stores ${KV_BYTES_PER_TOKEN / 1024} KiB of keys and values per token, so one sequence of ${ctx} tokens needs `}
+          {`Take a model with 32 layers, 4096 numbers per token in each layer, and 2 bytes per number. It stores ${KV_BYTES_PER_TOKEN / 1024} KiB of keys and values per token, so one text of ${ctx} tokens needs `}
           <b>{mem(KV_BYTES_PER_TOKEN * ctx)}</b>
-          {" of cache. The cache trades memory for compute, which is why long-context serving is memory-bound."}
+          {" of cache. The cache spends memory to save computing, so serving long texts is limited by memory."}
         </div>
       </div>
     </Figure>

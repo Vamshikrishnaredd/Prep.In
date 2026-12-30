@@ -129,7 +129,7 @@ export function BoostingStepper() {
   return (
     <Figure
       title="Boosting, one tree at a time"
-      caption="Top: data, the current ensemble F and its residuals (red). Bottom: those residuals are the new target; the tree h fits them and only a fraction eta of it is added."
+      caption="Top: the data, the current model F (blue) and its misses (red). Bottom: the next tree h learns those misses, and only a part η of it is added."
       controls={
         <>
           <ControlGrid cols={2}>
@@ -141,11 +141,11 @@ export function BoostingStepper() {
       }
     >
       <Readouts cols={3}>
-        <Readout label="Trees so far" value={String(m)} sub={m === 0 ? "F₀ = mean(y)" : "F_m = F_{m-1} + η·h_m"} />
+        <Readout label="Trees so far" value={String(m)} sub={m === 0 ? "F₀ = average of y" : "F_m = F_{m-1} + η·h_m"} />
         <Readout label="Train MSE" value={f2(model.trainMse[m])} color={C.blue} />
         <Readout label="Validation MSE" value={f2(model.valMse[m])} color={C.orange} />
       </Readouts>
-      <Plot x={[0, 10]} y={[-3.5, 6]} ariaLabel="Data, ensemble prediction and residuals" height={260} axes="frame" grid>
+      <Plot x={[0, 10]} y={[-3.5, 6]} ariaLabel="Data, model prediction and misses" height={260} axes="frame" grid>
         {(s) => (
           <>
             {TRAIN.x.map((x, i) => (
@@ -158,7 +158,7 @@ export function BoostingStepper() {
           </>
         )}
       </Plot>
-      <Plot x={[0, 10]} y={[-3.5, 3.5]} ariaLabel="Residuals and the next tree" height={200} axes="frame" grid>
+      <Plot x={[0, 10]} y={[-3.5, 3.5]} ariaLabel="Misses and the next tree" height={200} axes="frame" grid>
         {(s) => (
           <>
             <HLine s={s} y={0} color={C.muted} />
@@ -172,16 +172,16 @@ export function BoostingStepper() {
       </Plot>
       <Legend
         items={[
-          { label: "Ensemble F_m", color: C.blue },
-          { label: "Residual y − F_m", color: C.red },
+          { label: "Model F_m", color: C.blue },
+          { label: "Miss (residual) y − F_m", color: C.red },
           { label: "Next tree h_{m+1}", color: C.orange },
           { label: "η · h_{m+1} (what is added)", color: C.green, dash: true },
         ]}
       />
       <Narration>
         {m === 0
-          ? "Start from a constant, the mean of y. Every point's residual is its distance from that line. Step forward to fit the first tree to them."
-          : `After ${m} tree${m === 1 ? "" : "s"} the residuals are smaller and no longer have an obvious pattern. Tree ${m + 1} is fitted to them, then scaled by η = ${f2(lr)} before being added.`}
+          ? "Start with one flat guess, the average of y. Each point's miss is its distance from that line. Step forward to fit the first tree to the misses."
+          : `After ${m} tree${m === 1 ? "" : "s"}, the lower chart shows what is still missing. Tree ${m + 1} learns those misses, then only η = ${f2(lr)} of it is added.`}
       </Narration>
     </Figure>
   );
@@ -209,7 +209,7 @@ export function OverfitCurve() {
   return (
     <Figure
       title="Overfitting and early stopping"
-      caption="Training error only goes down. Validation error bottoms out and then creeps up as the trees start chasing noise. Stop at the minimum."
+      caption="The training miss keeps going down. The validation miss reaches a low point, then creeps up as the trees start copying random luck. Stop at the low point."
       controls={
         <ControlGrid cols={3}>
           <Slider label="Learning rate η" value={lr} onChange={setLr} min={0.05} max={1} step={0.05} format={f2} />
@@ -243,7 +243,7 @@ export function OverfitCurve() {
           { label: "Early-stopping point", color: C.green, dash: true },
         ]}
       />
-      <Plot x={[0, 10]} y={[-3.5, 6]} ariaLabel="Ensemble fit with the chosen number of trees" height={220} axes="frame" grid>
+      <Plot x={[0, 10]} y={[-3.5, 6]} ariaLabel="Model fit with the chosen number of trees" height={220} axes="frame" grid>
         {(s) => (
           <>
             <Polyline s={s} points={truth} color={C.green} width={1.8} dash="4 4" />
@@ -256,10 +256,10 @@ export function OverfitCurve() {
       </Plot>
       <Narration>
         {m < best
-          ? "Under-fitted: the ensemble is still too smooth. More trees help both curves."
+          ? "Under-fitted: the model is still too simple. A few more trees should help."
           : m === best
-            ? "At the validation minimum. This is where early stopping would halt."
-            : "Past the minimum: the fit wiggles through individual training points (dashed green is the true curve). Training error keeps falling while validation error rises."}
+            ? "At the lowest validation miss. Early stopping would keep this many trees."
+            : "Past the low point: the model starts bending to reach single training points (dashed green is the true curve). The training miss keeps falling, but the validation miss is no longer at its best."}
       </Narration>
     </Figure>
   );
@@ -282,8 +282,8 @@ export function LearningRateTradeoff() {
 
   return (
     <Figure
-      title="Small steps need more trees, and generalize slightly better"
-      caption="Validation error against trees for four learning rates. Dots mark each curve's best point. Shrinking η moves the minimum right and usually lowers it."
+      title="Small steps need more trees"
+      caption="Validation miss against number of trees, for four learning rates. Dots mark each curve's best point. A smaller η moves the best point right and makes the later rise gentler. The best point itself is not always lower."
       controls={
         <Segmented
           label="Tree depth"
@@ -374,8 +374,8 @@ export function NegativeGradient() {
 
   return (
     <Figure
-      title="Residual = negative gradient of the loss"
-      caption="Slide the current prediction F for a point with target y = 2. The slope of the loss at F, negated, is the number the next tree is trained to predict."
+      title="The miss is the downhill direction"
+      caption="One point with real value y = 2. Slide the guess F. Flip the sign of the slope of the loss at F: that is the number the next tree learns."
       controls={
         <>
           <Segmented
@@ -397,7 +397,7 @@ export function NegativeGradient() {
         <Readout label="Slope ∂L/∂F" value={f2(slope)} color={C.red} />
         <Readout label="Pseudo-residual −∂L/∂F" value={f2(g)} color={C.green} sub={kind === "l2" ? "equals y − F exactly" : kind === "l1" ? "only the sign of y − F" : "y − F, clipped to ±δ"} />
       </Readouts>
-      <Plot x={[-2, 6]} y={[-0.5, 8]} ariaLabel="Loss as a function of the prediction with its tangent" height={240} xLabel="prediction F" yLabel="loss" axes="frame" grid>
+      <Plot x={[-2, 6]} y={[-0.5, 8]} ariaLabel="Loss for each possible guess, with the slope line at the current guess" height={240} xLabel="prediction F" yLabel="loss" axes="frame" grid>
         {(s) => (
           <>
             <Polyline s={s} points={curve} color={C.blue} width={2.5} />
@@ -409,7 +409,7 @@ export function NegativeGradient() {
         )}
       </Plot>
       <div className="mt-4">
-        <p className="mb-2 text-sm font-semibold">Same F = 2 for five points, one of them an outlier (y = 9). Pseudo-residual each tree would chase:</p>
+        <p className="mb-2 text-sm font-semibold">Now five points, all guessed as F = 2. One is an outlier, a far-off value (y = 9). The number the next tree would chase for each:</p>
         <div className="space-y-1">
           {OUTLIERS.map((y) => {
             const r = pseudoResidual(kind, y, 2);
@@ -430,7 +430,7 @@ export function NegativeGradient() {
           })}
         </div>
         <p className="mt-2 text-xs text-[var(--color-muted,#6b7280)]">
-          Squared loss lets the outlier dominate (residual 7). Absolute and Huber loss cap its influence at 1, which is why they are robust.
+          With squared loss the outlier dominates (it asks for 7). Absolute and Huber loss limit it to 1, so one odd value cannot pull the model far.
         </p>
       </div>
     </Figure>

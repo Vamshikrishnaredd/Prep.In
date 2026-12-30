@@ -183,27 +183,29 @@ export function OverfitLab() {
 
   const status =
     sim.epoch === 0
-      ? "Press Train. 14 noisy points, a network with 121 parameters. Watch the two loss curves on the right."
+      ? "Press Train. 14 noisy points, a network with 121 adjustable numbers. Watch the two loss (error) curves on the right."
       : halted
-        ? `Early stopping fired at epoch ${es.stop}: validation loss had not improved for ${patience} epochs. The weights were rolled back to the checkpoint from epoch ${es.bestE} (val loss ${fmt(es.bestV, 3)}).`
+        ? `Training stopped at epoch ${es.stop}: no new best validation loss for ${patience} epochs. The network went back to the saved copy from epoch ${es.bestE} (val loss ${fmt(es.bestV, 3)}).`
         : sim.epoch >= MAX_EPOCH
           ? `Done. Training loss ${fmt(last[1], 3)}, validation loss ${fmt(last[2], 3)}. ${
               gap > 0.15
-                ? "The curve threads through the training points and wiggles everywhere else: it memorized the noise."
-                : "The gap stayed small: the regularizer kept the network from memorizing noise."
+                ? "The curve bends through the training points and wiggles elsewhere: it learned the noise by heart."
+                : "The gap between the two losses stayed small: the network did not learn the noise by heart."
             }`
           : last[2] > es.bestV + 0.03
-            ? `Epoch ${sim.epoch}: training loss keeps falling but validation loss has climbed from its best (${fmt(es.bestV, 3)} at epoch ${es.bestE}). The network is now fitting noise.`
-            : `Epoch ${sim.epoch}: both losses fall together. The network is learning the real pattern first.`;
+            ? `Epoch ${sim.epoch}: training loss keeps falling, but validation loss has risen from its best (${fmt(es.bestV, 3)} at epoch ${es.bestE}). The network is now fitting noise.`
+            : last[2] > es.bestV && sim.epoch > es.bestE + 40
+              ? `Epoch ${sim.epoch}: no new best validation loss since epoch ${es.bestE} (${fmt(es.bestV, 3)}). A chance bump, or the start of fitting noise? Keep watching.`
+              : `Epoch ${sim.epoch}: the network is still learning the broad pattern.`;
 
   return (
     <Figure
-      title="Watch a network overfit, then stop it"
+      title="Watch a network learn noise, then stop it"
       caption={
         <>
-          Left: 14 training points (blue) from a noisy sine and 80 held-out validation points (orange). Right: loss per epoch. First train with no
-          regularization and see the validation curve turn upward while training loss heads to zero. Then <strong>reset</strong> and try weight decay
-          0.5 or dropout 0.3, or turn on early stopping. Too much weight decay (1.5+) underfits: both losses stay high.
+          Left: 14 training points (blue) from a noisy wave, and 80 validation points (orange) it never learns from. Right: loss per epoch. Train with both
+          sliders at 0 and see validation loss turn upward while training loss nears zero. Then <strong>reset</strong> and try weight decay
+          0.5 or dropout 0.3, or stop early. With weight decay 1.5 or more, both losses stay high: the network underfits.
         </>
       }
       controls={
@@ -218,7 +220,7 @@ export function OverfitLab() {
               max={400}
               step={10}
               onChange={setPatience}
-              hint="Stop after this many epochs without a new best."
+              hint="Epochs to wait for a new best."
             />
           </ControlGrid>
           <Readouts cols={4}>
@@ -228,7 +230,7 @@ export function OverfitLab() {
             <Readout label="Best val" value={fmt(es.bestV, 3)} sub={`at epoch ${es.bestE}`} color={C.aqua} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Toggle label="Stop early & restore best weights" checked={stopEarly} onChange={setStopEarly} />
+            <Toggle label="Stop early & reload the best copy" checked={stopEarly} onChange={setStopEarly} />
             <div className="flex-1" />
             <Button onClick={reset} variant="ghost">
               Reset
@@ -300,7 +302,7 @@ export function OverfitLab() {
               { label: "Early stop", color: C.red },
             ]}
           />
-          <p className="mt-1 text-[11.5px] text-zinc-500">Dotted line: the noise floor σ² = {fmt(NOISE * NOISE, 3)}. No model can beat it on new data.</p>
+          <p className="mt-1 text-[11.5px] text-zinc-500">Dotted line: the noise level σ² = {fmt(NOISE * NOISE, 3)}. On average, no model can do better on new data.</p>
         </div>
       </div>
     </Figure>
@@ -377,18 +379,18 @@ export function DropoutNetwork() {
   const yHi = kz * POS_SUM + 0.3;
 
   const verdict = !train
-    ? `Inference: every neuron is on and nothing is rescaled. The output unit gets z = Σ wⱼaⱼ = ${fmt(Z_INFER, 3)}.`
+    ? `Eval mode: every unit is on and nothing is rescaled. The orange unit gets z = sum of (weight × input) = ${fmt(Z_INFER, 3)}.`
     : scale
-      ? `Training step ${step}: ${12 - kept} of 12 hidden neurons dropped. Survivors are multiplied by 1/(1−p) = ${fmt(k, 2)}, so the average z over many steps (${fmt(avg, 3)}) matches the inference value ${fmt(Z_INFER, 3)}.`
-      : `Bug: no rescaling. The average training z (${fmt(avg, 3)}) drifts to (1−p)·${fmt(Z_INFER, 3)} = ${fmt(target, 3)}, but at inference the unit suddenly sees ${fmt(Z_INFER, 3)}. Every layer downstream gets inputs ${fmt(1 / (1 - p), 2)}× larger than it was trained on.`;
+      ? `Training step ${step}: ${12 - kept} of 12 hidden units dropped. Kept ones are multiplied by 1/(1−p) = ${fmt(k, 2)}. Average z so far: ${fmt(avg, 3)}. Over many steps it approaches the eval value ${fmt(Z_INFER, 3)}.`
+      : `Bug: no rescaling. Average training z so far: ${fmt(avg, 3)}. Over many steps it approaches (1−p) × ${fmt(Z_INFER, 3)} = ${fmt(target, 3)}. In eval mode the unit suddenly gets ${fmt(Z_INFER, 3)}: ${fmt(1 / (1 - p), 2)}× its average in training.`;
 
   return (
     <Figure
-      title="Dropout: a different thinned network every step"
+      title="Dropout: a different smaller network every step"
       caption={
         <>
-          Each training step samples a fresh mask: every hidden neuron is dropped with probability p. Step through a few, then press{" "}
-          <strong>Run 1000 steps</strong> and compare the running average of the output unit&apos;s input z with its inference value. Turn off the
+          Each training step flips new coins: every hidden unit is dropped with probability p. Step through a few, then press{" "}
+          <strong>Run 1000 steps</strong> and compare the average of z, the input of the orange unit, with its value in eval mode. Turn off the
           rescaling to see why &quot;inverted&quot; dropout divides by 1−p during training.
         </>
       }
@@ -405,18 +407,18 @@ export function DropoutNetwork() {
               }}
               options={[
                 { value: "train", label: "Training (model.train())" },
-                { value: "infer", label: "Inference (model.eval())" },
+                { value: "infer", label: "Eval (model.eval())" },
               ]}
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Hidden neurons on" value={`${kept} / 12`} />
-            <Readout label="Survivor scale" value={train && scale ? `×${fmt(k, 2)}` : "×1"} />
+            <Readout label="Hidden units on" value={`${kept} / 12`} />
+            <Readout label="Kept are scaled" value={train && scale ? `×${fmt(k, 2)}` : "×1"} />
             <Readout label="z this step" value={fmt(zNow, 3)} color={C.orange} />
             <Readout label={`Mean z over ${step} steps`} value={fmt(avg, 3)} color={C.blue} sub={`target ${fmt(Z_INFER, 3)}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Toggle label="Rescale survivors by 1/(1−p)" checked={scale} onChange={setScale} />
+            <Toggle label="Divide kept numbers by 1−p" checked={scale} onChange={setScale} />
             <div className="flex-1" />
             <Button onClick={() => setStep(1)} variant="ghost">
               Reset
@@ -505,7 +507,7 @@ export function DropoutNetwork() {
             height={250}
             xLabel="training step"
             yLabel="z into the orange unit"
-            ariaLabel="Output pre-activation per step and its running mean"
+            ariaLabel="Input of the orange unit at each step, and its average so far"
           >
             {(s) => (
               <>
@@ -523,7 +525,7 @@ export function DropoutNetwork() {
             items={[
               { label: "z per step", color: C.orange, shape: "dot" },
               { label: "running mean", color: C.blue },
-              { label: "inference z", color: C.ink, dash: true },
+              { label: "eval z", color: C.ink, dash: true },
             ]}
           />
         </div>
@@ -609,19 +611,19 @@ export function WeightDecayLab() {
 
   return (
     <Figure
-      title="Weight decay squeezes the weights the data doesn't need"
+      title="Weight decay shrinks the weights the data doesn't need"
       caption={
         <>
-          160 weights start at the values training found without regularization. 36 of them are <strong>well-determined</strong> by the data (steep
-          loss, blue); 124 barely affect the loss (flat directions, orange). Press <strong>Apply decay</strong>: each step pulls every weight toward 0
-          while the data pulls it back. Flat-direction weights lose the tug-of-war. Switch to L1 to see exact zeros appear.
+          160 weights start at the values training found with no penalty. 36 of them are <strong>held firmly</strong> by the data (steep
+          loss, blue); 124 barely change the loss (flat directions, orange). Press <strong>Apply decay</strong>: each step pulls every weight toward 0
+          while the data pulls it back. The orange ones lose the tug-of-war. Switch to L1 to see exact zeros appear.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="Regularization strength λ"
+              label="Penalty strength λ"
               value={lam}
               min={0}
               max={1.5}
@@ -647,8 +649,8 @@ export function WeightDecayLab() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="‖w‖²" value={fmt(sq, 1)} sub={`was ${fmt(sq0, 1)}`} />
-            <Readout label="Blue weights kept" value={`${Math.round(strongKeep * 100)}%`} color={C.blue} sub="avg w / w_unreg" />
-            <Readout label="Orange weights kept" value={`${Math.round(weakKeep * 100)}%`} color={C.orange} sub="avg |w| / |w_unreg|" />
+            <Readout label="Blue weights kept" value={`${Math.round(strongKeep * 100)}%`} color={C.blue} sub="share of start" />
+            <Readout label="Orange weights kept" value={`${Math.round(weakKeep * 100)}%`} color={C.orange} sub="share of start size" />
             <Readout label={kind === "l1" ? "Exact zeros" : "|w| < 0.05"} value={kind === "l1" ? zeros : near} sub={`data loss +${fmt(dataLoss, 2)}`} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -659,7 +661,7 @@ export function WeightDecayLab() {
               }}
               variant="ghost"
             >
-              Reset to unregularized
+              Reset to no penalty
             </Button>
             <div className="flex-1" />
             <Button onClick={() => setW(eq)}>Jump to equilibrium</Button>
@@ -698,9 +700,9 @@ export function WeightDecayLab() {
             y={[-2, 2]}
             width={420}
             height={300}
-            xLabel="unregularized weight"
+            xLabel="weight with no penalty"
             yLabel="current weight"
-            ariaLabel="Each weight's current value against its unregularized value"
+            ariaLabel="Each weight's current value against its value with no penalty"
           >
             {(s) => (
               <>
@@ -868,10 +870,10 @@ export function AugmentationLab() {
 
   return (
     <Figure
-      title="Data augmentation: free new training examples"
+      title="Data augmentation: new training examples for free"
       caption={
         <>
-          Each epoch the network sees a freshly transformed copy of every image, so it cannot memorize exact pixels. Build a policy with the controls,
+          Each epoch the network sees a freshly transformed copy of every image, so it cannot easily learn exact pixels by heart. Choose the changes with the controls,
           press <strong>New batch</strong> a few times, and then turn on horizontal flips for the digit and the arrow: an augmentation is only safe if it
           keeps the label true.
         </>
@@ -904,7 +906,7 @@ export function AugmentationLab() {
         {bad > 0
           ? `${bad} of 8 augmented images now carry the wrong label. ${
               key === "digit" ? "A mirrored 7 isn't a digit at all." : "A mirrored right-arrow is a left-arrow."
-            } The network would be trained on lies: remove flips from this policy.`
+            } The network would learn from wrong answers: switch flips off.`
           : key === "shirt" && pol.flip
             ? "Flips are safe here: a mirrored T-shirt is still a T-shirt. That is why random horizontal flips are standard for natural images."
             : "All 8 variants keep their label. Same class, different pixels: the network has to learn the shape, not the exact pixel positions."}

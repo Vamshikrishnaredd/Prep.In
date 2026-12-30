@@ -28,48 +28,107 @@ export default function Lesson() {
   return (
     <>
       <Lead>
-        A large language model (LLM) starts life as billions of random numbers. Three training stages turn those numbers into a helpful assistant. Each stage uses different data and a different goal, and each changes the model in a different way. Knowing which stage does what is one of the most common interview topics in generative AI.
+        <p>
+          How does a new cook become a good one? They read recipes, copy an expert, then learn which of two dishes people liked more. A large
+          language model (LLM), the kind of AI behind chat assistants, is trained in three stages like these. This lesson shows what each
+          stage teaches and how the learning is scored.
+        </p>
       </Lead>
 
       <BigIdea
-        hook="Pretraining teaches what text looks like; fine-tuning teaches how to answer; preference training teaches which answers people like."
-        because="Each stage reuses the weights of the one before it and nudges them with a new kind of data. Knowledge is mostly laid down in stage 1; stages 2 and 3 mostly shape behaviour."
+        hook="First it learns what text looks like (pretraining). Then how to answer (fine-tuning). Then which answers people like (preference training)."
+        because="Each stage starts from the weights (the model's learned numbers) left by the one before, and nudges them with new data. Knowledge is mostly laid down in stage 1. Stages 2 and 3 mostly shape behaviour."
         mnemonic="Read, Copy, Choose: read the internet, copy good answers, choose the better one."
       >
         <StagesPicture />
       </BigIdea>
 
-      <Section id="pretraining" title="Stage 1: pretraining, guess the next token" eyebrow="Basics">
+      <Section id="by-hand" title="A guessing game with points lost" eyebrow="Start here">
         <p>
-          A <strong>token</strong> is a chunk of text, often a word or part of a word. Pretraining uses one very simple game: show the model some text, hide the next token, and ask it to guess. The model outputs a probability for every token in its vocabulary (the list of all tokens it knows). We then look at the probability it gave to the token that really came next.
+          Play a game: guess the next word in “The sky is ___”. A computer model does not name one word. It gives every word a chance, and
+          here it gives <strong>blue</strong> 0.5 and <strong>green</strong> 0.1. Then you reveal the real word, <strong>blue</strong>.
         </p>
         <p>
-          The score for one guess is <Tex>{String.raw`-\ln p`}</Tex>, where <Tex>p</Tex> is the probability given to the correct token. If the model gave it probability 1, the loss is 0. If it gave it a tiny probability, the loss is large. This is called <strong>cross-entropy loss</strong>. We average it over every position in the text.
+          The model loses points: take the chance it gave the right word and press “ln” on a calculator, then drop the minus sign. A chance of
+          1 costs 0. A chance of 0.5 costs 0.69. Lower is better.
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="Another model gave “blue” only 0.1, five times less than 0.5. What does it lose?"
+          options={["3.45: five times 0.69", "2.30: a bit over three times 0.69", "1.39: twice 0.69", "0.10: the chance itself"]}
+          answer={1}
+          explanation="2.30. The cost does not grow in step with the chance. It climbs slowly at first and very steeply when the right word was given almost no chance."
+        />
+        <CompareTable
+          head={["Chance for blue", "Points lost"]}
+          rows={[
+            ["1", "0"],
+            ["0.5", "0.69"],
+            ["0.1", "2.30"],
+          ]}
+        />
+        <p>
+          Now picture the three stages as learning to cook. First, read every cookbook. Next, copy a good cook’s plates. Last, hear which of
+          your two plates tasted better.
+        </p>
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["A word, or a piece of a word", "token"],
+            ["Points lost for one guess", "loss (cross-entropy)"],
+            ["Reading every cookbook", "pretraining"],
+            ["Copying a good cook’s plates", "supervised fine-tuning (SFT)"],
+            ["Hearing which plate tasted better", "preference training"],
+          ]}
+        />
+      </Section>
+
+      <Section id="pretraining" title="Stage 1: pretraining, guess the next token" eyebrow="Basics">
+        <p>
+          A <strong>token</strong> is a chunk of text, often a word or part of a word. Pretraining plays your sky game again and again. Show
+          the model some text, hide the next token, and ask it to guess. It gives a probability (a chance) to every token in its{" "}
+          <strong>vocabulary</strong>, the list of all tokens it knows. We then look at the chance it gave the token that really came next.
+        </p>
+        <p>
+          The score for one guess is <Tex>{String.raw`-\ln p`}</Tex>, where <Tex>p</Tex> is the chance given to the correct token. A chance of
+          1 gives a loss of 0. A tiny chance gives a large loss. This is called <strong>cross-entropy loss</strong>. We average it over every
+          position in the text.
         </p>
         <Formula
           tex={String.raw`\mathcal{L} = -\frac{1}{T}\sum_{t=1}^{T} \ln p_\theta\!\left(x_t \mid x_1,\dots,x_{t-1}\right)`}
           label="Pretraining loss (next-token cross-entropy)"
           where={[
+            [String.raw`\mathcal{L}`, "the loss: the average points lost"],
             ["x_t", "the real token at position t"],
-            ["p_\\theta(x_t \\mid x_{<t})", "probability the model gives to it, given all earlier tokens"],
+            ["x_1,\\dots,x_{t-1}", "all the tokens before it"],
+            ["p_\\theta(\\dots)", "the chance the model gives x_t after seeing the earlier ones"],
+            [String.raw`\theta`, "the model's weights"],
+            [String.raw`\ln`, "the natural logarithm, the “ln” button"],
+            [String.raw`\textstyle\sum`, "add up over all positions"],
             ["T", "number of positions in the text"],
           ]}
-        />
+        >
+          <strong>In words:</strong> take −ln of the right token’s chance at each position, add them, and divide by the number of positions.
+          Two guesses with chances 0.5 and 0.1 give (0.69 + 2.30) ÷ 2 ≈ 1.50.
+        </Formula>
         <p>
-          A model that knows nothing gives every token the same probability <Tex>{String.raw`1/V`}</Tex>, so its loss is <Tex>{String.raw`\ln V`}</Tex>. With a real vocabulary of 50,000 tokens that is about 10.8. Training drives it far lower. Try it: the figure uses a toy vocabulary of 20 words, so a pure guess costs ln 20 ≈ 3.00.
+          A model that knows nothing gives every token the same chance, <Tex>{String.raw`1/V`}</Tex>, where <Tex>V</Tex> is the vocabulary
+          size. So its loss is <Tex>{String.raw`\ln V`}</Tex>. With 50,000 tokens that is about 10.8. Training drives it far lower. Try it: the
+          figure uses a toy vocabulary of 20 words, so a pure guess costs ln 20 ≈ 3.00.
         </p>
         <NextTokenLossFigure />
         <Callout kind="intuition" title="Why guessing the next word is not a small task">
-          To predict the next word well, the model has to learn grammar (after “the cat” comes a verb, not “the”), facts (after “the capital of France is” comes “Paris”) and patterns of reasoning (after “2 + 2 =” comes “4”). The game is simple, but doing well at it needs a lot of knowledge about the world. That is why one objective on huge amounts of text, trillions of tokens, gives a model that can do many tasks.
+          To guess the next word well, the model has to learn grammar: after “the cat” usually comes a verb, not “the”. It has to learn facts: after “the capital of France is” comes “Paris”. It has to pick up reasoning patterns: after “2 + 2 =” comes “4”. The game is simple, but doing well needs a lot of knowledge about the world. So one goal, practised on trillions of tokens, gives a model that can do many tasks.
         </Callout>
         <Callout kind="note" title="No database inside">
-          The model does not store the text and look answers up. The training text is gone after training. What remains are the weights, which hold patterns that were useful for predicting text. When it answers, it predicts one token at a time from those patterns.
+          The model keeps no copy of the text to search through. What remains are the weights, which hold patterns that helped to predict text. When it answers, it predicts one token at a time from those patterns. (It can still memorise some passages that it saw many times.)
         </Callout>
       </Section>
 
       <Section id="base-model" title="The limit: a base model only continues text" eyebrow="Basics">
         <p>
-          After stage 1 you have a <strong>base model</strong>. It is very good at continuing text, but nobody ever asked it to follow instructions. On the internet, a question is often followed by more questions (a quiz page, a forum list), not by an answer.
+          After stage 1 you have a <strong>base model</strong>. It is very good at continuing text, but nobody ever asked it to follow instructions. On the internet, a question is often followed by more questions, not by an answer. Think of a quiz page or a forum list.
         </p>
         <QuickCheck
           kind="predict"
@@ -97,40 +156,48 @@ Instruct:   The capital of France is Paris.`}
         <Trap
           title="LLMs look answers up in a database"
           wrong="The model finds a stored page about France and copies the answer from it."
-          right="The model predicts the next token from patterns in its weights: 'Paris' gets a high probability after 'The capital of France is'."
-          why="This is why a model can be fluent and wrong. Looking things up in real documents is a separate add-on, called retrieval (RAG)."
+          right="The model predicts the next token from patterns in its weights. 'Paris' gets a high chance after 'The capital of France is'."
+          why="This is why a model can be fluent and wrong. Fetching real documents and giving them to the model is a separate add-on, called retrieval (RAG)."
         />
       </Section>
 
       <Section id="sft" title="Stage 2: supervised fine-tuning (SFT)" eyebrow="Core">
         <p>
-          <strong>Supervised fine-tuning</strong>, also called <strong>instruction tuning</strong>, continues training the base model on a smaller set of (instruction, good response) pairs written or checked by people. The loss is the same next-token cross-entropy as before. The model learns the format of a conversation, and learns that after an instruction comes a helpful answer.
+          This is copying the good cook. <strong>Supervised fine-tuning</strong>, also called <strong>instruction tuning</strong>, keeps training the base model on a smaller set of examples. Each is a pair: an instruction and a good response, written or checked by people. The loss is the same next-token cross-entropy as before. The model learns the shape of a conversation, and that a helpful answer follows an instruction.
         </p>
         <p>
-          One detail matters: the loss is computed <strong>only on the response tokens</strong>. The instruction is shown to the model as context, but it is masked out of the loss. We want the model to learn to write answers, not to imitate what users type. Flip the toggle and watch what changes.
+          One detail matters: the loss is computed <strong>only on the response tokens</strong>. The model still reads the instruction, but it is masked out (left out) of the loss. We want the model to learn to write answers, not to imitate what users type. Flip the toggle and watch what changes.
         </p>
         <SftMaskFigure />
         <Callout kind="tip" title="What SFT changes">
-          SFT mostly changes behaviour and format: follow the instruction, answer in the right style, stop at the right place. It does not need to teach new facts, because the base model already has them. A small, clean dataset is often enough, because the model only has to learn to unlock what it already knows.
+          SFT mostly changes behaviour and format: follow the instruction, answer in the right style, stop at the right place. It usually does not need to teach new facts, because the base model already has many of them. A small, clean dataset is often enough, because the model mainly learns to use what it already knows.
         </Callout>
       </Section>
 
       <Section id="preferences" title="Stage 3: learning from preferences" eyebrow="Core">
         <p>
-          After SFT the model answers, but not always in the way people like best. It can be too long, too confident, or unsafe. It is hard to write the perfect answer for every question, but it is easy for a person to look at two answers and say which one is better. So we collect <strong>comparisons</strong>: for one prompt, two answers A and B, and a label for the one people prefer. (The label can also come from another model; that is called AI feedback.)
+          After SFT the model answers, but not always in the way people like best. It can be too long, too confident, or unsafe. Writing the perfect answer for every question is hard. Looking at two answers and saying which is better is easy. So we collect <strong>comparisons</strong>: for one prompt (the user’s message), two answers A and B, and a note of which one people prefer. (Another model can also give the verdict; that is called AI feedback.)
         </p>
         <SubHeading>The reward model</SubHeading>
         <p>
-          We train a <strong>reward model</strong>: a network that reads a prompt and an answer and outputs one number r, a score. We want the preferred answer to get the higher score. The standard way to say this is the <strong>Bradley–Terry model</strong>: the probability that A is preferred depends on the gap between the scores, through the sigmoid function.
+          We train a <strong>reward model</strong>. It is a second network, like a food judge, that reads a prompt and an answer and gives one score r. We want the preferred answer to get the higher score. The <strong>Bradley–Terry model</strong> turns the gap between two scores into a chance that A is preferred. It does this with the <strong>sigmoid</strong>, an S-shaped curve that squeezes any number into 0 to 1.
         </p>
         <Formula
           tex={String.raw`P(A \succ B) = \sigma(r_A - r_B) = \frac{1}{1 + e^{-(r_A - r_B)}}, \qquad \mathcal{L}_{\text{RM}} = -\ln \sigma\!\left(r_{\text{chosen}} - r_{\text{rejected}}\right)`}
           label="Reward-model training"
           where={[
-            ["r_A", "the reward model's score for answer A"],
-            ["\\sigma", "the sigmoid, which turns any gap into a probability between 0 and 1"],
+            ["P(A \\succ B)", "the chance that A is preferred over B"],
+            ["r_A, r_B", "the reward model's scores for answers A and B"],
+            ["\\sigma", "the sigmoid, which turns any gap into a chance between 0 and 1"],
+            ["e", "a fixed number, about 2.718"],
+            [String.raw`\mathcal{L}_{\text{RM}}`, "the reward model's loss"],
+            [String.raw`r_{\text{chosen}}, r_{\text{rejected}}`, "scores of the answer people picked and the one they did not"],
+            [String.raw`\ln`, "natural logarithm"],
           ]}
-        />
+        >
+          <strong>In words:</strong> subtract the scores, squeeze the gap into a chance, then lose −ln of the chance given to the picked answer.
+          A gap of 2 gives a chance of about 0.88 and a loss of 0.13. A gap of 0 gives 0.5 and 0.69, the same cost as your sky guess.
+        </Formula>
         <p>
           Equal scores give a probability of 0.5, a coin flip. A bigger gap gives a more confident preference. Only the gap matters, not the scores themselves.
         </p>
@@ -139,69 +206,89 @@ Instruct:   The capital of France is Paris.`}
           question="We want the reward model to say P(A preferred) = 0.88. What should the score gap r_A − r_B be?"
           options={["0.88", "About 1.99", "About 8.8", "0.12"]}
           answer={1}
-          explanation="Undo the sigmoid: gap = ln(0.88 / 0.12) ≈ 1.99. The gap is the log-odds. A gap of 2 already gives about 0.88. Drag the slider in the figure below to see how fast the probability saturates."
+          explanation="Undo the sigmoid: gap = ln(0.88 / 0.12) ≈ 1.99. The gap is the log-odds, the ln of “chance it is” over “chance it is not”. Drag the slider in the figure below to see how fast the chance levels off near 1."
         />
         <PreferenceLossFigure />
         <SubHeading>RLHF: use the reward to improve the model</SubHeading>
         <p>
-          <strong>RLHF</strong> (reinforcement learning from human feedback) has three steps. First, start from the SFT model. Second, train the reward model on the comparisons above. Third, let the model generate answers, score them with the reward model, and use a reinforcement-learning algorithm (PPO is the classic choice) to change the model so that its answers score higher.
+          <strong>RLHF</strong> (reinforcement learning from human feedback) has three steps. First, start from the SFT model. Second, train the reward model on the comparisons above. Third, let the model write answers and have the reward model score them. A <strong>reinforcement-learning</strong> method (learning by trying and getting a score) then changes the model so its answers score higher. PPO (proximal policy optimization) is the classic choice.
         </p>
         <p>
-          If we only maximised the reward, the model would learn to exploit the reward model. The reward model is a stand-in built from a limited set of comparisons, so it has blind spots, for example it may love long, flattering, confident-sounding answers. Chasing the score into those blind spots is called <strong>reward hacking</strong>. To prevent it we subtract a penalty: the <strong>KL divergence</strong> between the new model and the SFT model, which measures how far the new answer probabilities have moved. The new model is trained to maximise
+          If we only chased the score, the model would learn to exploit the judge. The reward model is a stand-in built from limited comparisons, so it has blind spots. For example, it may love long, flattering, confident-sounding answers. Chasing the score into those blind spots is called <strong>reward hacking</strong>. To limit it we subtract a penalty, the <strong>KL divergence</strong>. It is 0 when the new model and the SFT model give the same chances, and grows as they move apart. The new model is trained to make this as large as possible:
         </p>
         <Formula
           tex={String.raw`\mathbb{E}_{y \sim \pi_\theta}\!\left[\, r(x, y) \,\right] \;-\; \beta \, \mathrm{KL}\!\left(\pi_\theta \,\|\, \pi_{\text{SFT}}\right)`}
           label="The RLHF objective"
           where={[
-            ["\\pi_\\theta", "the model being trained (the policy)"],
-            ["\\pi_{\\text{SFT}}", "the frozen SFT model, used as the anchor"],
-            ["\\beta", "how strongly we punish moving away from the SFT model"],
+            [String.raw`\mathbb{E}_{y \sim \pi_\theta}`, "the average over answers y that the new model writes"],
+            ["r(x, y)", "the reward score for answer y to prompt x"],
+            ["\\pi_\\theta", "the model being trained (called the policy)"],
+            ["\\pi_{\\text{SFT}}", "the SFT model, kept unchanged (frozen) as the anchor"],
+            [String.raw`\mathrm{KL}`, "how far the new model's chances are from the anchor's"],
+            ["\\beta", "how strongly we punish moving away"],
           ]}
-        />
+        >
+          <strong>In words:</strong> average score minus a fine for drifting. With β = 0.2, a model scoring 2.0 with KL 0.5 gets 2.0 − 0.1 = 1.9.
+          One scoring 2.3 with KL 4 gets 2.3 − 0.8 = 1.5, so the safer model wins.
+        </Formula>
         <KlPenaltyFigure />
         <Trap
           title="RLHF is how the model learns facts"
           wrong="Humans rank answers, so the model learns what is true from the rankings."
           right="Facts and skills come mostly from pretraining. Preference training shapes style, helpfulness, tone and refusals."
-          why="Comparisons carry little information about the world compared with trillions of tokens of text. Raters can even prefer a confident wrong answer, which is one reason hallucination is not fixed by RLHF alone."
+          why="Comparisons carry little information about the world compared with trillions of tokens of text. Raters can even prefer a confident wrong answer, which is one reason hallucination (confidently making things up) is not fixed by RLHF alone."
         />
         <SubHeading>DPO: skip the reward model</SubHeading>
         <p>
-          <strong>DPO</strong> (direct preference optimization) reaches a similar goal with a simpler recipe. Instead of training a reward model and then running reinforcement learning, it trains the model directly on the preference pairs with one classification-style loss. The frozen SFT model plays the role of the reference.
+          <strong>DPO</strong> (direct preference optimization) reaches a similar goal with a simpler recipe. It skips the reward model and the reinforcement learning. It trains the model straight on the preference pairs with one loss, like a “pick the right one” quiz. The frozen SFT model is the reference.
         </p>
         <Formula
           tex={String.raw`\mathcal{L}_{\text{DPO}} = -\ln \sigma\!\left(\beta\left[\ln\frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \ln\frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right]\right)`}
           label="DPO loss"
           where={[
+            [String.raw`\mathcal{L}_{\text{DPO}}`, "the DPO loss"],
+            ["x", "the prompt"],
             ["y_w, y_l", "the preferred (winning) and rejected (losing) answers"],
+            ["\\pi_\\theta(y \\mid x)", "chance the new model gives answer y"],
             ["\\pi_{\\text{ref}}", "the frozen SFT model"],
+            [String.raw`\beta`, "a strength setting"],
+            [String.raw`\sigma,\ \ln`, "sigmoid and natural logarithm, as above"],
           ]}
-        />
+        >
+          <strong>In words:</strong> compare how much more likely each answer became, then score the gap. Take β = 1 to keep it easy. If the
+          winner is now twice as likely and the loser half as likely, the gap is ln 2 − ln 0.5 = 1.39. The sigmoid gives 0.8, so the loss is
+          0.22. At the start nothing has moved, so the loss is 0.69.
+        </Formula>
         <p>
-          It looks like Figure 3, with the reward replaced by how much more likely the new model makes an answer compared with the reference. It keeps the same idea as the KL penalty (stay close to the reference) but is more stable and cheaper: no sampling loop, no separate reward model. RLHF is still used when you want online sampling from the current model or a reward that is more than a pairwise label.
+          It looks like the reward-model loss, with the score replaced by how much more likely the new model makes an answer than the reference does. It keeps the idea of the KL penalty (stay close to the reference). It is usually more stable and cheaper, with no answer-writing loop and no separate reward model. RLHF is still used when you want fresh answers from the current model, or a reward that is more than “A beat B”.
         </p>
       </Section>
 
       <Section id="scale" title="Scale: how much compute and data?" eyebrow="Advanced">
         <p>
-          Pretraining is by far the most expensive stage. Researchers found that loss falls smoothly and predictably as you add parameters, data and compute: a <strong>power law</strong>, which is a straight line on a log-log plot. This lets teams forecast how good a big model will be from small experiments.
+          Pretraining is by far the most expensive stage. Researchers found that loss falls smoothly and predictably as you add parameters (weights), data and compute (computer work). The pattern is a <strong>power law</strong>: a straight line when both axes count in steps of ×10 (a log-log plot). So teams can forecast how good a big model will be from small experiments.
         </p>
         <p>
-          Two rules of thumb are worth knowing. First, the <strong>training compute</strong> in floating-point operations (FLOPs) is approximately
+          Two rules of thumb are worth knowing. First, <strong>training compute</strong> is counted in FLOPs (floating-point operations: single sums or multiplications). It is approximately
         </p>
         <Formula
           tex={String.raw`C \approx 6\,N\,D`}
           label="Training compute (standard approximation)"
           where={[
+            ["C", "training compute, in FLOPs"],
+            [String.raw`\approx`, "is about"],
             ["N", "number of parameters"],
             ["D", "number of training tokens"],
           ]}
-        />
+        >
+          <strong>In words:</strong> six times the parameters times the tokens. For 7 billion parameters and 140 billion tokens: 6 × 7×10⁹ ×
+          1.4×10¹¹ ≈ 5.9×10²¹ FLOPs.
+        </Formula>
         <p>
-          (about 2 FLOPs per parameter per token for the forward pass and about 4 for the backward pass). Second, for a fixed compute budget, the 2022 <strong>Chinchilla</strong> study found that parameters and data should grow together, at roughly <strong>20 training tokens per parameter</strong>. Many earlier large models were under-trained: too big for the amount of data they saw. Try different sizes below.
+          The 6 is about 2 FLOPs per parameter per token for the forward pass (making the guess) and about 4 for the backward pass (working out how to change the weights). Second, take a fixed compute budget. The 2022 <strong>Chinchilla</strong> study found that parameters and data should grow together, at roughly <strong>20 training tokens per parameter</strong>. Many earlier large models were under-trained: too big for the data they saw. Try different sizes below.
         </p>
         <ScalingFigure />
-        <Callout kind="note" title="Compute-optimal is not the only goal">
+        <Callout kind="note" title="Going deeper: compute-optimal is not the only goal">
           The 20-to-1 rule minimises loss for a fixed training budget. But a model is trained once and used millions of times, so teams often train a smaller model on far more tokens than 20 per parameter. It costs more to train but is cheaper to run.
         </Callout>
       </Section>
@@ -260,32 +347,62 @@ Instruct:   The capital of France is Paris.`}
           {
             level: "Easy",
             q: "What is the pretraining objective of an LLM, and what is its loss?",
-            a: "Next-token prediction. Given the tokens so far, the model outputs a probability distribution over the vocabulary, and we train it to give high probability to the real next token. The loss is the cross-entropy −ln p(correct token), averaged over all positions in the training text. A model that guesses uniformly has loss ln V. Perplexity is exp(loss).",
+            a: (
+              <>
+                <strong>In short:</strong> it learns by guessing the next token.{" "}
+                {"Next-token prediction. Given the tokens so far, the model outputs a probability distribution over the vocabulary, and we train it to give high probability to the real next token. The loss is the cross-entropy −ln p(correct token), averaged over all positions in the training text. A model that guesses uniformly has loss ln V. Perplexity, another common score, is exp(loss): e raised to the loss."}
+              </>
+            ),
           },
           {
             level: "Easy",
             q: "What is the difference between a base model and an instruct (chat) model?",
-            a: "A base model is the result of pretraining only: it continues text, so a question may be followed by more questions. An instruct or chat model has also been through SFT and usually preference training, so it follows instructions, answers in a helpful format and refuses unsafe requests. The knowledge is mostly the same; the behaviour is different.",
+            a: (
+              <>
+                <strong>In short:</strong> a base model continues text; an instruct model follows instructions.{" "}
+                {"A base model is the result of pretraining only: it continues text, so a question may be followed by more questions. An instruct or chat model has also been through SFT and usually preference training, so it follows instructions, answers in a helpful format and refuses unsafe requests. The knowledge is mostly the same; the behaviour is different."}
+              </>
+            ),
           },
           {
             level: "Medium",
             q: "In SFT, why do we mask the prompt tokens in the loss?",
-            a: "The goal is to teach the model to produce good responses given a prompt, not to generate user prompts. Prompt tokens are context, not targets. Counting them would spend model capacity and gradient on imitating user text, which is noisy and not the behaviour we want. So the loss is computed only on the response tokens (the prompt is still fed in and attended to). Some setups train on the prompt too, but masking is the common default.",
+            a: (
+              <>
+                <strong>In short:</strong> we want it to learn to write answers, not to copy what users type.{" "}
+                {"The goal is to teach the model to produce good responses given a prompt, not to generate user prompts. Prompt tokens are context, not targets. Counting them would spend model capacity and gradient on imitating user text, which is noisy and not the behaviour we want. So the loss is computed only on the response tokens (the prompt is still fed in and attended to). Some setups train on the prompt too, but masking is the common default."}
+              </>
+            ),
           },
           {
             level: "Medium",
             q: "Walk through RLHF. Why is a KL penalty needed?",
-            a: "Step 1: SFT model. Step 2: collect human comparisons of answers and train a reward model with the Bradley–Terry loss −ln σ(r_chosen − r_rejected). Step 3: sample answers from the model, score them with the reward model and update the model with RL (often PPO) to maximise reward − β·KL(policy ‖ SFT). The reward model is an imperfect proxy, so a model that only maximises reward finds its blind spots (reward hacking: long, flattering or exploitative answers) and may lose fluency. The KL term keeps the policy close to the SFT model, which limits how far it can exploit the proxy. A larger β means a safer but less improved model.",
+            a: (
+              <>
+                <strong>In short:</strong> learn a judge from human choices, then improve the model without letting it drift far.{" "}
+                {"Step 1: SFT model. Step 2: collect human comparisons of answers and train a reward model with the Bradley–Terry loss −ln σ(r_chosen − r_rejected). Step 3: sample answers from the model, score them with the reward model and update the model with RL (often PPO) to maximise reward − β·KL(policy ‖ SFT). The reward model is an imperfect proxy, so a model that only maximises reward finds its blind spots (reward hacking: long, flattering or exploitative answers) and may lose fluency. The KL term keeps the policy close to the SFT model, which limits how far it can exploit the proxy. A larger β means a safer but less improved model."}
+              </>
+            ),
           },
           {
             level: "Medium",
             q: "How does DPO differ from RLHF?",
-            a: "RLHF trains a separate reward model and then runs an RL loop that samples from the current model. DPO uses a derived loss on preference pairs directly: it increases the log-probability ratio (new model over the frozen reference) of the preferred answer relative to the rejected one, through a sigmoid with temperature β. The reward model is implicit, there is no sampling loop, and training is simpler and more stable, like supervised learning. Trade-offs: DPO is limited to the pairs you already have (offline) and the reward is not an explicit, reusable model; RLHF can explore new answers and use richer rewards.",
+            a: (
+              <>
+                <strong>In short:</strong> DPO learns straight from the preference pairs, with no separate judge.{" "}
+                {"RLHF trains a separate reward model and then runs an RL loop that samples from the current model. DPO uses a derived loss on preference pairs directly: it increases the log-probability ratio (new model over the frozen reference) of the preferred answer relative to the rejected one, through a sigmoid with temperature β. The reward model is implicit, there is no sampling loop, and training is simpler and more stable, like supervised learning. Trade-offs: DPO is limited to the pairs you already have (offline) and the reward is not an explicit, reusable model; RLHF can explore new answers and use richer rewards."}
+              </>
+            ),
           },
           {
             level: "Hard",
             q: "What is compute-optimal training (Chinchilla) and what is the 6ND rule?",
-            a: "For a fixed training compute budget, Chinchilla (2022) found that model size and the number of training tokens should be scaled together, at roughly 20 tokens per parameter. Earlier models were often too large for the data they saw. The compute rule is C ≈ 6·N·D FLOPs for N parameters and D tokens (about 2ND for the forward pass and 4ND for the backward pass). Example: N = 70B and D = 20N = 1.4T tokens gives C ≈ 6 × 7×10¹⁰ × 1.4×10¹² ≈ 5.9×10²³ FLOPs. In practice teams often train past the optimum, using more tokens on a smaller model, because the extra training cost is paid once while inference cost is paid for every request.",
+            a: (
+              <>
+                <strong>In short:</strong> for a fixed budget, grow model and data together; training work is about 6 × parameters × tokens.{" "}
+                {"For a fixed training compute budget, Chinchilla (2022) found that model size and the number of training tokens should be scaled together, at roughly 20 tokens per parameter. Earlier models were often too large for the data they saw. The compute rule is C ≈ 6·N·D FLOPs for N parameters and D tokens (about 2ND for the forward pass and 4ND for the backward pass). Example: N = 70B and D = 20N = 1.4T tokens gives C ≈ 6 × 7×10¹⁰ × 1.4×10¹² ≈ 5.9×10²³ FLOPs. In practice teams often train past the optimum, using more tokens on a smaller model, because the extra training cost is paid once while inference cost is paid for every request."}
+              </>
+            ),
           },
         ]}
       />

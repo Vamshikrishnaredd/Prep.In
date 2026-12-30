@@ -118,7 +118,7 @@ function dbscanTrace(pts: readonly Pt[], eps: number, minPts: number): DStep[] {
   const labels = new Array<number>(n).fill(-2);
   const status = new Array<number>(n).fill(0);
   const steps: DStep[] = [
-    { cur: -1, labels: labels.slice(), status: status.slice(), nbr: [], msg: "Nothing visited yet. DBSCAN scans the points in order; an unvisited point asks one question: are there at least minPts points (itself included) within eps?" },
+    { cur: -1, labels: labels.slice(), status: status.slice(), nbr: [], msg: "Nothing visited yet. DBSCAN goes through the points in order. Each new point asks: are there at least minPts points (myself included) within eps of me?" },
   ];
   const snap = (cur: number, msg: string) => steps.push({ cur, labels: labels.slice(), status: status.slice(), nbr: nb[cur], msg });
   let cl = -1;
@@ -127,20 +127,20 @@ function dbscanTrace(pts: readonly Pt[], eps: number, minPts: number): DStep[] {
     if (nb[i].length < minPts) {
       labels[i] = -1;
       status[i] = 3;
-      snap(i, `Point ${i}: only ${nb[i].length} point(s) in its eps-circle, fewer than ${minPts}. Not a core point, so it is tentatively noise (a cluster may still claim it later as a border point).`);
+      snap(i, `Point ${i}: only ${nb[i].length} point(s) in its circle, fewer than ${minPts}. Not a core point, so it is noise for now (a cluster may still take it later as a border point).`);
       continue;
     }
     cl++;
     labels[i] = cl;
     status[i] = 1;
-    snap(i, `Point ${i}: ${nb[i].length} points in its eps-circle, at least ${minPts}, so it is a core point. It seeds cluster ${cl + 1}; every neighbour is queued.`);
+    snap(i, `Point ${i}: ${nb[i].length} points in its circle, at least ${minPts}, so it is a core point. It starts cluster ${cl + 1}; every point in the circle waits its turn.`);
     const queue = nb[i].filter((j) => j !== i);
     for (let h = 0; h < queue.length; h++) {
       const q = queue[h];
       if (labels[q] === -1) {
         labels[q] = cl;
         status[q] = 2;
-        snap(q, `Point ${q} was tentative noise but is density-reachable from a core point of cluster ${cl + 1}: it becomes a border point of that cluster (it joins, but does not expand it).`);
+        snap(q, `Point ${q} was marked as noise, but it is in the circle of a core point of cluster ${cl + 1}. It becomes a border point: it joins, but does not grow the cluster.`);
         continue;
       }
       if (labels[q] !== -2) continue;
@@ -148,10 +148,10 @@ function dbscanTrace(pts: readonly Pt[], eps: number, minPts: number): DStep[] {
       if (nb[q].length >= minPts) {
         status[q] = 1;
         for (const r of nb[q]) if (labels[r] < 0) queue.push(r);
-        snap(q, `Point ${q} joins cluster ${cl + 1} and is itself core (${nb[q].length} within eps), so its neighbours are queued too: the cluster keeps growing.`);
+        snap(q, `Point ${q} joins cluster ${cl + 1} and is a core point too (${nb[q].length} within eps), so its neighbours also wait their turn. The cluster keeps growing.`);
       } else {
         status[q] = 2;
-        snap(q, `Point ${q} joins cluster ${cl + 1} but has only ${nb[q].length} neighbours: a border point. The cluster does not grow through it.`);
+        snap(q, `Point ${q} joins cluster ${cl + 1} but has only ${nb[q].length} points in its circle: a border point. The cluster does not grow through it.`);
       }
     }
   }
@@ -216,7 +216,7 @@ export function DbscanStepper() {
   return (
     <Figure
       title="DBSCAN, one point at a time"
-      caption="Filled dot = core, ringed dot = border, red x = noise, grey = not visited yet. The shaded circle is the eps-neighbourhood of the point being visited; yellow halos are the neighbours it counts."
+      caption="Filled dot = core, ringed dot = border, red x = noise, grey = not visited yet. The shaded circle is the reach (eps) of the current point; yellow rings mark the points it counts."
       controls={
         <>
           <ControlGrid cols={2}>
@@ -224,7 +224,7 @@ export function DbscanStepper() {
             <Slider label="minPts" value={minPts} onChange={(v) => reset(eps, v)} min={2} max={10} step={1} />
           </ControlGrid>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={() => reset(0.2, 4)}>Sensible</Button>
+            <Button size="sm" variant="secondary" onClick={() => reset(0.2, 4)}>Start (0.20)</Button>
             <Button size="sm" variant="secondary" onClick={() => reset(0.07, 4)}>eps too small</Button>
             <Button size="sm" variant="secondary" onClick={() => reset(0.5, 4)}>eps too large</Button>
             <Button size="sm" variant="secondary" onClick={() => st.set(steps.length - 1)}>Jump to end</Button>
@@ -323,10 +323,10 @@ function agglo(pts: readonly Pt[], link: Linkage): Merge[] {
 }
 
 const LINK_NOTE: Record<Linkage, string> = {
-  single: "Distance between two clusters = their closest pair of points. It chains: one thin bridge is enough to fuse clusters, so it finds elongated shapes and also suffers from chaining.",
-  complete: "Distance = the farthest pair. It insists clusters stay compact (small diameter), so long chains get chopped into pieces.",
-  average: "Distance = mean of all cross-pair distances (UPGMA). A compromise between single and complete.",
-  ward: "Merge the pair whose union raises total within-cluster variance the least. It behaves like a hierarchical k-means: favours round, similar-sized clusters.",
+  single: "Distance between two clusters = their closest pair of points. One thin bridge of points is enough to join clusters. This is called chaining: it follows long shapes, but noise can mislead it.",
+  complete: "Distance = the farthest pair. Clusters must stay tight, so long chains can get cut into pieces.",
+  average: "Distance = the average over all pairs, one point from each cluster (also called UPGMA). In between single and complete.",
+  ward: "Join the pair that increases the spread inside clusters the least. Like a tree version of k-means: it favours round clusters of similar size.",
 };
 
 const DW = 580;
@@ -401,8 +401,8 @@ export function LinkageDendrogram() {
 
   return (
     <Figure
-      title="Agglomerative clustering and the dendrogram"
-      caption="Start with every point alone and repeatedly fuse the two closest clusters. Drag the dashed cut line (or step the merges) and read off the clusters. The linkage decides what 'closest' means."
+      title="Building the tree of joins"
+      caption="Every point starts alone, and the two closest clusters are joined again and again. Drag the dashed cut line (or step through the joins) and read off the clusters. The linkage rule decides what 'closest' means."
       controls={
         <>
           <Segmented
@@ -433,7 +433,7 @@ export function LinkageDendrogram() {
             className="w-full cursor-row-resize select-none"
             style={{ touchAction: "pan-x" }}
             role="img"
-            aria-label="Dendrogram with a draggable cut line"
+            aria-label="Tree of joins (dendrogram) with a draggable cut line"
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               setFromPointer(e);
@@ -453,7 +453,7 @@ export function LinkageDendrogram() {
                 </g>
               );
             })}
-            <text x={12} y={DMT + 4} fontSize={11} fill={C.muted}>merge height</text>
+            <text x={12} y={DMT + 4} fontSize={11} fill={C.muted}>join height</text>
             {merges.map((m, j) => {
               const ya = m.a < n ? 0 : merges[m.a - n].h;
               const yb = m.b < n ? 0 : merges[m.b - n].h;
@@ -486,13 +486,13 @@ export function LinkageDendrogram() {
           )}
         </Plot>
         <Readouts cols={3}>
-          <Readout label="Merges done" value={`${k}/${n - 1}`} />
+          <Readout label="Joins done" value={`${k}/${n - 1}`} />
           <Readout label="Clusters" value={String(state.K)} />
           <Readout label="Mean silhouette" value={Number.isNaN(sil) ? "n/a" : fmt(sil, 2)} sub="Euclidean" />
         </Readouts>
         <Narration>
           {last
-            ? `Merge ${k}: a cluster of ${sizeOf(last.a)} and a cluster of ${sizeOf(last.b)} fuse at height ${fmt(last.h, 2)}. `
+            ? `Join ${k}: a cluster of ${sizeOf(last.a)} and a cluster of ${sizeOf(last.b)} join at height ${fmt(last.h, 2)}. `
             : "Every point is its own cluster. "}
           {LINK_NOTE[link]}
         </Narration>
@@ -624,7 +624,7 @@ export function MethodShowdown() {
   return (
     <Figure
       title="Who wins where: k-means vs DBSCAN vs GMM"
-      caption="Same points, three algorithms. ARI compares each result to the generating shapes (1 = perfect, 0 = random). Silhouette sees only the geometry, no labels, and happily rewards a wrong round answer. GMM colors blend by responsibility; ellipses are 2-sigma contours."
+      caption="Same points, three methods. ARI compares each result with the true shapes (1 = perfect, about 0 = random). Silhouette never sees the true shapes and can reward a wrong round answer. GMM colors mix by each point's shares; each ellipse marks 2 spreads (2 sigma) from a bell's centre."
       controls={
         <>
           <Segmented
@@ -633,7 +633,7 @@ export function MethodShowdown() {
             onChange={pick}
             options={[
               { value: "moons", label: "Two moons" },
-              { value: "stripes", label: "Anisotropic stripes" },
+              { value: "stripes", label: "Tilted stripes" },
               { value: "density", label: "Different densities" },
             ]}
           />
@@ -693,7 +693,7 @@ export function MethodShowdown() {
         ))}
       </Readouts>
       <Narration>
-        Best agreement with the true shapes: <b>{best.name}</b>. Try making eps tiny or huge for DBSCAN, or changing k: k-means and GMM always produce exactly k groups, DBSCAN decides how many from the density.
+        Closest match to the true shapes: <b>{best.name}</b>. Try a tiny or huge eps, or change k. k-means and GMM use the k you give them; DBSCAN finds the number of groups from how crowded the points are.
       </Narration>
     </Figure>
   );
@@ -742,7 +742,7 @@ export function KDistanceChooser() {
   return (
     <Figure
       title="Choosing eps with a k-distance plot"
-      caption={`Every point's distance to its minPts-th nearest neighbour (itself counts as the first), sorted. A point is a core point exactly when its value is at most eps. Look for the knee: before it the points live in dense regions, after it the distances explode for noise.`}
+      caption={`Each point's distance to its minPts-th nearest point (itself counts as the first), sorted. A point is core exactly when its value is at most eps (the orange line). Look for the knee: before it points sit in crowded places, after it the distances shoot up.`}
       controls={
         <>
           <ControlGrid cols={2}>

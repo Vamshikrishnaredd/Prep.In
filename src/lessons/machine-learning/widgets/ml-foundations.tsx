@@ -46,52 +46,52 @@ const CARDS: { text: string; kind: Kind; why: string }[] = [
   {
     text: "Flag whether a credit-card transaction is fraudulent.",
     kind: "classification",
-    why: "The target is one of two labels (fraud / legit): binary classification. Expect heavy class imbalance, so accuracy alone will mislead.",
+    why: "The answer is one of two categories (fraud or honest), so this is classification with two classes. Fraud is rare, so the share of right answers alone will mislead you.",
   },
   {
     text: "Estimate the sale price of a house from its size, location and age.",
     kind: "regression",
-    why: "The target is a continuous number. Typical losses: squared error (RMSE) or absolute error (MAE).",
+    why: "The answer is a number, so this is regression. You usually score it by how far off you are: squared misses (RMSE) or plain distances (MAE).",
   },
   {
     text: "Split 2 million customers into segments for marketing. There are no labels.",
     kind: "clustering",
-    why: "No target column: we look for structure in the features alone. That is unsupervised learning (k-means, GMMs, DBSCAN).",
+    why: "Nobody gives the right answer. You look for groups using the details of each customer. That is unsupervised learning (methods such as k-means).",
   },
   {
     text: "Order the 1,000 candidate results for a search query so the best appear first.",
     kind: "ranking",
-    why: "What matters is the order within each query, not a label per item. Learning-to-rank uses pairwise or listwise losses and metrics like NDCG.",
+    why: "What matters is the order of the results for each search, not one answer per item. Special scores, such as NDCG, reward putting the best results first.",
   },
   {
     text: "Teach a robot arm to stack blocks by trial and error, rewarding it only when the tower stands.",
     kind: "rl",
-    why: "An agent acts, the environment responds, and the only feedback is a delayed reward. Nobody labels the 'correct' action at each step.",
+    why: "The robot (the agent) acts and sees what happens. The only feedback is a reward, and it comes late. Nobody says which move was right.",
   },
   {
     text: "Forecast tomorrow's electricity demand in megawatts.",
     kind: "regression",
-    why: "A numeric target over time: time-series regression. Validate with forward-in-time splits, never random ones.",
+    why: "The answer is a number that changes over time, so this is regression. Test on later days than you trained on, never on random days.",
   },
   {
     text: "Route each incoming email to Primary, Promotions or Spam.",
     kind: "classification",
-    why: "Three discrete labels: multi-class classification (softmax output, one probability per class).",
+    why: "The answer is one of three categories, so this is classification with many classes. The model gives a probability for each one.",
   },
   {
     text: "Pick which of 5 ad creatives to show next, learning from every click to maximize clicks over the month.",
     kind: "rl",
-    why: "Sequential decisions with reward feedback and an explore/exploit trade-off: a multi-armed (contextual) bandit, the simplest RL setting.",
+    why: "You choose again and again and learn from the rewards. You must balance trying new ads against showing the best one so far. This is a bandit, the simplest reinforcement problem.",
   },
   {
     text: "Choose the 10 movies to show on a user's home screen.",
     kind: "ranking",
-    why: "The output is an ordered top-k list per user, judged by ranking metrics such as recall@10 or NDCG@10.",
+    why: "The answer is an ordered list of the top 10 for each user. It is judged by ranking scores such as recall@10 (how many wanted films made the list).",
   },
   {
     text: "Group near-duplicate news articles so the feed shows each story once.",
     kind: "clustering",
-    why: "No labels, just similarity between items (e.g. embedding distance): clustering.",
+    why: "There are no labels, only how similar two articles are. Grouping similar items is clustering.",
   },
 ];
 
@@ -125,16 +125,16 @@ export function ProblemSorter() {
       title="Game: which kind of problem is this?"
       caption={
         <>
-          Sort each scenario into a problem type. The type decides everything downstream: the loss, the metric, the validation scheme and which models
-          even apply. Watch for the twins that look alike: ranking vs classification, and RL vs supervised prediction.
+          Sort each story into a type. The type decides what comes next: how you score the model, how you split the data and which models you can use.
+          Watch for pairs that look alike: ranking and classification, reinforcement and supervised learning.
         </>
       }
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Readouts cols={3}>
-            <Readout label="Score" value={`${score} / ${answered}`} sub="correct / answered" />
+            <Readout label="Score" value={`${score} / ${answered}`} sub="right / answered" />
             <Readout label="Card" value={`${Math.min(pos + 1, CARDS.length)} / ${CARDS.length}`} />
-            <Readout label="Accuracy" value={answered ? pct(score / answered, 0) : "—"} />
+            <Readout label="Share right" value={answered ? pct(score / answered, 0) : "—"} />
           </Readouts>
           <div className="flex-1" />
           <Button onClick={restart} variant="ghost">
@@ -149,7 +149,7 @@ export function ProblemSorter() {
       {!done ? (
         <div>
           <div key={cardIdx} className="pi-pop rounded-2xl border border-zinc-200 bg-gradient-to-br from-white to-zinc-50 px-5 py-6 text-center shadow-xs">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Scenario</div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Story</div>
             <p className="mx-auto mt-2 max-w-xl text-[17px] font-medium leading-relaxed text-zinc-900">{card.text}</p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -191,7 +191,7 @@ export function ProblemSorter() {
                 </div>
               </div>
             ) : (
-              <p className="px-1 text-sm text-zinc-500">Pick a category. Ask yourself: is there a target? Is it a label, a number, an order, or a reward that arrives later?</p>
+              <p className="px-1 text-sm text-zinc-500">Pick a type. Ask yourself: is a right answer given? Is it a category, a number, an order, or a reward that arrives later?</p>
             )}
           </div>
         </div>
@@ -200,8 +200,8 @@ export function ProblemSorter() {
           <Narration>
             You sorted <strong>{score}</strong> of {CARDS.length} correctly.{" "}
             {score === CARDS.length
-              ? "Perfect. You can frame a problem before reaching for a model, which is exactly what interviewers probe first."
-              : "Review the misses below: each one changes the loss, metric and validation you would choose."}
+              ? "Perfect. You can name the type of problem before you pick a model. Interviews often start there."
+              : "Look at your misses below. Each type is scored and tested in its own way."}
           </Narration>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {CARDS.map((c, i) => {
@@ -311,30 +311,30 @@ export function SplitAnimator() {
   const testRate = stats[2].rate;
   const narr =
     st.i === 0
-      ? `The raw dataset: ${SPLIT_N} rows, ${SPLIT_POS} positives (orange squares, 30%). Like many real exports it arrives sorted, here by label.`
+      ? `The data: ${SPLIT_N} rows, and ${SPLIT_POS} of them are positive (orange squares, 30%). Like many real files it arrives sorted, here by label.`
       : st.i === 1
         ? shuffleOn
-          ? "Shuffled with a fixed seed (random_state), so the split is random but reproducible."
-          : "Shuffling is off: rows keep their stored order. Step on to see what that does."
+          ? "Shuffled. A fixed seed (the random_state number) gives the same random order each time you run it."
+          : "Shuffling is off: the rows keep their stored order. Press Next to see what that does."
         : !shuffleOn
-          ? `No shuffle: the split takes contiguous blocks of the sorted file. Test is ${pct(testRate, 0)} positive versus 30% overall, and training sees ${stats[0].pos} positives. Every score you compute here is meaningless.`
+          ? `No shuffle: each part is one solid block of the sorted file. The test set is ${pct(testRate, 0)} positive, but the whole data is 30%. Training sees ${stats[0].pos} positives. No score from this split can be trusted.`
           : strat
-            ? `Stratified: train, validation and test all keep the 30% positive rate (up to rounding). Use this for classification, especially with rare classes or small data.`
-            : `Random split: positive rates are ${pct(stats[0].rate, 0)} / ${pct(stats[1].rate, 0)} / ${pct(testRate, 0)}. Close to 30%, but with small sets the wobble is real. Re-split a few times, then turn on stratification.`;
+            ? `Stratified: all three parts keep about 30% positives (up to rounding). Use this for classification, above all with rare classes or little data.`
+            : `Random split: the shares of positives are ${pct(stats[0].rate, 0)} / ${pct(stats[1].rate, 0)} / ${pct(testRate, 0)}. The whole data has 30%, and small parts can drift from it by luck. Try a few new seeds, then turn on stratify.`;
 
   return (
     <Figure
-      title="Split a dataset, token by token"
+      title="Split the data, row by row"
       caption={
         <>
-          Each token is one row (blue circle = negative, orange square = positive). Step through: raw → shuffled → split. Then try turning{" "}
-          <strong>shuffle off</strong> (the test set becomes all positives) and turning <strong>stratify on</strong> (every split keeps the class
-          ratio).
+          Each shape is one row (blue circle = negative, orange square = positive). Step through: sorted → shuffled → split. Then turn{" "}
+          <strong>shuffle off</strong> (with the starting shares, the test set becomes all positives). Then turn <strong>stratify on</strong>{" "}
+          (every part keeps the same share of positives).
         </>
       }
       controls={
         <div className="space-y-4">
-          <StepControls stepper={st} label={["1. Raw data (sorted by label)", "2. Shuffle", "3. Split into train / validation / test"][st.i]} />
+          <StepControls stepper={st} label={["1. Data as stored (sorted by label)", "2. Shuffle", "3. Split into train / validation / test"][st.i]} />
           <ControlGrid cols={2}>
             <Slider label="Train share" value={trainPct} min={50} max={80} step={5} onChange={setTrainPct} format={(v) => `${v}%`} />
             <Slider label="Validation share" value={valPct} min={10} max={25} step={5} onChange={setValPct} format={() => `${Math.round(fva * 100)}%`} hint={`Test gets the remaining ${Math.round(fte * 100)}%`} />
@@ -360,9 +360,9 @@ export function SplitAnimator() {
       }
     >
       <Narration>{narr}</Narration>
-      <svg viewBox={`0 0 ${SW} ${SH}`} className="mt-3 block h-auto w-full select-none" role="img" aria-label="Rows moving from the full dataset into train, validation and test buckets">
+      <svg viewBox={`0 0 ${SW} ${SH}`} className="mt-3 block h-auto w-full select-none" role="img" aria-label="Rows moving from the full data into the train, validation and test boxes">
         <text x={16} y={22} fontSize={12} fontWeight={600} fill={C.text}>
-          Full dataset {st.i === 1 && shuffleOn ? "(shuffled)" : st.i === 0 ? "(stored order)" : ""}
+          All the data {st.i === 1 && shuffleOn ? "(shuffled)" : st.i === 0 ? "(stored order)" : ""}
         </text>
         <rect x={36} y={30} width={568} height={100} rx={12} fill={st.i < 2 ? C.panel : "#ffffff"} stroke={C.grid} strokeDasharray={st.i < 2 ? undefined : "5 5"} />
         {boxes.map((b, k) => (
@@ -464,27 +464,27 @@ export function FlexibilityLab() {
 
   const regime =
     deg <= 1
-      ? `Underfitting: a degree-${deg} polynomial can't bend enough to follow the wave. Training and test error are both high and close together: high bias.`
+      ? `Underfitting: a degree-${deg} curve cannot bend enough to follow the wave. Training error and test error are both high. The model is too rigid (high bias).`
       : cur.test <= curves[best].test * 1.12
-        ? `Sweet spot: degree ${deg} captures the shape without chasing noise. Test error ${fmt(cur.test, 3)} is near its minimum, and the gap to training error is small.`
+        ? `Sweet spot: degree ${deg} follows the shape without chasing the random wobbles. Test error ${fmt(cur.test, 3)} is close to the lowest you can get here.`
         : deg > best
-          ? `Overfitting: training error is down to ${fmt(cur.train, 3)}, but the curve now bends to hit individual noisy points, so test error rose to ${fmt(cur.test, 3)}. The gap (${fmt(gap, 3)}) is the price of memorizing.`
-          : `Still a bit rigid: degree ${deg} misses part of the shape. Test error ${fmt(cur.test, 3)} can still come down.`;
+          ? `Overfitting: training error is down to ${fmt(cur.train, 3)}, but the curve now bends to hit single noisy points. Test error is ${fmt(cur.test, 3)}. The gap (${fmt(gap, 3)}) is the price of memorising.`
+          : `Still a bit stiff: degree ${deg} misses part of the shape. Test error ${fmt(cur.test, 3)} can still come down.`;
 
   return (
     <Figure
-      title="Model flexibility vs generalization"
+      title="How much may the curve bend?"
       caption={
         <>
-          Left: 16 training points from a known curve (dashed) plus noise, and the fitted polynomial. Right: mean squared error vs degree on a log
-          scale. Training error can only fall as the model gets more flexible; test error falls, bottoms out, then climbs. Nothing beats the noise
-          floor σ² = {fmt(FLEX_SIGMA ** 2, 2)}.
+          Left: 16 training points made from a known curve (dashed) plus random noise, and the model&apos;s curve. Right: the average squared miss (MSE)
+          for each degree; the scale goes up in steps of ten times. As the curve bends more, training error does not rise. Test error falls, then
+          climbs. On average, no model can beat the noise level σ² = {fmt(FLEX_SIGMA ** 2, 2)}.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Flexibility: polynomial degree" value={deg} min={0} max={FLEX_MAX} step={1} onChange={setDeg} format={(v) => String(v)} />
+            <Slider label="Flexibility: degree of the curve" value={deg} min={0} max={FLEX_MAX} step={1} onChange={setDeg} format={(v) => String(v)} />
             <Readouts cols={3}>
               <Readout label="Train MSE" value={fmt(cur.train, 3)} color={C.blue} />
               <Readout label="Test MSE" value={fmt(cur.test, 3)} color={C.orange} />
@@ -501,7 +501,7 @@ export function FlexibilityLab() {
     >
       <Narration>{regime}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 1]} y={[-1.7, 2.1]} width={420} height={320} xLabel="x" yLabel="y" ariaLabel="Training data, true curve and fitted polynomial">
+        <Plot x={[0, 1]} y={[-1.7, 2.1]} width={420} height={320} xLabel="x" yLabel="y" ariaLabel="Training points, the true curve and the curve of the model">
           {(s) => (
             <>
               {showTest && FLEX_TEST.filter((_, i) => i % 3 === 0).map(([x, y], i) => <Dot key={`t${i}`} s={s} x={x} y={y} r={2.5} color={C.orange} opacity={0.45} stroke="none" />)}
@@ -518,18 +518,18 @@ export function FlexibilityLab() {
           y={[LOG_LO, LOG_HI]}
           width={420}
           height={320}
-          xLabel="polynomial degree (flexibility →)"
+          xLabel="degree (more bending →)"
           yLabel="MSE (log scale)"
           xTicks={[0, 2, 4, 6, 8, 10, 12]}
           yTicks={[-2, -1, 0, 1]}
           formatY={(v) => ["0.01", "0.1", "1", "10"][v + 2] ?? ""}
-          ariaLabel="Training and test error versus polynomial degree"
+          ariaLabel="Training error and test error for each degree"
         >
           {(s) => (
             <>
               <HLine s={s} y={Math.log10(FLEX_SIGMA ** 2)} color={C.faint} dash="3 4" />
               <Label s={s} x={0} y={Math.log10(FLEX_SIGMA ** 2)} dy={-6} size={11} color={C.muted}>
-                noise floor σ²
+                noise level σ²
               </Label>
               <VLine s={s} x={deg} color={C.indigo} dash="" width={1.5} opacity={0.35} />
               <Seg s={s} x1={deg} x2={deg} y1={lg(cur.train)} y2={lg(cur.test)} color={C.red} width={4} opacity={0.35} />
@@ -553,7 +553,7 @@ export function FlexibilityLab() {
         items={[
           { label: "Training data", color: C.ink, shape: "dot" },
           { label: "True curve", color: C.muted, dash: true },
-          { label: "Fitted model / train error", color: C.blue },
+          { label: "Model curve / training error", color: C.blue },
           { label: "Test error", color: C.orange, dash: true },
           { label: "Generalization gap", color: C.red, shape: "box" },
         ]}
@@ -587,7 +587,7 @@ const ARENAS: Record<ArenaId, { label: string; train: LPt[]; test: LPt[]; x: [nu
     x: [-2.2, 2.2],
     y: [-3.6, 3.6],
     lesson:
-      "Only x matters; y is noise with a big spread. Logistic regression learns to ignore y (its boundary is nearly vertical). k-NN measures distance in both features, so the useless one scrambles its neighborhoods. A correct assumption (linearity) beats flexibility, especially with 30 points.",
+      "Only feature 1 matters. Feature 2 is random noise with a wide spread. Logistic regression learns to ignore it (its dividing line is nearly vertical). k-NN measures distance using both features, so the useless one mixes up who counts as a neighbor. The right assumption (a straight line) beats flexibility, above all with only 30 points.",
   },
   circles: {
     label: "Ring around a disc",
@@ -596,7 +596,7 @@ const ARENAS: Record<ArenaId, { label: string; train: LPt[]; test: LPt[]; x: [nu
     x: [-2.3, 2.3],
     y: [-2.3, 2.3],
     lesson:
-      "No straight line separates a disc from the ring around it, so logistic regression is stuck near coin-flip accuracy. k-NN assumes only that nearby points share labels, which is exactly true here. Same two models, opposite winner.",
+      "No straight line can separate a disc from the ring around it, so logistic regression does about as well as tossing a coin. k-NN assumes only that nearby points have the same label, and that is true here. Same two models, the other one wins.",
   },
   rare: {
     label: "Rare positives (10%)",
@@ -611,7 +611,7 @@ const ARENAS: Record<ArenaId, { label: string; train: LPt[]; test: LPt[]; x: [nu
     x: [-2.6, 2.8],
     y: [-2.6, 2.8],
     lesson:
-      "Predicting 'negative' for everyone already scores 90%. Both real models land within a few points of that baseline, so 'accuracy 93%' sounds great and means little. Always report the baseline, and use precision/recall or PR-AUC when one class is rare.",
+      "Answering 'negative' for everyone already scores 90%. Both real models are only a few points from that baseline, so 'accuracy 93%' sounds great and says little. Always report the baseline. When one class is rare, check how many positives are caught (recall) and how many alarms are real (precision).",
   },
 };
 
@@ -666,8 +666,8 @@ export function NoFreeLunchArena() {
       title="No free lunch: call the winner"
       caption={
         <>
-          For each dataset, predict which model scores best on 800+ held-out points, then reveal. The same two models swap places depending on the
-          data, and on the third dataset the do-nothing baseline is the real story.
+          For each dataset, guess which model scores best on hundreds of points it never saw. Your guess reveals the scores. The same two models swap
+          places from one dataset to another. On the third, compare both with the do-nothing baseline.
         </>
       }
       controls={
@@ -680,11 +680,11 @@ export function NoFreeLunchArena() {
               options={(Object.keys(ARENAS) as ArenaId[]).map((k) => ({ value: k, label: ARENAS[k].label }))}
             />
             <div className="flex-1" />
-            <Readout label="Calls correct" value={`${correctCount} / ${Object.keys(guesses).length}`} />
+            <Readout label="Right guesses" value={`${correctCount} / ${Object.keys(guesses).length}`} />
           </div>
           {revealed && (
             <Segmented
-              label="Show decision regions of"
+              label="Shade the areas of"
               value={view}
               onChange={setView}
               size="sm"
@@ -700,7 +700,7 @@ export function NoFreeLunchArena() {
       }
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem]">
-        <Plot x={A.x} y={A.y} equal width={440} height={380} grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel="Training data with the selected model's decision regions">
+        <Plot x={A.x} y={A.y} equal width={440} height={380} grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel="Training points, shaded by the label the chosen model would give">
           {(s) => (
             <>
               {revealed && <RegionRects s={s} grid={grids[view]} />}
@@ -713,7 +713,7 @@ export function NoFreeLunchArena() {
         <div className="flex flex-col gap-3">
           {!revealed ? (
             <div className="pi-pop space-y-2">
-              <div className="text-[13px] font-semibold text-zinc-800">Which model wins on held-out data?</div>
+              <div className="text-[13px] font-semibold text-zinc-800">Which model wins on new points?</div>
               {options.map((o) => (
                 <button
                   key={o.id}
@@ -731,7 +731,7 @@ export function NoFreeLunchArena() {
           ) : (
             <div className="pi-pop space-y-2">
               <div className={`rounded-xl px-3 py-2 text-[13px] font-semibold ${guess === res.answer ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
-                {guess === res.answer ? "Called it." : `Not this time: ${res.answer === "none" ? "neither model clearly beats the baseline" : MODEL_NAMES[res.answer] + " wins"}.`}
+                {guess === res.answer ? "You called it." : `Not this time: ${res.answer === "none" ? "neither model clearly beats the baseline" : MODEL_NAMES[res.answer] + " wins"}.`}
               </div>
               {(["base", "logreg", "knn"] as ModelId[]).map((m) => (
                 <div key={m}>
@@ -757,7 +757,7 @@ export function NoFreeLunchArena() {
         items={[
           { label: "Class 0 (training)", color: CLASS_COLORS[0], shape: "dot" },
           { label: "Class 1 (training)", color: CLASS_COLORS[1], shape: "box" },
-          { label: "Shaded: region the model labels 0 / 1", color: mix("#ffffff", C.muted, 0.3), shape: "box" },
+          { label: "Shaded: where the model answers 0 / 1", color: mix("#ffffff", C.muted, 0.3), shape: "box" },
         ]}
       />
     </Figure>
@@ -772,62 +772,62 @@ const FLOW: { title: string; short: string; body: string; trap: string }[] = [
   {
     title: "Frame the problem",
     short: "Frame",
-    body: "What decision will the model drive? Fix the target, the unit of prediction, and a metric tied to the outcome (e.g. recall at a 1% false-positive budget).",
-    trap: "Optimizing a metric nobody acts on, or predicting something you won't know at prediction time.",
+    body: "What decision will the model help with? Fix what you predict (the target), for what (one payment, one user), and a score tied to the result, e.g. share of frauds caught while at most 1% of honest payments are flagged.",
+    trap: "Improving a score nobody acts on, or relying on facts you will not have when you predict.",
   },
   {
     title: "Collect & label data",
     short: "Collect",
-    body: "Gather examples that look like production traffic, with trustworthy labels and timestamps.",
-    trap: "Sampling bias (training only on users who converted), and features that are only filled in after the outcome.",
+    body: "Gather examples like the ones the model will meet in real use, with labels you can trust and the date of each.",
+    trap: "A one-sided sample (only users who bought), and features that are filled in only after the answer is known.",
   },
   {
     title: "Split off a test set",
     short: "Split",
-    body: "Before exploring, lock away a test set. Split the way production works: by time for forecasting, by user or patient when rows are grouped.",
-    trap: "Random splits on time-ordered or grouped data leak the future or the same person into both sides.",
+    body: "Before you explore, lock away a test set. Split the way real use works: by time for forecasting, by user or patient when one person has many rows.",
+    trap: "A random split of such data puts the future, or the same person, on both sides.",
   },
   {
     title: "Explore & clean (train only)",
     short: "Explore",
-    body: "Distributions, missing values, outliers, duplicates, label noise. Every decision is made looking at training data only.",
-    trap: "Peeking at the test set to choose transformations. That quietly tunes on it.",
+    body: "Look for missing values, odd extreme values (outliers), repeated rows and wrong labels. Decide everything by looking at training data only.",
+    trap: "Peeking at the test set to decide how to clean. That quietly fits your choices to it.",
   },
   {
-    title: "Engineer features",
+    title: "Build features",
     short: "Features",
-    body: "Scaling, encoding, transforms, interactions. Fit each transformer on training folds only, ideally inside a Pipeline.",
-    trap: "Fitting a scaler, imputer or target encoder on all data before splitting: leakage.",
+    body: "Make useful inputs: rescale numbers, turn words into numbers, combine columns. Let each such step learn from training data only, ideally inside a pipeline.",
+    trap: "Working out an average, a scale or a code from all the data before splitting. That is leakage.",
   },
   {
     title: "Build a baseline",
     short: "Baseline",
-    body: "Majority class, the mean, last value, or a one-rule heuristic. This is the bar every model must clear.",
-    trap: "Celebrating 95% accuracy when 'always negative' also scores 95%.",
+    body: "Most common class, the average, the last value, or one simple rule. This is the bar every model must clear.",
+    trap: "Celebrating 95% accuracy when 'always no' also scores 95%.",
   },
   {
     title: "Train candidate models",
     short: "Train",
-    body: "Start simple and interpretable (linear / logistic), then try flexible models (trees, boosting, nets).",
-    trap: "Jumping straight to the most complex model, so you can't tell what complexity bought you.",
+    body: "Start with simple models you can read (linear or logistic), then try more flexible ones (trees, boosting, neural networks).",
+    trap: "Jumping to the most complex model, so you cannot tell what the extra complexity gave you.",
   },
   {
     title: "Validate & tune",
     short: "Validate",
-    body: "Cross-validate on the training data to pick the model and hyperparameters. Do error analysis, then loop back to features.",
-    trap: "Tuning against the test set, or comparing models on different splits.",
+    body: "Use cross-validation on the training data to pick the model and its settings. Read the mistakes it makes, then go back to features.",
+    trap: "Choosing with the test set, or comparing models on different splits.",
   },
   {
     title: "Final test, exactly once",
     short: "Test",
-    body: "Evaluate the frozen pipeline on the untouched test set. That single number is your unbiased estimate of production performance.",
-    trap: "Tweaking after seeing the test score. Then it is just another validation set.",
+    body: "Freeze everything, then score it on the untouched test set. That one number is your fair estimate of how it will do in real use.",
+    trap: "Changing things after seeing the test score. Then it is only another validation set.",
   },
   {
     title: "Deploy & monitor",
     short: "Monitor",
-    body: "Ship it, then watch input drift, prediction drift and live outcomes. Retrain on a schedule or when metrics degrade.",
-    trap: "Assuming the world stays still. Data drift silently erodes accuracy.",
+    body: "Put it into use. Watch whether the inputs, the predictions or the real results change over time (drift). Retrain on a schedule or when scores drop.",
+    trap: "Assuming the world stays still. As data drifts, accuracy slowly falls without warning.",
   },
 ];
 
@@ -864,13 +864,13 @@ export function WorkflowStepper() {
       title="The end-to-end workflow"
       caption={
         <>
-          Press Play or step through. The dashed arrows are the loops that make ML iterative: validation sends you back to features, and monitoring
-          sends you back to data. The test set is locked from step 3 until step 9, and opened exactly once.
+          Press Play or step through. The dashed arrows show that you go round again: validation sends you back to features, and monitoring sends you
+          back to data. The test set is locked from step 3 until step 9, and opened exactly once.
         </>
       }
       controls={<StepControls stepper={st} label={`Step ${st.i + 1} of ${FLOW.length}: ${step.title}`} />}
     >
-      <svg viewBox="0 0 680 270" className="block h-auto w-full select-none" role="img" aria-label="Machine learning workflow diagram with ten steps">
+      <svg viewBox="0 0 680 270" className="block h-auto w-full select-none" role="img" aria-label="The ten steps of a machine learning project">
         {/* forward arrows */}
         {FLOW_POS.slice(0, -1).map(([x, y], i) => {
           const [x2, y2] = FLOW_POS[i + 1];
@@ -898,7 +898,7 @@ export function WorkflowStepper() {
         <path d="M340,172 C340,128 575,132 575,86" fill="none" stroke={st.i >= 7 ? C.violet : C.axis} strokeWidth={1.75} strokeDasharray="5 4" />
         {arrowHead(575, 81, 0, -1, st.i >= 7 ? C.violet : C.axis, 7)}
         <text x={470} y={124} fontSize={11} fontWeight={600} fill={st.i >= 7 ? C.violet : C.muted} textAnchor="middle">
-          iterate on features
+          improve features
         </text>
         <path d="M70,172 C70,128 205,132 205,86" fill="none" stroke={st.i >= 9 ? C.violet : C.axis} strokeWidth={1.75} strokeDasharray="5 4" />
         {arrowHead(205, 81, 0, -1, st.i >= 9 ? C.violet : C.axis, 7)}

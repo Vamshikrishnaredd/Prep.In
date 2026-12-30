@@ -90,6 +90,7 @@ export function LloydLab() {
   const st = useStepper(steps.length, { interval: 1000 });
   const cur = steps[st.i];
   const k = init.length;
+  const best = useMemo(() => kmeansBest(L_PTS, k, 1, 30).inertia, [k]);
   const grid = useMemo(() => evalGrid(L_X, L_Y, 60, 42, (x, y) => nearest({ x, y }, cur.cents).k), [cur]);
   const trail = steps.slice(0, st.i + 1).filter((s) => s.phase !== "assign");
   const bars = steps.filter((s) => s.phase !== "init");
@@ -102,21 +103,21 @@ export function LloydLab() {
   }
 
   let msg: string;
-  if (cur.phase === "init") msg = `${k} starting centroids. Drag them anywhere (try putting three in one corner), then press Next. The shading is each centroid's Voronoi cell: the region of space closer to it than to any other centroid.`;
+  if (cur.phase === "init") msg = `${k} starting centroids (the ringed crosses). Press Next, or drag them somewhere else first. Each shaded area is the region closer to that centroid than to any other (its Voronoi cell).`;
   else if (cur.phase === "assign")
     msg = last
-      ? `Converged: no point changed cluster, so the centroids won't move again. Final inertia ${fmt(cur.inertia, 1)} after ${bars.filter((b) => b.phase === "update").length} updates.${cur.inertia > 140 ? " That's a local optimum: drag a centroid or try k-means++ init in the next figure." : ""}`
-      : `Assign: every point joins its nearest centroid (${cur.moved} point${cur.moved === 1 ? "" : "s"} ${st.i === 1 ? "assigned" : "changed cluster"}). Inertia = sum of squared distances to the assigned centroid = ${fmt(cur.inertia, 1)}.`;
-  else msg = `Update: each centroid jumps to the mean of its points. With assignments fixed, the mean is the point that minimizes squared distance, so inertia drops to ${fmt(cur.inertia, 1)}.`;
+      ? `Converged: no point changed cluster, so the centroids will not move again. Final inertia ${fmt(cur.inertia, 1)} after ${bars.filter((b) => b.phase === "update").length} updates.${cur.inertia > best * 1.01 ? ` That is a local minimum: ${fmt(best, 1)} is possible with ${k} centroids. Drag a centroid or press k-means++ start.` : ""}`
+      : `Assign: every point joins its nearest centroid (${cur.moved} point${cur.moved === 1 ? "" : "s"} ${st.i === 1 ? "assigned" : "changed cluster"}). Inertia (all squared distances to the chosen centroids, added up) = ${fmt(cur.inertia, 1)}.`;
+  else msg = `Update: each centroid jumps to the mean (average) of its points. For a fixed group, the mean gives the smallest total squared distance, so inertia is now ${fmt(cur.inertia, 1)}.`;
 
   return (
     <Figure
-      title="Lloyd's algorithm: assign, update, repeat"
+      title="Assign, update, repeat"
       caption={
         <>
-          Step through the two alternating moves. Both steps can only lower the inertia (the sum of squared distances to assigned centroids), so
-          the algorithm always converges, but only to a <em>local</em> minimum that depends on where the centroids started. Drag a centroid at any
-          time to restart from there.
+          Press Next to make one move at a time. Neither move can raise the inertia (the total of the squared distances), so the process always
+          stops. It may stop at a <em>local</em> minimum: an answer that depends on where the centroids started. Drag a centroid at any time to
+          restart from there.
         </>
       }
       controls={
@@ -258,12 +259,12 @@ export function ChooseKLab() {
 
   return (
     <Figure
-      title="How many clusters? Elbow vs silhouette"
+      title="How many clusters? Elbow and silhouette"
       caption={
         <>
-          Inertia always falls as k grows (k = n gives 0), so you look for the <strong>elbow</strong> where extra clusters stop paying off. The{" "}
-          <strong>silhouette</strong> compares each point&apos;s distance to its own cluster (a) with the nearest other cluster (b): s = (b − a) /
-          max(a, b), from −1 (wrong cluster) to +1 (well separated). Slide k and watch both.
+          Slide k. Inertia keeps falling as k grows (one cluster per point gives 0), so look for the <strong>elbow</strong>, where extra
+          clusters stop paying off. The <strong>silhouette</strong> compares a point&apos;s average distance to its own cluster (a) with that to
+          the nearest other cluster (b): s = (b − a) / max(a, b). It runs from −1 (wrong cluster) to +1 (well separated).
         </>
       }
       controls={
@@ -281,19 +282,19 @@ export function ChooseKLab() {
     >
       <Narration>
         {k === 1
-          ? "One cluster: the inertia is just the total spread of the data. Silhouette is undefined for k = 1."
+          ? "One cluster: the inertia is the total spread of the data. The silhouette needs at least two clusters."
           : k < 4
             ? `k = ${k}: real groups are being merged, so adding a cluster still cuts inertia a lot (by ${fmt(drop, 0)}). Look for the bend.`
             : k === 4
               ? `k = 4: the elbow. Going from 3 to 4 removed ${fmt(drop, 0)}; going to 5 removes only ${fmt(res[3].inertia - res[4].inertia, 0)}. The silhouette also peaks here (${fmt(cur.meanSil, 3)}).`
-              : `k = ${k}: a real blob is being split in two. Inertia barely improves and the silhouette drops (best was ${fmt(bestSil.meanSil, 3)} at k = ${bestSil.k}): split points sit close to their sibling cluster, so b ≈ a.`}
+              : `k = ${k}: a real blob is being split in two. Inertia improves only a little and the silhouette drops (best was ${fmt(bestSil.meanSil, 3)} at k = ${bestSil.k}): points of a split group sit close to the other half, so b is not much bigger than a.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <Plot x={[0, 10]} y={[0, 7.6]} width={420} height={300} grid={false} ariaLabel="Data colored by k-means cluster">
           {(s) => (
             <>
               {K_PTS.map((p, i) => (
-                <ClassMark key={i} s={s} x={p.x} y={p.y} c={cur.labels[i]} r={4} opacity={0.35 + 0.65 * Math.max(0, cur.sil[i])} />
+                <ClassMark key={i} s={s} x={p.x} y={p.y} c={cur.labels[i]} r={4} opacity={+(0.35 + 0.65 * Math.max(0, cur.sil[i])).toFixed(3)} />
               ))}
               {cur.cents.map((c, j) => (
                 <CentroidMark key={j} s={s} x={c[0]} y={c[1]} c={j} r={8} />
@@ -415,12 +416,12 @@ export function InitLab() {
   const msg = seeding
     ? method === "pp"
       ? k === 0
-        ? "k-means++ picks the first center uniformly at random. Next, every point's size shows D(x)², its squared distance to the nearest chosen center."
-        : `Center ${k + 1} was drawn with probability ∝ D(x)². Points in blobs that already have a center are now tiny (almost never picked next); points in still-empty blobs are big, so the next center will very likely land in one of them.`
-      : `Random init: center ${k + 1} is just a uniformly random data point. Nothing stops two centers from landing in the same blob.`
+        ? "k-means++ picks the first center at random, every point equally likely. From the next step, a point's size shows D(x)²: its squared distance to the nearest chosen center."
+        : `Center ${k + 1} was picked with a chance that grows with D(x)². Small dots are near a center and unlikely to be picked next. Big dots are far from every center and likely to be picked.`
+      : `Random start: center ${k + 1} is a random data point, every point equally likely. Nothing stops two centers from landing in the same blob.`
     : optimal
-      ? `Lloyd converged to inertia ${fmt(final.inertia, 1)}: the global optimum (${fmt(I_BEST, 1)}). One centroid per blob.`
-      : `Stuck in a local optimum: inertia ${fmt(final.inertia, 1)} vs ${fmt(I_BEST, 1)} possible. Two centroids share a blob while another centroid straddles two blobs, and Lloyd's local moves can't fix it.`;
+      ? `The moves stopped at inertia ${fmt(final.inertia, 1)}: the best answer found for this data (${fmt(I_BEST, 1)}). One centroid per blob.`
+      : `Stuck in a local minimum: inertia ${fmt(final.inertia, 1)}, but ${fmt(I_BEST, 1)} is possible. Some blob holds more than one centroid while another centroid covers several blobs, and the small moves cannot fix it.`;
 
   const histo = (vals: number[]) => {
     const edges = [0, 1.01, 1.5, 2, 2.5, 3, 4, 6, 100];
@@ -429,20 +430,19 @@ export function InitLab() {
 
   return (
     <Figure
-      title="Bad starts, local optima and k-means++"
+      title="Bad starts and k-means++"
       caption={
         <>
-          Six clear blobs, k = 6. Step through the seeding, then the last step runs Lloyd to convergence. Press &quot;New seed&quot; a few times for
-          each method, then run 300 trials: k-means++ spreads its starting centers out, so it lands in the global optimum far more often (it is
-          also provably O(log k)-competitive in expectation).
+          Six clear blobs, k = 6. Step through how the starting centers are picked. The last step runs the two moves until they stop. Press
+          &quot;New seed&quot; (a new random draw) a few times for each method, then run 300 trials. See which one reaches the best answer more often.
         </>
       }
       controls={
         <div className="space-y-4">
-          <StepControls stepper={st} label={seeding ? `Seeding: center ${k + 1} of ${I_K}` : "Lloyd's algorithm converged"} />
+          <StepControls stepper={st} label={seeding ? `Seeding: center ${k + 1} of ${I_K}` : "Moves finished (converged)"} />
           <div className="flex flex-wrap items-end gap-3">
             <Segmented
-              label="Initialization"
+              label="How to start"
               value={method}
               onChange={(v) => {
                 setMethod(v);
@@ -467,8 +467,8 @@ export function InitLab() {
           </div>
           {trials && (
             <Readouts cols={2}>
-              <Readout label="Random: global optimum" value={pct(trials.random.filter((v) => v < I_BEST * 1.01).length / 300, 0)} color={C.blue} />
-              <Readout label="k-means++: global optimum" value={pct(trials.pp.filter((v) => v < I_BEST * 1.01).length / 300, 0)} color={C.orange} />
+              <Readout label="Random: best answer" value={pct(trials.random.filter((v) => v < I_BEST * 1.01).length / 300, 0)} color={C.blue} />
+              <Readout label="k-means++: best answer" value={pct(trials.pp.filter((v) => v < I_BEST * 1.01).length / 300, 0)} color={C.orange} />
             </Readouts>
           )}
         </div>
@@ -505,17 +505,17 @@ export function InitLab() {
           )}
         </Plot>
         <div>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Final inertia ÷ optimum, over 300 runs</div>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Final inertia ÷ best, over 300 runs</div>
           {trials ? (
             <div className="space-y-3">
               {(["random", "pp"] as const).map((m) => (
                 <div key={m}>
                   <div className="text-[12px] font-semibold" style={{ color: m === "pp" ? C.orange : C.blue }}>
-                    {m === "pp" ? "k-means++" : "Random init"}
+                    {m === "pp" ? "k-means++" : "Random start"}
                   </div>
                   <div className="mt-1 grid grid-cols-8 items-end gap-1" style={{ height: 70 }}>
                     {histo(trials[m]).map((h, i) => (
-                      <div key={i} className="rounded-t transition-[height] duration-500" style={{ height: `${h * 100}%`, background: m === "pp" ? C.orange : C.blue, opacity: i === 0 ? 1 : 0.55 }} title={pct(h, 0)} />
+                      <div key={i} className="rounded-t transition-[height] duration-500" style={{ height: `${(h * 100).toFixed(2)}%`, background: m === "pp" ? C.orange : C.blue, opacity: i === 0 ? 1 : 0.55 }} title={pct(h, 0)} />
                     ))}
                   </div>
                   <div className="grid grid-cols-8 gap-1 text-center font-mono text-[9.5px] text-zinc-500">
@@ -529,7 +529,7 @@ export function InitLab() {
           ) : (
             <p className="rounded-xl bg-zinc-50 px-3 py-6 text-center text-[13px] text-zinc-500 ring-1 ring-zinc-200">Run the trials to compare the two methods.</p>
           )}
-          <p className="mt-2 text-[12px] text-zinc-500">Current run: inertia {fmt(final.inertia, 1)} ({fmt(final.inertia / I_BEST, 2)}× optimum).</p>
+          <p className="mt-2 text-[12px] text-zinc-500">Current run: inertia {fmt(final.inertia, 1)} ({fmt(final.inertia / I_BEST, 2)}× the best).</p>
         </div>
       </div>
     </Figure>
@@ -547,7 +547,7 @@ const CASES: Record<Case, { pts: LP[]; k: number; x: [number, number]; y: [numbe
     k: 2,
     x: [-1.3, 2.3],
     y: [-0.9, 1.3],
-    text: "Non-convex shapes. k-means can only produce convex Voronoi cells separated by straight lines, so it cuts each moon in half. Density-based (DBSCAN) or spectral clustering follow the shapes.",
+    text: "Curved shapes. k-means splits the space with straight borders, so it cannot follow a curve and cuts into each moon. Methods such as DBSCAN (follows crowded regions) or spectral clustering follow the shapes.",
   },
   variance: {
     pts: blobs(4, [
@@ -558,7 +558,7 @@ const CASES: Record<Case, { pts: LP[]; k: number; x: [number, number]; y: [numbe
     k: 3,
     x: [-1.5, 9.5],
     y: [0, 7],
-    text: "Unequal variances. The boundary between two centroids is the perpendicular bisector, halfway between them, regardless of spread. The wide cluster's outer points get handed to the tight clusters. A Gaussian mixture with per-cluster covariances handles this.",
+    text: "Different widths. The border between two centroids is always halfway between them, however wide each cloud is. So the outer points of the wide cluster go to the tight ones. A Gaussian mixture, which gives each cloud its own width, handles this.",
   },
   sizes: {
     pts: blobs(6, [
@@ -569,7 +569,7 @@ const CASES: Record<Case, { pts: LP[]; k: number; x: [number, number]; y: [numbe
     k: 3,
     x: [0, 9],
     y: [0.5, 6.5],
-    text: "Unequal sizes. Splitting the big cluster in two reduces inertia more than separating the two small ones, so k-means does exactly that and merges the small clusters.",
+    text: "Different sizes. Cutting the big cluster in two lowers inertia more than keeping the two small ones apart. So k-means does that and merges the small clusters.",
   },
   aniso: {
     pts: blobs(8, [
@@ -580,7 +580,7 @@ const CASES: Record<Case, { pts: LP[]; k: number; x: [number, number]; y: [numbe
     k: 3,
     x: [-2, 12],
     y: [0, 7],
-    text: "Elongated clusters. Euclidean distance treats every direction the same, so k-means prefers round clusters and chops these stripes across. Whitening the data or a full-covariance GMM fixes it.",
+    text: "Long thin clusters. Distance counts every direction the same, so k-means prefers round groups and chops these stripes across. A Gaussian mixture that lets each cloud stretch and tilt (GMM with full covariances) handles this.",
   },
 };
 
@@ -597,7 +597,7 @@ export function FailureLab() {
   return (
     <Figure
       title="Four ways to break k-means"
-      caption="Left: the true groups. Right: the best of 10 k-means++ runs with the correct k, over its Voronoi cells. k-means minimizes inertia perfectly well here; inertia is just the wrong objective for these shapes."
+      caption="The first picture shows the true groups. The second shows the best of 10 k-means++ runs with the right k, and each center's region. k-means does lower the inertia well here. Low inertia is the wrong goal for these shapes."
       controls={
         <div className="space-y-4">
           <Segmented
@@ -606,13 +606,13 @@ export function FailureLab() {
             onChange={setC}
             options={[
               { value: "moons", label: "Moons" },
-              { value: "variance", label: "Unequal variance" },
+              { value: "variance", label: "Unequal widths" },
               { value: "sizes", label: "Unequal sizes" },
               { value: "aniso", label: "Stretched" },
             ]}
           />
           <Readouts cols={2}>
-            <Readout label="Points clustered correctly" value={pct(acc, 0)} sub="best label matching" />
+            <Readout label="Points clustered correctly" value={pct(acc, 0)} sub="after matching group names" />
             <Readout label="k-means inertia" value={fmt(res.inertia, 1)} />
           </Readouts>
         </div>

@@ -81,6 +81,13 @@ const GLYPHS: Record<string, ReactNode> = {
       <path d="M18 15.5c.3 1.7.9 2.3 2.5 2.6-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.6Z" fill="currentColor" />
     </>
   ),
+  interpretability: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.8" />
+      <path d="m15.6 15.6 4.9 4.9" />
+      <path d="M7.8 13v-2M10.5 13V7.6M13.2 13V9.6" />
+    </>
+  ),
   "nism-research-analyst": (
     <>
       <path d="M4 4v16h16" />

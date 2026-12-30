@@ -102,8 +102,8 @@ function fitScaler(mode: ScaleMode, xs: readonly number[]): [number, number] {
 
 const SCALE_NAMES: Record<ScaleMode, string> = {
   none: "No scaling",
-  standard: "Standardization (mean, std)",
-  minmax: "Min-max (min, range)",
+  standard: "Standardize (mean, std)",
+  minmax: "Min-max (smallest, range)",
   robust: "Robust (median, IQR)",
 };
 
@@ -135,24 +135,24 @@ export function ScalingKnnFigure() {
 
   return (
     <Figure
-      title="Scaling decides who gets a vote in k-NN"
-      caption="Truth: class depends on age and income equally (a diagonal boundary). Distances only see the units you give them."
+      title="Scaling decides which column k-NN listens to"
+      caption="The true group depends on age and income equally, so the true border is slanted. Each coloured area shows the group k-NN would answer there."
       controls={
         <>
           <Segmented
-            label="Scaler (fit on the training rows)"
+            label="Scaler (learned from the training rows)"
             options={(Object.keys(SCALE_NAMES) as ScaleMode[]).map((m) => ({ value: m, label: SCALE_NAMES[m] }))}
             value={mode}
             onChange={(v) => setMode(v as ScaleMode)}
           />
           <ControlGrid cols={2}>
-            <Slider label="Income outlier in training data" value={outIdx} onChange={setOutIdx} min={0} max={4} step={1} format={() => outLabel} hint="One extra row, age 45" />
-            <Slider label="k" value={k} onChange={setK} min={1} max={15} step={2} />
+            <Slider label="Add one huge income (outlier)" value={outIdx} onChange={setOutIdx} min={0} max={4} step={1} format={() => outLabel} hint="One extra training person, age 45" />
+            <Slider label="k = neighbours that vote" value={k} onChange={setK} min={1} max={15} step={2} />
           </ControlGrid>
         </>
       }
     >
-      <Plot x={[15, 70]} y={[0, 200000]} ariaLabel="k-NN decision regions on age and income" xLabel="age (years)" yLabel="income ($)" formatY={(v) => `$${fmt(v / 1000, 0)}k`} axes="frame">
+      <Plot x={[15, 70]} y={[0, 200000]} ariaLabel="Areas where k-NN answers each group, by age and income" xLabel="age (years)" yLabel="income ($)" formatY={(v) => `$${fmt(v / 1000, 0)}k`} axes="frame">
         {(s) => (
           <>
             <RegionRects s={s} grid={model.grid} />
@@ -167,11 +167,11 @@ export function ScalingKnnFigure() {
           </>
         )}
       </Plot>
-      <Legend items={[{ label: "class 0", color: CLASS_COLORS[0] }, { label: "class 1", color: CLASS_COLORS[1] }]} />
+      <Legend items={[{ label: "group 0", color: CLASS_COLORS[0] }, { label: "group 1", color: CLASS_COLORS[1] }]} />
       <Readouts cols={3}>
-        <Readout label="Held-out accuracy" value={pct(model.acc, 0)} color={model.acc > 0.82 ? C.green : model.acc < 0.72 ? C.red : C.ink} sub="120 test rows, no outlier" />
-        <Readout label="Age divided by" value={fmt(model.sa, 2)} sub="years per unit" />
-        <Readout label="Income divided by" value={fmt(model.si, 1)} sub="dollars per unit" />
+        <Readout label="Right on new rows" value={pct(model.acc, 0)} color={model.acc > 0.82 ? C.green : model.acc < 0.72 ? C.red : C.ink} sub="120 test rows, no outlier" />
+        <Readout label="Age divided by" value={fmt(model.sa, 2)} sub="years for one scaled step" />
+        <Readout label="Income divided by" value={fmt(model.si, 1)} sub="dollars for one scaled step" />
       </Readouts>
     </Figure>
   );
@@ -184,7 +184,6 @@ type EncMode = "onehot" | "ordinal" | "target-naive" | "target-oof";
 const CITIES = ["Austin", "Boston", "Chicago", "Denver"];
 const CITY_Y: number[][] = [[1, 1, 0], [0, 0, 1], [1, 0, 0], [1, 1, 1]];
 const ENC_ROWS = Array.from({ length: 12 }, (_, i) => ({ city: i % 4, y: CITY_Y[i % 4][Math.floor(i / 4)], fold: i % 3 }));
-const ENC_PRIOR = avg(ENC_ROWS.map((r) => r.y));
 const SMOOTH = 2;
 
 function tableEncode(mode: EncMode): { head: string[]; cells: number[][] } {
@@ -196,8 +195,9 @@ function tableEncode(mode: EncMode): { head: string[]; cells: number[][] } {
   return {
     head: ["city_te_oof"],
     cells: ENC_ROWS.map((r) => {
-      const g = ENC_ROWS.filter((q) => q.city === r.city && q.fold !== r.fold);
-      return [(sum(g.map((q) => q.y)) + SMOOTH * ENC_PRIOR) / (g.length + SMOOTH)];
+      const others = ENC_ROWS.filter((q) => q.fold !== r.fold);
+      const g = others.filter((q) => q.city === r.city);
+      return [(sum(g.map((q) => q.y)) + SMOOTH * avg(others.map((q) => q.y))) / (g.length + SMOOTH)];
     }),
   };
 }
@@ -220,7 +220,8 @@ function leakSim(K: number): { naiveTr: number; naiveTe: number; oofTr: number; 
     const SF = Array.from({ length: 5 }, () => new Array<number>(K).fill(0));
     const NF = Array.from({ length: 5 }, () => new Array<number>(K).fill(0));
     tr.forEach((r, i) => { SF[i % 5][r.c] += r.y; NF[i % 5][r.c] += 1; });
-    const oof = tr.map((r, i) => (S[r.c] - SF[i % 5][r.c] + M * prior) / (N[r.c] - NF[i % 5][r.c] + M));
+    const foldPrior = SF.map((_, f) => avg(tr.filter((_r, i) => i % 5 !== f).map((r) => r.y)));
+    const oof = tr.map((r, i) => (S[r.c] - SF[i % 5][r.c] + M * foldPrior[i % 5]) / (N[r.c] - NF[i % 5][r.c] + M));
     const ytr = tr.map((r) => r.y);
     const yte = te.map((r) => r.y);
     const c = (a: number[], b: number[]) => { const v = pearson(a, b); return Number.isFinite(v) ? v : 0; };
@@ -252,16 +253,16 @@ export function EncodingFigure() {
   const maxV = Math.max(1, ...enc.cells.flat());
   return (
     <Figure
-      title="One categorical column, four encodings"
-      caption="Twelve customers, one city column, a 0/1 target (did they churn). Switch encodings and read the matrix the model would actually receive."
+      title="One city column, four ways to turn it into numbers"
+      caption="Twelve customers. y is the answer to predict: 1 means the customer left. Switch the encoding and read the blue columns, which the model receives."
       controls={
         <Segmented
           label="Encoding"
           options={[
             { value: "onehot", label: "One-hot" },
             { value: "ordinal", label: "Ordinal codes" },
-            { value: "target-naive", label: "Target mean (naive)" },
-            { value: "target-oof", label: "Target mean (out-of-fold)" },
+            { value: "target-naive", label: "City average of y (naive)" },
+            { value: "target-oof", label: "City average of y (other folds)" },
           ]}
           value={mode}
           onChange={(v) => setMode(v as EncMode)}
@@ -300,9 +301,9 @@ export function EncodingFigure() {
         </table>
       </div>
       <Readouts cols={3}>
-        <Readout label="Columns produced" value={`${dim}`} sub={mode === "onehot" ? "grows with cardinality" : "stays 1"} />
-        <Readout label="Implied order" value={mode === "ordinal" ? "Austin < Boston < ..." : "none"} color={mode === "ordinal" ? C.red : C.green} sub={mode === "ordinal" ? "invented by the codes" : ""} />
-        <Readout label="Sees the label?" value={mode === "target-naive" ? "yes, own row" : mode === "target-oof" ? "other folds only" : "no"} color={mode === "target-naive" ? C.red : C.green} />
+        <Readout label="Columns produced" value={`${dim}`} sub={mode === "onehot" ? "one per city" : "always 1"} />
+        <Readout label="Order it invents" value={mode === "ordinal" ? "Austin < Boston < ..." : "none"} color={mode === "ordinal" ? C.red : C.green} sub={mode === "ordinal" ? "made up by the numbers" : ""} />
+        <Readout label="Uses the answer y?" value={mode === "target-naive" ? "yes, own row" : mode === "target-oof" ? "other folds only" : "no"} color={mode === "target-naive" ? C.red : C.green} />
       </Readouts>
     </Figure>
   );
@@ -313,19 +314,19 @@ export function TargetLeakFigure() {
   const r = useMemo(() => leakSim(K), [K]);
   return (
     <Figure
-      title="Target encoding on a feature that is pure noise"
-      caption="120 training rows, 400 test rows, categories assigned at random, the target ignores them. Any correlation on the test rows should be about 0. Averaged over 8 simulated datasets."
-      controls={<Slider label="Number of categories (cardinality)" value={K} onChange={setK} min={2} max={100} step={1} hint="one-hot would need this many columns" />}
+      title="Target encoding on a column that is pure noise"
+      caption="Categories are handed out at random, so they say nothing about the answer. The bars show the correlation (link) between the new column and the answer; on test rows it should be about 0. 120 training rows, 400 test rows, averaged over 8 made-up datasets."
+      controls={<Slider label="Number of categories (cardinality)" value={K} onChange={setK} min={2} max={100} step={1} hint="cardinality: one-hot would need this many columns" />}
     >
       <div className="space-y-2 py-2">
-        <CorrBar label="naive: corr on train" value={r.naiveTr} color={C.red} />
-        <CorrBar label="naive: corr on test" value={r.naiveTe} color={mix(C.red, "#ffffff", 0.5)} />
-        <CorrBar label="out-of-fold: corr on train" value={r.oofTr} color={C.green} />
-        <CorrBar label="out-of-fold: corr on test" value={r.oofTe} color={mix(C.green, "#ffffff", 0.5)} />
+        <CorrBar label="naive: link on train" value={r.naiveTr} color={C.red} />
+        <CorrBar label="naive: link on test" value={r.naiveTe} color={mix(C.red, "#ffffff", 0.5)} />
+        <CorrBar label="out-of-fold: link on train" value={r.oofTr} color={C.green} />
+        <CorrBar label="out-of-fold: link on test" value={r.oofTe} color={mix(C.green, "#ffffff", 0.5)} />
       </div>
       <Readouts cols={3}>
-        <Readout label="Rows per category" value={fmt(120 / K, 1)} sub="fewer rows, more memorizing" />
-        <Readout label="Naive train/test gap" value={fmt(r.naiveTr - r.naiveTe, 2)} color={r.naiveTr - r.naiveTe > 0.2 ? C.red : C.ink} sub="the leakage" />
+        <Readout label="Rows per category" value={fmt(120 / K, 1)} sub="fewer rows, more copying" />
+        <Readout label="Naive train/test gap" value={fmt(r.naiveTr - r.naiveTe, 2)} color={r.naiveTr - r.naiveTe > 0.2 ? C.red : C.ink} sub="false link from leakage" />
         <Readout label="One-hot columns" value={`${K}`} />
       </Readouts>
     </Figure>
@@ -390,8 +391,8 @@ export function TransformFigure() {
   const yHi = Math.max(...SKEW_Y) + 0.5;
   return (
     <Figure
-      title="Tame a right-skewed feature"
-      caption="Income in $k (log-normal) predicting a target that is really linear in log income. Left: the feature's histogram. Right: the straight-line fit."
+      title="Straighten a lopsided column"
+      caption="Income in thousands of dollars, with a long tail of large values. The target rises in a straight line with the log of income. Left: how many rows fall in each range. Right: the best straight line."
       controls={
         <>
           <Segmented
@@ -408,20 +409,20 @@ export function TransformFigure() {
           />
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <Slider label="Box-Cox lambda (0 = log, 1 = no change)" value={lam} onChange={setLam} min={-1} max={2} step={0.05} disabled={mode !== "boxcox"} format={(v) => fmt(v, 2)} />
+              <Slider label="Box-Cox lambda (0 = log, 1 = same shape)" value={lam} onChange={setLam} min={-1} max={2} step={0.05} disabled={mode !== "boxcox"} format={(v) => fmt(v, 2)} />
             </div>
             <Button variant="secondary" size="sm" disabled={mode !== "boxcox"} onClick={() => setLam(LAMBDA_HAT)}>
-              {`Use max-likelihood (${fmt(LAMBDA_HAT, 2)})`}
+              {`Use best lambda (${fmt(LAMBDA_HAT, 2)})`}
             </Button>
           </div>
         </>
       }
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <Plot x={[r.lo, r.hi]} y={[0, r.maxC * 1.15]} width={420} height={260} ariaLabel="Histogram of the transformed feature" xLabel="transformed income" yLabel="rows" axes="frame">
+        <Plot x={[r.lo, r.hi]} y={[0, r.maxC * 1.15]} width={420} height={260} ariaLabel="Bar chart of how many rows fall in each range after the transform" xLabel="transformed income" yLabel="rows" axes="frame">
           {(s) => <Bars s={s} data={r.bars} />}
         </Plot>
-        <Plot x={[r.lo, r.hi]} y={[yLo, yHi]} width={420} height={260} ariaLabel="Scatter of target versus transformed feature with linear fit" xLabel="transformed income" yLabel="target" axes="frame">
+        <Plot x={[r.lo, r.hi]} y={[yLo, yHi]} width={420} height={260} ariaLabel="Dots of target against transformed income, with a straight line" xLabel="transformed income" yLabel="target" axes="frame">
           {(s) => (
             <>
               {r.t.map((v, i) => (
@@ -433,9 +434,9 @@ export function TransformFigure() {
         </Plot>
       </div>
       <Readouts cols={3}>
-        <Readout label="Skewness" value={fmt(r.skew, 2)} color={Math.abs(r.skew) < 0.4 ? C.green : C.red} sub="0 = symmetric" />
-        <Readout label="Linear fit R squared" value={fmt(r.fit.r2, 3)} color={C.orange} />
-        <Readout label="Box-Cox lambda-hat" value={fmt(LAMBDA_HAT, 2)} sub="max likelihood, near 0 = log" />
+        <Readout label="Lopsidedness (skew)" value={fmt(r.skew, 2)} color={Math.abs(r.skew) < 0.4 ? C.green : C.red} sub="0 = both sides even" />
+        <Readout label="Line's R squared" value={fmt(r.fit.r2, 3)} color={C.orange} />
+        <Readout label="Best Box-Cox lambda" value={fmt(LAMBDA_HAT, 2)} sub="picked from data; near 0 = log" />
       </Readouts>
     </Figure>
   );
@@ -494,12 +495,12 @@ export function ImputationFigure() {
   const trueSd = sd(IMP_X);
   return (
     <Figure
-      title="What imputation does to a column"
-      caption="80 incomes in $k. Rows go missing, we fill them, and compare against the true column (dashed). Red bar = the spike of identical filled values."
+      title="What filling the gaps does to a column"
+      caption="80 incomes in thousands of dollars. Some go missing and we fill them in. The dashed line is the true average. The red bar holds the fill value, where the copies pile up."
       controls={
         <>
           <Segmented
-            label="Strategy"
+            label="What to do with gaps"
             options={[
               { value: "drop", label: "Drop rows" },
               { value: "mean", label: "Mean" },
@@ -511,12 +512,12 @@ export function ImputationFigure() {
           />
           <ControlGrid cols={2}>
             <Slider label="Fraction missing" value={frac} onChange={setFrac} min={0} max={0.6} step={0.05} format={(v) => pct(v, 0)} />
-            <Toggle label="Missing not at random (high earners skip)" checked={mnar} onChange={setMnar} />
+            <Toggle label="High earners skip the question" checked={mnar} onChange={setMnar} />
           </ControlGrid>
         </>
       }
     >
-      <Plot x={[0, IMP_MAX]} y={[0, r.maxC * 1.15]} width={560} height={260} ariaLabel="Histogram of the column after imputation" xLabel="income ($k)" yLabel="rows" axes="frame">
+      <Plot x={[0, IMP_MAX]} y={[0, r.maxC * 1.15]} width={560} height={260} ariaLabel="Bar chart of the column after the gaps are handled" xLabel="income ($k)" yLabel="rows" axes="frame">
         {(s) => (
           <>
             <Bars s={s} data={r.bars} />
@@ -526,9 +527,9 @@ export function ImputationFigure() {
       </Plot>
       <Readouts cols={4}>
         <Readout label="Mean" value={fmt(r.m, 1)} color={Math.abs(r.m - trueMean) > 3 ? C.red : C.green} sub={`true ${fmt(trueMean, 1)}`} />
-        <Readout label="Std" value={fmt(r.s, 1)} color={r.s < trueSd * 0.9 ? C.red : C.green} sub={`true ${fmt(trueSd, 1)}`} />
+        <Readout label="Spread (std)" value={fmt(r.s, 1)} color={r.s < trueSd * 0.9 ? C.red : C.green} sub={`true ${fmt(trueSd, 1)}`} />
         <Readout label="Fill value" value={mode === "drop" ? "n/a" : fmt(r.fill, 1)} sub={`${r.nMiss} rows filled`} />
-        <Readout label="R squared of fit" value={fmt(r.fit.r2, 3)} color={C.orange} sub={`${r.rowsUsed} rows used`} />
+        <Readout label="Line's R squared" value={fmt(r.fit.r2, 3)} color={C.orange} sub={`${r.rowsUsed} rows used`} />
       </Readouts>
     </Figure>
   );

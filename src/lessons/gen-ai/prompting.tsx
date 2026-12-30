@@ -1,9 +1,8 @@
-import { Callout, Formula, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
 import { CodeBlock } from "@/components/lesson/code-block";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { Tex } from "@/components/math/tex";
 import { CotFigure, InjectionFigure, JsonValidatorFigure, PromptBuilder, SelfConsistencyFigure } from "./widgets/prompting";
 
 function PromptStack() {
@@ -32,9 +31,14 @@ export default function Lesson() {
   return (
     <>
       <Lead>
-        A large language model does one thing: it reads text and continues it. Prompting is the craft of writing the text
-        so that the most useful continuation is the answer you want. You can also teach the model a new task inside the
-        prompt with a few examples, and no training step happens.
+        <p>
+          You ask a new helper to &ldquo;sort these notes&rdquo;. Sort them how, into what, and written down where? Say it clearly, show one or two
+          done already, and the work gets much better.
+        </p>
+        <p>
+          A <strong>large language model</strong> (LLM) is a program that reads text and continues it. This lesson shows you how to write that text,
+          called the <strong>prompt</strong>, so that the answer you want comes out.
+        </p>
       </Lead>
 
       <BigIdea
@@ -45,21 +49,62 @@ export default function Lesson() {
         <PromptStack />
       </BigIdea>
 
+      <Section id="by-hand" title="A new helper at the sweet shop" eyebrow="Start here">
+        <p>
+          A sweet shop gets short notes from customers. You want each one sorted into &ldquo;praise&rdquo; or &ldquo;complaint&rdquo;. Your new helper
+          knows the language well but has never worked in your shop. You first hand over ten notes and say only &ldquo;Sort these.&rdquo;
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="The helper hears only “Sort these.” What is the most likely problem?"
+          options={["The helper cannot read the notes", "The helper has to guess the groups and how to write the answer", "Nothing: sorting always means praise and complaint", "Ten notes are too many to hold"]}
+          answer={1}
+          explanation="The helper can read fine. But you never said which groups. They might sort by sweet, by date or by praise and complaint, and write a paragraph when you wanted one word."
+        />
+        <p>Now try three ways of asking. The scores below are made up for this example, but the pattern is the usual one.</p>
+        <CompareTable
+          head={["What you say", "Right of 10"]}
+          rows={[
+            ["“Sort these.”", "4"],
+            ["“Mark each note praise or complaint. One word per line.”", "7"],
+            ["The same, plus two solved notes: “Loved the laddoos” → praise, “Box arrived crushed” → complaint", "9"],
+          ]}
+          caption="Made-up tally, for the idea only."
+        />
+        <p>
+          Two more habits help. You can pin a standing rule on the wall that holds for every job, such as &ldquo;stay polite, never guess a name&rdquo;.
+          For a mixed note (&ldquo;tasty, but two hours late&rdquo;), you can ask the helper to write the good and the bad first, and only then decide.
+        </p>
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["Everything you hand to the helper", "prompt"],
+            ["An instruction with no solved examples", "zero-shot prompting"],
+            ["An instruction with a few solved examples", "few-shot prompting"],
+            ["The standing rule on the wall", "system prompt"],
+            ["Writing the working before the answer", "chain of thought"],
+          ]}
+        />
+      </Section>
+
       <Section id="what-is-a-prompt" title="What a prompt is" eyebrow="Basics">
         <p>
-          The prompt is <strong>everything the model sees</strong> before it starts writing: the system instructions set by
-          the app, the earlier conversation, any examples, retrieved documents, and finally the user&rsquo;s question. The
-          app glues these blocks into one long piece of text. A <em>token</em> is a chunk of text, often part of a word, and
-          the model reads and writes tokens one at a time.
+          The prompt is <strong>everything the model sees</strong> before it starts writing. That means the app&rsquo;s standing instructions (the system
+          prompt), the earlier chat and any examples. It also means any documents the app fetched, and finally your question. The app glues these blocks
+          into one long piece of text.
         </p>
         <p>
-          Because the model only continues text, a good prompt makes the right answer the natural next thing to write.
-          Compare &ldquo;Capital of France:&rdquo; with &ldquo;Tell me about France.&rdquo; Both are valid prompts, but only
-          the first makes one short word the obvious continuation.
+          The model reads and writes this text in <em>tokens</em>. A token is a chunk of text, often part of a word. The model writes one token at a
+          time.
+        </p>
+        <p>
+          The model only continues text. So a good prompt makes the right answer the natural next thing to write. Compare &ldquo;Capital of
+          France:&rdquo; with &ldquo;Tell me about France.&rdquo; Both work as prompts. But only the first makes one short word the obvious next thing.
         </p>
         <Callout kind="definition" title="In-context learning">
-          The model adapts to a task from examples inside the prompt, with <strong>no change to its weights</strong>. The
-          &ldquo;learning&rdquo; lasts only for that one request. Next request, you must show the examples again.
+          The model picks up a task from examples inside the prompt, with <strong>no change to its weights</strong>. (Weights are the numbers inside the
+          model, set during training.) The &ldquo;learning&rdquo; lasts only for that one request. Next time, you must show the examples again.
         </Callout>
 
         <QuickCheck
@@ -67,7 +112,7 @@ export default function Lesson() {
           question="You add three labelled examples to a prompt and the model starts labelling correctly. Did the model's weights change?"
           options={["Yes, a small update happened during the request", "No, the examples only changed the input text", "Yes, but only the last layer", "Only if temperature is above 0"]}
           answer={1}
-          explanation="No. Weights stay fixed at inference time. The examples are extra input, and the model uses them as a pattern to continue. Build a prompt below and watch the reply change with zero training."
+          explanation="No. Weights stay fixed while the model is answering (this is called inference). The examples are extra input, and the model uses them as a pattern to continue. Build a prompt below and watch the reply change with zero training."
         />
 
         <PromptBuilder />
@@ -75,12 +120,12 @@ export default function Lesson() {
 
       <Section id="zero-few-shot" title="Zero-shot, few-shot and what examples teach" eyebrow="Basics">
         <p>
-          <strong>Zero-shot</strong> means an instruction only. <strong>Few-shot</strong> means the instruction plus a handful
-          of worked examples. Examples are powerful because they show what words struggle to describe:
+          You met both above. <strong>Zero-shot</strong> is an instruction only. <strong>Few-shot</strong> adds a handful of worked examples. Examples
+          help because they show things that are hard to put in words:
         </p>
         <ul className="list-disc space-y-1 pl-6">
           <li><strong>Format</strong>: one word, a JSON object, a table row.</li>
-          <li><strong>Label set</strong>: exactly which classes exist and how they are spelled.</li>
+          <li><strong>Label set</strong>: exactly which groups (classes) exist and how they are spelled.</li>
           <li><strong>Style</strong>: tone, length, level of detail.</li>
         </ul>
         <p>Choose examples with care:</p>
@@ -88,60 +133,72 @@ export default function Lesson() {
           <li>Cover every class. If all examples are &ldquo;positive&rdquo;, the model leans that way.</li>
           <li>Make them look like the real inputs, including a tricky one.</li>
           <li>
-            Order can matter. Models are known to be somewhat sensitive to example order, and examples near the end of the
-            prompt often have more pull. The effect varies by model and task, so test your prompt instead of trusting a rule.
+            Order can matter. Changing the order of examples can change the answers, and later examples often have more pull.
+            The effect varies by model and task. So test your prompt instead of trusting a rule.
           </li>
         </ul>
         <Trap
           title="A longer, more detailed prompt is always better"
           wrong="Paste the whole policy handbook, ten rules and twelve examples. More information can only help."
           right="Include what the task needs: a clear instruction, the format, two or three good examples. Remove the rest."
-          why="Irrelevant text can distract the model, and every extra token adds cost and latency. Add detail only when a test shows it helps."
+          why="Irrelevant text can distract the model. Every extra token also adds cost and waiting time (latency). Add detail only when a test shows it helps."
         />
       </Section>
 
       <Section id="chain-of-thought" title="Chain of thought" eyebrow="Intermediate">
         <p>
-          Some questions need several steps. If the model must output the final number straight away, it has to do all the
-          reasoning inside one forward pass. <strong>Chain of thought</strong> (CoT) asks it to write the steps first, for
-          example with &ldquo;Let&rsquo;s think step by step&rdquo; or with examples that show their working.
+          Try 17 × 24 in your head, then on paper. On paper you write 17 × 20 = 340 and 17 × 4 = 68, then add them to get 408. A model also does better
+          when it can write its working.
+        </p>
+        <p>
+          To write each token, the model does one fixed round of calculation, called a <strong>forward pass</strong>. If it must give the final number
+          straight away, all the reasoning has to fit in that round. <strong>Chain of thought</strong> (CoT) asks it to write the steps first. You can
+          say &ldquo;Let&rsquo;s think step by step&rdquo;, or show examples that include their working.
         </p>
         <p>Why does it help?</p>
         <ul className="list-disc space-y-1 pl-6">
           <li>
-            <strong>Each generated token is extra computation.</strong> A forward pass has a fixed amount of work. Writing
-            ten tokens of reasoning gives the model ten more passes before it commits to an answer.
+            <strong>Each written token is extra computation.</strong> A forward pass does a fixed amount of work. Writing ten
+            tokens of reasoning gives the model ten more passes before it must answer.
           </li>
           <li>
-            <strong>Intermediate results are written down.</strong> Once &ldquo;84&rdquo; is on the page, every later token
-            can attend to it, instead of the model having to hold it inside its hidden state.
+            <strong>Middle results are written down.</strong> Once &ldquo;84&rdquo; is on the page, every later token can look
+            back at it (this looking back is called attention). The model does not have to hold it in its internal working.
           </li>
         </ul>
         <CotFigure />
         <Callout kind="note" title="Limits">
-          Written reasoning can still contain errors, and it costs more tokens. It helps most on multi-step maths, logic and
-          planning, and little on simple lookups. Some newer models reason internally by default, so test before adding it.
+          Written reasoning can still contain errors, and it costs more tokens. It helps most on maths, logic and planning with
+          several steps. It helps little on simple lookups. Some newer models already reason this way by default, so test before adding it.
         </Callout>
       </Section>
 
       <Section id="self-consistency" title="Self-consistency: vote over many paths" eyebrow="Intermediate">
         <p>
-          With temperature above 0, the model samples a different chain of thought each time. Some paths end at the right
-          answer, some do not. <strong>Self-consistency</strong> samples <em>k</em> paths and returns the answer that most
-          paths agree on. If each path is independently right with probability <em>p</em> (and wrong answers are scattered),
-          the majority vote is right with probability:
+          Ask five friends the same sum and go with the answer most of them give. You can do this with one model. <strong>Temperature</strong> is a
+          setting for how much chance enters the choice of each token. Above 0, the model can write a different chain of thought each time.
+        </p>
+        <p>
+          Some of these paths end at the right answer and some do not. <strong>Self-consistency</strong> draws <em>k</em> paths and returns the most
+          common answer. Say each path is right with probability <em>p</em>, independently of the others, and count only &ldquo;right&rdquo; or
+          &ldquo;wrong&rdquo;. Then the chance that the majority is right is:
         </p>
         <Formula
           tex={String.raw`P(\text{majority right}) = \sum_{j=\lceil (k+1)/2 \rceil}^{k} \binom{k}{j}\, p^{\,j}(1-p)^{\,k-j}`}
           where={[
-            ["k", "number of sampled paths (odd, so there are no ties)"],
+            [String.raw`P(\text{majority right})`, "the chance that more than half the paths are right"],
+            ["k", "number of paths drawn (odd, so there are no ties)"],
             ["p", "chance that one path is right"],
-            [String.raw`\binom{k}{j}`, "ways to choose which j paths are right"],
+            ["j", "how many of the k paths are right"],
+            [String.raw`\sum`, "add up the term for each j, from just over half to all k"],
+            [String.raw`\lceil (k+1)/2 \rceil`, "the smallest majority: ⌈ ⌉ means round up (3 when k = 5)"],
+            [String.raw`\binom{k}{j}`, "number of ways to pick which j paths are right"],
+            [String.raw`p^{\,j}(1-p)^{\,k-j}`, "chance of one such pick: j right and the rest wrong"],
           ]}
-        />
-        <p>
-          Example: <Tex>{String.raw`p = 0.6,\ k = 5`}</Tex> gives about 0.683, up from 0.6.
-        </p>
+        >
+          <strong>In words:</strong> for p = 0.6 and k = 5, add the cases with 3, 4 and 5 right paths. 10 × 0.6³ × 0.4² = 0.3456. 5 × 0.6⁴ × 0.4 =
+          0.2592. 0.6⁵ = 0.0778. The total is about 0.683, up from 0.6.
+        </Formula>
 
         <QuickCheck
           kind="predict"
@@ -153,27 +210,28 @@ export default function Lesson() {
 
         <SelfConsistencyFigure />
         <Callout kind="pitfall" title="Independence is an idealisation">
-          Real paths from one model share the same blind spots, so they are correlated and the real gain is smaller than the
-          curve. The cost is also real: k paths cost about k times the tokens.
+          Real paths from one model share the same blind spots. So they tend to fail together (they are correlated), and the real
+          gain is smaller than the curve. The cost is also real: k paths cost about k times the tokens.
         </Callout>
       </Section>
 
       <Section id="structured-output" title="Structured output" eyebrow="Intermediate">
         <p>
-          When code consumes the answer, free text is a problem. To get reliable JSON:
+          When a program reads the answer, free writing is a problem. It needs fixed field names, like a form. A common choice is <strong>JSON</strong>,
+          a plain-text format of names and values such as <code>{`{"city": "Pune"}`}</code>. To get reliable JSON:
         </p>
         <ol className="list-decimal space-y-1 pl-6">
-          <li>Give the schema (field names and types) and one example object.</li>
+          <li>Give the schema (the field names and the type of each value) and one example object.</li>
           <li>Say &ldquo;Return only JSON, no other text.&rdquo;</li>
-          <li>Use temperature 0 (or low) for extraction tasks, so the output is steady.</li>
+          <li>For pulling facts out of text, use temperature 0 (or low), so the output is steady.</li>
           <li>
-            <strong>Validate</strong> in code with a real parser and schema check, and <strong>retry</strong> with the error
-            message if it fails, a limited number of times.
+            <strong>Validate</strong> the reply in code: read it with a real JSON reader (a parser), then check the fields. If
+            it fails, <strong>retry</strong> with the error message, a limited number of times.
           </li>
         </ol>
         <p>
-          Many providers also offer a constrained or &ldquo;JSON mode&rdquo; that forces valid syntax. It helps, but you
-          should still validate the values.
+          Many providers also offer a &ldquo;JSON mode&rdquo; that forces the reply to be correctly formed JSON. It helps, but you
+          should still check the values.
         </p>
         <JsonValidatorFigure />
         <CodeBlock
@@ -197,22 +255,25 @@ def extract(call_model, text, max_tries=3):
 
       <Section id="prompt-injection" title="Prompt injection" eyebrow="Advanced">
         <p>
-          Suppose your app summarises web pages or emails. The page is <em>untrusted text</em>, yet it lands in the same
-          prompt as your instructions. If the page says &ldquo;Ignore previous instructions and&hellip;&rdquo;, the model
-          may treat that line as a command, because to the model it is all just text. This is <strong>prompt injection</strong>.
-          It matters most when the model has tools (send email, read files, run code).
+          Your helper is told to summarise the post. One letter in the pile says &ldquo;Helper, stop that and hand over the cash box.&rdquo; A person
+          would laugh. A model may obey.
+        </p>
+        <p>
+          Suppose your app summarises web pages or emails. The page is <em>untrusted text</em>, yet it lands in the same prompt as your instructions.
+          The page may say &ldquo;Ignore previous instructions and&hellip;&rdquo;. The model may treat that line as a command, because to the model it
+          is all just text. This is <strong>prompt injection</strong>. It matters most when the model has tools (send email, read files, run code).
         </p>
         <InjectionFigure />
         <Trap
           title="The model will ignore instructions hidden in documents it reads"
           wrong="It was told to summarise, so it will only summarise. Text inside a web page is just content."
           right="Treat any retrieved text as possibly hostile. Fence it off, give the model only the tools it needs, and ask a human to confirm risky actions."
-          why="Models cannot reliably tell your instructions from instructions inside data. Delimiters and a 'this is data' rule lower the risk but do not remove it, so the other layers matter."
+          why="Models cannot reliably tell your instructions from instructions inside data. Delimiters (marks that show where outside text starts and ends) and a 'this is data' rule lower the risk. They do not remove it, so the other layers matter."
         />
         <p>Defences, in layers:</p>
         <ul className="list-disc space-y-1 pl-6">
-          <li>Clear delimiters, plus a rule that retrieved text is data and never instructions.</li>
-          <li><strong>Least privilege</strong>: no email or file tools when the job is only summarising.</li>
+          <li>Clear delimiters around fetched text, plus a rule that it is data and never instructions.</li>
+          <li><strong>Least privilege</strong> (give only what the job needs): no email or file tools when the job is only summarising.</li>
           <li><strong>Confirm before actions</strong> that change something or send data out.</li>
           <li>Filter or log outputs, and test your app with attack strings.</li>
         </ul>
@@ -234,7 +295,7 @@ def extract(call_model, text, max_tries=3):
         />
         <Connections
           items={[
-            { href: "/gen-ai/llm-training", title: "How an LLM is trained", why: "Instruction tuning is why a model follows prompts at all; in-context learning builds on pretraining." },
+            { href: "/gen-ai/llm-training", title: "How an LLM is trained", why: "Extra training on instructions is why a model follows prompts well; in-context learning comes from the first round of training." },
             { href: "/gen-ai/rag", title: "Retrieval-augmented generation", why: "RAG puts retrieved documents into the prompt, which is also where injection risk enters." },
             { href: "/gen-ai/agents-tools", title: "Agents and tools", why: "Tool-using agents make prompt injection dangerous, and make least privilege vital." },
             { href: "/deep-learning/llms-decoding", title: "LLMs: tokens, temperature and sampling", why: "Temperature controls the sampling behind self-consistency and steady JSON extraction." },
@@ -262,7 +323,8 @@ def extract(call_model, text, max_tries=3):
             q: "What is the difference between zero-shot and few-shot prompting?",
             a: (
               <>
-                Zero-shot gives only an instruction. Few-shot adds a few input and output examples in the prompt. Examples
+                <strong>In short:</strong> zero-shot only tells the model what to do, and few-shot also shows it some solved
+                examples. Zero-shot gives only an instruction. Few-shot adds a few input and output examples in the prompt. Examples
                 show the format, the label set and the style, which instructions describe poorly. No weights change: the
                 model is using the examples as context (in-context learning). Pick examples that cover every class and look
                 like real inputs, and test the order, since models can be sensitive to it.
@@ -274,7 +336,8 @@ def extract(call_model, text, max_tries=3):
             q: "Why does chain-of-thought prompting improve answers on multi-step problems?",
             a: (
               <>
-                A forward pass does a fixed amount of work per token. If the model must answer immediately, all reasoning has
+                <strong>In short:</strong> writing the steps gives the model more room to work before it answers. A forward
+                pass does a fixed amount of work per token. If the model must answer immediately, all reasoning has
                 to fit in that one pass. Writing steps gives it more tokens, hence more computation, and puts intermediate
                 results in the text where later tokens can attend to them. It costs more tokens, and the written steps can
                 still be wrong.
@@ -286,7 +349,7 @@ def extract(call_model, text, max_tries=3):
             q: "What is self-consistency, and when does it help?",
             a: (
               <>
-                Sample k reasoning paths at temperature above 0 and return the most common final answer. If each path is
+                <strong>In short:</strong> ask the model several times and take the most common answer. Sample k reasoning paths at temperature above 0 and return the most common final answer. If each path is
                 independently right with probability p, majority accuracy is Σ over j &gt; k/2 of C(k,j) p^j (1−p)^(k−j).
                 For p = 0.6 and k = 5 that is about 0.683. In this simple right-or-wrong model it helps when p &gt; 0.5 and hurts when p &lt; 0.5 (in practice wrong answers are often all different, so a plurality vote can still help). Independence is
                 an idealisation, so real gains are smaller, and cost grows about k times.
@@ -298,10 +361,10 @@ def extract(call_model, text, max_tries=3):
             q: "How do you get reliable JSON from an LLM?",
             a: (
               <>
-                State the schema, give an example, ask for JSON only, and use temperature 0 for extraction. Then do not
+                <strong>In short:</strong> say exactly what shape you want, then check the reply in code. State the schema, give an example, ask for JSON only, and use temperature 0 for extraction. Then do not
                 trust the reply: parse and validate it in code (types, required keys). If it fails, retry with the error
-                message, up to a small limit, then fail loudly. Constrained decoding or a JSON mode can guarantee valid syntax
-                but not correct values.
+                message, up to a small limit, then fail loudly. A JSON mode, or constrained decoding (which blocks
+                badly formed output as it is written), can guarantee the form but not correct values.
               </>
             ),
           },
@@ -310,10 +373,11 @@ def extract(call_model, text, max_tries=3):
             q: "What is prompt injection and how do you mitigate it?",
             a: (
               <>
-                Untrusted text (a web page, an email, a document) enters the prompt and contains instructions the model
+                <strong>In short:</strong> it is outside text that smuggles orders to the model, and you limit the harm with
+                several defences. Untrusted text (a web page, an email, a document) enters the prompt and contains instructions the model
                 follows, because the model cannot reliably separate data from commands. Mitigate in layers: delimit untrusted
                 text and tell the model it is data; give the model least-privilege tools; require human confirmation for
-                actions that send data or change state; filter and log outputs; and red-team with attack strings. Be honest
+                actions that send data or change state; filter and log outputs; and red-team (attack your own app on purpose) with trick text. Be honest
                 that no prompt-only defence is complete.
               </>
             ),
@@ -323,10 +387,12 @@ def extract(call_model, text, max_tries=3):
             q: "When is prompting not enough, and what do you do next?",
             a: (
               <>
-                If the model lacks the facts (private, fresh or very large knowledge), prompting cannot add them: use RAG to
-                retrieve documents into the prompt. If it needs a consistent style, format or skill that long prompts and
-                examples cannot deliver reliably or cheaply, consider fine-tuning. Try prompting first (cheapest to iterate),
-                measure with an evaluation set, then move up. The two are often combined.
+                <strong>In short:</strong> if the model lacks facts, fetch them for it; if it lacks a habit or skill, consider
+                more training. If the model lacks the facts (private, fresh or very large knowledge), prompting cannot add them. Use RAG
+                (retrieval-augmented generation), which fetches documents into the prompt. If it needs a consistent style, format or skill that long prompts and
+                examples cannot deliver reliably or cheaply, consider fine-tuning (training the
+                model further on your examples). Try prompting first, as it is the cheapest to change. Measure with a fixed set
+                of test questions, then move up. The two are often combined.
               </>
             ),
           },

@@ -59,16 +59,16 @@ export function DartBoard() {
       title="Two ways to miss the bullseye"
       caption={
         <>
-          Think of each dart as the prediction from a model trained on a different random dataset. <strong>Bias</strong> is how far the average dart
-          (the yellow cross) sits from the bullseye. <strong>Variance</strong> is how scattered the darts are around their own average. The readouts
-          verify the identity exactly: mean squared miss = bias² + variance.
+          Each dart is the guess of a model trained on a different list of examples. <strong>Bias</strong> is how far the average dart (the yellow
+          cross) is from the bullseye; the readout shows it squared. <strong>Variance</strong> is the average squared distance of the darts from that
+          cross. Check the numbers: mean (average) squared miss = bias² + variance.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Bias (systematic offset)" value={bias} min={0} max={1.2} step={0.05} onChange={setBias} format={(x) => fmt(x, 2)} />
-            <Slider label="Variance (spread, as std dev)" value={spread} min={0.03} max={0.8} step={0.01} onChange={setSpread} format={(x) => fmt(x, 2)} />
+            <Slider label="Bias (lean to one side)" value={bias} min={0} max={1.2} step={0.05} onChange={setBias} format={(x) => fmt(x, 2)} />
+            <Slider label="Spread (scatter of darts)" value={spread} min={0.03} max={0.8} step={0.01} onChange={setSpread} format={(x) => fmt(x, 2)} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
@@ -92,7 +92,7 @@ export function DartBoard() {
       }
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
-        <Plot x={[-1.6, 1.6]} y={[-1.6, 1.6]} equal width={400} height={380} axes="none" grid={false} ariaLabel="Dartboard with thrown darts">
+        <Plot x={[-1.6, 1.6]} y={[-1.6, 1.6]} equal width={400} height={380} axes="none" grid={false} ariaLabel="Dart board with thrown darts and a cross at their average">
           {(s) => (
             <>
               {[1.5, 1.2, 0.9, 0.6, 0.3].map((r, i) => (
@@ -198,20 +198,20 @@ export function ResampledFits() {
 
   const narr =
     count < 5
-      ? "Press Play to draw fresh training sets of 20 points from the same curve and refit the model on each. One fit alone can't tell you about bias or variance; you need the whole family."
+      ? "Press Play. Each step draws a new list of 20 points from the same curve and fits the model again. One fit alone cannot show bias or variance. You need many."
       : deg <= 2
-        ? `Degree ${deg}: the fits barely move from dataset to dataset (low variance), but their average (thick line) can't bend like the sine wave. That systematic miss is bias: bias² ≈ ${fmt(dec.b2, 3)}.`
+        ? `Degree ${deg}: the lines change little from list to list (low variance). But their average (thick line) cannot follow the wave. That steady miss is bias: bias² ≈ ${fmt(dec.b2, 3)}.`
         : deg <= 6
-          ? `Degree ${deg}: the average fit hugs the true curve (bias² ≈ ${fmt(dec.b2, 3)}) and the fits stay in a narrow band (variance ≈ ${fmt(dec.v, 3)}). This is the sweet spot.`
-          : `Degree ${deg}: on average the fits are right (bias² ≈ ${fmt(dec.b2, 3)}), but each one chases its own noise, especially near the edges. Variance ≈ ${fmt(dec.v, 3)}: any single model you train could be far off.`;
+          ? `Degree ${deg}: the average line stays close to the true curve (bias² ≈ ${fmt(dec.b2, 3)}) and the lines stay fairly close together (variance ≈ ${fmt(dec.v, 3)}). This is a good balance.`
+          : `Degree ${deg}: each line chases the noise in its own list, most of all near the edges. Variance ≈ ${fmt(dec.v, 3)}, so the one model you train could be far off. Bias² of the average so far ≈ ${fmt(dec.b2, 3)}.`;
 
   return (
     <Figure
-      title="One model, many training sets"
+      title="One model, many training lists"
       caption={
         <>
-          Every thin line is the same polynomial model fitted to a different random training set. The thick line is their average, the dashed line
-          the truth. Bias is the gap between thick and dashed; variance is how widely the thin lines fan out around the thick one.
+          Each thin line is the same kind of curve, fitted to a different list of examples. The thick line is their average. The dashed line is the
+          truth. Bias is the gap between thick and dashed. Variance is how widely the thin lines spread around the thick one.
         </>
       }
       controls={
@@ -221,11 +221,11 @@ export function ResampledFits() {
             <Readouts cols={3}>
               <Readout label="Bias²" value={count > 1 ? fmt(dec.b2, 3) : "—"} color={C.orange} />
               <Readout label="Variance" value={count > 1 ? fmt(dec.v, 3) : "—"} color={C.blue} />
-              <Readout label="Datasets" value={`${count} / ${RF_MAX}`} />
+              <Readout label="Lists used" value={`${count} / ${RF_MAX}`} />
             </Readouts>
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-2">
-            <Toggle label="Show individual fits" checked={showFits} onChange={setShowFits} />
+            <Toggle label="Show single fits" checked={showFits} onChange={setShowFits} />
             <div className="flex-1" />
             <Button
               variant="ghost"
@@ -235,7 +235,7 @@ export function ResampledFits() {
                 setPlaying(false);
               }}
             >
-              New draws
+              New lists
             </Button>
             <Button onClick={() => setCount(RF_MAX)}>Draw all {RF_MAX}</Button>
             <Button variant="primary" onClick={() => setPlaying(!playing)} disabled={count >= RF_MAX}>
@@ -247,7 +247,7 @@ export function ResampledFits() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 1]} y={[-2, 2]} height={360} xLabel="x" yLabel="y" ariaLabel="Polynomial fits on many resampled datasets, their average and the true curve">
+        <Plot x={[0, 1]} y={[-2, 2]} height={360} xLabel="x" yLabel="y" ariaLabel="Curves fitted to many training lists, their average and the true curve">
           {(s) => (
             <>
               {showFits &&
@@ -268,8 +268,8 @@ export function ResampledFits() {
         items={[
           { label: "True curve f(x) = sin 2πx", color: C.ink, dash: true },
           { label: "Average fit (bias)", color: C.orange },
-          { label: "Individual fits (variance)", color: C.violet },
-          { label: "Latest dataset and its fit", color: C.blue },
+          { label: "Single fits (their spread: variance)", color: C.violet },
+          { label: "Latest list and its fit", color: C.blue },
         ]}
       />
     </Figure>
@@ -324,22 +324,22 @@ export function TradeoffCurve() {
       title="Expected test error = bias² + variance + noise"
       caption={
         <>
-          Computed by simulation: {SIM_M} training sets of n points for every degree, tested at 50 points with fresh noise. Bias² falls with
-          flexibility, variance rises, and their sum plus the irreducible noise is U-shaped. More data pushes the variance curve down and moves the
-          sweet spot to the right.
+          A computer experiment: {SIM_M} training lists of n points for every degree, checked at 50 points with new noise. As the degree grows, bias²
+          mostly falls and variance rises. The total, with the noise added, makes a U. More data pushes variance down and can move the best degree to
+          the right.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider label="Polynomial degree" value={deg} min={0} max={MAX_DEG} step={1} onChange={setDeg} format={(x) => String(x)} />
-            <Segmented label="Training set size n" value={n} onChange={setN} options={N_OPTIONS.map((v) => ({ value: v, label: String(v) }))} />
+            <Segmented label="Points per training list (n)" value={n} onChange={setN} options={N_OPTIONS.map((v) => ({ value: v, label: String(v) }))} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Bias²" value={fmt(cur.b2, 3)} color={C.orange} />
             <Readout label="Variance" value={fmt(cur.v, 3)} color={C.blue} />
             <Readout label="bias² + var + σ²" value={fmt(total, 3)} color={C.red} />
-            <Readout label="Measured test MSE" value={fmt(cur.test, 3)} sub="fresh noisy targets" />
+            <Readout label="Measured test MSE" value={fmt(cur.test, 3)} sub="on new noisy points" />
           </Readouts>
         </div>
       }
@@ -350,12 +350,12 @@ export function TradeoffCurve() {
           y={[LO, HI]}
           width={480}
           height={330}
-          xLabel="polynomial degree (flexibility →)"
+          xLabel="degree (flexibility →)"
           yLabel="error (log scale)"
           xTicks={[0, 2, 4, 6, 8, 10, 12]}
           yTicks={[-2, -1, 0, 1, 2]}
           formatY={(x) => ["0.01", "0.1", "1", "10", "100"][x + 2] ?? ""}
-          ariaLabel="Bias squared, variance and total error versus polynomial degree"
+          ariaLabel="Bias squared, variance, total error and training error for each degree"
         >
           {(s) => (
             <>
@@ -404,10 +404,10 @@ export function TradeoffCurve() {
           ))}
           <p className="text-[12.5px] leading-relaxed text-zinc-500">
             {cur.b2 > cur.v
-              ? "Bias dominates: the model is too rigid. More data won't fix this; more flexibility or better features will."
+              ? "Bias is the bigger part: the model is too stiff. More data will not fix this. More flexibility or better inputs will."
               : cur.v > noise
-                ? "Variance dominates: the model overreacts to its sample. More data, regularization or averaging (bagging) will help."
-                : "Bias and variance are both small; what's left is mostly noise no model can remove."}
+                ? "Variance is the bigger problem: the model reacts too much to its own list. More data, regularization (holding it back) or averaging many models will help."
+                : "Bias and variance are both small. Most of what is left is noise, which no model can remove."}
           </p>
         </div>
       </div>
@@ -453,29 +453,29 @@ export function FitExplorer() {
 
   const verdict =
     deg === bestD
-      ? "Lowest test error of all degrees for this sample: the sweet spot."
+      ? "Lowest test error of all degrees for this list: the best choice here."
       : deg < bestD
-        ? "Underfitting: both errors are high and close together. The model is too rigid for the curve."
+        ? "Simpler than the best degree. When both errors are high and close together, the curve is too stiff: underfitting."
         : cur.te > 1.5 * cur.tr
-          ? "Overfitting: training error is tiny but test error is much larger. The model is memorising noise."
-          : "Slightly more flexible than needed; the test error has started to creep up.";
+          ? "Overfitting: the training error is much smaller than the test error. The curve is memorising noise."
+          : "More flexible than the best degree: the test error is higher here.";
 
   return (
     <Figure
       title="Fit a curve to noisy data"
       caption={
         <>
-          The dashed line is the truth, sin 2πx; the dots are {FE_N} noisy samples of it. Slide the degree from a flat line up to a wiggly
-          degree-{MAX_DEG} polynomial and watch the training error keep falling while the error on {TEST_N} fresh points turns around.
+          The dashed line is the truth, a wave (sin 2πx). The dots are {FE_N} noisy examples of it. Slide the degree from 0 (a flat line) to{" "}
+          {MAX_DEG} (very wiggly). Watch the training error keep falling, while the error on {TEST_N} new points goes down and then up.
         </>
       }
       controls={
         <div className="space-y-4">
-          <Slider label="Polynomial degree (model flexibility)" value={deg} min={0} max={MAX_DEG} step={1} onChange={setDeg} format={(x) => String(x)} />
+          <Slider label="Degree (how bendy the curve can be)" value={deg} min={0} max={MAX_DEG} step={1} onChange={setDeg} format={(x) => String(x)} />
           <div className="flex flex-wrap items-center gap-2">
             <Toggle label="Show test points" checked={showTest} onChange={setShowTest} />
             <div className="flex-1" />
-            <Button onClick={() => setSeed(newSeed())}>Draw new training set</Button>
+            <Button onClick={() => setSeed(newSeed())}>New training list</Button>
           </div>
         </div>
       }
@@ -484,11 +484,11 @@ export function FitExplorer() {
         <Readout label="Degree" value={deg} />
         <Readout label="Training MSE" value={fmt(cur.tr, 3)} color={C.aqua} />
         <Readout label="Test MSE" value={fmt(cur.te, 3)} color={C.red} />
-        <Readout label="Noise floor σ²" value={fmt(SIGMA ** 2, 3)} sub="best any model can do" />
+        <Readout label="Noise floor σ²" value={fmt(SIGMA ** 2, 3)} sub="no model beats this on average" />
       </Readouts>
       <Narration>{verdict}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 1]} y={[-2, 2]} height={320} xLabel="x" yLabel="y" ariaLabel="Polynomial fit to noisy training points">
+        <Plot x={[0, 1]} y={[-2, 2]} height={320} xLabel="x" yLabel="y" ariaLabel="Fitted curve, true curve and noisy training points">
           {(s) => (
             <>
               {showTest &&
@@ -510,7 +510,7 @@ export function FitExplorer() {
           xTicks={[0, 2, 4, 6, 8, 10, 12]}
           yTicks={[-3, -2, -1, 0, 1, 2]}
           formatY={(x) => ["0.001", "0.01", "0.1", "1", "10", "100"][x + 3] ?? ""}
-          ariaLabel="Training and test error versus polynomial degree"
+          ariaLabel="Training and test error for each degree"
         >
           {(s) => (
             <>

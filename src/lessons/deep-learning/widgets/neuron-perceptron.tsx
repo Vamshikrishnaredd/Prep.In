@@ -216,17 +216,17 @@ export function NeuronPlayground() {
 
   const msg =
     correct === NEURON_DATA.length
-      ? `All ${NEURON_DATA.length} points are on the correct side. Now press ×2: the line stays put, but in sigmoid mode the transition gets sharper.`
-      : `The line is where z = w₁x₁ + w₂x₂ + b = 0. ${correct} of ${NEURON_DATA.length} points are on the correct side: rotate the line with w₁ and w₂, slide it with b.`;
+      ? `All ${NEURON_DATA.length} points are on the correct side. Now press ×2: the line stays where it is, but with sigmoid the change across it gets sharper.`
+      : `The line is where the total z = w₁x₁ + w₂x₂ + b is 0. ${correct} of ${NEURON_DATA.length} points are on the correct side. Turn the line with w₁ and w₂, and slide it with b.`;
 
   return (
     <Figure
-      title="One neuron, two views"
+      title="One neuron, two pictures"
       caption={
         <>
-          Left: the neuron multiplies each input by its weight, adds the bias, and squashes the sum. Right: the same neuron as a line in input
-          space. <strong>Drag the black point</strong> to feed different inputs, and watch z change sign exactly as the point crosses the line. The
-          arrow is the weight vector w: always perpendicular to the line and pointing to the ŷ = 1 side.
+          Left: the neuron multiplies each input by its weight, adds the bias, and turns the total into an output. Right: the same neuron as a line,
+          with one input on each axis. <strong>Drag the black point</strong> to try other inputs. z changes sign exactly as the point crosses the
+          line. The arrow is the weight vector w: it is at a right angle to the line and points to the side that outputs 1.
         </>
       }
       controls={
@@ -239,7 +239,7 @@ export function NeuronPlayground() {
           <Readouts cols={4}>
             <Readout label="z at the point" value={fmt(z, 2)} />
             <Readout label="Output ŷ" value={mode === "step" ? (z >= 0 ? "1" : "0") : fmt(sigmoid(z), 3)} />
-            <Readout label="Distance to line" value={norm > 1e-9 ? fmt(z / norm, 2) : "—"} sub="z / ‖w‖ (signed)" />
+            <Readout label="Distance to line" value={norm > 1e-9 ? fmt(z / norm, 2) : "—"} sub="z ÷ length of w" />
             <Readout label="Correct" value={`${correct} / ${NEURON_DATA.length}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
@@ -426,15 +426,15 @@ export function PerceptronTrainer() {
 
   let text: string;
   if (cur.kind === "start") {
-    text = `Start from an arbitrary line: w = (${fmt(W0[0], 1)}, ${fmt(W0[1], 1)}), b = ${fmt(B0, 1)}. The perceptron visits the points in order and only reacts to mistakes. Press Next.`;
+    text = `Start from any line: w = (${fmt(W0[0], 1)}, ${fmt(W0[1], 1)}), b = ${fmt(B0, 1)}. The perceptron looks at the points one by one and reacts only to mistakes. Press Next.`;
   } else if (cur.kind === "update") {
     const p = pts[cur.idx];
     const ys = p.y === 1 ? "+1" : "−1";
-    text = `Epoch ${cur.epoch}${cur.skipped ? `, ${cur.skipped} point${cur.skipped > 1 ? "s" : ""} already correct` : ""}. Point #${cur.idx + 1} (label ${ys}) has z = ${fmt(cur.z, 2)}: wrong side. Update w ← w ${p.y === 1 ? "+" : "−"} η·x = (${fmt(cur.w[0], 2)}, ${fmt(cur.w[1], 2)}), b ← b ${p.y === 1 ? "+" : "−"} η = ${fmt(cur.b, 2)}. The line jumps toward fixing this point.`;
+    text = `Epoch ${cur.epoch}${cur.skipped ? `, ${cur.skipped} point${cur.skipped > 1 ? "s" : ""} already correct` : ""}. Point #${cur.idx + 1} (label ${ys}) has z = ${fmt(cur.z, 2)}: wrong side. Nudge: w ← w ${p.y === 1 ? "+" : "−"} η·x = (${fmt(cur.w[0], 2)}, ${fmt(cur.w[1], 2)}), b ← b ${p.y === 1 ? "+" : "−"} η = ${fmt(cur.b, 2)}. The line moves towards fixing this point.`;
   } else if (cur.kind === "done") {
-    text = `Epoch ${cur.epoch} had zero mistakes, so training stops: every point is on its correct side after ${updatesSoFar} updates. Any separating line is an acceptable answer; the perceptron doesn't look for the "best" one.`;
+    text = `Epoch ${cur.epoch} had zero mistakes, so training stops. Every point is on its correct side after ${updatesSoFar} updates. Any line that splits the classes will do: the perceptron does not look for the “best” one.`;
   } else {
-    text = `Still making mistakes after ${updatesSoFar} updates. With two mislabeled points no line can separate the classes, so the perceptron never settles: each fix breaks something else. Real fixes: the pocket algorithm, or a soft loss (logistic regression, hinge loss).`;
+    text = `Still making mistakes after ${updatesSoFar} updates. With two wrongly labelled points no line can split the classes, so the perceptron never settles: each fix breaks something else. Real fixes: keep the best weights seen (pocket algorithm), or use a smoother score of wrongness (log loss, hinge loss).`;
   }
 
   const hi = cur.kind === "update" ? cur.idx : -1;
@@ -445,17 +445,18 @@ export function PerceptronTrainer() {
       title="Watch the perceptron learn"
       caption={
         <>
-          The rule is just: if a point is on the wrong side, add <em>η·y·x</em> to w and <em>η·y</em> to b. The dashed line is the line before the
-          update, the violet arrow is the correction <em>η·y·x</em>. Toggle the mislabeled points to see what happens when no separating line exists.
+          The rule: if a point is on the wrong side, add <em>η·y·x</em> to w and <em>η·y</em> to b (y is +1 or −1, η is the step size). The dashed
+          line is the line before the nudge, and the violet arrow is the nudge <em>η·y·x</em>. Switch on the two wrongly labelled points to see what
+          happens when no line can split the classes.
         </>
       }
       controls={
         <div className="space-y-4">
           <StepControls stepper={st} label={`Step ${st.i + 1} of ${trace.steps.length} · ${updatesSoFar} updates`} />
           <ControlGrid cols={2}>
-            <Slider label="Learning rate η" value={eta} min={0.1} max={2} step={0.1} onChange={setEta} format={(v) => fmt(v, 1)} hint="Changes how far each update moves w and b." />
+            <Slider label="Learning rate η" value={eta} min={0.1} max={2} step={0.1} onChange={setEta} format={(v) => fmt(v, 1)} hint="How big each nudge to w and b is." />
             <div className="flex items-center">
-              <Toggle label="Add 2 mislabeled points (not separable)" checked={noisy} onChange={setNoisy} />
+              <Toggle label="Add 2 wrongly labelled points (no line works)" checked={noisy} onChange={setNoisy} />
             </div>
           </ControlGrid>
         </div>
@@ -496,7 +497,7 @@ export function PerceptronTrainer() {
             <Readout label="b" value={fmt(cur.b, 2)} />
           </Readouts>
           <div>
-            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Mistakes per epoch</div>
+            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Mistakes per pass (epoch)</div>
             <div className="flex h-24 items-end gap-1 rounded-xl border border-zinc-200 bg-white p-2">
               {errBars.map((e, k) => (
                 <div key={k} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5" style={{ height: "100%" }}>
@@ -508,7 +509,7 @@ export function PerceptronTrainer() {
                 </div>
               ))}
             </div>
-            <div className="mt-1 text-[11px] text-zinc-500">One bar per pass over the data; a 0 bar means converged.</div>
+            <div className="mt-1 text-[11px] text-zinc-500">One bar per pass over the data. A 0 bar means it is done.</div>
           </div>
         </div>
       </div>
@@ -576,12 +577,12 @@ export function MarginMistakes() {
 
   return (
     <Figure
-      title="Smaller margin, more mistakes"
+      title="Narrower gap, more mistakes"
       caption={
         <>
-          Every dataset here is separable by a line through the origin with margin at least γ (the white band). The perceptron starts from w = 0.
-          The theorem promises at most (R/γ)² mistakes, whatever the data order. Shrink γ and watch the count (and the bound) grow. Right: averages
-          over 12 random datasets per margin, on a log scale.
+          In every dataset here a line through (0, 0) splits the classes, with a margin of at least γ on each side (the white band). The perceptron
+          starts from w = 0. The theorem promises at most (R/γ)² mistakes, in any order of the data. Make γ smaller and watch the mistakes and the
+          cap grow. Right: averages over 12 random datasets per margin, on a log scale (each step up is 10 times more).
         </>
       }
       controls={
@@ -772,9 +773,9 @@ export function SeparateItYourself() {
   const msg = solved
     ? two
       ? gate === "XOR"
-        ? "4 / 4 with two neurons. One line is OR (x₁ + x₂ > 0.5), the other is NAND (x₁ + x₂ < 1.5); the output neuron ANDs them. That's a hidden layer."
+        ? "4 / 4 with two neurons. One line is OR (x₁ + x₂ > 0.5), the other is NAND (x₁ + x₂ < 1.5); the output neuron ANDs them. The first two neurons form a hidden layer."
         : "4 / 4. Two lines can do anything one line can (and more)."
-      : `4 / 4: ${gate} is linearly separable, so a single perceptron can compute it.`
+      : `4 / 4: ${gate} is linearly separable (one straight line splits it), so a single perceptron can do it.`
     : gate === "XOR" && !two
       ? best.score === 3
         ? "3 / 4. That's the best any single line can do for XOR. Press “Why not 4?” for the proof, or switch on a second neuron."
@@ -783,18 +784,18 @@ export function SeparateItYourself() {
 
   return (
     <Figure
-      title="Challenge: separate it yourself"
+      title="Challenge: split them yourself"
       caption={
         <>
-          Each corner is an input (x₁, x₂) ∈ {"{0, 1}"}², colored by the gate&apos;s output. A single neuron can only draw one straight line. AND, OR and
-          NAND are easy; try XOR for as long as you like. Then add a second neuron and combine the two half-planes.
+          Each corner is a pair of inputs (x₁, x₂), each 0 or 1. Its colour is the answer the rule wants. One neuron can draw only one straight line.
+          AND, OR and NAND (not both) are easy. Try XOR for as long as you like. Then add a second neuron and combine the two sides.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-4">
             <Segmented
-              label="Gate"
+              label="Rule"
               value={gate}
               onChange={(g) => {
                 setGate(g);

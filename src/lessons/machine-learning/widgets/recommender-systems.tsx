@@ -153,7 +153,7 @@ function recommend(you: number[]): Rec[] {
     for (let j = 0; j < NM; j++) {
       if (you[j] > 0 && Number.isFinite(SIMS.adj[i][j].sim)) cands.push({ j, s: SIMS.adj[i][j].sim });
     }
-    cands.sort((a, b) => Math.abs(b.s) - Math.abs(a.s));
+    cands.sort((a, b) => b.s - a.s);
     const top = cands.slice(0, 5);
     let num = 0;
     let den = 0;
@@ -200,8 +200,8 @@ export function RatingMatrix() {
 
   return (
     <Figure
-      title="The ratings matrix and your row"
-      caption="Click a cell in the You row to cycle its rating (? then 1 to 5 then back to ?). Recommendations use item-based CF on the other ten users."
+      title="Ten people, twelve movies, and your row"
+      caption="Tap a box in the You row to change your rating: ? then 1 to 5, then ? again. Picks come from movies similar to the ones you rated, judged by the other ten people."
       controls={
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => setYou(MOVIES.map(() => 0))}>
@@ -277,12 +277,12 @@ export function RatingMatrix() {
         </table>
       </div>
       <p className="mt-2 text-xs" style={{ color: C.muted }}>
-        {`Only ${(density * 100).toFixed(0)}% of the user cells are filled. Real systems sit at 99.9% empty or worse, which is why we need models that generalise across users and items.`}
+        {`Only ${(density * 100).toFixed(0)}% of the boxes for the ten people are filled. Real systems are often 99.9% empty or more, so a model has to guess from very little.`}
       </p>
 
       <div className="mt-4">
         <div className="mb-1 text-sm font-semibold">
-          {nRated === 0 ? "Rate at least one movie to get personalised picks" : "Recommended for you (predicted rating)"}
+          {nRated === 0 ? "Rate at least one movie to get your own picks" : "Recommended for you (guessed rating)"}
         </div>
         {nRated > 0 && (
           <div className="space-y-1">
@@ -310,9 +310,9 @@ export function RatingMatrix() {
         )}
         {nRated > 0 && recs[0] && (
           <p className="mt-2 text-xs" style={{ color: C.muted }}>
-            {`Dark tick = the movie's plain average rating (popularity). Top pick is ${MOVIES[recs[0].m]}${
+            {`Dark tick = the movie's plain average rating (how popular it is). Top pick is ${MOVIES[recs[0].m]}${
               recs[0].why
-                ? `, driven mostly by your rating of ${MOVIES[recs[0].why.j]} (similarity ${SIMS.adj[recs[0].m][recs[0].why.j].sim.toFixed(2)}).`
+                ? `, mostly because of your rating of ${MOVIES[recs[0].why.j]} (similarity ${SIMS.adj[recs[0].m][recs[0].why.j].sim.toFixed(2)}).`
                 : "."
             }`}
           </p>
@@ -359,8 +359,8 @@ export function ItemSimilarity() {
 
   return (
     <Figure
-      title="Item-item cosine similarity"
-      caption="Pick a movie. Each bar is the cosine between its rating column and another movie's column. Switch to raw cosine to see why ignoring user bias (and treating ? as 0) misleads."
+      title="Which movies are alike?"
+      caption="Pick a movie. Each bar is the similarity between its column of ratings and another movie's column. Switch to raw cosine to see what goes wrong when ? counts as 0 and nobody's average is taken away."
       controls={
         <ControlGrid cols={2}>
           <Segmented
@@ -368,11 +368,11 @@ export function ItemSimilarity() {
             value={mode}
             onChange={(v) => setMode(v as SimMode)}
             options={[
-              { value: "adj", label: "Adjusted (mean-centred)" },
+              { value: "adj", label: "Adjusted (averages removed)" },
               { value: "raw", label: "Raw (? = 0)" },
             ]}
           />
-          <Toggle label="Reveal hidden genres" checked={reveal} onChange={setReveal} />
+          <Toggle label="Show the true genres" checked={reveal} onChange={setReveal} />
         </ControlGrid>
       }
     >
@@ -394,8 +394,8 @@ export function ItemSimilarity() {
         ))}
       </div>
       <Readouts cols={2}>
-        <Readout label="Avg sim, same genre" value={nSame ? (same / nSame).toFixed(2) : "n/a"} color={GENRE_COLORS[GENRE[sel]]} />
-        <Readout label="Avg sim, other genre" value={nOther ? (other / nOther).toFixed(2) : "n/a"} color={C.muted} />
+        <Readout label="Average, same genre" value={nSame ? (same / nSame).toFixed(2) : "n/a"} color={GENRE_COLORS[GENRE[sel]]} />
+        <Readout label="Average, other genre" value={nOther ? (other / nOther).toFixed(2) : "n/a"} color={C.muted} />
       </Readouts>
       <div className="mt-3 space-y-1">
         {rows.map((r) => {
@@ -420,7 +420,7 @@ export function ItemSimilarity() {
               </div>
               <span className="w-12 text-right tabular-nums">{ok ? r.sim.toFixed(2) : "n/a"}</span>
               <span className="w-16 text-right text-xs tabular-nums" style={{ color: C.muted }}>
-                {`${r.n} co-rated`}
+                {`${r.n} rated both`}
               </span>
             </div>
           );
@@ -432,7 +432,7 @@ export function ItemSimilarity() {
         </div>
       )}
       <p className="mt-2 text-xs" style={{ color: C.muted }}>
-        Watch the co-rated count: a similarity computed from two or three shared raters is mostly noise, which is why production systems shrink it toward zero.
+        Watch the “rated both” count: a similarity built from two or three people is mostly luck. Real systems therefore pull such scores toward zero.
       </p>
     </Figure>
   );
@@ -547,24 +547,24 @@ export function MFTrainer() {
   const tr = model.tr[model.tr.length - 1];
   const te = model.te[model.te.length - 1];
   const bestTe = Math.min(...model.te);
-  let note = "Press play and watch both curves fall.";
-  if (model.epoch > 0 && model.epoch < 8) note = "Early epochs: factors are still near their random start.";
+  let note = "Press Train and watch both curves fall.";
+  if (model.epoch > 0 && model.epoch < 8) note = "First rounds: the taste numbers are still close to their random start.";
   if (model.epoch >= 8) {
-    if (te - tr > 0.35) note = "Overfitting: training error is far below held-out error. Raise lambda or lower k.";
-    else if (tr > 0.75) note = "Underfitting: even training data is fit poorly. Lower lambda or raise k.";
-    else note = "A healthy fit: training and held-out errors are close and well under the baseline.";
+    if (te - tr > 0.35) note = "Overfitting: the miss on training ratings is far below the miss on hidden ones. Raise lambda or lower k.";
+    else if (tr > 0.75) note = "Underfitting: even the training ratings are guessed badly. Lower lambda or raise k.";
+    else note = "A healthy fit: both misses are close and well under the “guess the average” score.";
   }
-  if (te > bestTe + 0.04 && model.epoch >= 30) note += " Held-out error has started climbing again, so early stopping would have helped.";
+  if (te > bestTe + 0.04 && model.epoch >= 30) note += " The miss on hidden ratings is climbing again, so stopping earlier would have helped.";
 
   return (
     <Figure
-      title="Matrix factorisation, trained live"
-      caption="R is approximated by mu + U Vᵀ. Ringed cells are held out: the model never trains on them, so they measure how well the filled-in cells generalise."
+      title="The computer learns the taste numbers"
+      caption="Each guess is mu (the average rating) plus a person's numbers times a movie's numbers. Ringed boxes are hidden from training, so they test the guesses. RMSE is the typical miss, in rating points."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
             <Slider
-              label="Latent factors k"
+              label="Taste numbers each (k)"
               value={k}
               onChange={(v) => mf.reset(Math.round(v))}
               min={1}
@@ -572,14 +572,14 @@ export function MFTrainer() {
               step={1}
               format={(v) => `${v}`}
             />
-            <Slider label="Regularisation lambda" value={lam} onChange={mf.setLam} min={0} max={1.5} step={0.01} format={(v) => v.toFixed(2)} />
+            <Slider label="Penalty on big numbers (lambda)" value={lam} onChange={mf.setLam} min={0} max={1.5} step={0.01} format={(v) => v.toFixed(2)} />
           </ControlGrid>
           <div className="flex gap-2">
             <Button onClick={mf.toggle} disabled={model.epoch >= MAX_EPOCH}>
               {mf.running ? "Pause" : "Train"}
             </Button>
             <Button variant="secondary" onClick={mf.step} disabled={model.epoch >= MAX_EPOCH}>
-              One epoch
+              One round
             </Button>
             <Button variant="ghost" onClick={() => mf.reset(k)}>
               Reset
@@ -589,16 +589,16 @@ export function MFTrainer() {
       }
     >
       <Readouts cols={4}>
-        <Readout label="Epoch" value={`${model.epoch}`} sub={`of ${MAX_EPOCH}`} />
-        <Readout label="Train RMSE" value={tr.toFixed(2)} color={C.blue} />
-        <Readout label="Held-out RMSE" value={te.toFixed(2)} color={C.orange} />
-        <Readout label="Predict-mean baseline" value={BASELINE_RMSE.toFixed(2)} color={C.muted} />
+        <Readout label="Round (epoch)" value={`${model.epoch}`} sub={`of ${MAX_EPOCH}`} />
+        <Readout label="Training miss" value={tr.toFixed(2)} color={C.blue} />
+        <Readout label="Hidden miss" value={te.toFixed(2)} color={C.orange} />
+        <Readout label="Guess the average" value={BASELINE_RMSE.toFixed(2)} color={C.muted} />
       </Readouts>
       <p className="mt-2 text-sm">{note}</p>
 
       <div className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-5 overflow-x-auto">
         <div>
-          <div className="mb-1 text-xs font-semibold">Observed R (train)</div>
+          <div className="mb-1 text-xs font-semibold">Known ratings (training)</div>
           <Heatmap
             data={trainCell}
             color={(v) => (v < 0 ? MISSING_BG : seq((v - 1) / 4))}
@@ -611,7 +611,7 @@ export function MFTrainer() {
           />
         </div>
         <div>
-          <div className="mb-1 text-xs font-semibold">Filled in: mu + U Vᵀ</div>
+          <div className="mb-1 text-xs font-semibold">Every box guessed</div>
           <Heatmap
             data={pred}
             color={(v) => seq((v - 1) / 4)}
@@ -624,7 +624,7 @@ export function MFTrainer() {
           />
         </div>
         <div>
-          <div className="mb-1 text-xs font-semibold">{`U (users x ${k})`}</div>
+          <div className="mb-1 text-xs font-semibold">{`People’s numbers, U (${k} each)`}</div>
           <Heatmap
             data={model.U}
             color={(v) => diverging(clamp(v / maxAbs, -1, 1))}
@@ -634,7 +634,7 @@ export function MFTrainer() {
             cellSize={26}
             showValues
           />
-          <div className="mb-1 mt-3 text-xs font-semibold">{`Vᵀ (${k} x movies)`}</div>
+          <div className="mb-1 mt-3 text-xs font-semibold">{`Movies’ numbers, Vᵀ (${k} each)`}</div>
           <Heatmap
             data={Vt}
             color={(v) => diverging(clamp(v / maxAbs, -1, 1))}
@@ -651,10 +651,10 @@ export function MFTrainer() {
         <Plot
           x={[0, MAX_EPOCH]}
           y={[0, 1.4]}
-          ariaLabel="Training and held-out RMSE by epoch"
+          ariaLabel="Typical miss on training and hidden ratings, round by round"
           height={240}
-          xLabel="epoch"
-          yLabel="RMSE"
+          xLabel="round (epoch)"
+          yLabel="typical miss (RMSE)"
           axes="frame"
           grid
         >
@@ -667,8 +667,8 @@ export function MFTrainer() {
         </Plot>
         <Legend
           items={[
-            { label: "Train RMSE", color: C.blue },
-            { label: "Held-out RMSE", color: C.orange },
+            { label: "Training ratings", color: C.blue },
+            { label: "Hidden ratings", color: C.orange },
           ]}
         />
       </div>
@@ -717,20 +717,20 @@ export function LatentMap() {
 
   return (
     <Figure
-      title="The latent space (k = 2)"
-      caption="Squares are movies, circles are users. A user likes a movie when their arrows point the same way. Train, then reveal the genres the model was never told about."
+      title="A map of taste (k = 2)"
+      caption="Squares are movies, circles are people. A person likes a movie when both lie in the same direction from the centre. Train, then show the genres the model was never told."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="Regularisation lambda" value={lam} onChange={mf.setLam} min={0} max={1.5} step={0.01} format={(v) => v.toFixed(2)} />
-            <Toggle label="Reveal true genres and tastes" checked={reveal} onChange={setReveal} />
+            <Slider label="Penalty on big numbers (lambda)" value={lam} onChange={mf.setLam} min={0} max={1.5} step={0.01} format={(v) => v.toFixed(2)} />
+            <Toggle label="Show true genres and tastes" checked={reveal} onChange={setReveal} />
           </ControlGrid>
           <div className="flex gap-2">
             <Button onClick={mf.toggle} disabled={model.epoch >= MAX_EPOCH}>
               {mf.running ? "Pause" : "Train"}
             </Button>
             <Button variant="secondary" onClick={mf.step} disabled={model.epoch >= MAX_EPOCH}>
-              One epoch
+              One round
             </Button>
             <Button variant="ghost" onClick={() => mf.reset(2)}>
               Reset
@@ -746,7 +746,7 @@ export function LatentMap() {
         grid
         axes="origin"
         height={380}
-        ariaLabel="Users and movies placed in a two dimensional latent space"
+        ariaLabel="People and movies placed on a flat map by their two taste numbers"
       >
         {(s) => (
           <>
@@ -798,13 +798,13 @@ export function LatentMap() {
         </div>
       )}
       <p className="mt-2 text-xs" style={{ color: C.muted }}>
-        {`Epoch ${model.epoch}. The axes themselves have no meaning (any rotation fits equally well); what matters is the angle between a user and a movie. Opposite directions mean dislike.`}
+        {`Round ${model.epoch}. The two axes have no names (turning the whole map changes no guess). What counts is direction and distance from the centre. Opposite directions mean dislike.`}
       </p>
 
       <div className="mt-4">
-        <div className="mb-1 text-sm font-semibold">Fold yourself in (a new user with no row yet)</div>
+        <div className="mb-1 text-sm font-semibold">Add yourself: a new person with no row yet</div>
         <p className="mb-2 text-xs" style={{ color: C.muted }}>
-          Click movies to mark them loved (5), hated (1) or unseen. Your vector is solved from a tiny ridge regression against the trained movie vectors; with no picks you sit at the origin and everything is predicted as the global mean, which is the cold-start problem in one picture.
+          Tap movies to mark them loved (5), hated (1) or unseen. Your two numbers are worked out from the movies’ numbers. With no picks you sit at the centre and every guess is the average rating. That is the cold start problem.
         </p>
         <div className="flex flex-wrap gap-1.5">
           {MOVIES.map((t, m) => (
@@ -825,9 +825,9 @@ export function LatentMap() {
         </div>
         <p className="mt-2 text-sm">
           {!hasPicks
-            ? "No ratings yet: every prediction equals the global mean, so fall back to popularity or content."
+            ? "No ratings yet: every guess equals the average rating. Fall back to popular movies or movie details."
             : model.epoch < 10
-              ? "Train the model first; random movie vectors cannot tell you anything."
+              ? "Train for at least 10 rounds first. Random movie numbers tell you nothing."
               : `Top picks: ${youRecs.map((x) => `${MOVIES[x.m]} (${clamp(x.s, 1, 5).toFixed(1)})`).join(", ")}.`}
         </p>
       </div>

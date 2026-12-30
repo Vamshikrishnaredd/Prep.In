@@ -47,7 +47,7 @@ const PRESETS: Record<PresetKey, { name: string; k: Grid; div: number; note: str
       [1, 0, -1],
     ],
     div: 1,
-    note: "Sobel-x: positive where brightness drops from left to right, negative where it rises. Flat regions give 0 because the weights sum to 0.",
+    note: "Left column minus right column (called Sobel-x): positive where ink turns to white paper, negative where paper turns to ink. Flat areas give 0 because the weights add to 0.",
   },
   hedge: {
     name: "Horizontal edge",
@@ -57,7 +57,7 @@ const PRESETS: Record<PresetKey, { name: string; k: Grid; div: number; note: str
       [-1, -2, -1],
     ],
     div: 1,
-    note: "Sobel-y: responds to the top and bottom borders of horizontal strokes, ignores vertical ones.",
+    note: "Top row minus bottom row (called Sobel-y): it responds to the top and bottom borders of flat strokes, and ignores the sides of upright ones.",
   },
   blur: {
     name: "Blur",
@@ -67,7 +67,7 @@ const PRESETS: Record<PresetKey, { name: string; k: Grid; div: number; note: str
       [1, 1, 1],
     ],
     div: 9,
-    note: "Box blur: each output is the average of its 3×3 neighborhood. Weights sum to 1, so overall brightness is preserved.",
+    note: "Blur: each output is the average of a 3×3 window. The weights add to 1, so a flat area stays the same.",
   },
   sharpen: {
     name: "Sharpen",
@@ -77,7 +77,7 @@ const PRESETS: Record<PresetKey, { name: string; k: Grid; div: number; note: str
       [0, -1, 0],
     ],
     div: 1,
-    note: "Sharpen = identity + (identity − neighbors): exaggerates differences between a pixel and its neighbors.",
+    note: "Sharpen: 5 × the middle pixel minus its 4 neighbours. It makes a pixel stand out more from what is around it.",
   },
   identity: {
     name: "Identity",
@@ -87,7 +87,7 @@ const PRESETS: Record<PresetKey, { name: string; k: Grid; div: number; note: str
       [0, 0, 0],
     ],
     div: 1,
-    note: "Only the center weight is 1, so the output copies the input (shifted by the padding).",
+    note: "Only the middle weight is 1, so each output copies the pixel in the middle of its window.",
   },
 };
 
@@ -148,22 +148,22 @@ export function ConvolutionLab() {
 
   const val = shown[a][b];
   const skipped = reach < NP;
-  const note = preset === "custom" ? "Your own kernel. Try a diagonal edge: −1 on one diagonal side, +1 on the other, 0 on the diagonal." : PRESETS[preset].note;
+  const note = preset === "custom" ? "Your own filter. Try to find slanted edges: −1 on one side of a diagonal, +1 on the other side, 0 on the diagonal itself." : PRESETS[preset].note;
 
   return (
     <Figure
-      title="Slide a kernel over an image"
+      title="Slide a filter over an image"
       caption={
         <>
-          The orange window is where the kernel sits. Each output pixel is the sum of the nine elementwise products of window and kernel. Press{" "}
-          <strong>Play</strong>, then switch kernels: the same image yields completely different feature maps. Edit any kernel cell to design your own.
-          Padding adds a border of zeros (blue); stride skips positions.
+          The orange window shows where the filter (kernel) sits. Each output is made by multiplying the nine pixels by the nine weights and adding. Press{" "}
+          <strong>Play</strong>, then switch filters: the same picture gives very different feature maps. Type in any filter cell to make your own.
+          Padding adds a border of zeros (blue). Stride makes the filter jump.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Kernel"
+            label="Filter"
             value={preset}
             onChange={(k) => (k === "custom" ? setPreset("custom") : choose(k))}
             size="sm"
@@ -211,7 +211,7 @@ export function ConvolutionLab() {
             </span>
             {skipped && (
               <span className="mt-1 block text-[12.5px] text-rose-700">
-                The floor bites: the stride never lands a window on the last {NP - reach} row(s)/column(s) of the padded input (red outline). Those
+                Rounding down leaves pixels out: the filter never reaches the last {NP - reach} row(s) and column(s) of the padded input (red outline). Those
                 pixels are ignored.
               </span>
             )}
@@ -239,7 +239,7 @@ export function ConvolutionLab() {
         </div>
         <div className="flex flex-col items-center gap-3">
           <div className="flex flex-col items-center">
-            <div className="mb-1 text-xs font-medium text-zinc-500">kernel {div !== 1 ? `(÷ ${div})` : ""}</div>
+            <div className="mb-1 text-xs font-medium text-zinc-500">filter {div !== 1 ? `(÷ ${div})` : ""}</div>
             <div className="grid grid-cols-3 gap-1">
               {kernel.map((row, u) =>
                 row.map((w, v) => (
@@ -250,7 +250,7 @@ export function ConvolutionLab() {
                     max={9}
                     step={1}
                     value={w}
-                    aria-label={`Kernel weight row ${u + 1} column ${v + 1}`}
+                    aria-label={`Filter weight row ${u + 1} column ${v + 1}`}
                     onChange={(e) => edit(u, v, Number(e.target.value))}
                     className="h-9 w-11 rounded-md border border-zinc-200 text-center font-mono text-sm tabular-nums focus:border-indigo-400 focus:outline-none"
                     style={{ background: signedColor(w, 5), color: Math.abs(w) > 3 ? "#ffffff" : C.ink }}
@@ -277,7 +277,7 @@ export function ConvolutionLab() {
             size="sm"
             format={(x) => fmt(x, 0)}
             cellStyle={(u, v) => ({ bg: products[u][v] === 0 ? "#f4f4f5" : diverging(products[u][v] / 4) })}
-            label="window ⊙ kernel"
+            label="window × filter"
           />
           <div className="rounded-lg bg-zinc-50 px-3 py-1.5 text-center font-mono text-[12.5px] text-zinc-700 ring-1 ring-zinc-200">
             Σ = {fmt(rawSum, 0)}
@@ -377,12 +377,12 @@ export function PoolingLab() {
 
   return (
     <Figure
-      title="Pooling: shrink the map, keep the strongest signal"
+      title="Pooling: keep one number from each window"
       caption={
         <>
-          A 2×2 window with stride 2 tiles the 6×6 feature map into nine non-overlapping blocks and summarizes each by its max (or mean). Step through
-          the windows, then show the <strong>backward pass</strong>: with max pooling the whole upstream gradient goes to the one winning input. Shift
-          the input by a pixel to see how many max-pooled outputs survive unchanged.
+          A 2×2 window moving 2 steps cuts the 6×6 feature map into nine blocks and keeps the largest value (or the average) of each. Step through the
+          windows. Then show the <strong>backward pass</strong> used in training: with max pooling, the whole gradient goes back to the winning input.
+          Shift the input by one pixel to see how many outputs stay the same.
         </>
       }
       controls={
@@ -407,11 +407,11 @@ export function PoolingLab() {
       <Narration>
         {backward
           ? kind === "max"
-            ? "Backward: max pooling is a router. Each upstream gradient flows to the single input that won the max; the other three inputs in the window get exactly 0."
-            : "Backward: average pooling spreads each upstream gradient equally, g/4 to every input in its window."
+            ? "Backward: each gradient coming from the next layer goes to the one input that was largest in its window. The other three inputs get exactly 0."
+            : "Backward: average pooling shares each gradient g equally, g/4 to every input in its window."
           : shift
-            ? `Input shifted one pixel right. ${same} of 9 ${kind === "max" ? "max" : "average"}-pooled outputs are unchanged: pooling buys a little (not complete) translation invariance.`
-            : `Window (${a}, ${b}) covers [${cellsNow.join(", ")}] → ${kind === "max" ? `max = ${fmt(out[a][b], 0)}` : `mean = ${fmt(out[a][b], 2)}`}. The output is 3×3: a quarter of the activations, and no parameters at all.`}
+            ? `Input shifted one pixel right. ${same} of 9 ${kind === "max" ? "max" : "average"}-pooled outputs are unchanged: pooling hides only some of a small shift.`
+            : `Window (${a}, ${b}) covers [${cellsNow.join(", ")}] → ${kind === "max" ? `max = ${fmt(out[a][b], 0)}` : `mean = ${fmt(out[a][b], 2)}`}. The output is 3×3: a quarter as many numbers, and nothing to learn.`}
       </Narration>
       <div className="mt-4 grid items-center gap-6 sm:grid-cols-[auto_auto_auto] sm:justify-center">
         <div className="flex flex-col items-center">
@@ -440,7 +440,7 @@ export function PoolingLab() {
         </div>
         <div className="text-center text-2xl text-zinc-400">{backward ? "←" : "→"}</div>
         <div className="flex flex-col items-center">
-          <div className="mb-1 text-xs font-medium text-zinc-500">{backward ? "upstream gradient 3×3" : `${kind} pooled 3×3`}</div>
+          <div className="mb-1 text-xs font-medium text-zinc-500">{backward ? "gradient from next layer 3×3" : `${kind} pooled 3×3`}</div>
           <MatrixView
             data={backward ? UPSTREAM : out.map((r, i) => r.map((v, j) => (i * 3 + j <= st.i ? v : "·")))}
             size="lg"
@@ -544,19 +544,19 @@ export function ReceptiveFieldLab() {
 
   return (
     <Figure
-      title="Receptive field: how much of the image one neuron can see"
+      title="Receptive field: how much of the input one unit can see"
       caption={
         <>
-          Each row is a layer (input at the bottom). Click any unit in the top layer; the highlighted cone shows every unit that can influence it.
-          Add layers and compare architectures: stacking 3-wide convs grows the field by 2 per layer, but a stride-2 pool doubles the step size of
-          everything above it, and dilated convs grow it exponentially.
+          Each row of dots is a layer, with the input at the bottom. It shows one line of pixels, not a whole picture. Click any dot in the top row: the
+          orange cone shows everything that can affect it. Add layers and compare the designs. A 3-wide layer adds 2 pixels while the stride is 1. A
+          stride-2 pool doubles what every later layer adds. Doubling the dilation (gaps in the filter) makes the field grow very fast.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Architecture"
+              label="Design"
               value={arch}
               onChange={(v) => {
                 setArch(v);
@@ -580,18 +580,18 @@ export function ReceptiveFieldLab() {
           <Readouts cols={4}>
             <Readout label="Receptive field (formula)" value={`${rf} px`} color={C.orange} />
             <Readout label="Counted in the picture" value={`${counted} px`} />
-            <Readout label="Jump (product of strides)" value={geo[depth].jump} />
+            <Readout label="Jump (strides multiplied)" value={geo[depth].jump} />
             <Readout label="Units in top layer" value={topN} />
           </Readouts>
         </div>
       }
     >
       <Narration>
-        r = 1 + Σ (kₗ − 1)·dₗ·Jₗ₋₁ = 1 + {layers.map((L, i) => `(${L.k}−1)·${L.d}·${geo[i].jump}`).join(" + ")} = {rf}, where Jₗ₋₁ is the
-        product of all strides below layer l. In 2D the field is {rf}×{rf} pixels.
+        Field r = 1 + each layer’s (k − 1) × dilation × jump = 1 + Σ (kₗ − 1)·dₗ·Jₗ₋₁ = 1 + {layers.map((L, i) => `(${L.k}−1)·${L.d}·${geo[i].jump}`).join(" + ")} = {rf}. Here Jₗ₋₁ is all
+        the strides below layer l multiplied together. On a picture the field is {rf}×{rf} pixels.
       </Narration>
       <div className="mt-3 overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${Hh}`} className="block h-auto w-full min-w-[34rem]" role="img" aria-label="Receptive field cone through a stack of layers">
+        <svg viewBox={`0 0 ${W} ${Hh}`} className="block h-auto w-full min-w-[34rem]" role="img" aria-label="Cone showing which inputs can affect one unit through a stack of layers">
           <rect x={px(lo) - 7} y={py(0) - 9} width={px(hi) - px(lo) + 14} height={18} rx={5} fill={C.orange} opacity={0.15} />
           {layers.map((L, li) => {
             const l = li + 1;
@@ -697,9 +697,9 @@ export function ChannelsAndParams() {
       title="Channels, filters and why convolution is cheap"
       caption={
         <>
-          A filter is a small k×k block that spans <strong>all</strong> input channels; it produces one output channel. A layer with C_out filters
-          produces C_out channels. Click a filter to see which output slice it makes, then compare the parameter count against a dense layer mapping
-          the same input to an output of the same size.
+          A filter is a small k×k block that goes through <strong>all</strong> input channels and makes one output channel. So C_out filters make C_out
+          channels. Click a filter to see which output slice it makes. Then compare its parameter count (numbers to learn) with a dense layer that has
+          an output of the same size.
         </>
       }
       controls={
@@ -708,11 +708,11 @@ export function ChannelsAndParams() {
             <Slider label="Image size H = W" value={si} min={0} max={SIZES.length - 1} step={1} onChange={setSi} format={(v) => `${SIZES[v]}`} />
             <Slider label="Input channels C_in" value={ci} min={0} max={CINS.length - 1} step={1} onChange={setCi} format={(v) => `${CINS[v]}`} />
             <Slider label="Filters C_out" value={co} min={0} max={COUTS.length - 1} step={1} onChange={setCo} format={(v) => `${COUTS[v]}`} />
-            <Slider label="Kernel k" value={ki} min={0} max={KS.length - 1} step={1} onChange={setKi} format={(v) => `${KS[v]}×${KS[v]}`} />
+            <Slider label="Filter size k" value={ki} min={0} max={KS.length - 1} step={1} onChange={setKi} format={(v) => `${KS[v]}×${KS[v]}`} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Conv parameters" value={compact(conv)} color={C.blue} sub={`(${k}·${k}·${Cin} + 1)·${Cout}`} />
-            <Readout label="Dense parameters" value={compact(dense)} color={C.orange} sub={`${bytes(dense * 4)} in fp32`} />
+            <Readout label="Dense parameters" value={compact(dense)} color={C.orange} sub={`${bytes(dense * 4)} to store`} />
             <Readout label="Dense / conv" value={`${compact(ratio)}×`} />
             <Readout label="Conv multiply-adds" value={compact(macs)} sub="per image, same padding" />
           </Readouts>
@@ -795,8 +795,8 @@ export function ChannelsAndParams() {
             </div>
           ))}
           <p className="text-[12.5px] leading-relaxed text-zinc-600">
-            The conv layer&apos;s count doesn&apos;t depend on the image size at all; the dense layer&apos;s grows with its fourth power. Weight sharing
-            (same filter everywhere) and local connectivity (k×k, not the whole image) are the two reasons.
+            The conv layer&apos;s count does not depend on the image size. The dense layer&apos;s grows with the side length to the power 4. Two reasons:
+            the same filter is used everywhere, and it looks only at a k×k window, not the whole image.
           </p>
         </div>
       </div>

@@ -34,37 +34,82 @@ export default function Lesson() {
   return (
     <>
       <Lead>
-        Training a language model is only half the job. The other half is knowing whether it is any good for your task, and
-        whether you can trust what it says. This lesson covers how to measure an LLM (benchmarks, judges, humans, live
-        traffic) and how to catch hallucinations, which are confident statements that are not supported by facts.
+        <p>
+          A chatbot tells a customer about your refund rule. It sounds sure of itself, but is it right? This lesson shows how to mark such answers,
+          and how much you can trust the mark.
+        </p>
       </Lead>
 
       <BigIdea
-        hook="Test it the way it will be used: your own questions, judged consistently, with numbers you trust (and never trust one judge, one order or one benchmark)."
-        because="An LLM can look brilliant on a public test and fail on your users' real requests. A good evaluation is a small, honest copy of your real job, scored in a way that you have checked against people."
+        hook="Test it the way it will be used: your own questions, marked the same way each time. Never trust one marker, one answer order or one public test."
+        because="A language model can look brilliant on a public test and fail on your users' real requests. A good evaluation (a test of how well it does) is a small, honest copy of your real job. You check its scores against what people think."
         mnemonic="Golden set, fair judge, check marks."
       >
         <ScorecardPicture />
       </BigIdea>
 
+      <Section id="by-hand" title="Marking by counting words" eyebrow="Start here">
+        <p>You mark written answers against a model answer: “you can return it within 30 days” (7 words). Two students write:</p>
+        <ul>
+          <li>
+            <strong>Asha</strong>: “we give your money back for 30 days” (8 words). This is right.
+          </li>
+          <li>
+            <strong>Ravi</strong>: “you cannot return it within 30 days” (7 words). This is wrong.
+          </li>
+        </ul>
+        <p>
+          You count the shared words. Then you find two shares: shared ÷ words the student wrote, and shared ÷ words in the model answer. To get one
+          mark, call these two a and b and work out 2 × a × b ÷ (a + b).
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="Asha is right and Ravi is wrong. Who gets the higher mark from counting words?"
+          options={["Asha, because the answer is right", "Ravi, although the answer is wrong", "They get about the same mark"]}
+          answer={1}
+          explanation="Ravi. Six of the 7 words match the model answer, even though “cannot” turns the meaning around. Asha shares only “30” and “days”."
+        />
+        <CompareTable
+          head={["Student", "Shared", "Of theirs", "Of model", "Mark"]}
+          rows={[
+            ["Asha (right)", "2", "2/8 = 0.25", "2/7 = 0.29", "0.27"],
+            ["Ravi (wrong)", "6", "6/7 = 0.86", "6/7 = 0.86", "0.86"],
+          ]}
+        />
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["The model answer", "reference answer"],
+            ["A rule that turns an answer into a number", "metric"],
+            ["Shared words ÷ words the student wrote", "precision"],
+            ["Shared words ÷ words in the model answer", "recall"],
+            ["The one mark made from both", "F1"],
+            ["An AI that reads and marks the answers", "judge model"],
+            ["A person’s mark for an answer", "human rating"],
+          ]}
+        />
+      </Section>
+
       <Section id="why-hard" title="Why evaluating an LLM is hard" eyebrow="Basics">
         <p>
-          A classifier has one right label, so accuracy is easy. A chatbot gives an open-ended answer, and many different answers can be
-          right. &quot;Explain a hash map&quot; has thousands of good replies, so you cannot just compare strings with a reference.
+          An LLM (large language model) is the kind of model behind chatbots. A classifier (a model that picks one label, such as spam or not spam) has one right label. So its accuracy, the share it gets right, is easy to
+          count. A chatbot gives a free-form answer, and many different answers can be right. &quot;Explain a hash map&quot; has thousands of good replies.
+          You cannot compare the text letter by letter with one reference answer.
         </p>
         <StepsList
           items={[
-            { title: "Open-ended outputs", body: "There is no single correct string. You need a rubric, a test that runs, or a judge." },
-            { title: "Models change", body: "A provider can update a hosted model, or you change a prompt. A score from last month may not hold today, so keep your tests and re-run them." },
+            { title: "Open-ended outputs", body: "There is no single correct wording. You need a rubric (a written list of what a good answer must have), a test that runs, or a judge." },
+            { title: "Models change", body: "The company that runs the model can update it, or you change the prompt (the instructions you send). A score from last month may not hold today, so keep your tests and re-run them." },
             { title: "Contamination", body: "Public test questions can leak into the huge text used for training. A model that has seen the answers scores high without being able to solve new problems. Contamination means the test was in the training data." },
-            { title: "Metrics can lie", body: "Word-overlap scores (BLEU, ROUGE) reward similar wording, not correct meaning. A true answer in different words scores low." },
+            { title: "Metrics can lie", body: "Word-overlap scores such as BLEU and ROUGE work like your word count. They reward similar wording, not correct meaning." },
           ]}
         />
         <Trap
           title="A high benchmark score means it will work on my task"
           wrong="The model scores well on a famous exam-style test, so it will answer my customers' billing questions well."
           right="The benchmark measures other questions, maybe ones it saw in training. Test on a set built from your own billing questions."
-          why="A benchmark is a proxy. The closer the test is to your real use, the more the number means."
+          why="A benchmark (a public test that many models take) is only a stand-in. The closer the test is to your real use, the more the number means."
         />
       </Section>
 
@@ -76,27 +121,33 @@ export default function Lesson() {
           head={["Kind", "How it is scored", "Watch out for"]}
           rows={[
             ["Multiple-choice knowledge and reasoning (MMLU-style)", "The model picks A, B, C or D. Score = fraction correct. Cheap and exact.", "Guessing gives 25%. Prompt format changes scores. Contamination."],
-            ["Code generation (HumanEval-style)", "Run the generated code against unit tests. Pass or fail, no judge needed.", "Tests may be weak. Passing tests is not the same as good code."],
+            ["Code generation (HumanEval-style)", "Run the generated code against unit tests (small programs that check the result). Pass or fail, no judge needed.", "Tests may be weak. Passing tests is not the same as good code."],
           ]}
         />
         <SubHeading>pass@k: did any of k tries work?</SubHeading>
         <p>
-          For code, a user can often try again. So we ask: if the model gets k attempts at a task, how likely is at least one to pass
-          the tests? To estimate it, draw n samples (n larger than k), count the c that pass, and use the unbiased estimator:
+          For code, a user can often try again. So we ask: if the model gets k attempts at a task, how likely is at least one to pass the tests? To
+          estimate it, ask the model n times (n samples, with n larger than k). Count the c that pass. Then use this formula. It is called unbiased
+          because it is right on average.
         </p>
         <Formula
           tex={String.raw`\text{pass@}k = 1 - \frac{\binom{n-c}{k}}{\binom{n}{k}}`}
           where={[
+            [String.raw`\text{pass@}k`, "the chance that at least one of k attempts passes"],
+            [String.raw`\binom{n}{k}`, "the number of ways to pick k things out of n (read “n choose k”)"],
             ["n", "samples drawn for the task"],
             ["c", "how many of them pass the tests"],
             ["k", "attempts the user is allowed"],
           ]}
         >
           <Tex>{String.raw`\binom{n-c}{k} / \binom{n}{k}`}</Tex> is the chance that k samples picked at random from the n are all failures.
+          <p>
+            <strong>In words:</strong> one minus the chance that all k picks fail. With n = 10, c = 2 and k = 5, that is 1 − 56 ÷ 252 = 0.778.
+          </p>
         </Formula>
         <p>
           A tempting shortcut is <Tex>{String.raw`1-(1-c/n)^k`}</Tex>, treating c/n as the true success rate. It is biased: with few samples it
-          is too low. The calculator below shows both. For large n, the binomials overflow, so code multiplies a product of small ratios instead.
+          is too low. The calculator below shows both.
         </p>
         <QuickCheck
           kind="predict"
@@ -125,31 +176,35 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
 0.66
 0.651`}
         />
+        <Callout kind="note" title="Going deeper: very large n">
+          For large n, the “n choose k” numbers become too big for the computer (overflow). So the code multiplies many small ratios instead.
+        </Callout>
       </Section>
 
       <Section id="golden-set" title="Your task beats the leaderboard" eyebrow="Core">
         <p>
-          The most useful evaluation is the one you build yourself: a <strong>golden set</strong>, a fixed collection of real inputs with a
-          known good outcome. Build it like this:
+          The most useful evaluation is the one you build yourself: a <strong>golden set</strong>, a fixed collection of real requests where you
+          know what a good result looks like. Build it like this:
         </p>
         <StepsList
           items={[
-            { title: "Collect real requests", body: "Take real user questions (anonymised), not ones you invent. Include the hard, messy and unwelcome ones: typos, off-topic, attempts to break it." },
+            { title: "Collect real requests", body: "Take real user questions, with names and private details removed. Do not use ones you invent. Include the hard, messy and unwelcome ones: typos, off-topic, attempts to break it." },
             { title: "Write the target", body: "A reference answer where one exists, or a rubric where it does not (\"mentions the 30-day window, does not promise a refund\")." },
-            { title: "Slice by category", body: "Tag each item (billing, how-to, safety, long inputs). An overall 90% can hide 50% on one slice that matters." },
-            { title: "Freeze, version, re-run", body: "Keep the set fixed so scores are comparable. Re-run on every model, prompt or retrieval change, and track the trend. Add each new production failure to the set." },
+            { title: "Slice by category", body: "A slice is one group of items. Tag each item (billing, how-to, safety, long inputs). An overall 90% can hide 50% on one slice that matters." },
+            { title: "Freeze, version, re-run", body: "Keep the set fixed so scores can be compared. Re-run it when you change the model, the prompt or the document search. Add each new failure from real use to the set." },
             { title: "Keep it private", body: "Never publish it or put it in training data, or you recreate contamination yourself." },
           ]}
         />
         <Callout kind="tip" title="How big?">
-          Start with 50 to 200 items. Even that catches most regressions; grow it from real failures. With few items, a score difference of a few points is
-          noise.
+          Start with 50 to 200 items. Even that catches many regressions (things that used to work and now fail). Grow it from real failures. With few
+          items, a score difference of a few points may be only luck.
         </Callout>
       </Section>
 
       <Section id="llm-judge" title="LLM-as-judge" eyebrow="Advanced">
         <p>
-          Reading thousands of answers by hand is slow. So we often ask a second LLM to grade: the <strong>judge</strong>. Two common set-ups:
+          Reading thousands of answers by hand is slow. So we often ask a second LLM
+          to grade: the <strong>judge</strong>. Two common set-ups:
           <em> absolute scoring</em> (&quot;rate this answer 1 to 5 using this rubric&quot;) and <em>pairwise comparison</em> (&quot;which of A or B is
           better?&quot;). Pairwise is usually steadier than a raw score, and a written rubric (what counts as correct, helpful, safe) makes both
           steadier.
@@ -168,11 +223,11 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
           title="An LLM judge is a neutral referee"
           wrong="One judge, one prompt, one order: report its win rate as the truth."
           right="Judge both orders and count only consistent wins (or randomise the order). Control for length. Use a different, stronger model as judge. Check it against human labels."
-          why="Biases are systematic, not random: they push every comparison the same way, so averaging does not remove them."
+          why="These biases are not random. They push every comparison the same way, so averaging does not remove them."
         />
         <p>
-          Try the toy judge below. Its verdicts are scripted, but the pattern is the real one: in the order-flip rows, the judge just picked the
-          first slot.
+          Try the toy judge below. Its verdicts are written in advance, but the pattern is the real one. In the rows where swapping the order flips
+          the verdict, the judge picked the first place both times.
         </p>
         <JudgeFigure />
         <Callout kind="note" title="Calibrate against humans">
@@ -183,8 +238,8 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
 
       <Section id="human-eval" title="Human evaluation and agreement" eyebrow="Advanced">
         <p>
-          Humans are the reference, but they disagree too. To see whether human labels are reliable, have two people label the same items and
-          measure how much they agree. The simple way is <em>observed agreement</em>: the share of items where they match. It looks fine, but it
+          Human ratings are the standard to compare with, but people disagree too. To see whether their labels can be trusted, have two people (raters)
+          label the same items. Then measure how much they agree. The simple way is <em>observed agreement</em>: the share of items where they match. It looks fine, but it
           is misleading when one label is common.
         </p>
         <p>
@@ -194,11 +249,16 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
         <Formula
           tex={String.raw`\kappa = \frac{p_o - p_e}{1 - p_e}`}
           where={[
+            [String.raw`\kappa`, "kappa, a Greek letter: the agreement left after removing luck"],
             ["p_o", "observed agreement"],
             ["p_e", "agreement expected by chance, from each rater's own label rates"],
           ]}
         >
           κ = 1 is perfect agreement, κ = 0 is no better than chance, and κ below 0 is worse than chance.
+          <p>
+            <strong>In words:</strong> the agreement above luck, divided by the most there could be above luck. With 80% observed and 78% by chance:
+            (0.80 − 0.78) ÷ (1 − 0.78) = 0.09.
+          </p>
         </Formula>
         <QuickCheck
           kind="predict"
@@ -235,9 +295,10 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
           ]}
         />
         <p>
-          To measure it when you have a source (a RAG answer), split the answer into small claims and check each against the source. The
-          <strong> groundedness</strong> score is supported claims divided by all claims. In practice the checking is done by a trained entailment
-          model or an LLM judge; here the labels are scripted so you can see the logic.
+          Often the model first looks up documents and answers from them. This is RAG (retrieval-augmented generation). To measure hallucination then,
+          split the answer into small claims and check each against the source. The
+          <strong> groundedness</strong> score is supported claims divided by all claims. In practice an LLM judge does the checking, or an entailment model (one trained to
+          tell whether a text supports a claim). Here the labels are written in advance so you can see the logic.
         </p>
         <GroundingFigure />
         <SubHeading>Ways to reduce hallucination</SubHeading>
@@ -245,22 +306,21 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
           items={[
             { title: "Ground with RAG and citations", body: "Retrieve the evidence, answer from it, and show which passage supports each claim, so wrong claims can be spotted. See RAG." },
             { title: "Allow \"I don't know\"", body: "Tell the model it may say it cannot find the answer. Models guess less when refusing is an accepted answer." },
-            { title: "Lower the temperature for facts", body: "Less sampling randomness means fewer wild guesses (it does not make a wrong belief right)." },
-            { title: "Self-consistency checks", body: "Sample several answers. If they disagree, the model is probably guessing: abstain or check again. Agreement is a signal, not proof." },
+            { title: "Lower the temperature for facts", body: "Temperature sets how random the word choice is. Less randomness means fewer wild guesses (it does not make a wrong belief right)." },
+            { title: "Self-consistency checks", body: "Ask for several answers. If they disagree, the model is probably guessing, so say you do not know or check again. Agreement is a hint, not proof." },
             { title: "Verify with tools", body: "Use a calculator, a database or a search for facts and numbers, instead of the model's memory." },
           ]}
         />
         <p>Try self-consistency below. Notice the last row.</p>
         <ConsistencyFigure />
         <Callout kind="pitfall" title="Consistent is not the same as correct">
-          A model can be consistently wrong, because the same false belief comes out every time. Self-consistency catches random guessing, not
-          systematic mistakes.
+          A model can be consistently wrong, because the same false belief comes out every time. Self-consistency catches random guessing, not mistakes that repeat every time.
         </Callout>
       </Section>
 
       <Section id="online" title="Online evaluation" eyebrow="Advanced">
         <p>
-          Offline tests (golden set, benchmarks) are fast and repeatable but only approximate real use. <strong>Online evaluation</strong> measures live
+          Offline tests (golden set, benchmarks) are fast and repeatable but only copy real use roughly. <strong>Online evaluation</strong> measures live
           behaviour once real users are involved.
         </p>
         <CompareTable
@@ -268,14 +328,14 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
           rows={[
             ["Data", "Fixed golden set", "Real, changing traffic"],
             ["Speed and cost", "Minutes, no user risk", "Days of traffic, real users exposed"],
-            ["Good for", "Catching regressions before launch", "Seeing what users actually do and prefer"],
+            ["Good for", "Catching things that broke, before launch", "Seeing what users actually do and prefer"],
           ]}
         />
         <StepsList
           items={[
-            { title: "A/B tests", body: "Send some users to the new version and the rest to the old one, then compare a metric such as task success or retention. Size the test first. See A/B testing." },
-            { title: "User feedback", body: "Thumbs up and down are cheap, but only a few people click, and they are the very happy or very unhappy. Treat them as a biased sample, not as the truth." },
-            { title: "Guardrail metrics", body: "Numbers that must not get worse: refusal rate, latency, cost per request, safety flags. A new model that is smarter but twice as slow or expensive may still lose." },
+            { title: "A/B tests", body: "Send some users to the new version and the rest to the old one. Compare a metric, such as how many finish their task or come back. Decide how many users you need first. See A/B testing." },
+            { title: "User feedback", body: "Thumbs up and down are cheap, but only a few people click, and they tend to be the very happy or very unhappy. Treat them as a biased sample, not as the truth." },
+            { title: "Guardrail metrics", body: "Numbers that must not get worse: how often it refuses, latency (waiting time), cost per request, safety warnings. A new model that is smarter but twice as slow or expensive may still lose." },
           ]}
         />
         <p>
@@ -326,32 +386,32 @@ print(round(1 - (1 - 20/200)**10, 3))   # naive version`}
           {
             level: "Easy",
             q: "How would you evaluate a customer-support chatbot before launch?",
-            a: "Build a golden set of real, anonymised requests with reference answers or rubrics, tagged by category (billing, how-to, safety, abuse). Score it with unit-style checks where possible (does it cite the right policy?), an LLM judge calibrated on human labels for the rest, and humans on a sample. Look at slices, not only the average, and include adversarial prompts. Add guardrail checks: refusal rate, latency, cost. Then do a small online test (shadow mode or A/B) before full rollout.",
+            a: "In short: Test it on real questions from your own users, check the scores with people, then try it on a few live users. Build a golden set of real, anonymised requests with reference answers or rubrics, tagged by category (billing, how-to, safety, abuse). Score it with unit-style checks where possible (does it cite the right policy?), an LLM judge calibrated on human labels for the rest, and humans on a sample. Look at slices, not only the average, and include adversarial prompts. Add guardrail checks: refusal rate, latency, cost. Then do a small online test (shadow mode or A/B) before full rollout.",
           },
           {
             level: "Medium",
             q: "What is pass@k and why is the naive formula wrong?",
-            a: "pass@k is the probability that at least one of k attempts passes the unit tests. With n samples and c passing, the unbiased estimator is 1 − C(n−c,k)/C(n,k). The naive 1−(1−c/n)^k plugs in c/n as if it were the true success rate; with few samples it is biased low (n = 10, c = 2, k = 5 gives 0.67 against the correct 0.78). Compute it as a product of ratios to avoid huge binomials.",
+            a: "In short: It is the chance that at least one of k tries works, and the shortcut formula guesses too low. pass@k is the probability that at least one of k attempts passes the unit tests. With n samples and c passing, the unbiased estimator is 1 − C(n−c,k)/C(n,k). The naive 1−(1−c/n)^k plugs in c/n as if it were the true success rate; with few samples it is biased low (n = 10, c = 2, k = 5 gives 0.67 against the correct 0.78). Compute it as a product of ratios to avoid huge binomials.",
           },
           {
             level: "Medium",
             q: "What are the pitfalls of LLM-as-judge and how do you fix them?",
-            a: "Position bias (favours the first or last slot), verbosity bias (longer wins), and self-preference (rates its own family higher). Fixes: judge both orders and count only consistent wins or randomise the order; control or penalise length; use a different and usually stronger model; write a clear rubric; use pairwise comparison; and calibrate against human labels, reporting agreement as kappa.",
+            a: "In short: An AI marker has habits that tilt its marks, so swap the order and compare it with people. Position bias (favours the first or last slot), verbosity bias (longer wins), and self-preference (rates its own family higher). Fixes: judge both orders and count only consistent wins or randomise the order; control or penalise length; use a different and usually stronger model; write a clear rubric; use pairwise comparison; and calibrate against human labels, reporting agreement as kappa.",
           },
           {
             level: "Easy",
             q: "What is benchmark contamination?",
-            a: "When test questions or answers appear in the training data, so the model has effectively seen the exam. Scores then overstate real ability. Mitigations: private held-out sets, fresh questions written after the training cutoff, checking for overlap, and relying on your own golden set.",
+            a: "In short: The model saw the exam while it was learning, so its score looks too good. This happens when test questions or answers appear in the training data. Scores then overstate real ability. Mitigations: private held-out sets, fresh questions written after the training cutoff, checking for overlap, and relying on your own golden set.",
           },
           {
             level: "Hard",
             q: "How do you measure hallucination in a RAG system?",
-            a: "Split each answer into atomic claims and check each against the retrieved passages with an entailment model or an LLM judge, labelling supported, contradicted or not in source. Report groundedness (supported / total) and the rate of contradictions, which are the most serious. Separately check retrieval quality, because a missing passage causes wrong answers. Also use self-consistency (sample several answers, disagreement signals guessing) and human spot checks, and remember a consistently wrong model can pass consistency.",
+            a: "In short: Break the answer into small claims and check each one against the documents it was given. Split each answer into atomic claims and check each against the retrieved passages with an entailment model or an LLM judge, labelling supported, contradicted or not in source. Report groundedness (supported / total) and the rate of contradictions, which are the most serious. Separately check retrieval quality, because a missing passage causes wrong answers. Also use self-consistency (sample several answers, disagreement signals guessing) and human spot checks, and remember a consistently wrong model can pass consistency.",
           },
           {
             level: "Medium",
             q: "Offline versus online evaluation: when do you use each?",
-            a: "Offline (benchmarks, golden set) is fast, cheap and repeatable, so use it to shortlist and catch regressions before users see anything. Online (A/B tests, user feedback, guardrail metrics) shows real behaviour and preference but costs time and exposes users. Thumbs up and down are a biased sample. Use offline to decide what to ship, and online to confirm it actually helps and did not hurt refusal rate, latency or cost.",
+            a: "In short: Test offline first to choose safely, then test online to confirm that real users are better off. Offline (benchmarks, golden set) is fast, cheap and repeatable, so use it to shortlist and catch regressions before users see anything. Online (A/B tests, user feedback, guardrail metrics) shows real behaviour and preference but costs time and exposes users. Thumbs up and down are a biased sample. Use offline to decide what to ship, and online to confirm it actually helps and did not hurt refusal rate, latency or cost.",
           },
         ]}
       />

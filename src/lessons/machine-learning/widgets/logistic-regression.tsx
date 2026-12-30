@@ -60,34 +60,34 @@ export function SigmoidLoss() {
 
   return (
     <Figure
-      title="The sigmoid and its log loss, point by point"
+      title="The S-shaped curve and the penalty, student by student"
       caption={
         <>
-          Each student studied x hours and passed (orange square, y = 1) or failed (blue circle, y = 0). The curve is the predicted P(pass). Below,
-          each bar is that student&apos;s log loss, −log of the probability the model gave to what actually happened. Confident mistakes explode;
-          try steepening the curve with a large w while it points the wrong way, or add the mislabeled student.
+          Each student studied x hours and passed (orange square, 1) or failed (blue circle, 0). The curve is the model&apos;s chance of passing. Each
+          bar below is one student&apos;s penalty (log loss): the more surprised the model is, the taller the bar. Try a large weight, or add the odd
+          student.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Slope w" value={w} min={-0.5} max={3} step={0.01} onChange={(v) => {
+            <Slider label="Weight w (steepness)" value={w} min={-0.5} max={3} step={0.01} onChange={(v) => {
                 stop();
                 setW(v);
               }} format={(v) => fmt(v, 2)} />
-            <Slider label="Intercept b" value={b} min={-14} max={4} step={0.05} onChange={(v) => {
+            <Slider label="Intercept b (shift)" value={b} min={-14} max={4} step={0.05} onChange={(v) => {
                 stop();
                 setB(v);
               }} format={(v) => fmt(v, 2)} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Mean log loss" value={fmt(meanLoss, 3)} color={C.red} sub={`best possible ${fmt(mleLoss, 3)}`} />
-            <Readout label="Accuracy @ 0.5" value={pct(acc, 0)} />
-            <Readout label="p = 0.5 at x =" value={Number.isFinite(xStar) ? fmt(xStar, 2) : "—"} sub="−b / w" />
-            <Readout label="Worst point" value={fmt(worst.loss, 2)} sub={`x = ${worst.x}, p(correct) = ${fmt(worst.y ? worst.p : 1 - worst.p, 3)}`} />
+            <Readout label="Average penalty" value={fmt(meanLoss, 3)} color={C.red} sub={`log loss; best ${fmt(mleLoss, 3)}`} />
+            <Readout label="Right at cut-off 0.5" value={pct(acc, 0)} />
+            <Readout label="50% chance at x =" value={Number.isFinite(xStar) ? fmt(xStar, 2) : "—"} sub="−b / w" />
+            <Readout label="Biggest penalty" value={fmt(worst.loss, 2)} sub={`x = ${worst.x}, chance given to truth ${fmt(worst.y ? worst.p : 1 - worst.p, 3)}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Toggle label="Add a mislabeled student (9.6 h, failed)" checked={odd} onChange={setOdd} />
+            <Toggle label="Add an odd student (9.6 h, failed)" checked={odd} onChange={setOdd} />
             <div className="flex-1" />
             <Button
               variant="ghost"
@@ -100,13 +100,13 @@ export function SigmoidLoss() {
               Reset
             </Button>
             <Button variant="primary" onClick={() => setSnapping(true)}>
-              Fit by maximum likelihood
+              Find the best fit
             </Button>
           </div>
         </div>
       }
     >
-      <Plot x={[0, 10]} y={[-0.08, 1.08]} height={250} xLabel="hours studied x" yLabel="P(pass)" yTicks={[0, 0.5, 1]} ariaLabel="Sigmoid curve over pass/fail data">
+      <Plot x={[0, 10]} y={[-0.08, 1.08]} height={250} xLabel="hours studied x" yLabel="chance of pass" yTicks={[0, 0.5, 1]} ariaLabel="S-shaped curve of the chance of passing, over pass and fail data">
         {(s) => (
           <>
             <HLine s={s} y={0.5} color={C.faint} />
@@ -126,9 +126,9 @@ export function SigmoidLoss() {
         y={[0, LOSS_CAP]}
         height={170}
         xLabel="hours studied x"
-        yLabel="log loss"
+        yLabel="penalty"
         yTicks={[0, 1, 2, 3, 4, 5]}
-        ariaLabel="Per-point log loss bars"
+        ariaLabel="Penalty bar for each student"
         overlay={(s) =>
           losses
             .filter((l) => l.loss > LOSS_CAP)
@@ -158,8 +158,8 @@ export function SigmoidLoss() {
         items={[
           { label: "Failed (y = 0)", color: CLASS_COLORS[0], shape: "dot" },
           { label: "Passed (y = 1)", color: CLASS_COLORS[1], shape: "box" },
-          { label: "Misclassified at 0.5", color: C.red, shape: "box" },
-          { label: "Decision point p = 0.5", color: C.violet, dash: true },
+          { label: "Wrong at cut-off 0.5", color: C.red, shape: "box" },
+          { label: "50% point", color: C.violet, dash: true },
         ]}
       />
     </Figure>
@@ -272,35 +272,35 @@ export function LogRegTrainer() {
 
   const narr =
     epoch === 0
-      ? "Press Play. Each step nudges (b, w₁, w₂) against the gradient of the average log loss. The background is the model's P(orange): blue where it is confident in class 0, orange for class 1, white near 0.5."
+      ? "Press Play. Each step changes the intercept b and the weights w₁, w₂ a little, to lower the log loss (the average penalty). The background shows the chance of orange: blue where the model is sure of blue, orange where it is sure of orange, white near 50%."
       : dataset === "separable" && !reg
-        ? `Epoch ${epoch}: every point is already classified correctly, yet gradient descent keeps going. On separable data the log loss only reaches 0 as ‖w‖ → ∞, so the weights grow forever (‖w‖ = ${fmt(wn, 2)}) and the probabilities harden into a step. Turn on L2 regularization to stop it.`
-        : `Epoch ${epoch}: loss ${fmt(cur.loss, 4)}, accuracy ${pct(cur.acc, 1)}. The boundary (solid line) is where w·x + b = 0, i.e. p = 0.5.${
-            reg ? ` With the L2 penalty, ‖w‖ settles at ${fmt(wn, 2)} instead of growing.` : ""
+        ? `Step (epoch) ${epoch}: accuracy ${pct(cur.acc, 1)}. When one straight line can split the colours perfectly, bigger weights always lower the loss. So they keep growing (size ‖w‖ = ${fmt(wn, 2)}) and the colour change gets sharper. Turn on the L2 penalty to stop this.`
+        : `Step (epoch) ${epoch}: loss ${fmt(cur.loss, 4)}, accuracy ${pct(cur.acc, 1)}. The solid line is where the score is 0, so the chance is 50%.${
+            reg ? ` The L2 penalty stops the weights from growing without end (‖w‖ = ${fmt(wn, 2)}).` : ""
           }`;
 
   const histMax = Math.max(0.8, ...hist);
 
   return (
     <Figure
-      title="Train logistic regression live"
+      title="Watch the model learn"
       caption={
         <>
-          Play to run batch gradient descent. Click the plot to add points of the chosen class (try a few deep inside the other class). The dashed
-          line is the threshold line p = t: moving the threshold slides it parallel to the boundary without retraining anything.
+          Press Play to train by gradient descent. Click the plot to add points of the chosen colour (try a few deep inside the other colour). The
+          dashed line marks the threshold t: moving t slides that line without turning it and without training again.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Learning rate η" value={lr} min={0.05} max={3} step={0.05} onChange={setLr} format={(v) => fmt(v, 2)} />
-            <Slider label="Decision threshold t" value={thr} min={0.05} max={0.95} step={0.01} onChange={setThr} format={(v) => fmt(v, 2)} hint={`${predictedPos} of ${pts.length} points predicted orange`} />
+            <Slider label="Learning rate η (step size)" value={lr} min={0.05} max={3} step={0.05} onChange={setLr} format={(v) => fmt(v, 2)} />
+            <Slider label="Threshold t (cut-off)" value={thr} min={0.05} max={0.95} step={0.01} onChange={setThr} format={(v) => fmt(v, 2)} hint={`${predictedPos} of ${pts.length} points predicted orange`} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Epoch" value={epoch} />
-            <Readout label="Log loss" value={fmt(cur.loss, 4)} color={C.red} />
-            <Readout label="Accuracy @ 0.5" value={pct(cur.acc, 1)} />
-            <Readout label="‖w‖" value={fmt(wn, 2)} sub={`w = (${fmt(w[1], 2)}, ${fmt(w[2], 2)}), b = ${fmt(w[0], 2)}`} />
+            <Readout label="Steps (epochs)" value={epoch} />
+            <Readout label={l2 > 0 ? "Log loss + L2 penalty" : "Log loss"} value={fmt(cur.loss, 4)} color={C.red} />
+            <Readout label="Right at cut-off 0.5" value={pct(cur.acc, 1)} />
+            <Readout label="Weight size ‖w‖" value={fmt(wn, 2)} sub={`w = (${fmt(w[1], 2)}, ${fmt(w[2], 2)}), b = ${fmt(w[0], 2)}`} />
           </Readouts>
           <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
             <Segmented
@@ -326,7 +326,7 @@ export function LogRegTrainer() {
                 { value: 1, label: "Orange (1)" },
               ]}
             />
-            <Toggle label={`L2 penalty (λ = ${L2})`} checked={reg} onChange={setReg} />
+            <Toggle label={`L2 penalty on big weights (λ = ${L2})`} checked={reg} onChange={setReg} />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => reset(dataset === "overlap" ? LR_OV : LR_SP)}>
@@ -345,7 +345,7 @@ export function LogRegTrainer() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Plot x={TR_X} y={TR_Y} width={480} height={360} grid={false} xLabel="x₁" yLabel="x₂" ariaLabel="Two-class data over the model's probability map">
+        <Plot x={TR_X} y={TR_Y} width={480} height={360} grid={false} xLabel="x₁" yLabel="x₂" ariaLabel="Two groups of points over a map of the model's chances">
           {(s) => (
             <>
               <RegionRects s={s} grid={grid} />
@@ -359,16 +359,16 @@ export function LogRegTrainer() {
           )}
         </Plot>
         <div>
-          <Plot x={[0, Math.max(40, hist.length)]} y={[0, histMax]} width={340} height={230} xLabel="steps (most recent 400)" yLabel="log loss" ariaLabel="Training loss curve">
+          <Plot x={[0, Math.max(40, hist.length)]} y={[0, histMax]} width={340} height={230} xLabel="steps (most recent 400)" yLabel={l2 > 0 ? "log loss + penalty" : "log loss"} ariaLabel="Loss as training goes on">
             {(s) => <>{hist.length > 1 && <Polyline s={s} points={hist.map((v, i) => [i, v] as Pt)} color={C.red} width={2} />}</>}
           </Plot>
           <Legend
             className="mt-3"
             items={[
-              { label: "Boundary p = 0.5", color: C.ink },
-              { label: `Threshold line p = ${fmt(thr, 2)}`, color: C.violet, dash: true },
-              { label: "Class 0", color: CLASS_COLORS[0], shape: "dot" },
-              { label: "Class 1", color: CLASS_COLORS[1], shape: "box" },
+              { label: "Boundary (50%)", color: C.ink },
+              { label: `Threshold line t = ${fmt(thr, 2)}`, color: C.violet, dash: true },
+              { label: "Class 0 (blue)", color: CLASS_COLORS[0], shape: "dot" },
+              { label: "Class 1 (orange)", color: CLASS_COLORS[1], shape: "box" },
             ]}
           />
         </div>
@@ -396,32 +396,31 @@ export function OddsExplorer() {
 
   return (
     <Figure
-      title="One extra unit of x: three ways to say it"
+      title="Add 1 to x: three ways to say what changes"
       caption={
         <>
-          Drag the point on the probability curve. Moving x by +1 always adds w to the log-odds and always multiplies the odds by e<sup>w</sup>, but
-          the change in probability depends on where you start: big near p = 0.5, tiny in the tails. That&apos;s why coefficients are reported as
-          odds ratios.
+          Drag the black dot on the chance curve. Adding 1 to x always adds w to the log-odds and always multiplies the odds by e<sup>w</sup>. The
+          change in the chance depends on where you start: big near 50%, tiny near 0% or 100%.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Coefficient w" value={w} min={-1.5} max={2} step={0.05} onChange={setW} format={(v) => fmt(v, 2)} />
-            <Slider label="Intercept b" value={b} min={-8} max={2} step={0.1} onChange={setB} format={(v) => fmt(v, 1)} />
+            <Slider label="Weight w" value={w} min={-1.5} max={2} step={0.05} onChange={setW} format={(v) => fmt(v, 2)} />
+            <Slider label="Intercept b (shift)" value={b} min={-8} max={2} step={0.1} onChange={setB} format={(v) => fmt(v, 1)} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Log-odds: + w" value={signed(z1 - z0, 2)} sub={`${fmt(z0, 2)} → ${fmt(z1, 2)}`} color={C.blue} />
+            <Readout label="Log-odds (score): + w" value={signed(z1 - z0, 2)} sub={`${fmt(z0, 2)} → ${fmt(z1, 2)}`} color={C.blue} />
             <Readout label="Odds: × e^w" value={`× ${fmt(o1 / o0, 3)}`} sub={`${fmt(o0, 3)} → ${fmt(o1, 3)}`} color={C.orange} />
-            <Readout label="Probability: Δp" value={signed(p1 - p0, 3)} sub={`${fmt(p0, 3)} → ${fmt(p1, 3)}`} color={C.aqua} />
+            <Readout label="Chance: change" value={signed(p1 - p0, 3)} sub={`${fmt(p0, 3)} → ${fmt(p1, 3)}`} color={C.aqua} />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-3 md:grid-cols-3">
         <div>
-          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">log-odds z = wx + b</div>
-          <Plot x={[0, 10]} y={[-8, 8]} width={300} height={240} xLabel="x" yTicks={[-8, -4, 0, 4, 8]} ariaLabel="Log-odds as a straight line in x">
+          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">log-odds (score) z = wx + b</div>
+          <Plot x={[0, 10]} y={[-8, 8]} width={300} height={240} xLabel="x" yTicks={[-8, -4, 0, 4, 8]} ariaLabel="Log-odds as a straight line as x grows">
             {(s) => (
               <>
                 <HLine s={s} y={0} color={C.faint} />
@@ -435,8 +434,8 @@ export function OddsExplorer() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">odds = p / (1 − p) = e^z</div>
-          <Plot x={[0, 10]} y={[0, OMAX]} width={300} height={240} xLabel="x" ariaLabel="Odds as an exponential curve in x">
+          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">odds = yes ÷ no = e^z</div>
+          <Plot x={[0, 10]} y={[0, OMAX]} width={300} height={240} xLabel="x" ariaLabel="Odds as a curve that multiplies by the same amount for each step in x">
             {(s) => (
               <>
                 <HLine s={s} y={1} color={C.faint} />
@@ -449,8 +448,8 @@ export function OddsExplorer() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">probability p = σ(z)</div>
-          <Plot x={[0, 10]} y={[0, 1]} width={300} height={240} xLabel="x" yTicks={[0, 0.25, 0.5, 0.75, 1]} ariaLabel="Probability as a sigmoid in x, with a draggable point">
+          <div className="mb-1 text-center text-[12px] font-semibold text-zinc-600">chance p = σ(z)</div>
+          <Plot x={[0, 10]} y={[0, 1]} width={300} height={240} xLabel="x" yTicks={[0, 0.25, 0.5, 0.75, 1]} ariaLabel="Chance as an S-shaped curve, with a point you can drag">
             {(s) => (
               <>
                 <HLine s={s} y={0.5} color={C.faint} />
@@ -465,8 +464,8 @@ export function OddsExplorer() {
       </div>
       <Narration>
         Going from x = {fmt(x0, 1)} to {fmt(x0 + 1, 1)} adds {fmt(w, 2)} to the log-odds, multiplies the odds by e<sup>{fmt(w, 2)}</sup> ={" "}
-        {fmt(Math.exp(w), 2)}, and changes the probability by {signed(p1 - p0, 3)}.{" "}
-        {Math.abs(z0) > 3 ? "You're in a tail of the sigmoid, so even a big odds ratio barely moves p." : "Near the middle of the sigmoid, the same odds ratio moves p the most (slope there is w/4)."}
+        {fmt(Math.exp(w), 2)}, and changes the chance by {signed(p1 - p0, 3)}.{" "}
+        {Math.abs(z0) > 3 ? "You are near a flat end of the S-curve, so the chance moves little." : "Near the middle of the S-curve the chance moves the most (at exactly 50% the slope is w/4)."}
       </Narration>
     </Figure>
   );
@@ -486,34 +485,34 @@ export function WhyNotMSE() {
 
   return (
     <Figure
-      title="Log loss vs squared error on one positive example"
+      title="Log loss vs squared error for one student who passed"
       caption={
         <>
-          The true label is y = 1. Slide the model&apos;s logit z from confidently wrong (left) to confidently right (right). Squared error is capped
-          at 1 and its gradient vanishes exactly when the model is most wrong; log loss keeps pushing with a gradient near −1.
+          The truth is “pass” (y = 1). Slide the score z from sure and wrong (left) to sure and right (right). Squared error can never exceed 1, and
+          its push (gradient) almost disappears when the model is most wrong. Log loss keeps pushing with strength near 1.
         </>
       }
       controls={
         <div className="space-y-4">
-          <Slider label="Logit z = w·x + b for a positive example" value={z} min={-8} max={8} step={0.1} onChange={setZ} format={(v) => `${fmt(v, 1)}  (p = ${fmt(sigmoid(v), 3)})`} />
+          <Slider label="Score z (logit) for a student who passed" value={z} min={-8} max={8} step={0.1} onChange={setZ} format={(v) => `${fmt(v, 1)}  (p = ${fmt(sigmoid(v), 3)})`} />
           <Readouts cols={4}>
             <Readout label="Log loss" value={fmt(ll, 3)} color={C.blue} />
-            <Readout label="∂/∂z log loss" value={fmt(gLL, 4)} color={C.blue} sub="= p − y" />
+            <Readout label="Push: log loss" value={fmt(gLL, 4)} color={C.blue} sub="= p − y" />
             <Readout label="Squared error" value={fmt(se, 3)} color={C.orange} />
-            <Readout label="∂/∂z squared err" value={fmt(gSE, 5)} color={C.orange} sub="= −2(1−p)·p(1−p)" />
+            <Readout label="Push: squared" value={fmt(gSE, 5)} color={C.orange} sub="= −2(1−p)·p(1−p)" />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {z < -2
-          ? `Confidently wrong (p = ${fmt(p, 4)}). Log loss is ${fmt(ll, 2)} and its gradient ${fmt(gLL, 3)} gives a strong push. The squared-error gradient is only ${fmt(gSE, 5)}: ${fmt(Math.abs(gLL / gSE), 0)}× weaker, because the sigmoid's slope p(1−p) has flattened. Training with MSE would barely move.`
+          ? `Sure and wrong (chance of pass = ${fmt(p, 4)}). Log loss is ${fmt(ll, 2)} and its gradient ${fmt(gLL, 3)} gives a strong push. The squared-error gradient is only ${fmt(gSE, 5)}: ${fmt(Math.abs(gLL / gSE), 0)}× weaker, because the S-curve is almost flat here. Training with squared error would barely move.`
           : z < 2
-            ? `Uncertain (p = ${fmt(p, 3)}). Both losses give useful gradients here; the trouble with MSE is only in the tails.`
-            : `Confidently right (p = ${fmt(p, 4)}). Both losses and gradients go to zero, as they should.`}
+            ? `Not sure either way (chance of pass = ${fmt(p, 3)}). Both penalties give a useful push here. The trouble with squared error is at the flat ends.`
+            : `Sure and right (chance of pass = ${fmt(p, 4)}). Both penalties and both pushes go towards zero, as they should.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[-8, 8]} y={[0, 8.5]} width={420} height={280} xLabel="logit z" yLabel="loss" ariaLabel="Log loss and squared error as functions of the logit">
+        <Plot x={[-8, 8]} y={[0, 8.5]} width={420} height={280} xLabel="score z" yLabel="penalty" ariaLabel="Log loss and squared error penalties as the score changes">
           {(s) => (
             <>
               <FnPath s={s} f={(t) => -Math.log(sigmoid(t))} color={C.blue} width={2.5} />
@@ -524,7 +523,7 @@ export function WhyNotMSE() {
             </>
           )}
         </Plot>
-        <Plot x={[-8, 8]} y={[0, 1.05]} width={420} height={280} xLabel="logit z" yLabel="|gradient| w.r.t. z" ariaLabel="Gradient magnitudes of log loss and squared error">
+        <Plot x={[-8, 8]} y={[0, 1.05]} width={420} height={280} xLabel="score z" yLabel="size of push" ariaLabel="Size of the push from log loss and from squared error">
           {(s) => (
             <>
               <FnPath s={s} f={(t) => 1 - sigmoid(t)} color={C.blue} width={2.5} />

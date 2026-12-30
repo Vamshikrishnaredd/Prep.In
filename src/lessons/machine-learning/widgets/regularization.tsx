@@ -120,7 +120,7 @@ function GeoPlot({
     <Plot
       x={[-range, range]}
       y={[-range, range]}
-      ariaLabel="Coefficient space with loss contours, penalty region and constrained optimum"
+      ariaLabel="A map of the two weights w1 and w2, with rings of equal miss, the allowed region and the best allowed point"
       axes="origin"
       equal
       grid
@@ -140,7 +140,7 @@ function GeoPlot({
             <Polyline key={`r-${d.sh.label}`} s={s} points={d.ring} color={d.sh.color} fill={d.sh.color} fillOpacity={0.1} closed />
           ))}
           {data.map((d) => (
-            <Dot key={`o-${d.sh.label}`} s={s} x={d.opt[0]} y={d.opt[1]} r={6} color={d.sh.color} title={`${d.sh.label} optimum`} />
+            <Dot key={`o-${d.sh.label}`} s={s} x={d.opt[0]} y={d.opt[1]} r={6} color={d.sh.color} title={`${d.sh.label} answer`} />
           ))}
           <DragPoint s={s} x={ws[0]} y={ws[1]} onChange={onDrag} color={C.ink} r={8} label="OLS" step={0.05} xRange={[-range + 0.2, range - 0.2]} yRange={[-range + 0.2, range - 0.2]} />
         </>
@@ -167,20 +167,20 @@ export function ConstraintGeometry() {
   const zero2 = isZero(opt2[0]) || isZero(opt2[1]);
   return (
     <Figure
-      title="Where the loss ellipse first touches the penalty region"
-      caption="Drag the black OLS point and change the budget. Rings are loss contours; the orange diamond is |w1|+|w2| ≤ t, the blue circle is ‖w‖₂ ≤ t. The dots are the constrained optima."
+      title="The best point you can afford: diamond or circle"
+      caption="The black point (OLS) is the best pair of weights with no limit. Points on one ring miss the data equally. L1 allows the orange diamond, |w1| + |w2| ≤ t. L2 allows the blue circle, √(w1² + w2²) ≤ t. Each coloured dot is the best allowed point."
       tag="Drag + slide"
-      controls={<Slider label="Budget t (small t = large λ)" value={t} onChange={setT} min={0.1} max={4} step={0.05} format={(v) => fmt(v, 2)} />}
+      controls={<Slider label="Budget t (small budget = big fee λ)" value={t} onChange={setT} min={0.1} max={4} step={0.05} format={(v) => fmt(v, 2)} />}
     >
       <GeoPlot Q={Q1} ws={ws} onDrag={(x, y) => setWs([x, y])} shapes={shapes} />
       <Readouts cols={4}>
-        <Readout label="L1 optimum" value={`(${fmt(opt1[0], 2)}, ${fmt(opt1[1], 2)})`} color={C.orange} sub={zero1 ? "a coefficient is exactly 0" : "both non-zero"} />
-        <Readout label="L2 optimum" value={`(${fmt(opt2[0], 2)}, ${fmt(opt2[1], 2)})`} color={C.blue} sub={zero2 ? "a coefficient is 0" : "both non-zero, just shrunk"} />
-        <Readout label="OLS" value={`(${fmt(ws[0], 2)}, ${fmt(ws[1], 2)})`} sub="unconstrained" />
-        <Readout label="Loss gap L1 / L2" value={`${fmt(lossAt(Q1, ws, opt1[0], opt1[1]), 2)} / ${fmt(lossAt(Q1, ws, opt2[0], opt2[1]), 2)}`} sub="excess loss over OLS" />
+        <Readout label="L1 (lasso) answer" value={`(${fmt(opt1[0], 2)}, ${fmt(opt1[1], 2)})`} color={C.orange} sub={zero1 ? "a weight is exactly 0" : "both non-zero"} />
+        <Readout label="L2 (ridge) answer" value={`(${fmt(opt2[0], 2)}, ${fmt(opt2[1], 2)})`} color={C.blue} sub={zero2 ? "a weight is 0" : "both non-zero"} />
+        <Readout label="OLS" value={`(${fmt(ws[0], 2)}, ${fmt(ws[1], 2)})`} sub="no limit" />
+        <Readout label="Extra miss L1 / L2" value={`${fmt(lossAt(Q1, ws, opt1[0], opt1[1]), 2)} / ${fmt(lossAt(Q1, ws, opt2[0], opt2[1]), 2)}`} sub="more than at OLS" />
       </Readouts>
       <p className="mt-2 text-sm" style={{ color: C.muted }}>
-        Try it: park OLS near an axis (small w2) and shrink t. The contour hits the diamond at a corner, so w2 = 0. The circle has no corners, so w2 only shrinks.
+        Try it: drag OLS close to the w1 axis (small w2) and lower t. The ring meets the diamond at a corner, so w2 = 0. The circle has no corners, so w2 stays away from 0.
       </p>
     </Figure>
   );
@@ -203,8 +203,8 @@ export function ElasticNetGeometry() {
   const optE = useMemo(() => constrainedOptimum(Q2, ws, shapes[1]), [ws, shapes]);
   return (
     <Figure
-      title="Elastic net: a diamond with its corners rounded"
-      caption="Two highly correlated features (long, thin ellipse). The green region is α|w|₁ + (1−α)‖w‖₂² ≤ t. Slide α from 1 (pure lasso, orange) down to 0 (pure ridge)."
+      title="Elastic net: a diamond with bulging sides"
+      caption="Two inputs that move together, so the rings of equal miss are long and thin. The green region is α(|w1| + |w2|) + (1−α)(w1² + w2²) ≤ t. Slide α from 1 (pure lasso, orange) down to 0 (pure ridge)."
       tag="Slide"
       controls={
         <div className="grid gap-3 sm:grid-cols-2">
@@ -215,8 +215,8 @@ export function ElasticNetGeometry() {
     >
       <GeoPlot Q={Q2} ws={ws} onDrag={(x, y) => setWs([x, y])} shapes={shapes} />
       <Readouts cols={2}>
-        <Readout label="Lasso optimum" value={`(${fmt(optL[0], 2)}, ${fmt(optL[1], 2)})`} color={C.orange} sub={isZero(optL[0]) || isZero(optL[1]) ? "picks one of the pair" : "shares weight"} />
-        <Readout label="Elastic net optimum" value={`(${fmt(optE[0], 2)}, ${fmt(optE[1], 2)})`} color={C.green} sub={isZero(optE[0]) || isZero(optE[1]) ? "still sparse" : "weight shared across the pair"} />
+        <Readout label="Lasso answer" value={`(${fmt(optL[0], 2)}, ${fmt(optL[1], 2)})`} color={C.orange} sub={isZero(optL[0]) || isZero(optL[1]) ? "keeps only one of the two" : "both get weight"} />
+        <Readout label="Elastic net answer" value={`(${fmt(optE[0], 2)}, ${fmt(optE[1], 2)})`} color={C.green} sub={isZero(optE[0]) || isZero(optE[1]) ? "one weight is still 0" : "both get weight"} />
       </Readouts>
     </Figure>
   );
@@ -323,17 +323,17 @@ export function CoefficientPaths() {
   const bound = Math.max(...wR.map(Math.abs), ...wL.map(Math.abs), 0.5);
   return (
     <Figure
-      title="Coefficient paths: ridge shrinks, lasso kills"
-      caption="Six standardised features; x3 is correlated with x1 and x5 with x2. True effects (raw scale): 3, −2, 0, 1.5, 0, 0.5. Sweep λ and watch the coefficients."
+      title="Six weights as the fee grows: ridge shrinks, lasso removes"
+      caption="Six inputs, all put on the same scale. x3 moves with x1, and x5 moves with x2. The made-up data used these true weights (before rescaling): 3, −2, 0, 1.5, 0, 0.5. Slide λ to the right and watch the weights."
       tag="Slide"
       controls={
         <div className="grid gap-3 sm:grid-cols-2">
-          <Segmented label="Penalty" value={method} onChange={setMethod} options={[{ value: "ridge", label: "Ridge (L2)" }, { value: "lasso", label: "Lasso (L1)" }]} />
+          <Segmented label="Type of fee" value={method} onChange={setMethod} options={[{ value: "ridge", label: "Ridge (L2)" }, { value: "lasso", label: "Lasso (L1)" }]} />
           <Slider label="log10 λ" value={logLam} onChange={setLogLam} min={PX0} max={PX1} step={0.02} format={(v) => `${fmt(v, 2)}  (λ=${fmt(10 ** v, 3)})`} />
         </div>
       }
     >
-      <Plot x={[PX0, PX1]} y={[-paths.ymax, paths.ymax]} ariaLabel="Coefficient paths versus log lambda" xLabel="log10 λ  (more regularisation →)" yLabel="coefficient" axes="frame" height={320} grid>
+      <Plot x={[PX0, PX1]} y={[-paths.ymax, paths.ymax]} ariaLabel="Each weight plotted against log lambda" xLabel="log10 λ  (bigger fee →)" yLabel="weight" axes="frame" height={320} grid>
         {(s) => (
           <>
             <HLine s={s} y={0} color={C.grid} />
@@ -352,7 +352,7 @@ export function CoefficientPaths() {
         {([["Ridge", wR, zerosR], ["Lasso", wL, zerosL]] as const).map(([name, w, z]) => (
           <div key={name}>
             <div className="mb-1 text-sm font-medium" style={{ color: C.text }}>
-              {name}: {z} of 6 coefficients exactly zero
+              {name}: {z} of 6 weights exactly zero
             </div>
             {FEATURES.map((f, j) => {
               const pct = (Math.abs(w[j]) / bound) * 50;
@@ -448,12 +448,12 @@ export function PolyOverfit() {
   const ymax = 1;
   return (
     <Figure
-      title="A degree-9 polynomial on 14 points, tamed by λ"
-      caption="The dashed grey curve is the true function; the noise sd is 0.3, so the best possible validation MSE is about 0.09. Increase λ and the wiggles flatten; push too far and the fit underfits."
+      title="A very bendy curve on 14 points, calmed by λ"
+      caption="The curve is a degree-9 polynomial (powers of x up to x⁹). Train MSE is the average squared miss on the 14 dots. Validation MSE is the same on 80 new points. The dashed grey curve is the truth. The random noise is about 0.3, so about 0.09 is the best validation MSE to expect. Raise λ and the wiggles flatten. Raise it too far and the curve misses the shape."
       tag="Slide"
       controls={<Slider label="log10 λ" value={logLam} onChange={setLogLam} min={-7} max={1} step={0.05} format={(v) => `${fmt(v, 2)}  (λ=${fmt(10 ** v, 6, true)})`} />}
     >
-      <Plot x={[0, 1]} y={[-2, 2]} ariaLabel="Polynomial fit to noisy sine data" axes="frame" xLabel="x" yLabel="y" height={300} grid>
+      <Plot x={[0, 1]} y={[-2, 2]} ariaLabel="A bendy curve fitted to 14 noisy points from a wave" axes="frame" xLabel="x" yLabel="y" height={300} grid>
         {(s) => (
           <>
             <Polyline s={s} points={truth} color={C.muted} width={1.5} dash="5 4" />
@@ -469,7 +469,7 @@ export function PolyOverfit() {
         <Readout label="Validation MSE" value={fmt(va, 3)} color={C.blue} sub={va < 1.15 * curve.best.va ? "near the best" : va > curve.best.va ? "worse than best" : ""} />
         <Readout label="Best λ on validation" value={`10^${fmt(curve.best.v, 1)}`} sub={`val MSE ${fmt(curve.best.va, 3)}`} />
       </Readouts>
-      <Plot x={[-7, 1]} y={[0, ymax]} ariaLabel="Train and validation error versus log lambda" axes="frame" xLabel="log10 λ" yLabel="MSE" height={240} grid>
+      <Plot x={[-7, 1]} y={[0, ymax]} ariaLabel="Error on the training points and on new points against log lambda" axes="frame" xLabel="log10 λ" yLabel="MSE" height={240} grid>
         {(s) => (
           <>
             <Polyline s={s} points={curve.rows.map((r) => [r.v, Math.min(r.tr, ymax)] as [number, number])} color={C.orange} width={2} />

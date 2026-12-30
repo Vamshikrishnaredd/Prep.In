@@ -321,8 +321,8 @@ export function OneHotVsDense() {
   const dData = OH.map((p) => OH.map((q) => cosine(p.v, q.v)));
   return (
     <Figure
-      title="One-hot vs dense: who is close to whom?"
-      caption="One-hot codes are all mutually perpendicular, so 'cat' is exactly as far from 'kitten' as from 'truck'. A learned dense code puts similar words near each other."
+      title="One-hot vs dense: which words are close?"
+      caption="Pick two words. In one-hot code “cat” is as far from “kitten” as from “truck”. In a dense code similar words get similar numbers."
       controls={
         <ControlGrid cols={2}>
           <Segmented label="Word A" options={opts} value={a} onChange={setA} size="sm" />
@@ -344,8 +344,8 @@ export function OneHotVsDense() {
             <Strip idx={wb.idx} color={C.orange} />
           </div>
           <Readouts cols={2}>
-            <Readout label="cosine" value={same ? "1.00" : "0.00"} sub="always 0 for different words" />
-            <Readout label="distance" value={same ? "0.00" : "1.41"} sub={"always √2"} />
+            <Readout label="cosine" value={same ? "1.00" : "0.00"} sub="0 for any two different words" />
+            <Readout label="distance" value={same ? "0.00" : "1.41"} sub={"√2 for any two different words"} />
           </Readouts>
           <div className="text-center text-xs text-zinc-500">pairwise cosine</div>
           <div className="flex justify-center">
@@ -353,7 +353,7 @@ export function OneHotVsDense() {
           </div>
         </div>
         <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3">
-          <div className="text-sm font-semibold text-zinc-800">Dense embedding: 6 learned numbers</div>
+          <div className="text-sm font-semibold text-zinc-800">Dense embedding: 6 numbers</div>
           <div className="space-y-1">
             <div className="text-xs text-zinc-500">E[{wa.w}] (a row of the embedding table)</div>
             <VectorCells values={wa.v} cell={36} digits={1} />
@@ -361,7 +361,7 @@ export function OneHotVsDense() {
             <VectorCells values={wb.v} cell={36} digits={1} />
           </div>
           <Readouts cols={2}>
-            <Readout label="cosine" value={fmt(dCos, 2)} color={C.green} sub="graded: related words score high" />
+            <Readout label="cosine" value={fmt(dCos, 2)} color={C.green} sub="higher for related words" />
             <Readout label="distance" value={fmt(dDist, 2)} color={C.green} />
           </Readouts>
           <div className="text-center text-xs text-zinc-500">pairwise cosine</div>
@@ -371,8 +371,8 @@ export function OneHotVsDense() {
         </div>
       </div>
       <Narration>
-        Same five words, two codes. Pick two different words: the one-hot side never changes (0 and {"√2"}), the dense side tells you which pairs are
-        related. Memory shrinks too: 10,000 numbers per word become 6 here (300 in real models).
+        Same five words, two codes. With two different words the one-hot side always shows 0 and {"√2"}. The dense side shows which pairs are related. It is
+        much shorter too: 6 numbers instead of 10,000. These 6 are made up; a real model learns hundreds or more.
       </Narration>
     </Figure>
   );
@@ -405,8 +405,8 @@ export function AnalogyMap() {
   const best = top[0].w;
   return (
     <Figure
-      title="A map of meaning, and arithmetic on it"
-      caption="36 hand-built word vectors (12 dimensions, drawn through a fixed 2-D projection). Pick a − b + c: the dashed arrow is the offset a−b, the red arrow replays it from c."
+      title="A map of meaning, and sums on it"
+      caption="36 word vectors built by hand, 12 numbers each, flattened to a flat picture. Pick a − b + c. The dashed arrow is the step from b to a. The red arrow takes the same step from c."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -429,7 +429,7 @@ export function AnalogyMap() {
             <WordSelect label={"c (add)"} value={c} onChange={setC} />
           </div>
           <Segmented
-            label="Rank neighbors by"
+            label="Rank neighbours by"
             options={[
               { value: "cosine", label: "cosine similarity" },
               { value: "euclid", label: "Euclidean distance" },
@@ -441,7 +441,7 @@ export function AnalogyMap() {
         </div>
       }
     >
-      <Plot x={[-10, 10]} y={[-10.5, 10.5]} width={640} height={440} phoneHeight={440} axes="none" ariaLabel="Two-dimensional map of word vectors with analogy arrows">
+      <Plot x={[-10, 10]} y={[-10.5, 10.5]} width={640} height={440} phoneHeight={440} axes="none" ariaLabel="Flat map of word vectors with arrows for the sum a minus b plus c">
         {(s) => (
           <>
             {pts.map(({ w, p }) => (
@@ -455,13 +455,13 @@ export function AnalogyMap() {
             <Dot s={s} x={pq[0]} y={pq[1]} r={11} color="transparent" stroke={C.green} strokeWidth={2.5} />
             <Arrow s={s} from={pb} to={pa} color={C.muted} dash="6 4" width={2.25} />
             <Arrow s={s} from={pc} to={pq} color={C.red} width={2.75} />
-            <Dot s={s} x={pq[0]} y={pq[1]} r={4} color={C.red} title="query vector" />
+            <Dot s={s} x={pq[0]} y={pq[1]} r={4} color={C.red} title="result of the sum" />
           </>
         )}
       </Plot>
       <Legend items={GROUP_LABEL.map(([g, label]) => ({ label, color: GROUP_COLOR[g] }))} />
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <NeighborList title="Nearest words to the query point (inputs excluded)" rows={top} metric={metric} highlight={best} />
+        <NeighborList title="Nearest words to the result (inputs left out)" rows={top} metric={metric} highlight={best} />
         <div className="rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-700">
           <div className="font-mono text-base text-zinc-900">
             {a} {"−"} {b} + {c} {"≈"} <span className="font-bold" style={{ color: C.green }}>{best}</span>
@@ -471,11 +471,11 @@ export function AnalogyMap() {
               Expected answer: <b>{preset.expect}</b> {best === preset.expect ? "(found)" : "(not the top hit here)"}.
             </p>
           ) : (
-            <p className="mt-2">Custom query. Odd combinations still return something: the search always returns the nearest word, sensible or not.</p>
+            <p className="mt-2">Your own sum. The search always returns the nearest word, even when the sum makes no sense.</p>
           )}
           <p className="mt-2 text-xs text-zinc-500">
-            As in gensim&apos;s <code>most_similar</code>, the three input words are removed from the candidates; otherwise &quot;{c}&quot; or &quot;{a}&quot; is
-            often the nearest word to the query.
+            The three input words are left out of the search, as gensim&apos;s <code>most_similar</code> does. With real embeddings, “{a}” or “{c}” would often
+            be the nearest word to the result.
           </p>
         </div>
       </div>
@@ -500,8 +500,8 @@ export function ContextWindow() {
   const ctxTint = mix(C.orange, "#ffffff", 0.55);
   return (
     <Figure
-      title="Sliding a context window over text"
-      caption="Self-supervision for free: the 'label' of each training example is just a neighboring word."
+      title="Slide a window along a sentence"
+      caption="Press play or tap a word. The text supplies its own answers: what you guess is a word that is really there."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
@@ -536,7 +536,7 @@ export function ContextWindow() {
       </div>
       <div className="mt-2 rounded-xl border border-zinc-200 bg-white p-3">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {mode === "skip" ? "Training pairs (center → context)" : "Training example (context bag → center)"}
+          {mode === "skip" ? "Training pairs (centre → neighbour)" : "Training example (all neighbours → centre)"}
         </div>
         {mode === "skip" ? (
           <div className="flex flex-wrap gap-2">
@@ -553,13 +553,13 @@ export function ContextWindow() {
         )}
       </div>
       <Readouts cols={3}>
-        <Readout label="center word" value={SENT[ci]} color={C.blue} />
+        <Readout label="centre word" value={SENT[ci]} color={C.blue} />
         <Readout label="examples at this position" value={mode === "skip" ? String(ctxIdx.length) : "1"} />
         <Readout label="examples in the sentence" value={mode === "skip" ? String(total) : String(SENT.length)} sub={mode === "skip" ? "window edges give fewer" : "one per position"} />
       </Readouts>
       <Narration>
-        Skip-gram turns one sentence into many (center, context) pairs, so rare words still get several updates. CBOW averages the context vectors and predicts the
-        center: fewer, smoother examples, faster to train, a bit worse on rare words.
+        Skip-gram turns one sentence into many (centre, neighbour) pairs, so rare words still get several turns to learn. CBOW averages the neighbours and guesses
+        the centre: fewer examples, faster to train, a bit worse on rare words.
       </Narration>
     </Figure>
   );
@@ -570,9 +570,9 @@ export function ContextWindow() {
 /* ------------------------------------------------------------------ */
 const EPOCHS = 60;
 const TRACKED: [string, string, string, string][] = [
-  ["cat", "dog", C.blue, "cat – dog (same contexts)"],
-  ["car", "truck", C.green, "car – truck (same contexts)"],
-  ["cat", "car", C.red, "cat – car (different contexts)"],
+  ["cat", "dog", C.blue, "cat – dog (same neighbours)"],
+  ["car", "truck", C.green, "car – truck (same neighbours)"],
+  ["cat", "car", C.red, "cat – car (different neighbours)"],
 ];
 
 export function SgnsTrainer() {
@@ -598,13 +598,13 @@ export function SgnsTrainer() {
     .slice(0, 6);
   return (
     <Figure
-      title="Training word2vec (skip-gram + negative sampling) live"
-      caption={`Corpus: 24 tiny sentences, ${CORPUS.vocab.length} words, ${run.nPairs} (center, context) pairs per epoch. Each pair is pushed together; ${k} random 'negative' words are pushed apart.`}
+      title="Watch word2vec learn (skip-gram with negative sampling)"
+      caption={`24 tiny sentences, ${CORPUS.vocab.length} different words, ${run.nPairs} (centre, neighbour) pairs. One epoch is one pass over all pairs. Each real pair is pulled together; ${k} random words are pushed away.`}
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
-            <Slider label="Negatives per pair (k)" value={k} onChange={setK} min={1} max={10} step={1} />
-            <Slider label="Embedding size" value={dim} onChange={setDim} min={2} max={16} step={1} />
+            <Slider label="Random words per pair (k)" value={k} onChange={setK} min={1} max={10} step={1} />
+            <Slider label="Numbers per word" value={dim} onChange={setDim} min={2} max={16} step={1} />
             <Slider label="Learning rate" value={lr} onChange={setLr} min={0.01} max={0.2} step={0.01} format={(v) => v.toFixed(2)} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-2">
@@ -626,7 +626,7 @@ export function SgnsTrainer() {
                 setSeed(newSeed());
               }}
             >
-              New random init
+              New random start
             </Button>
             <div className="min-w-[220px] flex-1">
               <Slider
@@ -645,7 +645,7 @@ export function SgnsTrainer() {
         </div>
       }
     >
-      <Plot x={[0, EPOCHS]} y={[-0.6, 1]} width={560} height={280} xLabel="epoch" yLabel="cosine similarity" ariaLabel="Cosine similarity of word pairs over training epochs">
+      <Plot x={[0, EPOCHS]} y={[-0.6, 1]} width={560} height={280} xLabel="epoch" yLabel="cosine similarity" ariaLabel="Cosine similarity of three word pairs as training goes on">
         {(s) => (
           <>
             {TRACKED.map(([, , color], t) => (
@@ -663,7 +663,7 @@ export function SgnsTrainer() {
         {TRACKED.map(([, , color, label], t) => (
           <Readout key={t} label={label.split(" (")[0]} value={fmt(run.cos[epoch][t], 2)} color={color} />
         ))}
-        <Readout label="avg SGNS loss" value={fmt(run.loss[epoch], 3)} sub={epoch === 0 ? `(1+k)·ln2 at init` : "per pair"} />
+        <Readout label="average loss" value={fmt(run.loss[epoch], 3)} sub={epoch === 0 ? `(1+k)·ln2 at the start` : "per pair"} />
       </Readouts>
       <div className="mt-3 rounded-xl border border-zinc-200 bg-white p-3">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Nearest words to &quot;cat&quot; at epoch {epoch}</div>
@@ -680,8 +680,8 @@ export function SgnsTrainer() {
         </div>
       </div>
       <Narration>
-        Nobody told the model that cat and dog are related. They simply appear next to the same words (&quot;soft&quot;, &quot;furry&quot;, &quot;sleeps&quot;), so gradient descent drags their
-        vectors the same way. Cat and car share only filler words like &quot;the&quot; and &quot;my&quot;, so that similarity stays low.
+        Nobody told the model that cat and dog are related. They appear next to the same words (“soft”, “furry”, “sleeps”), so training moves their vectors the
+        same way. Cat and car share only common words like “the” and “my”, so their line should end below the other two.
       </Narration>
     </Figure>
   );
@@ -701,13 +701,13 @@ export function MetricLab() {
   const norm = Math.sqrt(q.reduce((s, x) => s + x * x, 0));
   return (
     <Figure
-      title="Cosine vs Euclidean nearest neighbors"
-      caption="Stretch the query vector without changing its direction. Cosine only sees direction; Euclidean distance also sees length."
+      title="Cosine vs Euclidean nearest neighbours"
+      caption="Stretch the query (the search word’s vector) without turning it. Cosine sees only direction. Euclidean (straight-line) distance also sees length."
       controls={
         <ControlGrid cols={3}>
           <WordSelect label="Query word" value={word} onChange={setWord} />
-          <Slider label="Scale the query vector" value={scale} onChange={setScale} min={0.2} max={4} step={0.1} format={(v) => `×${v.toFixed(1)}`} />
-          <Toggle label="L2-normalize every vector first" checked={normalize} onChange={setNormalize} />
+          <Slider label="Stretch the query vector" value={scale} onChange={setScale} min={0.2} max={4} step={0.1} format={(v) => `×${v.toFixed(1)}`} />
+          <Toggle label="Give every vector length 1 first" checked={normalize} onChange={setNormalize} />
         </ControlGrid>
       }
     >
@@ -716,13 +716,13 @@ export function MetricLab() {
         <NeighborList title="By Euclidean distance" rows={byEuc} metric="euclid" />
       </div>
       <Readouts cols={3}>
-        <Readout label={"query length ‖q‖"} value={fmt(normalize ? 1 : norm, 2)} />
+        <Readout label={"query length"} value={fmt(normalize ? 1 : norm, 2)} />
         <Readout label="top hit (cosine)" value={byCos[0].w} color={C.blue} />
         <Readout label="top hit (Euclid)" value={byEuc[0].w} color={C.orange} sub={same ? "same ranking" : "rankings differ"} />
       </Readouts>
       <Narration>
-        Try scale &lt; 0.6 and scale &gt; 2: the cosine column never moves, the Euclidean column does. Switch on normalization and the two columns agree exactly,
-        because for unit vectors {"‖a−b‖² = 2 − 2·cos(a,b)"}.
+        Stretch to 0.5, then to 2: the cosine column never moves, the Euclidean column does. Now give every vector length 1. The two columns agree exactly,
+        because then {"distance² = 2 − 2·cosine"}.
       </Narration>
     </Figure>
   );

@@ -266,21 +266,21 @@ export function MarginExplorer() {
   };
 
   let message: string;
-  if (!valid) message = "Your line misclassifies a point (red ring). A separating line needs every point on its own side.";
-  else if (!opt.separable) message = "After your edits the classes overlap, so no hard-margin solution exists. Drag a point back until a line can separate them.";
-  else if (ratio > 0.995) message = "You found the maximum-margin line: the street cannot get any wider.";
-  else message = `Your street is ${fmt(ratio * 100, 0)}% as wide as the widest possible one. Tilt and shift the line, or press Snap.`;
+  if (!valid) message = "Your line puts a point on the wrong side (red ring). Every point must be on its own side.";
+  else if (!opt.separable) message = "The two groups are now mixed, so no straight road without rule breaking exists. Drag a point back until one line can split them.";
+  else if (ratio > 0.995) message = "You found the best line: the road cannot get any wider.";
+  else message = `Your road is ${fmt(ratio * 100, 0)}% as wide as the widest possible one. Tilt and shift the line, or press Snap.`;
 
   return (
     <Figure
-      title="Drag the line and the points: widest street wins"
-      caption="Drag the two line handles (or any point). The shaded street reaches out until it touches the nearest point; the rings mark the points that pin it."
+      title="Drag the line and the points: the widest road wins"
+      caption="Drag the two violet handles (or any point). The shaded road widens until it touches the nearest point. Dashed rings mark the points it touches."
       tag="Hard margin"
       controls={
         <ControlGrid cols={3}>
-          <Toggle label="Show the SVM solution" checked={showOpt} onChange={setShowOpt} />
+          <Toggle label="Show the best road" checked={showOpt} onChange={setShowOpt} />
           <Button variant="secondary" size="sm" onClick={snap} disabled={!opt.separable}>
-            Snap my line to the optimum
+            Snap my line to the best
           </Button>
           <Button variant="ghost" size="sm" onClick={reset}>
             Reset
@@ -288,7 +288,7 @@ export function MarginExplorer() {
         </ControlGrid>
       }
     >
-      <Plot x={[0, 10]} y={[0, 10]} height={380} ariaLabel="Two separable classes with a draggable separating line and its margin" axes="frame">
+      <Plot x={[0, 10]} y={[0, 10]} height={380} ariaLabel="Two groups of points with a line you can drag and the road around it" axes="frame">
         {(s) => (
           <>
             {showOpt && opt.separable && (
@@ -344,10 +344,10 @@ export function MarginExplorer() {
         )}
       </Plot>
       <Readouts cols={4}>
-        <Readout label="Your margin" value={valid ? fmt(yourMargin, 2) : "invalid"} color={C.violet} sub="street width = 2 x nearest distance" />
-        <Readout label="Max margin 2/||w||" value={opt.separable ? fmt(opt.margin, 2) : "n/a"} color={C.green} sub="from the SVM solve" />
-        <Readout label="Support vectors" value={opt.separable ? String(nSv) : "n/a"} sub="points on the optimal street edge" />
-        <Readout label="Your width vs best" value={Number.isFinite(ratio) ? `${fmt(ratio * 100, 0)}%` : "n/a"} />
+        <Readout label="Your road width" value={valid ? fmt(yourMargin, 2) : "invalid"} color={C.violet} sub="2 x distance to nearest point" />
+        <Readout label="Widest: 2/||w||" value={opt.separable ? fmt(opt.margin, 2) : "n/a"} color={C.green} sub="the best road" />
+        <Readout label="Support vectors" value={opt.separable ? String(nSv) : "n/a"} sub="points touching the best road" />
+        <Readout label="Yours vs widest" value={Number.isFinite(ratio) ? `${fmt(ratio * 100, 0)}%` : "n/a"} />
       </Readouts>
       <p className="mt-3 text-sm text-muted">{message}</p>
     </Figure>
@@ -394,23 +394,23 @@ export function SoftMargin() {
 
   return (
     <Figure
-      title="Soft margin: pay for violations, or pay for a narrow street"
-      caption="Red segments are the slack of each point: how far it sits past its own street edge. C prices that slack against street width."
+      title="Soft margin: pay fines, or accept a narrow road"
+      caption="Each red line shows how far a point has gone past its own road edge. C sets how much that costs."
       tag="Soft margin"
       controls={
         <Slider
-          label="Penalty C (log scale)"
+          label="Price C (log scale)"
           value={lc}
           onChange={setLc}
           min={-2.5}
           max={2}
           step={0.05}
           format={(v) => `C = ${fmt(10 ** v, 3)}`}
-          hint="Small C: cheap violations, wide street. Large C: violations are expensive, street shrinks."
+          hint="Small C: fines are cheap, the road is wide. Large C: fines are expensive, the road shrinks."
         />
       }
     >
-      <Plot x={[0, 10]} y={[0, 10]} height={380} ariaLabel="Overlapping classes with a soft-margin SVM street and slack segments" axes="frame">
+      <Plot x={[0, 10]} y={[0, 10]} height={380} ariaLabel="Two overlapping groups with a soft-margin road and red lines for the points that break the rule" axes="frame">
         {(s) => (
           <>
             <Street s={s} o={o} d={dir} n={nrm} g={1 / fit.norm} color={C.violet} fillOpacity={0.13} />
@@ -437,14 +437,14 @@ export function SoftMargin() {
         )}
       </Plot>
       <Readouts cols={5}>
-        <Readout label="Street width" value={fmt(margin, 2)} sub="2 / ||w||" color={C.violet} />
-        <Readout label="Total hinge loss" value={fmt(fit.hinge, 2)} sub={`${nViol} points with slack`} color={C.red} />
-        <Readout label="Support vectors" value={String(nSv)} sub="on or inside the street" />
-        <Readout label="Train accuracy" value={`${fmt(trainAcc * 100, 1)}%`} sub={`${nWrong} misclassified`} />
-        <Readout label="Test accuracy" value={`${fmt(testAcc * 100, 1)}%`} sub="500 fresh points" />
+        <Readout label="Road width" value={fmt(margin, 2)} sub="2 / ||w||" color={C.violet} />
+        <Readout label="Total fines" value={fmt(fit.hinge, 2)} sub={`${nViol} points pay`} color={C.red} />
+        <Readout label="Support vectors" value={String(nSv)} sub="touching or breaking" />
+        <Readout label="Train accuracy" value={`${fmt(trainAcc * 100, 1)}%`} sub={`${nWrong} wrong`} />
+        <Readout label="Test accuracy" value={`${fmt(testAcc * 100, 1)}%`} sub="500 new points" />
       </Readouts>
       <p className="mt-3 text-sm text-muted">
-        {`Objective = 1/2||w||^2 + C * sum(hinge) = ${fmt(half, 2)} + ${fmt(Cc, 3)} x ${fmt(fit.hinge, 2)} = ${fmt(half + Cc * fit.hinge, 2)}. Ringed in red: points inside the street (dashed) or on the wrong side (solid). Black rings are support vectors sitting exactly on the street edge.`}
+        {`Cost = 1/2||w||^2 + C * total fines = ${fmt(half, 2)} + ${fmt(Cc, 3)} x ${fmt(fit.hinge, 2)} = ${fmt(half + Cc * fit.hinge, 2)}. Red rings: points inside the road on their own side (dashed) or on the wrong side (solid). Black rings: support vectors exactly on the road edge.`}
       </p>
     </Figure>
   );
@@ -496,19 +496,19 @@ export function LiftToThirdDimension() {
 
   return (
     <Figure
-      title="Lift (x, y) to (x, y, x^2 + y^2): the circle becomes a plane"
-      caption="Slide the lift from 0 to 1 and watch the inner disc rise less than the outer ring. Then move the plane z = c: its footprint on the floor is a circle."
-      tag="Kernel idea"
+      title="Add a height x^2 + y^2: a flat sheet can now split the groups"
+      caption="Slide the lift from 0 to 1: the outer ring rises more than the inner disc. Then move the flat sheet z = c. It makes a circle on the floor."
+      tag="Adding a new number"
       controls={
         <ControlGrid cols={3}>
-          <Slider label="Lift amount" value={t} onChange={setT} min={0} max={1} step={0.02} format={(v) => `${fmt(v, 2)} x (x^2+y^2)`} hint="1.00 = the true feature map" />
-          <Slider label="Plane height c" value={c} onChange={setC} min={0.2} max={8} step={0.1} format={(v) => `z = ${fmt(v, 1)}`} />
+          <Slider label="Lift amount" value={t} onChange={setT} min={0} max={1} step={0.02} format={(v) => `${fmt(v, 2)} x (x^2+y^2)`} hint="1.00 = the full height x^2 + y^2" />
+          <Slider label="Sheet (plane) height c" value={c} onChange={setC} min={0.2} max={8} step={0.1} format={(v) => `z = ${fmt(v, 1)}`} />
           <Slider label="Rotate view" value={rot} onChange={setRot} min={-70} max={70} step={1} format={(v) => `${fmt(v, 0)} deg`} />
         </ControlGrid>
       }
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
-        <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full" role="img" aria-label="Pseudo-3D view of the circles dataset lifted by x squared plus y squared, with a separating plane">
+        <svg viewBox={`0 0 ${VW} ${VH}`} className="w-full" role="img" aria-label="3D-style view of a disc and a ring of points raised by x squared plus y squared, with a flat sheet between them">
           <polygon points={`${corner(-R, -R, 0)} ${corner(R, -R, 0)} ${corner(R, R, 0)} ${corner(-R, R, 0)}`} fill={C.grid} fillOpacity={0.35} stroke={C.muted} strokeWidth={1} />
           {gridLines.map((g) => (
             <g key={`gl-${g}`} stroke={C.muted} strokeOpacity={0.4} strokeWidth={0.7}>
@@ -538,7 +538,7 @@ export function LiftToThirdDimension() {
             {`z = ${fmt(t, 2)} (x² + y²)`}
           </text>
         </svg>
-        <Plot x={[-3.3, 3.3]} y={[-3.3, 3.3]} width={360} height={352} ariaLabel="Original two-dimensional space with the circle that the separating plane casts onto the floor" axes="frame">
+        <Plot x={[-3.3, 3.3]} y={[-3.3, 3.3]} width={360} height={352} ariaLabel="The flat view from above, with the circle that the sheet makes on the floor" axes="frame">
           {(s) => (
             <>
               {Number.isFinite(circleR) && circleR < 6 && (
@@ -552,9 +552,9 @@ export function LiftToThirdDimension() {
         </Plot>
       </div>
       <Readouts cols={3}>
-        <Readout label="Plane accuracy" value={`${fmt(acc * 100, 0)}%`} sub={`${nWrong} points on the wrong side`} color={acc === 1 ? C.green : C.red} />
-        <Readout label="Plane in 3D" value={`z = ${fmt(c, 1)}`} sub="a flat, linear boundary" />
-        <Readout label="Same boundary in 2D" value={Number.isFinite(circleR) ? `radius ${fmt(circleR, 2)}` : "none yet"} sub="r = sqrt(c / lift)" color={C.violet} />
+        <Readout label="Sheet accuracy" value={`${fmt(acc * 100, 0)}%`} sub={`${nWrong} points on the wrong side`} color={acc === 1 ? C.green : C.red} />
+        <Readout label="Sheet in 3D" value={`z = ${fmt(c, 1)}`} sub="a flat border" />
+        <Readout label="Same border in 2D" value={Number.isFinite(circleR) ? `radius ${fmt(circleR, 2)}` : "none yet"} sub="r = sqrt(c / lift)" color={C.violet} />
       </Readouts>
     </Figure>
   );
@@ -592,26 +592,26 @@ export function RbfBoundary() {
 
   const nSv = fit.m.sv.length;
   let regime: string;
-  if (kern === "linear") regime = "A straight line cannot follow this shape: high bias, whatever C you pick.";
-  else if (fit.train >= 0.99 && fit.train - fit.test > 0.05) regime = "Memorising: islands around single points. Training accuracy is perfect but test accuracy drops (high variance).";
-  else if (fit.train < 0.88) regime = "Too smooth: the boundary cannot bend enough to follow the data (high bias).";
-  else regime = "Balanced: a smooth boundary with similar train and test accuracy.";
+  if (kern === "linear") regime = "A straight line cannot follow this shape, whatever C you pick: too simple (high bias).";
+  else if (fit.train >= 0.99 && fit.train - fit.test > 0.05) regime = "Memorising: islands around single points. Training accuracy is near perfect but test accuracy drops (high variance).";
+  else if (fit.train < 0.88) regime = "Too smooth: the border cannot bend enough to follow the data (high bias).";
+  else regime = "Balanced: a smooth border with similar train and test accuracy.";
 
   return (
     <Figure
       title="RBF kernel SVM: tune gamma and C"
-      caption="Solid line: decision boundary f(x) = 0. Dashed lines: f(x) = +1 and -1. Ringed points are the support vectors; the shading deepens as the margin grows."
+      caption="Solid line: the border (score 0). Dashed lines: score +1 and -1. Ringed points are support vectors. Darker shading means a score further from 0."
       tag="Kernel SVM"
       controls={
         <ControlGrid cols={2}>
           <Segmented label="Data" options={[{ value: "moons", label: "Two moons" }, { value: "circles", label: "Circles" }]} value={ds} onChange={setDs} />
           <Segmented label="Kernel" options={[{ value: "rbf", label: "RBF" }, { value: "linear", label: "Linear" }]} value={kern} onChange={setKern} />
-          <Slider label="gamma (kernel width)" value={lg} onChange={setLg} min={-1.5} max={1.7} step={0.05} disabled={kern === "linear"} format={(v) => `gamma = ${fmt(10 ** v, 2)}`} hint="Large gamma: each point only influences its immediate surroundings." />
-          <Slider label="C (slack penalty)" value={lc} onChange={setLc} min={-1} max={3} step={0.05} format={(v) => `C = ${fmt(10 ** v, 2)}`} />
+          <Slider label="gamma (how local)" value={lg} onChange={setLg} min={-1.5} max={1.7} step={0.05} disabled={kern === "linear"} format={(v) => `gamma = ${fmt(10 ** v, 2)}`} hint="Large gamma: each point only affects its close neighbours." />
+          <Slider label="C (price of fines)" value={lc} onChange={setLc} min={-1} max={3} step={0.05} format={(v) => `C = ${fmt(10 ** v, 2)}`} />
         </ControlGrid>
       }
     >
-      <Plot x={D.x} y={D.y} height={340} ariaLabel="Kernel SVM decision regions on a nonlinear two-class dataset" axes="frame">
+      <Plot x={D.x} y={D.y} height={340} ariaLabel="Areas the kernel SVM colours for each group, on data with a curved pattern" axes="frame">
         {(s) => (
           <>
             <RegionFill s={s} grid={fit.grid} color={tintOf} />
@@ -630,8 +630,8 @@ export function RbfBoundary() {
       <Readouts cols={4}>
         <Readout label="Support vectors" value={`${nSv} / ${D.train.length}`} sub={`${fmt((nSv / D.train.length) * 100, 0)}% of the data`} />
         <Readout label="Train accuracy" value={`${fmt(fit.train * 100, 1)}%`} />
-        <Readout label="Test accuracy" value={`${fmt(fit.test * 100, 1)}%`} sub="300 fresh points" color={C.violet} />
-        <Readout label="Kernel reach" value={kern === "rbf" ? fmt(1 / Math.sqrt(2 * g), 2) : "n/a"} sub="sigma = 1 / sqrt(2 gamma)" />
+        <Readout label="Test accuracy" value={`${fmt(fit.test * 100, 1)}%`} sub="300 new points" color={C.violet} />
+        <Readout label="Reach of a point" value={kern === "rbf" ? fmt(1 / Math.sqrt(2 * g), 2) : "n/a"} sub="sigma = 1 / sqrt(2 gamma)" />
       </Readouts>
       <p className="mt-3 text-sm text-muted">{regime}</p>
     </Figure>

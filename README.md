@@ -5,15 +5,18 @@ through the algorithm, run the simulation, and watch the result change. No walls
 
 ## What's inside
 
-13 tracks, each ordered from **Basics** to **Core** to **Advanced**:
+18 tracks, each ordered from **Basics** to **Core** to **Advanced**:
 
 | Group | Tracks |
 | --- | --- |
 | Coding | Python for Data Science · Data Structures & Algorithms · SQL for Analytics |
 | Math foundations | Linear Algebra · Calculus & Optimization · Probability · Statistics & Experimentation |
-| Machine learning | Machine Learning · Deep Learning |
+| Machine learning | Machine Learning · Deep Learning · Generative AI & LLMs · Model Interpretability |
 | Systems | System Design · OS & Networking |
 | Interview edge | Puzzles & Brainteasers |
+| Aptitude for exams | Quantitative Aptitude · Reasoning |
+| Finance certifications | NISM Research Analyst |
+| House & Vastu | Vastu |
 
 Every lesson follows the same shape: a short lead, sections that climb from the basic picture to senior-level depth, at least
 three interactive figures, quick checks aimed at real misconceptions, formulas explained in words, code where an interviewer

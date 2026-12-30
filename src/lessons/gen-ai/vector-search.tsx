@@ -32,43 +32,85 @@ export default function Lesson() {
   return (
     <>
       <Lead>
-        An LLM cannot read your whole company wiki on every question. So we first <em>find</em> the few passages that matter.
-        To do that, an embedding model turns each text into a list of numbers (a vector), and we search for the vectors
-        closest to the question. This lesson is the retrieval half of RAG: what an embedding is, how to measure closeness,
-        and how to search millions of vectors without checking each one.
+        You are on a big street map and want the nearest tea stall. A computer has the same problem when it hunts for the passages closest in meaning to
+        your question. This lesson shows how it turns text into positions, measures closeness, and searches millions of them without checking each one.
       </Lead>
 
       <BigIdea
-        hook="Meaning becomes position: embed every text as a point, then searching means finding the nearest points to the question."
-        because="An embedding model is trained so that texts with similar meaning land close together. Closeness replaces keyword matching. To stay fast on millions of points, an index checks only a small part of the space and accepts a small chance of missing a neighbour."
-        mnemonic="One ruler for everything: embed the documents and the questions with the same model."
+        hook="Meaning becomes position: turn every text into a point. Then searching means finding the points nearest to the question."
+        because="A trained program, called an embedding model, places texts with similar meaning close together. So closeness can stand in for matching words. With millions of points, a shortcut called an index checks only a small part of them. The price: it can miss a near one."
+        mnemonic="One ruler for everything: turn documents and questions into points with the same model."
       >
         <NearestPicture />
       </BigIdea>
 
+      <Section id="by-hand" title="The nearest tea stall" eyebrow="Start here">
+        <p>
+          Eight tea stalls sit on a street map. Each position is written as (blocks across, blocks up). A road runs straight up the map at 5 blocks
+          across. You stand at (4, 5), just west of it. You walk along streets, so the gap to a stall is blocks across plus blocks up.
+        </p>
+        <p>West of the road: A (1, 8), B (2, 3), C (2, 6), D (1, 1). East of it: E (6, 5), F (8, 8), G (9, 2), H (7, 1).</p>
+        <QuickCheck
+          kind="predict"
+          question="To save time, you check only the 4 stalls on your side of the road. Will you find the closest stall?"
+          options={["Yes: the closest stall is always on your side", "Not for sure: a closer one can be just across the road", "Yes, because half of the stalls are enough"]}
+          answer={1}
+          explanation="Not for sure. Your side’s best is C, 3 blocks away. E is only 2 blocks away, just across the road, and you never looked at it."
+        />
+        <CompareTable
+          head={["How you search", "Checks", "3 closest"]}
+          rows={[
+            ["All stalls", "8", "E 2, C 3, B 4"],
+            ["Your side", "4", "C 3, B 4, A 6"],
+          ]}
+          caption="Each letter is followed by its walk in blocks."
+        />
+        <p>
+          Checking half the stalls did half the work. But you found only 2 of the true 3 closest (C and B), and you missed the closest one, E.
+        </p>
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["A position written as numbers, like (4, 5)", "vector (for text, hundreds of numbers long)"],
+            ["How far apart two positions are", "distance (there are several ways to measure it)"],
+            ["Checking all 8 stalls", "exact search, or brute force"],
+            ["Checking only some stalls to save time", "approximate search"],
+            ["Sorting stalls into areas beforehand", "clustering; an index built this way is called IVF"],
+            ["Share of the true closest you found: 2 of 3", "recall (here recall@3)"],
+          ]}
+        />
+      </Section>
+
       <Section id="embeddings" title="Texts as points" eyebrow="Basics">
         <p>
-          A <strong>sentence embedding</strong> is a vector (a list of numbers) that an embedding model produces for a whole
-          sentence, paragraph or document. The model is trained so that texts with similar meaning get vectors that are close.
-          Real models output hundreds to thousands of numbers (768 and 1,536 are common). Here we use <strong>2</strong>, so you
-          can see them. The positions below are hand-placed; a real model would learn them.
+          A <strong>sentence embedding</strong> is a vector made for a whole sentence, paragraph or document. A program called an embedding model makes
+          it. The model is trained so that texts with similar meaning get vectors that are close. Real models output hundreds to thousands of numbers
+          (768 and 1,536 are common). Here we use <strong>2</strong>, so you can see them. The positions below were placed by hand; a real model would
+          learn them.
         </p>
         <p>
-          Why not just search for words? Because words and meaning are different things. “How do I get my money back?” and
-          “Refund policy for returned items” share <em>no</em> content word, yet they ask the same thing. “Track my order”
-          and “Track the storm” share a word, yet they have nothing to do with each other. A vector search compares meaning,
-          not spelling.
+          Why not just search for words? Because words and meaning are different things. “How do I get my money back?” and “Refund policy for returned
+          items” share <em>no</em> important word, yet they ask the same thing. “Track my order” and “Track the storm” share a word, yet they have
+          nothing to do with each other. A vector search compares meaning, not spelling.
         </p>
         <SemanticMapFigure />
         <Callout kind="note" title="How is the score computed here?">
-          Each sentence is a point (x, y). The score is the <strong>cosine similarity</strong> between the query vector and the
-          sentence vector: it looks at the angle seen from the centre of the map (the dashed grey line). Next, we see why cosine
-          is the usual choice.
+          Each sentence is a point (x, y). The score is the <strong>cosine similarity</strong> between the question’s vector (the query) and the sentence’s
+          vector. It looks at the angle between the two, seen from the centre of the map (the dashed grey line). Next, we see why cosine is the usual choice.
         </Callout>
       </Section>
 
       <Section id="measures" title="Three ways to measure closeness" eyebrow="Core">
-        <p>Given two vectors <Tex>{String.raw`a`}</Tex> and <Tex>{String.raw`b`}</Tex>, three scores are common:</p>
+        <p>Given two vectors <Tex>{String.raw`a`}</Tex> and <Tex>{String.raw`b`}</Tex>, three scores are common. First, the signs used in the table:</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><Tex>{String.raw`a_i`}</Tex> is the i-th number of <Tex>{String.raw`a`}</Tex>, and <Tex>{String.raw`\sum_i`}</Tex> means “add up over every i”.</li>
+          <li><Tex>{String.raw`\lVert a\rVert`}</Tex> is the length of <Tex>{String.raw`a`}</Tex>: how far its point is from the centre.</li>
+        </ul>
+        <p>
+          For example, with <Tex>{String.raw`a=(3,4)`}</Tex> and <Tex>{String.raw`b=(4,3)`}</Tex>: the dot product is 3 × 4 + 4 × 3 = 24. Each length is 5,
+          so the cosine is 24 ÷ 25 = 0.96. The straight-line gap is about 1.41.
+        </p>
         <CompareTable
           head={["Measure", "Formula", "Looks at", "Closer means"]}
           rows={[
@@ -78,17 +120,23 @@ export default function Lesson() {
           ]}
         />
         <p>
-          Here is the key fact. If both vectors have length 1 (<strong>unit vectors</strong>), expand the squared distance:
+          Here is the key fact. Suppose both vectors have length 1 (<strong>unit vectors</strong>). Making a vector length 1 is called normalising it. Then
+          the squared distance works out to this:
         </p>
         <Formula
           tex={String.raw`\lVert a-b\rVert^2=\lVert a\rVert^2+\lVert b\rVert^2-2\,a\cdot b = 2-2\cos\theta`}
           label="Unit vectors: all three measures agree"
           where={[
+            [String.raw`a,\ b`, "the two vectors being compared"],
+            [String.raw`\lVert a-b\rVert^2`, "the straight-line gap between them, squared"],
+            [String.raw`a\cdot b`, "their dot product: multiply matching numbers, then add"],
+            [String.raw`\theta`, "the angle between the two vectors"],
             [String.raw`\cos\theta`, "cosine similarity, which equals the dot product when both lengths are 1"],
             [String.raw`\lVert a\rVert=\lVert b\rVert=1`, "both vectors normalised to length 1"],
           ]}
         >
-          Higher cosine means a smaller distance, so the three rank every candidate in the same order.
+          <strong>In words:</strong> take a = (0.8, 0.6) and b = (1, 0). Their cosine is 0.8, so the squared gap is 2 − 2 × 0.8 = 0.4. A higher cosine means
+          a smaller gap, so all three scores put candidates in the same order.
         </Formula>
         <QuickCheck
           kind="predict"
@@ -101,7 +149,7 @@ export default function Lesson() {
         <Trap
           title="“A cosine of 0.9 means the two texts are 90% the same”"
           wrong="Model X gives two passages 0.90, so they are 90% alike. Use 0.8 as the cut-off everywhere."
-          right="Cosine is a ranking score, not a percentage. Model X may give 0.90 to near-duplicates while model Y gives 0.60 to the same pair. Compare scores only within one model, and choose a threshold by testing on your own data."
+          right="Cosine is a ranking score, not a percentage. Model X may give 0.90 to two almost identical texts, while model Y gives 0.60 to the same pair. Compare scores only within one model, and choose a cut-off by testing on your own data."
           why="Different models spread their vectors differently, so the numbers have no common scale."
         />
         <Callout kind="tip" title="Which one should I use?">
@@ -113,16 +161,16 @@ export default function Lesson() {
 
       <Section id="exact" title="Exact search and why it gets slow" eyebrow="Core">
         <p>
-          The simplest search is <strong>brute force</strong> (also called a <em>flat</em> index): compare the query with every
-          stored vector and keep the best k. With N vectors of d numbers each, that is about <Tex>{String.raw`N\times d`}</Tex>{" "}
-          multiply-adds per query, written O(N·d). It is always exact. It is also the baseline every faster method is
-          measured against.
+          The simplest search is <strong>brute force</strong> (also called a <em>flat</em> index): compare the query with every stored vector and keep
+          the best k. With N vectors of d numbers each, that is about <Tex>{String.raw`N\times d`}</Tex> multiply-adds per query (one multiplication
+          and one addition each). This is written O(N·d): the work grows with N times d. The result is always exact. It is also the yardstick every
+          faster method is measured against.
         </p>
         <CostFigure />
         <p>
-          For N = 10 million and d = 768 that is 7,680,000,000 multiply-adds for a single question, and the machine must read
-          about 30 GB of vectors. For a chatbot that has to answer in milliseconds, we need a way to skip most of the vectors.
-          The price: we give up the guarantee of finding the exact nearest ones.
+          For N = 10 million and d = 768 that is 7,680,000,000 multiply-adds for a single question. The machine must also read about 30 GB of vectors (4
+          bytes per number). A chatbot has to answer quickly, so we need a way to skip most of the vectors. The price: we can no longer promise to find
+          the exact nearest ones.
         </p>
         <CodeBlock
           title="Brute-force search with NumPy (exact)"
@@ -146,15 +194,14 @@ True`}
 
       <Section id="ann" title="Approximate nearest neighbour (ANN) search" eyebrow="Advanced">
         <p>
-          <strong>ANN</strong> indexes trade a little accuracy for a lot of speed. We measure the loss with{" "}
-          <strong>recall@k</strong>: of the true k nearest vectors (found by brute force), what fraction did the index return?
-          Two designs power most vector search.
+          <strong>ANN</strong> indexes give up a little accuracy for a lot of speed. We measure the loss with <strong>recall@k</strong>. Find the true k
+          nearest vectors by brute force. Recall@k is the share of them that the index also returned. Two designs power most vector search.
         </p>
         <SubHeading>IVF: open only the nearest cells</SubHeading>
         <p>
-          <strong>IVF</strong> (inverted file) first runs <strong>k-means</strong> on the stored vectors to make cells, each
-          with a centre (centroid). Every vector is filed in the list of its nearest centre. At query time we compare the query
-          with the centres only, open the <code>nprobe</code> closest cells, and scan just the vectors inside them.
+          <strong>IVF</strong> (inverted file) first groups the stored vectors into cells, using a method called <strong>k-means</strong>. Each cell has
+          a centre (its centroid). Every vector is listed under its nearest centre. For a query, we compare it with the centres only. Then we open the{" "}
+          <code>nprobe</code> closest cells and check just the vectors inside them.
         </p>
         <QuickCheck
           kind="predict"
@@ -165,40 +212,42 @@ True`}
             "Yes, but only if k-means converged",
           ]}
           answer={1}
-          explanation="Cells are cut by the centres, not by the query. A query near a border has neighbours in two or more cells, and nprobe = 1 opens only one. Drag the query to a border in the figure below to see a red ring appear."
+          explanation="Cells are cut by the centres, not by the query. A query near a border has neighbours in two or more cells, and nprobe = 1 opens only one. It is the tea stall across the road again. Drag the query to a border in the figure below to see a red ring appear."
         />
         <IvfFigure />
         <p>
-          Opening more cells raises recall and raises work. The bars show it on this toy: opening all 6 cells is brute force
-          (100% recall, 100% of the work). Real systems often pick the number of cells near the square root of N as a starting
-          point, then tune nprobe on their own data.
+          Opening more cells raises recall and raises work. The bars show it on this toy: opening all 6 cells is brute force (100% recall, 100% of the
+          work). Then you tune nprobe on your own data.
         </p>
+        <Callout kind="note" title="Going deeper: how many cells?">
+          Real systems often start with a number of cells near the square root of N, then adjust from there.
+        </Callout>
         <SubHeading>HNSW: walk a layered graph</SubHeading>
         <p>
-          <strong>HNSW</strong> (Hierarchical Navigable Small World) links nearby vectors into a graph. Upper layers keep only
-          a few points, so one hop there crosses a long distance, like taking a motorway before local roads. Search enters at
-          the top, greedily hops to whichever neighbour is closer to the query, and when no neighbour is closer it drops to
-          the next layer from that point. On layer 0 (all points) it keeps a beam of <code>ef</code> candidates.
+          <strong>HNSW</strong> (Hierarchical Navigable Small World) links nearby vectors into a graph: points joined by lines. Upper layers keep only a
+          few points, so one hop there covers a long distance, like a highway before local roads. Search enters at the top. It keeps hopping to a linked
+          point that is closer to the query. When none is closer, it drops to the next layer from that point. On layer 0 (all points) it keeps a
+          shortlist of the <code>ef</code> best candidates, called the beam.
         </p>
         <HnswFigure />
-        <Callout kind="note" title="This figure is simplified">
-          Real HNSW inserts points one at a time and picks links with a heuristic that keeps the graph well connected, with
-          parameters <code>M</code> (links per point) and <code>efConstruction</code> (beam width while building). Here every
-          point is simply linked to its 4 nearest points in its layer, and layers are assigned from a fixed seeded draw. The
-          search itself (greedy descent, beam of width ef) follows the real idea.
+        <Callout kind="note" title="Going deeper: how this figure is simplified">
+          Real HNSW inserts points one at a time. It picks links with a rule of thumb that keeps the graph well connected. Its settings are{" "}
+          <code>M</code> (links per point) and <code>efConstruction</code> (beam width while building). Here every point is linked to its 4 nearest
+          points in its layer, and layers are given by a fixed random draw. The search itself (always step closer, then a beam of width ef) follows the
+          real idea.
         </Callout>
         <Trap
           title="“ANN search returns the exact nearest neighbours”"
           wrong="The index returned 10 results, so these are the 10 closest vectors."
-          right="They are probably close, not guaranteed closest. Greedy search can stop at a local best, and IVF can miss a neighbour in an unopened cell. Measure recall@k against brute force on a sample of queries, then raise nprobe or ef until it is high enough."
+          right="They are probably close, not guaranteed closest. A greedy search (always taking the step that looks best now) can stop at a point that only looks best nearby. IVF can miss a neighbour in an unopened cell. Measure recall@k against brute force on a sample of queries, then raise nprobe or ef until it is high enough."
           why="Skipping vectors is where the speed comes from, and also where the misses come from."
         />
         <CompareTable
           caption="Three index types at a glance (qualitative)"
-          head={["Index", "How it skips work", "Knob", "Good to know"]}
+          head={["Index", "How it skips work", "Setting you turn", "Good to know"]}
           rows={[
             ["Flat (brute force)", "It does not", "none", "Exact; fine up to about hundreds of thousands of vectors"],
-            ["IVF", "Opens only nprobe cells", "nprobe", "Needs a training step (k-means); often combined with compression"],
+            ["IVF", "Opens only nprobe cells", "nprobe", "Needs a first learning step (k-means); often combined with compression (storing vectors in fewer bytes)"],
             ["HNSW", "Greedy walk on a layered graph", "ef", "Fast and accurate; the graph costs extra memory"],
           ]}
         />
@@ -208,11 +257,11 @@ True`}
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <strong>Tools.</strong> <em>FAISS</em> is a library of flat, IVF and HNSW indexes you run in your own process.{" "}
-            <em>pgvector</em> adds vector columns and indexes to PostgreSQL. Dedicated vector databases wrap HNSW or IVF-style
-            indexes with storage, replication and an API. The ideas above are what their settings control.
+            <em>pgvector</em> adds vector columns and indexes to PostgreSQL (a common database). Dedicated vector databases wrap HNSW or IVF-style indexes
+            with storage, spare copies and a way for your program to call them (an API). The ideas above are what their settings control.
           </li>
           <li>
-            <strong>Metadata filters.</strong> Real queries say “only documents from 2024” or “only this customer’s files”. The
+            <strong>Metadata filters.</strong> Metadata means labels on each document, such as its date or owner. Real queries say “only documents from 2024” or “only this customer’s files”. The
             index must combine the vector search with that filter. Filtering after the search can leave you with too few
             results, so check how your database handles it.
           </li>
@@ -226,7 +275,7 @@ True`}
           <li>
             <strong>Chunk size matters.</strong> You embed chunks (pieces of a document), not whole files. A chunk that is too
             big blurs several topics into one point; one that is too small loses context. See <Link className="underline" href="/gen-ai/rag">RAG</Link> for chunking, and{" "}
-            <Link className="underline" href="/gen-ai/advanced-rag">better RAG</Link> for hybrid search that mixes keywords with vectors.
+            <Link className="underline" href="/gen-ai/advanced-rag">better RAG</Link> for hybrid search, which mixes matching exact words with vectors.
           </li>
         </ul>
         <QuickCheck
@@ -310,6 +359,9 @@ True`}
             a: (
               <>
                 <p>
+                  <strong>In short:</strong> they agree on the order when every vector has length 1.
+                </p>
+                <p>
                   Dot product is <Tex>{String.raw`a\cdot b`}</Tex>: it grows with direction match and with vector length. Cosine is the dot
                   product divided by both lengths, so it uses direction only. Euclidean distance is the straight-line gap.
                 </p>
@@ -328,7 +380,10 @@ True`}
             a: (
               <>
                 <p>
-                  HNSW builds a multi-layer proximity graph. Layer 0 holds every vector, each linked to nearby ones; each higher layer
+                  <strong>In short:</strong> it hops across a network of points toward the query, and can stop before reaching the true nearest.
+                </p>
+                <p>
+                  HNSW builds a multi-layer proximity graph (points linked to their near neighbours). Layer 0 holds every vector, each linked to nearby ones; each higher layer
                   holds a random subset, so links there span long distances. A search enters at the top layer, repeatedly moves to
                   the neighbour closest to the query until none is closer, then descends a layer from that point. On layer 0 it keeps
                   a beam of <code>ef</code> candidates and returns the best.
@@ -348,6 +403,9 @@ True`}
             a: (
               <>
                 <p>
+                  <strong>In short:</strong> sort the vectors into groups in advance, and nprobe says how many groups to open.
+                </p>
+                <p>
                   Run k-means on the vectors to make <code>nlist</code> cells and store each vector in the list of its nearest
                   centroid. At query time compare the query with the centroids, open the <code>nprobe</code> nearest cells, and
                   scan only their vectors. The work is roughly the centroid comparisons plus about nprobe/nlist of the data.
@@ -355,7 +413,7 @@ True`}
                 <p>
                   The weakness is the cell border: a true neighbour can lie in a cell that was not opened. Raising nprobe fixes that
                   and costs time; with nprobe = nlist it becomes brute force. It is often combined with compression of the stored
-                  vectors (product quantisation) to save memory.
+                  vectors (product quantisation: storing each as a short code) to save memory.
                 </p>
               </>
             ),
@@ -366,8 +424,11 @@ True`}
             a: (
               <>
                 <p>
-                  Build ground truth: for a sample of real queries, run exact brute-force search. Then sweep the index knob (nprobe or
-                  ef) and record recall@k and latency (or queries per second) at each setting. Plot recall against latency and choose
+                  <strong>In short:</strong> measure both at several settings and take the cheapest one that is good enough.
+                </p>
+                <p>
+                  Build ground truth (the correct answers): for a sample of real queries, run exact brute-force search. Then sweep the index knob (nprobe or
+                  ef) and record recall@k and latency, the time per query (or queries per second) at each setting. Plot recall against latency and choose
                   the cheapest setting that meets your target.
                 </p>
                 <p>
@@ -383,8 +444,11 @@ True`}
             a: (
               <>
                 <p>
+                  <strong>In short:</strong> test a few models on your own questions and documents.
+                </p>
+                <p>
                   Build a small evaluation set from your own domain: real queries, each with the documents that should be found. Embed
-                  with each candidate model and measure retrieval quality: recall@k, MRR or nDCG. Public leaderboards give a first
+                  with each candidate model and measure retrieval quality: recall@k, MRR or nDCG (the last two reward putting the right document near the top). Public leaderboards give a first
                   shortlist, but your data and language may behave differently.
                 </p>
                 <p>
@@ -400,6 +464,9 @@ True`}
             q: "What changes when you switch to a different embedding model?",
             a: (
               <>
+                <p>
+                  <strong>In short:</strong> every document must be turned into a vector again.
+                </p>
                 <p>
                   Everything stored becomes invalid: each model has its own vector space, so old document vectors cannot be compared
                   with new query vectors, and the dimension may differ. You must re-embed all documents, rebuild the index, and

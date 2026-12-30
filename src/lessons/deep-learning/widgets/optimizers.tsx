@@ -44,7 +44,7 @@ const SURFACES: Record<SurfaceId, Surface> = {
     logLr: -1,
     noise: 0,
     minima: [[0, 0]],
-    note: "f = 0.05x² + y². Curvature differs 20x between the two axes (condition number 20): steep walls, a long shallow floor.",
+    note: "Height = 0.05x² + y². One direction is 20 times as sharply curved as the other (condition number 20): steep walls, a long gentle floor.",
   },
   banana: {
     id: "banana",
@@ -57,7 +57,7 @@ const SURFACES: Record<SurfaceId, Surface> = {
     logLr: -2.4,
     noise: 0,
     minima: [[1, 1]],
-    note: "Rosenbrock-like: f = (1-x)² + 10(y-x²)². A curved, narrow valley; the minimum at (1, 1) is far along the floor.",
+    note: "Height = (1-x)² + 10(y-x²)² (Rosenbrock-like). A curved, narrow valley. The lowest point, (1, 1), is far along its floor.",
   },
   saddle: {
     id: "saddle",
@@ -73,7 +73,7 @@ const SURFACES: Record<SurfaceId, Surface> = {
       [0, 1],
       [0, -1],
     ],
-    note: "f = x²/2 + y⁴/4 - y²/2. The origin is a saddle (flat-ish in y); the real minima are at (0, ±1). Starting almost on the ridge, how fast does each optimizer notice the way down?",
+    note: "Height = x²/2 + y⁴/4 - y²/2. The middle, (0, 0), is a saddle: flat there, but not the bottom. The lowest points are (0, ±1). How fast does each optimizer find the way down?",
   },
   noisy: {
     id: "noisy",
@@ -86,7 +86,7 @@ const SURFACES: Record<SurfaceId, Surface> = {
     logLr: -1,
     noise: 1.5,
     minima: [[0, 0]],
-    note: "A plain bowl, but every gradient is corrupted by Gaussian noise (a stand-in for mini-batch noise). Same noise draws are fed to every optimizer.",
+    note: "A plain bowl, but random noise is added to every slope (a stand-in for mini-batch noise). Every optimizer gets the same noise.",
   },
 };
 
@@ -278,11 +278,11 @@ export function OptimizerRace() {
 
   return (
     <Figure
-      title="Optimizer race"
-      caption={`${surf.note} Drag the start point (white ring) to try other starts. AdamW uses decoupled weight decay 0.1, which also pulls toward the origin.`}
+      title="Race the optimizers downhill"
+      caption={`${surf.note} White circles mark the lowest points. Press Play, or drag the start point. AdamW also uses weight decay 0.1, which pulls its dot toward (0, 0).`}
       controls={
         <div className="space-y-3">
-          <Segmented label="Loss surface" options={SURFACE_OPTIONS} value={sid} onChange={pickSurface} />
+          <Segmented label="Map (loss surface)" options={SURFACE_OPTIONS} value={sid} onChange={pickSurface} />
           <ControlGrid cols={2}>
             <Slider
               label="Learning rate"
@@ -295,10 +295,10 @@ export function OptimizerRace() {
               max={-0.3}
               step={0.05}
               format={(v) => fmt(Math.pow(10, v), 4)}
-              hint="Shared by all optimizers. Raise it until SGD blows up."
+              hint="The step size, shared by all. On the banana, raise it and SGD blows up."
             />
             <Slider
-              label="Gradient noise (sigma)"
+              label="Noise in the slope (σ)"
               value={noise}
               onChange={(v) => {
                 setNoise(v);
@@ -419,13 +419,13 @@ export function MomentumCloseUp() {
   let regime: string;
   if (eta * H >= 2 * (1 + beta)) {
     rhoMom = Math.max(Math.abs((a + Math.sqrt(Math.max(disc, 0))) / 2), Math.abs((a - Math.sqrt(Math.max(disc, 0))) / 2));
-    regime = "unstable";
+    regime = "blows up";
   } else if (disc < 0) {
     rhoMom = Math.sqrt(beta);
-    regime = "underdamped (rings)";
+    regime = "swings back and forth";
   } else {
     rhoMom = (Math.abs(a) + Math.sqrt(disc)) / 2;
-    regime = "overdamped (smooth)";
+    regime = "settles at a steady rate";
   }
 
   const xs = mom.map((x, t) => [t, x] as [number, number]);
@@ -434,12 +434,12 @@ export function MomentumCloseUp() {
 
   return (
     <Figure
-      title="Momentum on a ravine cross-section"
-      caption="Across the ravine (steep direction, curvature 10) the gradient flips sign every step, so the velocity cancels it. Along the ravine the gradient keeps its sign, so the velocity builds up. Here: the steep direction only."
+      title="Momentum across a ravine"
+      caption="The steep direction only (curvature 10), seen from the side. Both dots start at position 1 and want to reach 0. Press play: the left chart shows where they are, the right chart shows their path over time."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="Learning rate (η)" value={eta} onChange={setEta} min={0.01} max={0.25} step={0.01} format={(v) => fmt(v, 2)} hint="Plain SGD is stable only for η < 2/h = 0.20." />
+            <Slider label="Learning rate (η)" value={eta} onChange={setEta} min={0.01} max={0.25} step={0.01} format={(v) => fmt(v, 2)} hint="Plain SGD settles only if η is below 0.20." />
             <Slider label="Momentum (β)" value={beta} onChange={setBeta} min={0} max={0.99} step={0.01} format={(v) => fmt(v, 2)} />
           </ControlGrid>
           <StepControls stepper={st} label="step" />
@@ -475,14 +475,14 @@ export function MomentumCloseUp() {
         items={[
           { label: "SGD", color: C.blue },
           { label: "Momentum", color: C.orange },
-          { label: "Next step (velocity x η)", color: C.red },
+          { label: "Momentum’s next step (η × velocity)", color: C.red },
         ]}
       />
       <Readouts cols={4}>
-        <Readout label="SGD position" value={fmt(sgd[i], 4)} color={C.blue} sub={`contracts by ${fmt(rhoSgd, 2)} per step`} />
+        <Readout label="SGD position" value={fmt(sgd[i], 4)} color={C.blue} sub={`distance × ${fmt(rhoSgd, 2)} per step`} />
         <Readout label="Momentum position" value={fmt(mom[i], 4)} color={C.orange} sub={regime} />
         <Readout label="Velocity v" value={fmt(vel[i], 3)} />
-        <Readout label="Momentum rate" value={fmt(rhoMom, 3)} sub={disc < 0 ? "= √β when it rings" : "per-step contraction"} />
+        <Readout label="Momentum factor" value={fmt(rhoMom, 3)} sub={disc < 0 ? "= √β when it swings" : "long-run, per step"} />
       </Readouts>
     </Figure>
   );
@@ -544,29 +544,29 @@ export function AdamInternals() {
 
   return (
     <Figure
-      title="Inside Adam: one parameter, noisy gradients"
-      caption="Gradients are drawn as true signal μ plus noise σ. m̂ tracks the mean (the direction), v̂ tracks the mean square (the scale). Their ratio is the step in units of the learning rate."
+      title="Inside Adam: one knob, noisy slopes"
+      caption="Each slope is a true value μ plus random noise of size σ. m̂ follows the average slope (the direction). v̂ follows the average squared slope (the size). m̂ ÷ √v̂ is the step, counted in learning rates."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="β₁ (momentum average)" value={b1} onChange={setB1} min={0} max={0.99} step={0.01} format={(v) => fmt(v, 2)} />
-            <Slider label="β₂ (square average)" value={b2} onChange={setB2} min={0.9} max={0.999} step={0.001} format={(v) => fmt(v, 3)} />
-            <Slider label="True gradient signal (μ)" value={mu} onChange={setMu} min={-1} max={1} step={0.05} format={(v) => fmt(v, 2)} />
+            <Slider label="β₁ (memory of slopes)" value={b1} onChange={setB1} min={0} max={0.99} step={0.01} format={(v) => fmt(v, 2)} />
+            <Slider label="β₂ (memory of squares)" value={b2} onChange={setB2} min={0.9} max={0.999} step={0.001} format={(v) => fmt(v, 3)} />
+            <Slider label="True slope (μ)" value={mu} onChange={setMu} min={-1} max={1} step={0.05} format={(v) => fmt(v, 2)} />
             <Slider label="Noise (σ)" value={sigma} onChange={setSigma} min={0.1} max={2} step={0.1} format={(v) => fmt(v, 1)} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-4">
-            <Toggle label={`Gradient spike at step ${SPIKE_AT}`} checked={spike} onChange={setSpike} />
+            <Toggle label={`One huge slope at step ${SPIKE_AT}`} checked={spike} onChange={setSpike} />
             <Button variant="secondary" size="sm" onClick={() => setSeed((x) => x + 1)}>
               Resample noise
             </Button>
           </div>
-          <Slider label="Inspect step t" value={tt} onChange={setTt} min={1} max={T3} step={1} format={(v) => String(v)} />
+          <Slider label="Look at step t" value={tt} onChange={setTt} min={1} max={T3} step={1} format={(v) => String(v)} />
         </div>
       }
     >
       <div className="space-y-4">
         <div>
-          <p className="mb-1 text-xs font-medium text-zinc-500">1. Gradient g, raw average m (dashed), bias-corrected m̂ (solid)</p>
+          <p className="mb-1 text-xs font-medium text-zinc-500">1. Slope g (grey), average m (dashed), corrected m̂ (solid); green is the true slope μ</p>
           <Plot x={[1, T3]} y={[lo, hi]} ariaLabel="Gradient samples and first moment estimates" height={210} xLabel="step t">
             {(s) => (
               <>
@@ -580,7 +580,7 @@ export function AdamInternals() {
           </Plot>
         </div>
         <div>
-          <p className="mb-1 text-xs font-medium text-zinc-500">2. Scale: √v (dashed) and √v̂ (solid); the green line is the true RMS gradient</p>
+          <p className="mb-1 text-xs font-medium text-zinc-500">2. Size: √v (dashed) and corrected √v̂ (solid); green is the true typical size (root of the mean square)</p>
           <Plot x={[1, T3]} y={[0, topV]} ariaLabel="Second moment estimates" height={190} xLabel="step t">
             {(s) => (
               <>
@@ -593,7 +593,7 @@ export function AdamInternals() {
           </Plot>
         </div>
         <div>
-          <p className="mb-1 text-xs font-medium text-zinc-500">3. Update size in units of the learning rate: m̂/(√v̂+ε) (solid) versus without bias correction (dashed)</p>
+          <p className="mb-1 text-xs font-medium text-zinc-500">3. Step in learning rates (before the minus sign): corrected (solid), no correction (dashed)</p>
           <Plot x={[1, T3]} y={[-uMax, uMax]} ariaLabel="Effective step size with and without bias correction" height={210} xLabel="step t">
             {(s) => (
               <>
@@ -642,7 +642,7 @@ function schedule(id: SchedId, t: number, gamma: number, every: number, warm: nu
   if (id === "cosine") return annealCos(1, 0, t / T4);
   if (id === "warmcos") {
     const W = Math.max(0.0001, warm * T4);
-    return t < W ? t / W : annealCos(1, 0, (t - W) / (T4 - W));
+    return warm > 0 && t < W ? t / W : annealCos(1, 0, (t - W) / (T4 - W));
   }
   const init = 1 / 25;
   const fin = init / 1e4;
@@ -667,8 +667,8 @@ export function ScheduleLab() {
 
   return (
     <Figure
-      title="Learning-rate schedule lab"
-      caption="All four schedules share the same peak (η = 1 on this axis) and the same budget of 100 epochs. The selected one is drawn thick. A schedule is a bet on where the run should explore and where it should settle."
+      title="Compare learning-rate schedules"
+      caption="All four schedules have the same highest rate (1 on this axis) and run for 100 epochs. The one you pick is drawn thick. High parts cover ground, low parts settle."
       controls={
         <div className="space-y-3">
           <Segmented label="Schedule" options={SCHEDS.map((x) => ({ value: x.id, label: x.name }))} value={sel} onChange={setSel} />
@@ -697,7 +697,7 @@ export function ScheduleLab() {
       <Readouts cols={3}>
         <Readout label="Epoch" value={String(epoch)} />
         <Readout label="η / η_max now" value={fmt(cur, 4)} color={info.color} />
-        <Readout label="Mean η over the run" value={fmt(mean, 3)} sub="more area = more exploration" />
+        <Readout label="Mean η over the run" value={fmt(mean, 3)} sub="higher = bigger steps overall" />
       </Readouts>
     </Figure>
   );

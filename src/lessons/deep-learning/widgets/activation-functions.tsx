@@ -83,13 +83,13 @@ const FN_TEX: Record<Fn, string> = {
 };
 
 const FN_NOTE: Record<Fn, string> = {
-  sigmoid: "Squashes to (0, 1), so it's not zero-centered. Its slope peaks at just 0.25, which means every sigmoid layer shrinks the backward signal at least 4×.",
-  tanh: "A rescaled sigmoid: tanh(x) = 2σ(2x) − 1. Zero-centered with slope 1 at the origin, but it saturates just like the sigmoid.",
-  relu: "Slope exactly 1 for x > 0 (no shrinking), exactly 0 for x < 0. Cheap and the default for hidden layers, but a unit stuck at x < 0 for every input gets no gradient at all: a dead ReLU.",
-  leaky: "Keeps a small slope α for x < 0, so a unit can never be fully dead. PyTorch's default α is 0.01; it's set higher here so you can see it.",
-  elu: "Smooth, with negative outputs down to −1 that push mean activations toward zero. Costs an exp() on the negative side.",
-  gelu: "Weights x by the probability Φ(x) that a standard normal is below x: a smooth ReLU with a small dip below zero. Default in BERT and GPT-style transformers.",
-  softplus: "A smooth ReLU whose derivative is exactly the sigmoid. Rarely used in hidden layers, common for forcing outputs positive (e.g. a predicted standard deviation).",
+  sigmoid: "An S-curve from 0 to 1, so its outputs are never negative. Its slope is at most 0.25, so each sigmoid on the way back keeps at most a quarter of the gradient.",
+  tanh: "A stretched sigmoid: tanh(x) = 2σ(2x) − 1. It is centred on 0 with slope 1 there, but it goes flat at both ends like the sigmoid.",
+  relu: "Slope exactly 1 for x > 0 (nothing shrinks) and exactly 0 for x < 0. Cheap and the usual default. A unit stuck at x < 0 for every input gets no gradient: a dead ReLU.",
+  leaky: "Keeps a small slope α for x < 0, so a unit is never fully dead. PyTorch's default α is 0.01; it is set higher here so you can see it.",
+  elu: "Smooth, with negative outputs down to −1 that pull the average output toward zero. Slower to compute on the negative side.",
+  gelu: "x times Φ(x), the chance that a standard bell-curve number is below x. A smooth ReLU with a small dip below zero. Used in BERT and GPT-style models.",
+  softplus: "A smooth ReLU whose slope is exactly the sigmoid. Rare in hidden layers, common when an output must be positive (such as a predicted spread).",
 };
 
 const XR: [number, number] = [-6, 6];
@@ -134,7 +134,7 @@ export function ActivationExplorer() {
   const pow10 = Math.pow(Math.abs(dfx), 10);
   const sat = zs.filter((z) => z.kind === "sat");
   const satText = sat.length
-    ? ` Shaded: |f′(x)| < ${SAT} ${sat.length === 2 ? `for |x| > ${fmt(Math.abs(sat[sat.length - 1].x0), 1)}` : `for x ${sat[0].x0 <= XR[0] + 1e-9 ? `< ${fmt(sat[0].x1, 1)}` : `> ${fmt(sat[0].x0, 1)}`}`}.`
+    ? ` Shaded: slope size below ${SAT} for x ${sat.map((z) => (z.x0 <= XR[0] + 1e-9 ? `< ${fmt(z.x1, 1)}` : z.x1 >= XR[1] - 1e-9 ? `> ${fmt(z.x0, 1)}` : `between ${fmt(z.x0, 1)} and ${fmt(z.x1, 1)}`)).join(" or ")}.`
     : "";
 
   const shading = (s: Scale) =>
@@ -144,12 +144,12 @@ export function ActivationExplorer() {
 
   return (
     <Figure
-      title="Activation explorer"
+      title="Try each activation and its slope"
       caption={
         <>
-          Top: the activation f(x). Bottom: its derivative f′(x), which is the factor that multiplies the gradient flowing backward through the
-          unit. <strong>Drag the point along the curve.</strong> Yellow zones are saturated (slope below {SAT}), red zones are dead (slope exactly 0).
-          The last readout shows what happens to a gradient that passes through 10 such units sitting at the same x.
+          Top: the activation f(x). Bottom: its slope f′(x), the number that multiplies the gradient on its way back through the unit.{" "}
+          <strong>Drag the point along the curve.</strong> Yellow zones are saturated (slope smaller than {SAT}), red zones are dead (slope exactly 0).
+          The last box multiplies the slope at your x by itself 10 times, like 10 layers in a row.
         </>
       }
       controls={
@@ -166,10 +166,10 @@ export function ActivationExplorer() {
             )}
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="f(x)" value={fmt(fx, 3)} color={C.blue} />
-            <Readout label="f′(x)" value={fmt(dfx, 3)} color={C.orange} />
-            <Readout label="Max slope" value={fmt(maxSlope, 3)} />
-            <Readout label="f′(x)¹⁰" value={sci(pow10, 2)} sub="gradient left after 10 layers" />
+            <Readout label="Output f(x)" value={fmt(fx, 3)} color={C.blue} />
+            <Readout label="Slope f′(x)" value={fmt(dfx, 3)} color={C.orange} />
+            <Readout label="Steepest slope" value={fmt(maxSlope, 3)} />
+            <Readout label="f′(x)¹⁰" value={sci(pow10, 2)} sub="10 slopes multiplied" />
           </Readouts>
         </div>
       }
@@ -314,12 +314,12 @@ export function LinearCollapse() {
 
   return (
     <Figure
-      title="Two linear layers = one linear layer"
+      title="Two layers with no gate are one layer"
       caption={
         <>
-          A grid and a circle pass through layer 1 and layer 2. <strong>Drag the arrow tips</strong>: they are the columns of W₁ (where the unit
-          vectors land) and of W₂. With no activation, the two-layer result (third panel) is pixel-for-pixel the same as applying the single matrix
-          W₂W₁ (fourth panel): depth bought nothing. Switch on ReLU between the layers and the grid folds; no single matrix can do that.
+          A grid and a circle pass through layer 1, then layer 2. <strong>Drag the arrow tips</strong> to change the weights W₁ and W₂ (each tip shows
+          one column of the grid of weights). With no activation, panel 3 (two layers) is exactly the same as panel 4 (one matrix, W₂W₁). The second
+          layer added nothing new. Switch on ReLU between the layers and the grid folds. No single matrix can do that.
         </>
       }
       controls={
@@ -343,7 +343,7 @@ export function LinearCollapse() {
             <MatrixView data={W1} label="W₁" size="sm" />
             <span className="text-zinc-400">=</span>
             <MatrixView data={W} label="W = W₂W₁" size="sm" cellStyle={() => ({ bg: "#eef2ff" })} />
-            <Readout label="Max gap, panel 3 vs 4" value={fmt(maxDiff, 3)} color={maxDiff < 1e-9 ? C.aqua : C.red} sub={maxDiff < 1e-9 ? "identical: collapsed" : "different: nonlinear"} />
+            <Readout label="Biggest gap, 3 vs 4" value={fmt(maxDiff, 3)} color={maxDiff < 1e-9 ? C.aqua : C.red} sub={maxDiff < 1e-9 ? "same: one layer" : "different: bent"} />
           </div>
         </div>
       }
@@ -388,8 +388,8 @@ export function LinearCollapse() {
           { label: "Vertical grid lines", color: C.blue },
           { label: "Horizontal grid lines", color: C.orange },
           { label: "Circle", color: C.aqua },
-          { label: "Column 1 (image of e₁)", color: C.violet },
-          { label: "Column 2 (image of e₂)", color: C.magenta },
+          { label: "Column 1 of the weights", color: C.violet },
+          { label: "Column 2 of the weights", color: C.magenta },
         ]}
       />
     </Figure>
@@ -509,11 +509,11 @@ export function DeadReluLab() {
   }
 
   const msg = !kicked
-    ? `${H - dead} of ${H} units are active somewhere on the data. Train for a while (a few units may die on their own), then hit “Huge update”: it pushes about two-thirds of the biases so far negative that those units are off for every input, which is what one oversized gradient step can do.`
+    ? `${H - dead} of ${H} units give a non-zero output for at least one input. Train for a while (a few units may die on their own), then press “Huge update”. It pushes about two-thirds of the biases so far negative that those units are off for every input. One step that is far too big can do this.`
     : dead > 0 && !leaky
-      ? `${dead} dead units. Press Train: their gradient is exactly 0 (gray bars), so Adam never moves them again. The surviving units have to fit the curve alone.`
+      ? `${dead} dead units. Press Train: their gradient is exactly 0 (gray bars), so Adam (the training method here) does not move them. The other units have to fit the curve alone.`
       : leaky
-        ? `With Leaky ReLU a unit in its negative regime (amber) still passes ${LEAK}× the gradient: its bar isn't gray, its weights keep moving, and it still contributes a gentle slope. It can be revived; a dead ReLU can't.`
+        ? `With Leaky ReLU, a unit that is negative for every input (amber) still passes ${LEAK} times the gradient. Its bar is not gray, its weights keep moving, and it can come back. A dead ReLU here cannot.`
         : "No dead units right now.";
 
   return (
@@ -521,9 +521,9 @@ export function DeadReluLab() {
       title="Kill some ReLUs, then try to train"
       caption={
         <>
-          A 1-input network with 16 hidden units fits a sine wave. Each card is one unit: its output over the input range, the fraction of inputs
-          where it is active, and the size of its gradient right now. A ReLU that is negative on <em>every</em> training input outputs 0 and gets
-          0 gradient: nothing can revive it. Switch to Leaky ReLU and repeat.
+          A network with one input and 16 hidden units learns a wave. Each card is one unit: its output over the inputs, the share of inputs where
+          it is on, and the size of its gradient now. A ReLU that is negative on <em>every</em> training input outputs 0 and gets 0 gradient, so
+          training cannot revive it here. Switch to Leaky ReLU and repeat.
         </>
       }
       controls={
@@ -556,7 +556,7 @@ export function DeadReluLab() {
           </div>
           <Readouts cols={3}>
             <Readout label="Dead units" value={`${dead} / ${H}`} color={dead ? C.red : C.aqua} />
-            <Readout label="Loss (MSE)" value={fmt(loss, 4)} />
+            <Readout label="Error (MSE)" value={fmt(loss, 4)} />
             <Readout label="Steps" value={net.step} />
           </Readouts>
         </div>
@@ -600,7 +600,7 @@ export function DeadReluLab() {
                   <span className="text-zinc-400">#{j + 1}</span>
                 </div>
                 <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-zinc-200">
-                  <div className="h-full rounded-full" style={{ width: `${Math.min(100, (gn / maxG) * 100)}%`, background: gn === 0 ? C.faint : C.orange }} />
+                  <div className="h-full rounded-full" style={{ width: `${Math.min(100, (gn / maxG) * 100).toFixed(2)}%`, background: gn === 0 ? C.faint : C.orange }} />
                 </div>
               </div>
             );
@@ -683,9 +683,10 @@ export function ActivationShapes() {
       title="Same network, different activation"
       caption={
         <>
-          Four 1-hidden-layer networks start from <strong>identical weights</strong> and train on the same points; only the activation differs.
-          Press Train and compare the shapes they can build. ReLU nets are piecewise linear: each hidden unit contributes one kink (ticks on the
-          axis). tanh and GELU make smooth curves. With no activation, the best you can ever get is a straight line.
+          Four networks with one hidden layer start from <strong>the same weights</strong> and learn the same points. Only the activation differs.
+          Press Train and compare the shapes. ReLU draws straight pieces: each hidden unit adds one kink (bend), marked by a tick on the axis. tanh
+          and GELU draw smooth curves. With no activation you only ever get a straight line. MSE is the average squared miss (lower is better), and
+          an epoch is one pass over the points.
         </>
       }
       controls={

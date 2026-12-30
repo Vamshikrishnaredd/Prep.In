@@ -36,13 +36,13 @@ export function SoftmaxCE() {
 
   return (
     <Figure
-      title="Logits to probabilities to loss"
-      caption="Push the true class's logit up and watch the loss fall; raise T to flatten the distribution, lower it to sharpen. The gradient with respect to each logit is (p - y) / T."
+      title="Scores to shares to loss"
+      caption="Raise the true class's score (logit) and watch the loss fall. Raise T to make the shares flatter, lower it to make them bolder. Each gradient is (p - y) / T: share given minus share wanted, divided by T."
       layout="side"
       controls={
         <div className="grid gap-3">
           <Segmented
-            label="True class"
+            label="Right answer (true class)"
             options={CLASSES.map((c, k) => ({ value: String(k), label: c }))}
             value={String(truth)}
             onChange={(v) => setTruth(Number(v))}
@@ -67,7 +67,7 @@ export function SoftmaxCE() {
     >
       <div className="grid gap-4">
         <div>
-          <div className="mb-1 text-xs font-semibold text-zinc-500">softmax(z / T), dashed outline = one-hot target</div>
+          <div className="mb-1 text-xs font-semibold text-zinc-500">shares = softmax(z / T). Dashed outline: the wanted share (100% on the true class)</div>
           <ProbBars
             items={CLASSES.map((c, k) => ({ label: k === truth ? `${c} (true)` : c, p: p[k] }))}
             max={1}
@@ -77,7 +77,7 @@ export function SoftmaxCE() {
           />
         </div>
         <div>
-          <div className="mb-1 text-xs font-semibold text-zinc-500">gradient dL/dz = (p - y) / T</div>
+          <div className="mb-1 text-xs font-semibold text-zinc-500">gradient dL/dz = (p - y) / T (how fast the loss rises if you raise a score)</div>
           <div className="grid gap-1">
             {grad.map((g, k) => (
               <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)_3.6rem] items-center gap-2 text-[13px]">
@@ -97,12 +97,12 @@ export function SoftmaxCE() {
               </div>
             ))}
           </div>
-          <div className="mt-1 text-xs text-zinc-500">Green (negative): gradient descent raises this logit. Red (positive): it lowers it.</div>
+          <div className="mt-1 text-xs text-zinc-500">Green (negative): training raises this score. Red (positive): training lowers it.</div>
         </div>
         <Readouts cols={4}>
-          <Readout label="p(true)" value={fmt(p[truth], 4)} color={C.blue} />
-          <Readout label="loss -log p(true)" value={fmt(ce, 3)} color={C.red} sub="nats" />
-          <Readout label="argmax" value={CLASSES[pred]} color={pred === truth ? C.green : C.red} sub={pred === truth ? "correct" : "wrong"} />
+          <Readout label="share of true class" value={fmt(p[truth], 4)} color={C.blue} />
+          <Readout label="loss = -ln(share)" value={fmt(ce, 3)} color={C.red} sub="natural log" />
+          <Readout label="top guess" value={CLASSES[pred]} color={pred === truth ? C.green : C.red} sub={pred === truth ? "correct" : "wrong"} />
           <Readout label="sum of gradient" value={fmt(grad.reduce((a, b) => a + b, 0), 3)} sub="always 0" />
         </Readouts>
       </div>
@@ -163,17 +163,17 @@ export function RegressionLosses() {
 
   return (
     <Figure
-      title="One outlier, three losses"
-      caption="Drag the red point up or down. The least-squares line is dragged toward it; MAE barely moves; Huber behaves like MSE for small residuals and like MAE beyond delta."
+      title="One wild point, three losses"
+      caption="Drag the red point (the outlier) up or down. The MSE line follows it. The MAE line barely moves. Huber treats small misses like MSE and misses beyond delta like MAE."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Outlier y" value={oy} onChange={setOy} min={-2} max={14} step={0.1} format={(v) => fmt(v, 1)} />
+          <Slider label="Height of the red point" value={oy} onChange={setOy} min={-2} max={14} step={0.1} format={(v) => fmt(v, 1)} />
           <Slider label="Huber delta" value={delta} onChange={setDelta} min={0.1} max={4} step={0.05} format={(v) => fmt(v, 2)} />
         </ControlGrid>
       }
     >
       <div className="grid gap-4">
-        <Plot x={[0, 10]} y={[-2, 14]} ariaLabel="Scatter with outlier and three fitted lines" xLabel="x" yLabel="y" height={300}>
+        <Plot x={[0, 10]} y={[-2, 14]} ariaLabel="Dots with one outlier and three fitted lines" xLabel="x" yLabel="y" height={300}>
           {(s) => (
             <>
               <FnPath s={s} f={(x) => lineAt(mse, x)} from={0} to={10} color={C.red} width={2.5} />
@@ -198,8 +198,8 @@ export function RegressionLosses() {
           <Readout label="MAE slope" value={fmt(mae.b, 3)} color={C.blue} sub={`clean data: ${cleanSlope}`} />
           <Readout label="Huber slope" value={fmt(hub.b, 3)} color={C.green} sub={`clean data: ${cleanSlope}`} />
         </Readouts>
-        <div className="text-xs font-semibold text-zinc-500">Loss as a function of the residual r = y - prediction (all drawn at the same scale, MSE as r^2/2)</div>
-        <Plot x={[-6, 6]} y={[0, 8]} ariaLabel="Loss versus residual for MSE, MAE and Huber" xLabel="residual r" yLabel="loss" height={260}>
+        <div className="text-xs font-semibold text-zinc-500">What one miss costs. Miss r = real y - prediction. The squared loss is drawn as r^2/2.</div>
+        <Plot x={[-6, 6]} y={[0, 8]} ariaLabel="Cost of a miss under MSE, MAE and Huber" xLabel="miss r" yLabel="loss" height={260}>
           {(s) => (
             <>
               <FnPath s={s} f={(r) => 0.5 * r * r} from={-6} to={6} color={C.red} width={2.5} />
@@ -221,7 +221,7 @@ export function RegressionLosses() {
           )}
         </Plot>
         <div className="text-xs text-zinc-500">
-          Dashed verticals mark +/- delta. Dots show where the outlier sits on each loss under that loss&apos;s own fit: MSE pays quadratically, MAE linearly, so MSE bends the line to shrink it.
+          Dashed vertical lines mark +delta and -delta. The two dots show the red point&apos;s miss from the MSE line and from the MAE line. The squared cost grows much faster, so the MSE line bends to shrink that miss.
         </div>
       </div>
     </Figure>
@@ -248,8 +248,8 @@ export function SigmoidLosses() {
 
   return (
     <Figure
-      title="Confidently wrong: why we do not use MSE on probabilities"
-      caption="With target y, slide the logit z. For cross-entropy the gradient is simply p - y, so it stays large when wrong. For MSE the sigmoid derivative p(1-p) multiplies in and kills the gradient exactly when the model is most wrong."
+      title="Sure and wrong: why we avoid MSE on probabilities"
+      caption="Pick the right answer y, then slide the score z. Cross-entropy's gradient is p - y, so it stays large when the model is wrong. Squared error also multiplies by p(1-p), which is near 0 when the model is sure and wrong."
       controls={
         <ControlGrid cols={2}>
           <Segmented
@@ -261,13 +261,13 @@ export function SigmoidLosses() {
             value={String(y)}
             onChange={(v) => setY(Number(v))}
           />
-          <Slider label="Logit z" value={z} onChange={setZ} min={-8} max={8} step={0.1} format={(v) => fmt(v, 1)} />
+          <Slider label="Score (logit) z" value={z} onChange={setZ} min={-8} max={8} step={0.1} format={(v) => fmt(v, 1)} />
         </ControlGrid>
       }
     >
       <div className="grid gap-4">
         <div className="text-xs font-semibold text-zinc-500">Loss versus logit</div>
-        <Plot x={[-8, 8]} y={[0, 8]} ariaLabel="Loss versus logit for BCE and MSE" xLabel="logit z" yLabel="loss" height={240}>
+        <Plot x={[-8, 8]} y={[0, 8]} ariaLabel="Loss versus score for cross-entropy and MSE" xLabel="logit z" yLabel="loss" height={240}>
           {(s) => (
             <>
               <FnPath s={s} f={bce} from={-8} to={8} color={C.blue} width={2.5} />
@@ -279,7 +279,7 @@ export function SigmoidLosses() {
           )}
         </Plot>
         <div className="text-xs font-semibold text-zinc-500">Gradient dL/dz versus logit</div>
-        <Plot x={[-8, 8]} y={[-1.1, 1.1]} ariaLabel="Gradient versus logit for BCE and MSE" xLabel="logit z" yLabel="dL/dz" height={240} axes="origin">
+        <Plot x={[-8, 8]} y={[-1.1, 1.1]} ariaLabel="Gradient versus score for cross-entropy and MSE" xLabel="logit z" yLabel="dL/dz" height={240} axes="origin">
           {(s) => (
             <>
               <FnPath s={s} f={gBce} from={-8} to={8} color={C.blue} width={2.5} />
@@ -297,10 +297,10 @@ export function SigmoidLosses() {
           ]}
         />
         <Readouts cols={4}>
-          <Readout label="p = sigmoid(z)" value={fmt(p, 4)} />
+          <Readout label="share p = sigmoid(z)" value={fmt(p, 4)} />
           <Readout label="BCE loss" value={fmt(bce(z), 3)} color={C.blue} />
           <Readout label="BCE gradient" value={sci(gBce(z), 2)} color={C.blue} />
-          <Readout label="MSE gradient" value={sci(gMse(z), 2)} color={C.red} sub={wrong ? "vanishing while wrong" : undefined} />
+          <Readout label="MSE gradient" value={sci(gMse(z), 2)} color={C.red} sub={wrong ? "almost 0 while wrong" : undefined} />
         </Readouts>
       </div>
     </Figure>
@@ -339,12 +339,12 @@ export function StableSoftmax() {
 
   return (
     <Figure
-      title="Naive softmax vs log-sum-exp"
-      caption="Adding a constant to every logit cannot change softmax or the loss, yet the naive formula overflows past z = 709 (float64) and underflows when the true class is far below the max. Subtracting the max, or fusing log and softmax, fixes both."
+      title="Plain formula vs log-sum-exp"
+      caption="Adding the same number to every score cannot change the shares or the loss. Yet the plain formula overflows past z = 709 (64-bit numbers) and underflows when the true class is far below the top score. Subtracting the top score fixes the overflow. Computing the loss straight from logs fixes both."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Shift added to all logits" value={shift} onChange={setShift} min={0} max={1000} step={10} format={(v) => String(Math.round(v))} />
-          <Slider label="True class is this far below" value={gap} onChange={setGap} min={0} max={800} step={5} format={(v) => String(Math.round(v))} />
+          <Slider label="Add to all scores" value={shift} onChange={setShift} min={0} max={1000} step={10} format={(v) => String(Math.round(v))} />
+          <Slider label="True class sits this far below" value={gap} onChange={setGap} min={0} max={800} step={5} format={(v) => String(Math.round(v))} />
         </ControlGrid>
       }
     >
@@ -354,7 +354,7 @@ export function StableSoftmax() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3" style={{ borderColor: bad ? C.red : C.grid }}>
-            <div className="mb-1 text-sm font-semibold" style={{ color: C.red }}>Naive: exp(z) / sum(exp(z)), then -log</div>
+            <div className="mb-1 text-sm font-semibold" style={{ color: C.red }}>Plain: exp(z) / sum(exp(z)), then -ln</div>
             <div className="font-mono text-[13px] text-zinc-700">exp(z) = [{ex.map(show).join(", ")}]</div>
             <div className="font-mono text-[13px] text-zinc-700">p = [{naiveP.map(show).join(", ")}]</div>
             <div className="mt-1 font-mono text-sm font-bold" style={{ color: bad ? C.red : C.ink }}>loss = {show(naiveCE)}</div>
@@ -367,8 +367,8 @@ export function StableSoftmax() {
           </div>
         </div>
         <Readouts cols={3}>
-          <Readout label="Largest logit" value={show(Math.max(...z))} sub={Math.max(...z) > 709 ? "exp overflows" : "exp ok"} color={Math.max(...z) > 709 ? C.red : undefined} />
-          <Readout label="Naive loss" value={show(naiveCE)} color={bad ? C.red : C.ink} />
+          <Readout label="Largest score" value={show(Math.max(...z))} sub={Math.max(...z) > 709 ? "exp overflows" : "exp ok"} color={Math.max(...z) > 709 ? C.red : undefined} />
+          <Readout label="Plain loss" value={show(naiveCE)} color={bad ? C.red : C.ink} />
           <Readout label="Stable loss" value={show(stableCE)} color={C.green} />
         </Readouts>
       </div>

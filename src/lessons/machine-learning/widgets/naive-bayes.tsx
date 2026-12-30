@@ -67,13 +67,13 @@ const HAND = (() => {
 })();
 
 const HAND_STEPS = [
-  `Six labeled training emails. The job: classify the new email "${QUERY.join(" ")}". Naive Bayes needs only counts, so training is a single pass over the data.`,
-  `Priors: ${HAND.docsS} of ${CORPUS.length} emails are spam, so P(spam) = ${HAND.docsS}/${CORPUS.length} = ${fmt(HAND.priorS, 2)} and P(ham) = ${fmt(1 - HAND.priorS, 2)}.`,
-  `Count every word by class. Spam has ${HAND.nS} word tokens, ham has ${HAND.nH}, and there are V = ${HAND.V} distinct words. These counts are the whole model.`,
-  `Raw estimates P(word | class) = count / tokens. But "today" never appears in spam and "cash" never appears in ham, so both products hit 0 and the classifier cannot decide: 0 / 0.`,
-  `Laplace (add-one) smoothing: pretend every word was seen once more in each class. P(w | class) = (count + 1) / (tokens + V) = (count + 1) / ${HAND.nS + HAND.V}. No probability is ever 0 again.`,
-  `Multiply the prior by one likelihood per word (the "naive" step: words are treated as independent given the class). Spam score ${sci(HAND.scoreS)}, ham score ${sci(HAND.scoreH)}.`,
-  `Normalize the two scores so they sum to 1: P(spam | email) = ${sci(HAND.scoreS)} / (${sci(HAND.scoreS)} + ${sci(HAND.scoreH)}) = ${fmt(HAND.post, 2)}. "free" and "cash" outvote "today": spam, but not by much.`,
+  `Here are six old emails, each already marked spam or normal. The job: decide about the new email "${QUERY.join(" ")}". Naive Bayes only needs to count words.`,
+  `First, how common is each kind (the prior)? ${HAND.docsS} of ${CORPUS.length} emails are spam, so P(spam) = ${HAND.docsS}/${CORPUS.length} = ${fmt(HAND.priorS, 2)} and P(normal) = ${fmt(1 - HAND.priorS, 2)}.`,
+  `Count every word on each side. Spam has ${HAND.nS} words in total, normal mail has ${HAND.nH}, and there are V = ${HAND.V} different words. These counts are the whole model.`,
+  `Share of each word = its count ÷ all words on that side. But "today" never appears in spam and "cash" never appears in normal mail. Both scores become 0, so there is no way to choose.`,
+  `The fix (Laplace, or add-one, smoothing): pretend every word was seen once more on each side. Share = (count + 1) / (all words + V) = (count + 1) / ${HAND.nS + HAND.V}. No share is ever 0 again.`,
+  `Now multiply: the prior times the share of each word. This is the "naive" step, which treats the words as not influencing each other. Spam score ${sci(HAND.scoreS)}, normal score ${sci(HAND.scoreH)}.`,
+  `Turn the scores into chances: P(spam | email) = ${sci(HAND.scoreS)} / (${sci(HAND.scoreS)} + ${sci(HAND.scoreH)}) = ${fmt(HAND.post, 2)}. "free" and "cash" outweigh "today": spam, but not by much.`,
 ];
 
 export function NaiveBayesByHand() {
@@ -87,8 +87,8 @@ export function NaiveBayesByHand() {
       title="Naive Bayes by hand"
       caption={
         <>
-          Step through training and prediction on a six-email corpus. Training is counting; prediction is one multiplication per word. Watch step
-          4: a single unseen word zeroes out a whole class, which is exactly what smoothing exists to prevent.
+          Press the step buttons. Learning is counting, and deciding is one multiplication for each word. Watch step 4: one word that a side never
+          used turns that side’s whole score into 0. Smoothing prevents this.
         </>
       }
       controls={<StepControls stepper={st} />}
@@ -120,7 +120,7 @@ export function NaiveBayesByHand() {
                 className={`w-12 shrink-0 rounded-full py-0.5 text-center text-[11px] font-bold text-white transition-shadow ${k === 1 ? "ring-2 ring-zinc-900 ring-offset-1" : ""}`}
                 style={{ background: e.spam ? SPAM : HAM }}
               >
-                {e.spam ? "spam" : "ham"}
+                {e.spam ? "spam" : "normal"}
               </span>
               <span className="flex flex-wrap gap-1">
                 {e.words.map((w, j) => {
@@ -147,10 +147,10 @@ export function NaiveBayesByHand() {
                   # spam
                 </th>
                 <th className="px-2 py-1.5 text-right font-semibold" style={{ color: HAM }}>
-                  # ham
+                  # normal
                 </th>
                 <th className="px-2 py-1.5 text-right font-semibold">P(w|spam)</th>
-                <th className="py-1.5 pl-2 text-right font-semibold">P(w|ham)</th>
+                <th className="py-1.5 pl-2 text-right font-semibold">P(w|normal)</th>
               </tr>
             </thead>
             <tbody className="font-mono tabular-nums">
@@ -182,7 +182,7 @@ export function NaiveBayesByHand() {
                   <td className="px-2 py-1.5 text-right">{HAND.nS}</td>
                   <td className="px-2 py-1.5 text-right">{HAND.nH}</td>
                   <td colSpan={2} className="py-1.5 pl-2 text-right font-sans text-[12px] font-normal text-zinc-500">
-                    V = {HAND.V} distinct words
+                    V = {HAND.V} different words
                   </td>
                 </tr>
               )}
@@ -198,7 +198,7 @@ export function NaiveBayesByHand() {
             return (
               <div key={String(spam)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2">
                 <div className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: spam ? SPAM : HAM }}>
-                  {spam ? "spam" : "ham"} score
+                  {spam ? "spam" : "normal"} score
                 </div>
                 <div className="mt-0.5 font-mono text-[12.5px] text-zinc-700">
                   {fmt(spam ? HAND.priorS : 1 - HAND.priorS, 1)} × {QUERY.map((w) => `${HAND.cnt(w, spam) + 1}/${(spam ? HAND.nS : HAND.nH) + HAND.V}`).join(" × ")} ={" "}
@@ -247,10 +247,10 @@ const NV = VOCAB.length;
 const BY_WORD = new Map(VOCAB.map((v) => [v.w, v]));
 
 const PRESETS: { label: string; words: string[] }[] = [
-  { label: "Obvious spam", words: ["free", "cash", "click", "winner"] },
+  { label: "Clear spam", words: ["free", "cash", "click", "winner"] },
   { label: "Work email", words: ["thanks", "meeting", "tomorrow", "report"] },
-  { label: "Zero-count trap", words: ["free", "cash", "click", "lunch"] },
-  { label: "Borderline", words: ["urgent", "invoice", "meeting"] },
+  { label: "Word never seen in spam", words: ["free", "cash", "click", "lunch"] },
+  { label: "Close call", words: ["urgent", "invoice", "meeting"] },
 ];
 
 function likelihoods(w: string, a: number) {
@@ -292,12 +292,12 @@ export function SpamFilterLab() {
 
   const zeroWords = [...new Set(tokens)].filter((t) => !Number.isFinite(likelihoods(t, a).llr));
   const verdict = Number.isNaN(post)
-    ? `Undefined. The email contains a word never seen in spam AND a word never seen in ham, so both class scores are exactly 0. Turn smoothing back on.`
+    ? `No answer. The email has a word never seen in spam AND a word never seen in normal mail, so both scores are exactly 0. Turn smoothing back on.`
     : zeroWords.length
-      ? `"${zeroWords[0]}" was never seen in ${BY_WORD.get(zeroWords[0])!.s === 0 ? "spam" : "ham"} during training, so its likelihood is 0 and its bar is infinite. One word vetoes all the other evidence: P(spam) = ${post === 1 ? "1" : "0"} exactly.`
+      ? `"${zeroWords[0]}" was never seen in ${BY_WORD.get(zeroWords[0])!.s === 0 ? "spam" : "normal mail"}, so its chance there is 0 and its bar is infinite. One word overrules all the others: P(spam) = ${post === 1 ? "1" : "0"} exactly.`
       : post > 0.5
-        ? `Spam with probability ${pct(post, post > 0.999 ? 2 : 1)}. Each orange bar is one word's log-likelihood ratio; they simply add up on top of the prior.`
-        : `Ham: P(spam) = ${pct(post, post < 0.001 ? 3 : 1)}. Blue bars push the log-odds down. Add a few spammy words and watch the running total climb.`;
+        ? `Spam, with a chance of ${pct(post, post > 0.999 ? 2 : 1)}. Each bar is one word's evidence. The bars add up, starting from the prior.`
+        : `Normal: P(spam) = ${pct(post, post < 0.001 ? 3 : 1)}. Blue bars push the total down. Add a few spammy words and watch the total climb.`;
 
   function add(w: string) {
     if (tokens.length < 10) setTokens([...tokens, w]);
@@ -308,27 +308,27 @@ export function SpamFilterLab() {
 
   return (
     <Figure
-      title="A spam filter you can poke"
+      title="Build an email and watch the evidence add up"
       caption={
         <>
-          Click words to add them to the email; click a word in the email to remove it. Every word contributes its log-likelihood ratio{" "}
-          <span className="font-mono">ln P(w|spam)/P(w|ham)</span>, and the log-odds is just the prior plus the sum. Try the zero-count trap with
-          smoothing off, then on.
+          Click a word to add it to the email. Click a word in the email to remove it. Each word adds its evidence,{" "}
+          <span className="font-mono">ln(P(w|spam) ÷ P(w|normal))</span>. The total (log-odds) is the prior plus all of these: above 0 means spam.
+          Try the word never seen in spam with smoothing off, then on.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Prior P(spam)" value={prior} min={0.05} max={0.95} step={0.01} onChange={setPrior} format={(v) => fmt(v, 2)} hint="Base rate of spam in the inbox" />
+            <Slider label="Prior P(spam)" value={prior} min={0.05} max={0.95} step={0.01} onChange={setPrior} format={(v) => fmt(v, 2)} hint="How common spam is before reading" />
             <div className="space-y-2">
               <Toggle label="Laplace smoothing" checked={smooth} onChange={setSmooth} />
-              <Slider label="α (pseudo-count)" value={alpha} min={0.1} max={5} step={0.1} onChange={setAlpha} format={(v) => fmt(v, 1)} disabled={!smooth} />
+              <Slider label="α (extra count per word)" value={alpha} min={0.1} max={5} step={0.1} onChange={setAlpha} format={(v) => fmt(v, 1)} disabled={!smooth} />
             </div>
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="Log-odds" value={fmtLLR(total)} />
             <Readout label="P(spam | email)" value={Number.isNaN(post) ? "0 / 0" : pct(post, 2)} color={SPAM} />
-            <Readout label="Verdict" value={Number.isNaN(post) ? "—" : post > 0.5 ? "spam" : "ham"} />
+            <Readout label="Verdict" value={Number.isNaN(post) ? "—" : post > 0.5 ? "spam" : "normal"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
@@ -346,7 +346,7 @@ export function SpamFilterLab() {
     >
       <Narration>{verdict}</Narration>
       <div className="mt-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Vocabulary (tint = how spammy, ×LR with current smoothing)</div>
+        <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Words (× = how many times more often in spam than in normal mail)</div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {VOCAB.map((v) => {
             const l = likelihoods(v.w, a).llr;
@@ -370,7 +370,7 @@ export function SpamFilterLab() {
         </div>
         <div className="mt-3 min-h-[2.75rem] rounded-xl border border-zinc-200 bg-white px-3 py-2">
           <span className="mr-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Email</span>
-          {tokens.length === 0 && <span className="text-[13px] text-zinc-400">empty: only the prior speaks</span>}
+          {tokens.length === 0 && <span className="text-[13px] text-zinc-400">empty: only the prior counts</span>}
           {tokens.map((t, i) => {
             const l = llrs[i];
             return (
@@ -394,9 +394,9 @@ export function SpamFilterLab() {
           y={[-Y, Y]}
           height={300}
           xTicks={[]}
-          yLabel="log-odds (spam vs ham)"
+          yLabel="log-odds (spam vs normal)"
           margin={{ bottom: 58 }}
-          ariaLabel="Waterfall of log-likelihood ratios adding up to the posterior log-odds"
+          ariaLabel="Bars for the prior and each word, adding up to the total log-odds"
           overlay={(s) => (
             <g>
               {["prior", ...tokens, "total"].map((lab, i) => (
@@ -423,7 +423,7 @@ export function SpamFilterLab() {
                 ↑ toward spam
               </Label>
               <Label s={s} x={-0.5} y={-Y} dy={-6} color={HAM} size={11} weight={600}>
-                ↓ toward ham
+                ↓ toward normal
               </Label>
               {bars.map((b, i) => {
                 if (Number.isNaN(b.b)) return null;
@@ -470,9 +470,9 @@ export function SpamFilterLab() {
       <Legend
         className="mt-3"
         items={[
-          { label: "prior log-odds ln(π/(1−π))", color: C.violet, shape: "box" },
+          { label: "prior (how common spam is)", color: C.violet, shape: "box" },
           { label: "word pushes toward spam", color: SPAM, shape: "box" },
-          { label: "word pushes toward ham", color: HAM, shape: "box" },
+          { label: "word pushes toward normal", color: HAM, shape: "box" },
         ]}
       />
     </Figure>
@@ -556,9 +556,9 @@ function GaussPanel({
     <div>
       <div className="mb-1 flex items-baseline justify-between text-[13px] font-semibold text-zinc-800">
         <span>{title}</span>
-        <span className="font-mono text-[12px] text-zinc-500">test acc {pct(acc, 1)}</span>
+        <span className="font-mono text-[12px] text-zinc-500">new points right: {pct(acc, 1)}</span>
       </div>
-      <Plot x={G_X} y={G_Y} width={420} height={330} equal grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel={`${title}: decision regions and class ellipses`}>
+      <Plot x={G_X} y={G_Y} width={420} height={330} equal grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel={`${title}: the area given to each class and an oval around each class`}>
         {(s) => (
           <>
             <RegionFill s={s} grid={grid} color={regionColor} />
@@ -605,28 +605,28 @@ export function GaussianNBLab() {
 
   const msg =
     Math.abs(rho) < 0.15
-      ? `With uncorrelated features the naive assumption is actually true here, so both models draw nearly the same boundary (test accuracy ${pct(accNB, 1)} vs ${pct(accFull, 1)}).`
+      ? `The two features do not move together here, so the naive idea is true. Both models draw nearly the same boundary (right on new points: ${pct(accNB, 1)} and ${pct(accFull, 1)}).`
       : gap > 0.02
-        ? `Features are correlated within each class (ρ = ${fmt(rho, 2)}), but Naive Bayes can only draw axis-aligned ellipses. The full-covariance model tilts its ellipses and its boundary, and wins by ${fmt(gap * 100, 1)} points of accuracy.`
-        : `Correlation ρ = ${fmt(rho, 2)}, yet the two boundaries agree well. Drag the centers so they differ along only one feature and the gap opens up.`;
+        ? `The features move together inside each class (ρ = ${fmt(rho, 2)}), but Naive Bayes cannot tilt its ovals. The other model tilts them and its boundary, and gets ${fmt(gap * 100, 1)} more points right out of 100.`
+        : `Correlation ρ = ${fmt(rho, 2)}, yet the two models do about equally well. Drag the centers so they differ along only one feature and the gap opens up.`;
 
   return (
     <Figure
-      title="Gaussian Naive Bayes: axis-aligned by construction"
+      title="Number features: Naive Bayes cannot tilt its ovals"
       caption={
         <>
-          Each class gets a Gaussian per feature, so its density contours (solid 1σ, dashed 2σ) are ellipses aligned with the axes: that is
-          conditional independence drawn as a picture. Drag the class centers and raise the within-class correlation ρ to see where it costs accuracy.
-          Shading is P(class B | x); the black curve is the 50% boundary.
+          Drag the two centers and change ρ, which says how strongly the features move together inside a class. The ovals show where each class’s
+          points usually fall (solid: 1 standard deviation σ, the typical distance; dashed: 2). The shading is the chance of class B. The black line
+          is where both classes are 50%.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Within-class correlation ρ" value={rho} min={-0.9} max={0.9} step={0.05} onChange={setRho} format={(v) => fmt(v, 2)} />
+            <Slider label="Correlation inside a class, ρ" value={rho} min={-0.9} max={0.9} step={0.05} onChange={setRho} format={(v) => fmt(v, 2)} />
             <Readouts cols={2}>
-              <Readout label="Naive (diagonal)" value={pct(accNB, 1)} sub="test accuracy" />
-              <Readout label="Full covariance" value={pct(accFull, 1)} sub="test accuracy" />
+              <Readout label="Naive Bayes" value={pct(accNB, 1)} sub="new points right" />
+              <Readout label="Tilt allowed" value={pct(accFull, 1)} sub="new points right" />
             </Readouts>
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
@@ -650,16 +650,16 @@ export function GaussianNBLab() {
       <Narration>{msg}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <GaussPanel title="Gaussian Naive Bayes" fit={fit} naive train={train} muA={muA} muB={muB} setMuA={setMuA} setMuB={setMuB} acc={accNB} />
-        <GaussPanel title="Full covariance (QDA)" fit={fit} naive={false} train={train} muA={muA} muB={muB} setMuA={setMuA} setMuB={setMuB} acc={accFull} />
+        <GaussPanel title="Tilt allowed (QDA)" fit={fit} naive={false} train={train} muA={muA} muB={muB} setMuA={setMuA} setMuB={setMuB} acc={accFull} />
       </div>
       <Legend
         className="mt-2"
         items={[
           { label: "class A", color: C.blue, shape: "dot" },
           { label: "class B", color: C.orange, shape: "box" },
-          { label: "1σ contour", color: C.muted },
-          { label: "2σ contour", color: C.muted, dash: true },
-          { label: "decision boundary", color: C.ink },
+          { label: "1σ oval", color: C.muted },
+          { label: "2σ oval", color: C.muted, dash: true },
+          { label: "50% boundary", color: C.ink },
         ]}
       />
     </Figure>
@@ -701,20 +701,20 @@ export function DoubleCountingLab() {
 
   return (
     <Figure
-      title="Correlated words: same decisions, overconfident probabilities"
+      title="Repeated clues: same winner, too sure"
       caption={
         <>
-          Emails carry three independent signals (money words <b>M</b>, a link <b>L</b>, an all-caps subject <b>C</b>), but each signal shows up as{" "}
-          <b>k identical words</b> (think &quot;free&quot;, &quot;FREE&quot;, &quot;free!!&quot;). Naive Bayes counts the same evidence k times. Each dot is one
-          kind of email, sized by how common it is.
+          Move the slider. Each email has three separate clues (money words <b>M</b>, a link <b>L</b>, a subject in capitals <b>C</b>), but each clue
+          shows up as <b>k identical words</b> (think &quot;free&quot;, &quot;FREE&quot;, &quot;free!!&quot;), so Naive Bayes counts it k times. Each dot
+          is one kind of email, bigger if more common.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Copies of each signal word (k)" value={k} min={1} max={6} step={1} onChange={setK} format={(v) => `${v}`} hint="k = 1: the naive assumption holds exactly" />
+            <Slider label="Copies of each clue (k)" value={k} min={1} max={6} step={1} onChange={setK} format={(v) => `${v}`} hint="k = 1: the naive idea is exactly true" />
             <Readouts cols={2}>
-              <Readout label="Accuracy: true vs NB" value={`${pct(acc(false), 1)} · ${pct(acc(true), 1)}`} />
+              <Readout label="Right: true vs NB" value={`${pct(acc(false), 1)} · ${pct(acc(true), 1)}`} />
               <Readout label="Log loss: true vs NB" value={`${fmt(logLoss(false), 3)} · ${fmt(logLoss(true), 3)}`} />
             </Readouts>
           </ControlGrid>
@@ -723,11 +723,11 @@ export function DoubleCountingLab() {
     >
       <Narration>
         {k === 1
-          ? "With one word per signal, the features really are independent given the class, so Naive Bayes is exactly the Bayes-optimal classifier: every dot sits on the diagonal."
-          : `With k = ${k}, Naive Bayes multiplies the true log-odds by ${k}. Email type ${worst.code} is truly ${pct(worst.truePost, 0)} spam but NB says ${pct(worst.nb, 1)}. Every dot stays on the same side of 50%, so accuracy is untouched; only the probabilities (and log loss) suffer.`}
+          ? "With one word per clue, the clues really are independent, so Naive Bayes gives the true chance. Every dot sits on the diagonal line."
+          : `With k = ${k}, Naive Bayes multiplies the true log-odds by ${k}. Email type ${worst.code} is truly ${pct(worst.truePost, 0)} spam, but Naive Bayes says ${pct(worst.nb, 1)}. Every dot stays on the same side of 50%, so it picks just as well. Only the percentages (and the log loss, a penalty for wrong confidence) get worse.`}
       </Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <Plot x={[0, 1]} y={[0, 1]} width={420} height={380} equal xLabel="true P(spam | email)" yLabel="Naive Bayes P(spam | email)" ariaLabel="Calibration of Naive Bayes with duplicated features">
+        <Plot x={[0, 1]} y={[0, 1]} width={420} height={380} equal xLabel="true P(spam | email)" yLabel="Naive Bayes P(spam | email)" ariaLabel="Naive Bayes chances plotted against the true chances when each clue is repeated">
           {(s) => (
             <>
               <Rect s={s} x0={0.5} x1={1} y0={0.5} y1={1} fill={C.orange} opacity={0.06} />
@@ -784,17 +784,17 @@ export function DoubleCountingLab() {
             </tbody>
           </table>
           <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
-            Signals: {SIGNALS.map((sg) => `${sg.short} = ${sg.name} (spam ${pct(sg.p, 0)}, ham ${pct(sg.q, 0)})`).join("; ")}.
+            Clues: {SIGNALS.map((sg) => `${sg.short} = ${sg.name} (spam ${pct(sg.p, 0)}, normal ${pct(sg.q, 0)})`).join("; ")}.
           </p>
         </div>
       </div>
       <Legend
         className="mt-2"
         items={[
-          { label: "perfect calibration", color: C.faint, dash: true },
+          { label: "exactly true", color: C.faint, dash: true },
           { label: `NB = σ(k · true log-odds)`, color: C.violet },
           { label: "predicted spam", color: C.orange, shape: "dot" },
-          { label: "predicted ham", color: C.blue, shape: "dot" },
+          { label: "predicted normal", color: C.blue, shape: "dot" },
         ]}
       />
     </Figure>

@@ -84,18 +84,18 @@ export function UnrolledRNN() {
 
   const narr =
     t === 0
-      ? "Before reading anything the hidden state h₀ is all zeros. Press Next to feed the first word."
+      ? "Before reading anything, the note (hidden state h₀) is all zeros. Press Next to read the first word."
       : t < words.length
-        ? `Step ${t}: read “${words[t - 1]}”. The new state mixes the old state (through W_hh) with the new word (through W_xh), then squashes with tanh. The same three weight tensors are used at every step.`
-        : `Done. h₅ is the network's summary of the whole sentence. Switch sentence: same words, different order, and the final state ends up somewhere else (cosine similarity ${fmt(cosine(finalA, finalB), 2)}). An RNN reads order, a bag of words can't.`;
+        ? `Step ${t}: read “${words[t - 1]}”. The new note mixes the old note (through the weights W_hh) with the new word (through W_xh), then squashes each number to between −1 and 1 with tanh. The same weights and bias are used at every step.`
+        : `Done. h₅ is the network's note about the whole sentence. Switch sentence: same words, new order, and the final note is different (cosine similarity, where 1 means same direction: ${fmt(cosine(finalA, finalB), 2)}). An RNN notices order. A model that only counts words cannot.`;
 
   return (
     <Figure
-      title="An RNN unrolled through time"
+      title="An RNN, drawn once for every word"
       caption={
         <>
-          The same cell (same weights) is applied once per word. Each column is one time step; the colored cells are the 4-dimensional hidden state
-          (blue positive, red negative). Step through and watch the state carry information forward, then switch the sentence order.
+          Press Next to read one word at a time. Each column is one time step, with the same network and weights. The four colored cells are the note
+          (blue is positive, red is negative). Then switch the sentence.
         </>
       }
       controls={
@@ -112,7 +112,7 @@ export function UnrolledRNN() {
               { value: "b", label: "the man bit the dog" },
             ]}
           />
-          <StepControls stepper={st} label={t === 0 ? "Initial state" : `Time step ${t} of ${words.length}`} />
+          <StepControls stepper={st} label={t === 0 ? "Start: empty note" : `Time step ${t} of ${words.length}`} />
         </div>
       }
     >
@@ -164,9 +164,9 @@ export function UnrolledRNN() {
             <Op>+</Op>
             <VecCol label="b" v={RNN_W.b} maxAbs={2} />
             <Op>=</Op>
-            <VecCol label="pre-activation" v={cur.pre} maxAbs={2} />
+            <VecCol label="sum" v={cur.pre} maxAbs={2} />
             <Op>tanh →</Op>
-            <VecCol label="new state" v={cur.h} hl />
+            <VecCol label="new note" v={cur.h} hl />
           </div>
         </div>
       )}
@@ -233,13 +233,13 @@ export function VanishingGradientLab() {
 
   return (
     <Figure
-      title="Gradients through time: multiply 30 times and see what's left"
+      title="How much learning signal gets back 30 steps?"
       caption={
         <>
-          A one-unit RNN reads 30 inputs; the loss is at the last step. The gradient reaching step t is a product of one factor{" "}
-          <span className="font-mono">w·φ′(aₖ)</span> per step in between. Slide the recurrent weight w: with a linear unit anything above 1 explodes
-          and anything below 1 vanishes. With tanh, saturation (φ′ &lt; 1) makes vanishing win almost everywhere. The dashed line is an LSTM&apos;s
-          cell-state path, which multiplies forget gates instead.
+          A tiny RNN with a one-number note reads 30 inputs. The error is measured at the last step. Going back, the signal is multiplied by one factor{" "}
+          <span className="font-mono">w·φ′(aₖ)</span> per step: the weight times the slope of the squashing function φ. Move w. With “linear” (no
+          squashing), above 1 explodes and below 1 vanishes. With tanh, slopes below 1 make vanishing the usual result. The dashed line is the LSTM&apos;s
+          long-term note, multiplied only by forget gates.
         </>
       }
       controls={
@@ -247,7 +247,7 @@ export function VanishingGradientLab() {
           <ControlGrid cols={3}>
             <Slider label="Recurrent weight w" value={w} min={0.2} max={2} step={0.05} onChange={setW} format={(v) => fmt(v, 2)} />
             <Segmented
-              label="Activation φ"
+              label="Squashing function φ"
               value={act}
               onChange={setAct}
               options={[
@@ -260,7 +260,7 @@ export function VanishingGradientLab() {
           <Readouts cols={4}>
             <Readout label="Reaches t = 20" value={g10 === 0 ? "0" : `10${sup(Math.round(Math.log10(g10)))}`} sub={fmt(g10, 4)} color={C.blue} />
             <Readout label="Reaches t = 0" value={g0 === 0 ? "0" : `10${sup(Math.round(Math.log10(g0)))}`} color={C.blue} />
-            <Readout label="Regime" value={regime} />
+            <Readout label="Verdict" value={regime} />
             <Readout label="LSTM path to t = 0" value={`10${sup(Math.round(T * Math.log10(f)))}`} sub={`f³⁰ = ${fmt(f ** T, 4)}`} color={C.orange} />
           </Readouts>
         </div>
@@ -270,11 +270,11 @@ export function VanishingGradientLab() {
         x={[0, T]}
         y={[LOG_LO, LOG_HI]}
         height={300}
-        xLabel="time step t (loss computed at t = 30)"
+        xLabel="time step t (error measured at step 30)"
         yLabel="|∂h₃₀ / ∂hₜ|"
         yTicks={[-14, -10, -6, -2, 0, 2, 6, 10]}
         formatY={(v) => (v === 0 ? "1" : `10${sup(v)}`)}
-        ariaLabel="Gradient magnitude reaching each time step, on a log scale"
+        ariaLabel="Size of the gradient reaching each time step, on a scale of powers of ten"
       >
         {(s) => (
           <>
@@ -288,7 +288,7 @@ export function VanishingGradientLab() {
         )}
       </Plot>
       <div className="mt-3">
-        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Gradient reaching each input (darker = more learning signal)</div>
+        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Learning signal reaching each step (darker = more)</div>
         <div className="flex gap-[2px]">
           {lg.map((v, t) => (
             <div
@@ -300,15 +300,15 @@ export function VanishingGradientLab() {
           ))}
         </div>
         <div className="mt-1 flex justify-between font-mono text-[10.5px] text-zinc-400">
-          <span>x₀ (oldest)</span>
-          <span>x₃₀ (loss here)</span>
+          <span>step 0 (oldest)</span>
+          <span>step 30 (error here)</span>
         </div>
       </div>
       <Legend
         className="mt-2"
         items={[
-          { label: "Vanilla RNN", color: C.blue },
-          { label: "LSTM cell path ∏ f", color: C.orange, dash: true },
+          { label: "Plain RNN", color: C.blue },
+          { label: "LSTM path (f × f × …)", color: C.orange, dash: true },
           { label: "Exploding (> 1)", color: C.red, shape: "box" },
         ]}
       />
@@ -348,11 +348,11 @@ export function LSTMCellLab() {
 
   const narr =
     f > 0.95 && i < 0.1
-      ? "Remember: forget gate open, input gate shut. The cell state passes through untouched, so information (and gradient) survives many steps."
+      ? "Remember: forget gate near 1 (keep), input gate near 0 (write nothing). The cell state passes through almost unchanged, so memory and learning signal survive many steps."
       : f < 0.1 && i > 0.6
-        ? "Overwrite: the forget gate erases the old memory and the input gate writes the new candidate in its place."
+        ? "Overwrite: the forget gate erases the old memory and the input gate writes the candidate in its place."
         : o < 0.1
-          ? "The memory is kept internally but the output gate hides it: h ≈ 0, so the next layer sees nothing yet."
+          ? "The memory is still stored, but the output gate hides it: h ≈ 0, so the rest of the network sees nothing yet."
           : `c_t = f·c_{t−1} + i·g = ${fmt(f, 2)}·${fmt(cPrev, 2)} + ${fmt(i, 2)}·${fmt(g, 2)} = ${fmt(c, 3)};  h_t = o·tanh(c_t) = ${fmt(o, 2)}·${fmt(tc, 3)} = ${fmt(h, 3)}.`;
 
   const lab = (x: number, y: number, t: string, color: string = C.text) => (
@@ -363,12 +363,12 @@ export function LSTMCellLab() {
 
   return (
     <Figure
-      title="Inside an LSTM cell: gates decide what to keep"
+      title="Inside an LSTM cell: turn the gates by hand"
       caption={
         <>
-          In a trained LSTM the gates are computed from the input and previous output by sigmoids; here you set them by hand. The top line is the cell
-          state, a conveyor belt that only gets <strong>multiplied</strong> by the forget gate and <strong>added</strong> to. Line thickness shows
-          magnitude. Try the presets, then watch the right panel: a forget gate of 0.9 halves a memory in about 6.6 steps; 0.99 keeps it for ~69.
+          A trained LSTM works out its gates from the input and the last shown note. Here you set them. The top line is the <strong>cell state</strong>:
+          it is only <strong>multiplied</strong> by the forget gate and then <strong>added</strong> to. Thicker lines mean bigger numbers. Try the
+          presets. In the small chart, a forget gate of 0.9 halves a memory in about 6.6 steps; 0.99 takes about 69.
         </>
       }
       controls={
@@ -377,8 +377,8 @@ export function LSTMCellLab() {
             <Slider label="Forget gate f" value={f} min={0} max={1} step={0.01} onChange={setF} format={(v) => fmt(v, 2)} />
             <Slider label="Input gate i" value={i} min={0} max={1} step={0.01} onChange={setI} format={(v) => fmt(v, 2)} />
             <Slider label="Output gate o" value={o} min={0} max={1} step={0.01} onChange={setO} format={(v) => fmt(v, 2)} />
-            <Slider label="Candidate g = tanh(·)" value={g} min={-1} max={1} step={0.01} onChange={setG} format={(v) => fmt(v, 2)} />
-            <Slider label="Previous cell c_{t−1}" value={cPrev} min={-2} max={2} step={0.05} onChange={setCPrev} format={(v) => fmt(v, 2)} />
+            <Slider label="Candidate g (new value)" value={g} min={-1} max={1} step={0.01} onChange={setG} format={(v) => fmt(v, 2)} />
+            <Slider label="Old memory c_{t−1}" value={cPrev} min={-2} max={2} step={0.05} onChange={setCPrev} format={(v) => fmt(v, 2)} />
             <Readouts cols={2}>
               <Readout label="c_t" value={fmt(c, 3)} color={C.blue} />
               <Readout label="h_t" value={fmt(h, 3)} color={C.orange} />
@@ -404,7 +404,7 @@ export function LSTMCellLab() {
       <Narration>{narr}</Narration>
       <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <svg viewBox="0 0 560 290" className="block h-auto w-full" role="img" aria-label="LSTM cell diagram with gate values">
+          <svg viewBox="0 0 560 290" className="block h-auto w-full" role="img" aria-label="Diagram of an LSTM cell showing the value of each gate">
             <rect x={60} y={30} width={440} height={225} rx={16} fill="#fafafa" stroke={C.grid} />
             {/* cell state highway */}
             <line x1={10} y1={60} x2={170} y2={60} stroke={C.blue} strokeWidth={flowWidth(cPrev)} strokeLinecap="round" />
@@ -471,7 +471,7 @@ export function LSTMCellLab() {
           </svg>
         </div>
         <div>
-          <Plot x={[-0.5, 19.5]} y={[0, 1.05]} width={340} height={230} xLabel="steps after writing" yLabel="memory left" ariaLabel="Memory decay f^t">
+          <Plot x={[-0.5, 19.5]} y={[0, 1.05]} width={340} height={230} xLabel="steps after writing" yLabel="memory left" ariaLabel="Memory left after each step, f multiplied by itself">
             {(s) => (
               <>
                 <HLine s={s} y={0.5} color={C.faint} dash="3 3" />
@@ -491,7 +491,7 @@ export function LSTMCellLab() {
             )}
           </Plot>
           <p className="mt-1 text-center text-[12.5px] text-zinc-600">
-            Write 1.0 at step 0, keep i = 0. Half-life ={" "}
+            Store 1.0 at step 0 and write nothing more (i = 0). Half is gone after{" "}
             <span className="font-mono font-semibold text-zinc-900">{Number.isFinite(half) ? `${fmt(half, 1)} steps` : "∞"}</span> (ln 0.5 / ln f)
           </p>
         </div>
@@ -522,18 +522,18 @@ export function Seq2SeqAttention() {
 
   return (
     <Figure
-      title="Seq2seq: one bottleneck vector, or attention over every state"
+      title="Translating: one note, or a look back at every word"
       caption={
         <>
-          An encoder RNN reads the French sentence; a decoder RNN writes English one word at a time. In the 2014 design the decoder only sees the
-          encoder&apos;s <strong>last</strong> hidden state. With attention it builds a fresh context at every step as a weighted average of{" "}
-          <strong>all</strong> encoder states. Step through both modes. (Weights here are illustrative, shaped like a trained model&apos;s.)
+          One RNN (the encoder) reads the French sentence; a second (the decoder) writes English, one word at a time. In the early design the decoder
+          gets only the encoder&apos;s <strong>last</strong> note. With attention it mixes <strong>all</strong> the notes afresh at every step. Step
+          through both. (The attention shares here are made up to look like a trained model&apos;s.)
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Decoder context"
+            label="What the decoder sees"
             value={mode}
             onChange={setMode}
             options={[
@@ -547,10 +547,10 @@ export function Seq2SeqAttention() {
     >
       <Narration>
         {attn
-          ? `Writing “${TGT[t]}”: the context is c = Σⱼ αⱼhⱼ with α = [${ALIGN[t].map((v) => fmt(v, 2)).join(", ")}]. The decoder looks straight at “${
+          ? `Writing “${TGT[t]}”: the context is the mix c = Σⱼ αⱼhⱼ (add up each note hⱼ times its share αⱼ), with α = [${ALIGN[t].map((v) => fmt(v, 2)).join(", ")}]. The decoder looks mostly at “${
               SRC[ALIGN[t].indexOf(Math.max(...ALIGN[t]))]
-            }”, however far back it was. No single vector has to hold the whole sentence.`
-          : `Writing “${TGT[t]}”: the only thing the decoder knows about the source is h₄, the encoder's final state. Every word, its order and its meaning must be squeezed into that one fixed-size vector, and long sentences overflow it.`}
+            }”, however far back it is. No single note has to hold the whole sentence.`
+          : `Writing “${TGT[t]}”: all the decoder gets from the French sentence is h₄, the encoder's last note. Every word, the order and the meaning must be squeezed into that one list of fixed size. Long sentences do not fit well.`}
       </Narration>
       <div className="mt-4 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-5">
@@ -620,19 +620,18 @@ export function SequentialVsParallel() {
 
   return (
     <Figure
-      title="Race: recurrence is sequential, attention is parallel"
+      title="Race: one word at a time, or all at once"
       caption={
         <>
-          Press <strong>Race</strong>. Each tick is one unit of wall-clock time on a parallel machine. The RNN must finish token t before it can start
-          token t + 1; a self-attention layer processes every position at once. The price: attention compares all n² pairs, so its work grows
-          quadratically.
+          Press <strong>Race</strong>. Each tick is one unit of time on a machine that can do many things at once. The RNN must finish word t before
+          it starts word t + 1. A self-attention layer handles every word together. The price: it compares all n² pairs of words.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="Sequence length n"
+              label="Number of words n"
               value={n}
               min={4}
               max={48}
@@ -665,8 +664,8 @@ export function SequentialVsParallel() {
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="RNN sequential steps" value={n} color={C.blue} sub="O(n), can't parallelize" />
-            <Readout label="Attention sequential steps" value={1} color={C.orange} sub="O(1) per layer" />
+            <Readout label="RNN sequential steps" value={n} color={C.blue} sub="one after another, O(n)" />
+            <Readout label="Attention sequential steps" value={1} color={C.orange} sub="all at once, O(1)" />
             <Readout label="RNN multiply-adds (d = 512)" value={`${fmt(rnnOps / 1e6, 1)}M`} sub="O(n·d²)" />
             <Readout label="Attention multiply-adds" value={`${fmt(attnOps / 1e6, 1)}M`} sub="O(n²·d)" />
           </Readouts>
@@ -677,7 +676,7 @@ export function SequentialVsParallel() {
         <div>
           <div className="mb-1 flex justify-between text-[12px] font-medium text-zinc-600">
             <span>RNN</span>
-            <span className="font-mono">{Math.min(tick, n)} / {n} tokens</span>
+            <span className="font-mono">{Math.min(tick, n)} / {n} words</span>
           </div>
           <div className="flex gap-[2px]">
             {Array.from({ length: n }, (_, k) => (
@@ -688,7 +687,7 @@ export function SequentialVsParallel() {
         <div>
           <div className="mb-1 flex justify-between text-[12px] font-medium text-zinc-600">
             <span>Self-attention layer</span>
-            <span className="font-mono">{tick >= 1 ? n : 0} / {n} tokens</span>
+            <span className="font-mono">{tick >= 1 ? n : 0} / {n} words</span>
           </div>
           <div className="flex gap-[2px]">
             {Array.from({ length: n }, (_, k) => (
@@ -698,10 +697,10 @@ export function SequentialVsParallel() {
         </div>
         <Narration>
           {tick === 0
-            ? "Ready. Both models will process the same sequence."
+            ? "Ready. Both models will read the same text."
             : tick < n
-              ? `Tick ${tick}: attention finished everything on tick 1. The RNN has done ${tick} of ${n} steps, each waiting for the previous hidden state.`
-              : `RNN done after ${n} ticks versus 1. On GPUs, being able to batch all positions into one big matrix multiply is what made training on billions of tokens practical. Total work is a different story: at n = ${n} attention costs ${fmt(attnOps / rnnOps, 2)}× the RNN's multiply-adds (ratio n/d), which only bites when n grows past d.`}
+              ? `Tick ${tick}: attention finished everything on tick 1. The RNN has done ${tick} of ${n} steps, each one waiting for the note before it.`
+              : `RNN done after ${n} ticks, attention after 1. Doing all words in one big matrix multiplication suits GPUs and made training on huge amounts of text practical. Total work is another matter: at n = ${n} attention needs ${fmt(attnOps / rnnOps, 2)}× the RNN's multiply-adds (that is n/d). It costs more only when n is larger than d.`}
         </Narration>
       </div>
     </Figure>

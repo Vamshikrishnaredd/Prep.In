@@ -70,8 +70,8 @@ export function NetPlayground() {
 
   return (
     <Figure
-      title="Neural-network playground"
-      caption="Pick a dataset, then press Train. Blue and orange are the two classes; the background is the network's probability. Try 1 hidden unit on circles, then add units."
+      title="Train a small network"
+      caption="Pick a dataset and press Train. The dots are two groups, blue and orange. The background colour is the network's current guess. Try 1 neuron per layer on Circles, then add more."
       layout="side"
       controls={
         <>
@@ -98,7 +98,7 @@ export function NetPlayground() {
           />
           <ControlGrid cols={3} className="lg:grid-cols-1">
             <Slider label="Hidden layers" value={cfg.layers} onChange={(v) => apply({ ...cfg, layers: v })} min={1} max={3} step={1} />
-            <Slider label="Units / layer" value={cfg.units} onChange={(v) => apply({ ...cfg, units: v })} min={1} max={10} step={1} />
+            <Slider label="Neurons / layer" value={cfg.units} onChange={(v) => apply({ ...cfg, units: v })} min={1} max={10} step={1} />
             <Slider label="Learning rate" value={lr} onChange={setLr} min={0.003} max={0.3} step={0.001} format={(v) => v.toFixed(3)} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
@@ -114,7 +114,7 @@ export function NetPlayground() {
       }
     >
       <div className="space-y-3">
-        <Plot x={DOMAIN} y={DOMAIN} width={420} height={420} equal axes="frame" ariaLabel="Decision boundary of the network over the training points">
+        <Plot x={DOMAIN} y={DOMAIN} width={420} height={420} equal axes="frame" ariaLabel="The network's coloured guess for every spot, with the training dots on top">
           {(s) => (
             <>
               <HeatImage s={s} href={url} />
@@ -137,8 +137,8 @@ export function NetPlayground() {
           height={170}
           axes="frame"
           xLabel="epoch"
-          yLabel="cross-entropy"
-          ariaLabel="Training loss curve"
+          yLabel="loss"
+          ariaLabel="How the loss (how wrong the network is) changes during training"
         >
           {(s) => <>{tr.losses.length > 1 && <Polyline s={s} points={tr.losses} color={C.violet} />}</>}
         </Plot>
@@ -171,9 +171,9 @@ export function ForwardPassSteps() {
   const H = 270;
   const pos = nodePositions(FP_SIZES, W, H, 90, 60, 68);
   const step = st.i; // 0 = input, k = layer k computed
-  const shapes = ["W¹ ∈ ℝ³ˣ² · b¹ ∈ ℝ³", "W² ∈ ℝ²ˣ³ · b² ∈ ℝ²", "W³ ∈ ℝ¹ˣ² · b³ ∈ ℝ¹"];
-  const names = ["input a⁰", "hidden a¹ = ReLU(z¹)", "hidden a² = ReLU(z²)", "output ŷ = σ(z³)"];
-  const dims = ["(2,)", "(3,)", "(2,)", "(1,)"];
+  const shapes = ["W¹ is 3×2, b¹ has 3", "W² is 2×3, b² has 2", "W³ is 1×2, b³ has 1"];
+  const names = ["input a⁰", "hidden a¹", "hidden a²", "output ŷ"];
+  const dims = ["(2 numbers)", "(3 numbers)", "(2 numbers)", "(1 number)"];
 
   const rows: { expr: string; z: number; a: number }[] = [];
   if (step >= 1) {
@@ -188,8 +188,8 @@ export function ForwardPassSteps() {
 
   return (
     <Figure
-      title="Forward pass, layer by layer"
-      caption="Each layer does one matrix multiply, one bias add and one elementwise non-linearity. Step through and read the shapes. Drag the inputs to change every number downstream."
+      title="From inputs to answer, one layer at a time"
+      caption="Each layer multiplies by its weights, adds its biases, then applies an activation. Press the step buttons to move forward. Move the x₁ and x₂ sliders and watch the later numbers. Blue lines are positive weights, red lines negative."
       controls={
         <>
           <ControlGrid cols={2}>
@@ -200,7 +200,7 @@ export function ForwardPassSteps() {
         </>
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Forward pass through a 2-3-2-1 network" className="block h-auto w-full select-none">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="A network with 2 inputs, hidden layers of 3 and 2 neurons, and 1 output, computed step by step" className="block h-auto w-full select-none">
         {FP_SIZES.slice(0, -1).map((nIn, l) =>
           Array.from({ length: FP_SIZES[l + 1] * nIn }, (_, k) => {
             const to = Math.floor(k / nIn);
@@ -253,21 +253,21 @@ export function ForwardPassSteps() {
       </svg>
       <Narration>
         {step === 0 ? (
-          <>The input vector <b>a⁰ = (x₁, x₂)</b> has shape (2,). Nothing has been computed yet.</>
+          <>The inputs <b>a⁰ = (x₁, x₂)</b> are a list of 2 numbers. Nothing has been calculated yet.</>
         ) : (
           <div className="space-y-1">
             <div>
               <b>
                 z{sub[step]} = W{sub[step]}·a{sub[step - 1]} + b{sub[step]}
               </b>
-              , then <b>a{sub[step]} = {isOut ? "σ(z)" : "ReLU(z)"}</b>. Shapes: ({FP_SIZES[step]}×{FP_SIZES[step - 1]}) · ({FP_SIZES[step - 1]},) + ({FP_SIZES[step]},) → ({FP_SIZES[step]},).
+              , then <b>a{sub[step]} = {isOut ? "σ(z)" : "ReLU(z)"}</b>. Sizes: a {FP_SIZES[step]}×{FP_SIZES[step - 1]} weight grid times {FP_SIZES[step - 1]} numbers, plus {FP_SIZES[step]} {isOut ? "bias" : "biases"}, gives {FP_SIZES[step]} {isOut ? "number" : "numbers"}.{isOut ? " σ is the sigmoid: it squashes z into 0 to 1." : ""}
             </div>
             {rows.map((r, i) => (
               <div key={i} className="font-mono text-xs">
-                unit {i + 1}: {r.expr} ≈ {f3(r.z)} → {isOut ? `σ = ${f3(r.a)}` : `max(0, z) = ${f3(r.a)}`}
+                neuron {i + 1}: {r.expr} ≈ {f3(r.z)} → {isOut ? `σ = ${f3(r.a)}` : `max(0, z) = ${f3(r.a)}`}
               </div>
             ))}
-            {isOut && <div>Predicted P(class = 1) = <b>{f3(fw.post[3][0])}</b>. That is the whole forward pass: three matrix products.</div>}
+            {isOut && <div>The network’s chance for class 1 is <b>{f3(fw.post[3][0])}</b>. That is the whole forward pass: three matrix multiplications, each with biases and an activation.</div>}
           </div>
         )}
       </Narration>
@@ -318,8 +318,8 @@ export function HingeApproximation() {
 
   return (
     <Figure
-      title="Universal approximation: a sum of ReLU hinges"
-      caption="A one-hidden-layer ReLU network is f(x) = b + Σ cₖ·ReLU(x − tₖ). Each unit adds one bend. More units, more bends, a closer fit."
+      title="Build a curve from bent pieces (ReLU hinges)"
+      caption="One hidden layer computes f(x) = b + Σ cₖ·ReLU(x − tₖ). Each neuron adds one bend. Choose a target curve and add neurons: the fit usually gets closer."
       controls={
         <>
           <Segmented
@@ -334,13 +334,13 @@ export function HingeApproximation() {
             ]}
           />
           <ControlGrid cols={2}>
-            <Slider label="Hidden units" value={n} onChange={setN} min={1} max={30} step={1} />
+            <Slider label="Hidden neurons" value={n} onChange={setN} min={1} max={30} step={1} />
             <Toggle label="Show each hinge" checked={showHinges} onChange={setShowHinges} />
           </ControlGrid>
         </>
       }
     >
-      <Plot x={[0, 1]} y={[-1.8, 1.8]} width={560} height={320} axes="frame" xLabel="x" yLabel="f(x)" ariaLabel="Target curve and its ReLU-hinge approximation">
+      <Plot x={[0, 1]} y={[-1.8, 1.8]} width={560} height={320} axes="frame" xLabel="x" yLabel="f(x)" ariaLabel="The target curve and the copy built from ReLU hinges">
         {(s) => (
           <>
             {showHinges &&
@@ -358,13 +358,13 @@ export function HingeApproximation() {
       <div className="mt-2 flex gap-4 text-xs text-[color:var(--muted,#555)]">
         <span style={{ color: C.orange }}>target</span>
         <span style={{ color: C.blue }}>network output</span>
-        <span>dashed: each unit&apos;s hinge (offset by the output bias)</span>
+        <span>dashed: each neuron&apos;s hinge (raised or lowered by the starting height b)</span>
       </div>
       <Readouts cols={4}>
-        <Readout label="Hidden units" value={n} />
-        <Readout label="Parameters" value={3 * n + 1} sub="n weights in, n biases, n out, 1 bias" />
-        <Readout label="Max error" value={model.maxErr.toFixed(3)} color={model.maxErr < 0.05 ? C.green : undefined} />
-        <Readout label="MSE" value={sci(model.mse, 2)} />
+        <Readout label="Hidden neurons" value={n} />
+        <Readout label="Parameters" value={3 * n + 1} sub="3 per neuron, plus 1 output bias" />
+        <Readout label="Biggest gap" value={model.maxErr.toFixed(3)} color={model.maxErr < 0.05 ? C.green : undefined} />
+        <Readout label="Mean squared gap" value={sci(model.mse, 2)} />
       </Readouts>
     </Figure>
   );
@@ -389,7 +389,7 @@ export function ParamCounter() {
   return (
     <Figure
       title="Count the parameters"
-      caption="Each Linear(in, out) layer owns in×out weights and out biases. Resize the network and watch where the parameters live."
+      caption="A Linear(in, out) layer has in × out weights and out biases. Change the sizes and see which layer holds most of them."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Input features" value={din} onChange={setDin} min={2} max={1024} step={1} />
@@ -430,7 +430,7 @@ export function ParamCounter() {
       <Readouts cols={3}>
         <Readout label="Total parameters" value={total.toLocaleString("en-US")} color={C.violet} />
         <Readout label="Layers with weights" value={rows.length} />
-        <Readout label="Same budget, 1 hidden layer" value={`width ≈ ${single.toLocaleString("en-US")}`} sub="deep nets reuse features; wide-shallow ones don't" />
+        <Readout label="Same budget, 1 hidden layer" value={`width ≈ ${single.toLocaleString("en-US")}`} sub="same parameter count, but not the same abilities" />
       </Readouts>
     </Figure>
   );

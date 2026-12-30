@@ -76,27 +76,27 @@ function ConfusionMatrix({ tp, fp, fn, tn }: { tp: number; fp: number; fn: numbe
   const good = { backgroundColor: `${C.green}26` };
   const bad = { backgroundColor: `${C.red}26` };
   return (
-    <div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 text-sm" role="table" aria-label="Confusion matrix">
+    <div className="grid grid-cols-[auto_1fr_1fr] gap-1.5 text-sm" role="table" aria-label="Table of the four counts (confusion matrix)">
       <div />
-      <div className="px-2 pb-1 text-center text-xs font-semibold text-neutral-500">Predicted +</div>
-      <div className="px-2 pb-1 text-center text-xs font-semibold text-neutral-500">Predicted -</div>
-      <div className="flex items-center pr-2 text-xs font-semibold text-neutral-500">Actual +</div>
+      <div className="px-2 pb-1 text-center text-xs font-semibold text-neutral-500">Flagged</div>
+      <div className="px-2 pb-1 text-center text-xs font-semibold text-neutral-500">Not flagged</div>
+      <div className="flex items-center pr-2 text-xs font-semibold text-neutral-500">Really spam</div>
       <div className={cell} style={good}>
         <span className="text-xl font-bold tabular-nums">{tp}</span>
-        <span className="text-[11px] opacity-70">TP (caught)</span>
+        <span className="text-[11px] opacity-70">TP (spam caught)</span>
       </div>
       <div className={cell} style={bad}>
         <span className="text-xl font-bold tabular-nums">{fn}</span>
-        <span className="text-[11px] opacity-70">FN (missed)</span>
+        <span className="text-[11px] opacity-70">FN (spam missed)</span>
       </div>
-      <div className="flex items-center pr-2 text-xs font-semibold text-neutral-500">Actual -</div>
+      <div className="flex items-center pr-2 text-xs font-semibold text-neutral-500">Really good</div>
       <div className={cell} style={bad}>
         <span className="text-xl font-bold tabular-nums">{fp}</span>
         <span className="text-[11px] opacity-70">FP (false alarm)</span>
       </div>
       <div className={cell} style={good}>
         <span className="text-xl font-bold tabular-nums">{tn}</span>
-        <span className="text-[11px] opacity-70">TN (correct reject)</span>
+        <span className="text-[11px] opacity-70">TN (left alone)</span>
       </div>
     </div>
   );
@@ -138,17 +138,17 @@ export function ThresholdLab() {
 
   return (
     <Figure
-      title="Threshold lab"
-      caption={`${NP} positives (orange) and ${NN} negatives (blue), scored by a model. Everything right of the line is predicted positive.`}
+      title="Move the threshold"
+      caption={`${NP} spam emails (orange) and ${NN} good emails (blue), each with a score. Higher means more spam-like. Drag the black line: emails on it or to its right are flagged. The green line has the lowest total cost. If nothing is flagged, precision has no value and the figure shows 100%.`}
       controls={
         <ControlGrid cols={3}>
           <Slider label="Threshold" value={t} onChange={setT} min={-3} max={5} step={0.05} format={(v) => fmt(v, 2)} />
-          <Slider label="Cost of a missed positive (FN)" value={cFN} onChange={setCFN} min={1} max={20} step={1} format={(v) => `${v}x`} />
+          <Slider label="Cost of a missed spam (FN)" value={cFN} onChange={setCFN} min={1} max={20} step={1} format={(v) => `${v}x`} />
           <Slider label="Cost of a false alarm (FP)" value={cFP} onChange={setCFP} min={1} max={20} step={1} format={(v) => `${v}x`} />
         </ControlGrid>
       }
     >
-      <Plot x={[BIN_LO, BIN_LO + NBINS * BIN_W]} y={[0, ymax]} ariaLabel="Score histograms for the two classes with a draggable threshold" xLabel="model score" yLabel="count" width={640} height={260}>
+      <Plot x={[BIN_LO, BIN_LO + NBINS * BIN_W]} y={[0, ymax]} ariaLabel="Bar charts of the scores of spam and good emails, with a threshold line you can drag" xLabel="score" yLabel="emails" width={640} height={260}>
         {(s) => (
           <>
             <Bars s={s} data={HIST.neg} />
@@ -156,14 +156,14 @@ export function ThresholdLab() {
             <VLine s={s} x={best.t} color={C.green} dash="4 4" />
             <VLine s={s} x={t} color={C.ink} width={2} />
             <Label s={s} x={best.t} y={ymax * 0.97} dx={4} color={C.green} size={11}>
-              cost-optimal
+              cheapest
             </Label>
             <DragPoint s={s} x={t} y={ymax * 0.86} lock="y" xRange={[-3, 5]} onChange={(nx) => setT(Math.round(nx * 20) / 20)} color={C.ink} r={9} label="drag" />
           </>
         )}
       </Plot>
       <div className="mt-3 flex justify-center">
-        <Legend items={[{ label: "negatives", color: C.blue }, { label: "positives", color: C.orange }, { label: "threshold", color: C.ink }, { label: "min total cost", color: C.green, dash: true }]} />
+        <Legend items={[{ label: "good emails", color: C.blue }, { label: "spam", color: C.orange }, { label: "threshold", color: C.ink }, { label: "lowest total cost", color: C.green, dash: true }]} />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,280px)_1fr] md:items-center">
         <ConfusionMatrix tp={tp} fp={fp} fn={fn} tn={tn} />
@@ -171,7 +171,7 @@ export function ThresholdLab() {
           <Readout label="Accuracy" value={pct(acc)} sub="(TP+TN)/all" />
           <Readout label="Precision" value={pct(prec)} sub="TP/(TP+FP)" color={C.blue} />
           <Readout label="Recall (TPR)" value={pct(rec)} sub="TP/(TP+FN)" color={C.orange} />
-          <Readout label="F1" value={fmt(f1, 3)} sub="harmonic mean" />
+          <Readout label="F1" value={fmt(f1, 3)} sub="joins P and R" />
           <Readout label="FPR" value={pct(fpr)} sub="FP/(FP+TN)" />
           <Readout label="Specificity" value={pct(spec)} sub="TN/(FP+TN)" />
         </Readouts>
@@ -182,7 +182,7 @@ export function ThresholdLab() {
           <Readout label="Best total cost" value={fmt(best.cost, 0)} sub={`at threshold ${fmt(best.t, 2)}`} color={C.green} />
           <div className="flex items-center">
             <Button variant="secondary" size="sm" onClick={() => setT(Math.round(best.t * 20) / 20)}>
-              Jump to cost-optimal threshold
+              Jump to cheapest threshold
             </Button>
           </div>
         </Readouts>
@@ -203,13 +203,13 @@ export function CurvesLab() {
   return (
     <Figure
       title="One threshold, two curves"
-      caption="Each point on a curve is one threshold. Sweeping the threshold traces the whole curve; the dot is where you are now."
+      caption="Each point on a curve is one threshold. Move the slider: the orange dot shows where you are on both curves."
       controls={<Slider label="Threshold" value={t} onChange={setT} min={-3} max={5} step={0.05} format={(v) => fmt(v, 2)} />}
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <div className="mb-1 text-center text-xs font-semibold text-neutral-500">ROC: TPR vs FPR</div>
-          <Plot x={[0, 1]} y={[0, 1]} ariaLabel="ROC curve with operating point" xLabel="false positive rate" yLabel="true positive rate" width={420} height={330} grid>
+          <Plot x={[0, 1]} y={[0, 1]} ariaLabel="ROC curve with a dot at the chosen threshold" xLabel="false positive rate" yLabel="true positive rate" width={420} height={330} grid>
             {(s) => (
               <>
                 <Seg s={s} x1={0} y1={0} x2={1} y2={1} color={C.faint} dash="5 4" />
@@ -222,13 +222,13 @@ export function CurvesLab() {
         </div>
         <div>
           <div className="mb-1 text-center text-xs font-semibold text-neutral-500">Precision-recall</div>
-          <Plot x={[0, 1]} y={[0, 1.02]} ariaLabel="Precision recall curve with operating point" xLabel="recall" yLabel="precision" width={420} height={330} grid>
+          <Plot x={[0, 1]} y={[0, 1.02]} ariaLabel="Precision-recall curve with a dot at the chosen threshold" xLabel="recall" yLabel="precision" width={420} height={330} grid>
             {(s) => (
               <>
                 <HLine s={s} y={PREV} color={C.faint} dash="5 4" />
                 <Polyline s={s} points={CURVES.pr} color={C.aqua} />
                 <Dot s={s} x={tpr} y={prec} r={7} color={C.orange} title={`Recall ${fmt(tpr, 3)}, precision ${fmt(prec, 3)}`} />
-                <Label s={s} x={0.05} y={PREV - 0.06} color={C.muted} size={11}>{`no-skill baseline = ${fmt(PREV, 2)}`}</Label>
+                <Label s={s} x={0.05} y={PREV - 0.06} color={C.muted} size={11}>{`random guessing = ${fmt(PREV, 2)}`}</Label>
                 <Label s={s} x={0.55} y={0.45} color={C.aqua} size={12}>{`AP = ${fmt(CURVES.ap, 3)}`}</Label>
               </>
             )}
@@ -290,25 +290,25 @@ export function ImbalanceLab() {
   return (
     <Figure
       title="The accuracy trap"
-      caption="A fixed-quality scorer (same two bell curves) evaluated at different prevalences. ROC never moves; precision and PR do."
+      caption="The model never changes: it scores spam and good email the same way. Only the share of spam changes. The ROC curve stays still; precision and the PR curve move."
       controls={
         <ControlGrid cols={3}>
-          <Slider label="Positive prevalence" value={logPrev} onChange={setLogPrev} min={-3} max={Math.log10(0.5)} step={0.02} format={(v) => pct(Math.pow(10, v), Math.pow(10, v) < 0.01 ? 2 : 1)} />
-          <Slider label="Separation d (score gap in std devs)" value={d} onChange={setD} min={0.5} max={3.5} step={0.1} format={(v) => fmt(v, 1)} />
+          <Slider label="Share of spam (prevalence)" value={logPrev} onChange={setLogPrev} min={-3} max={Math.log10(0.5)} step={0.02} format={(v) => pct(Math.pow(10, v), Math.pow(10, v) < 0.01 ? 2 : 1)} />
+          <Slider label="Score gap between spam and good, d" value={d} onChange={setD} min={0.5} max={3.5} step={0.1} format={(v) => fmt(v, 1)} />
           <Slider label="Threshold" value={t} onChange={setT} min={-1} max={5} step={0.05} format={(v) => fmt(v, 2)} />
         </ControlGrid>
       }
     >
       <Readouts cols={4}>
         <Readout label="Model accuracy" value={pct(m.acc, 2)} color={C.blue} />
-        <Readout label="'Always negative' accuracy" value={pct(dumb, 2)} sub={m.acc <= dumb ? "the dumb model wins" : "model beats it"} color={m.acc <= dumb ? C.red : C.green} />
+        <Readout label="Flag-nothing accuracy" value={pct(dumb, 2)} sub={m.acc <= dumb ? "flag-nothing is as good" : "model beats it"} color={m.acc <= dumb ? C.red : C.green} />
         <Readout label="Recall / FPR" value={`${pct(m.tpr, 0)} / ${pct(m.fpr, 1)}`} />
-        <Readout label="Precision" value={pct(m.prec, 1)} color={C.aqua} sub={Number.isFinite(m.fpPerTp) ? `${fmt(m.fpPerTp, 1)} false alarms per hit` : "no hits"} />
+        <Readout label="Precision" value={pct(m.prec, 1)} color={C.aqua} sub={Number.isFinite(m.fpPerTp) ? `${fmt(m.fpPerTp, 1)} false alarms per spam caught` : "no spam caught"} />
       </Readouts>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-center text-xs font-semibold text-neutral-500">{`ROC (AUC ${fmt(aucVal, 3)}, unchanged by prevalence)`}</div>
-          <Plot x={[0, 1]} y={[0, 1]} ariaLabel="Analytic ROC curve" xLabel="false positive rate" yLabel="true positive rate" width={420} height={320} grid>
+          <div className="mb-1 text-center text-xs font-semibold text-neutral-500">{`ROC (AUC ${fmt(aucVal, 3)}, same at any share of spam)`}</div>
+          <Plot x={[0, 1]} y={[0, 1]} ariaLabel="ROC curve of the model, with a dot at the threshold" xLabel="false positive rate" yLabel="true positive rate" width={420} height={320} grid>
             {(s) => (
               <>
                 <Seg s={s} x1={0} y1={0} x2={1} y2={1} color={C.faint} dash="5 4" />
@@ -319,8 +319,8 @@ export function ImbalanceLab() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-center text-xs font-semibold text-neutral-500">{`PR (AP ${fmt(curves.here.ap, 3)} here vs ${fmt(curves.balanced.ap, 3)} at 50%)`}</div>
-          <Plot x={[0, 1]} y={[0, 1.02]} ariaLabel="Analytic precision-recall curve at the chosen prevalence versus a balanced one" xLabel="recall" yLabel="precision" width={420} height={320} grid>
+          <div className="mb-1 text-center text-xs font-semibold text-neutral-500">{`PR (AP ${fmt(curves.here.ap, 3)} here vs ${fmt(curves.balanced.ap, 3)} at 50% spam)`}</div>
+          <Plot x={[0, 1]} y={[0, 1.02]} ariaLabel="Precision-recall curve at the chosen share of spam, compared with half spam" xLabel="recall" yLabel="precision" width={420} height={320} grid>
             {(s) => (
               <>
                 <Polyline s={s} points={curves.balanced.pts} color={C.faint} />
@@ -331,7 +331,7 @@ export function ImbalanceLab() {
             )}
           </Plot>
           <div className="mt-1 flex justify-center">
-            <Legend items={[{ label: "this prevalence", color: C.aqua }, { label: "balanced (50%)", color: C.faint }, { label: "no-skill = prevalence", color: C.red, dash: true }]} />
+            <Legend items={[{ label: "this share of spam", color: C.aqua }, { label: "half spam (50%)", color: C.faint }, { label: "random guessing", color: C.red, dash: true }]} />
           </div>
         </div>
       </div>
@@ -367,8 +367,8 @@ export function AucPairs() {
 
   return (
     <Figure
-      title="AUC is a pairwise probability"
-      caption="Pick a random positive and a random negative. AUC is the chance the positive gets the higher score. Draw pairs and watch the estimate converge to the exact area."
+      title="AUC: does the spam score higher?"
+      caption="Press a button to pick random pairs: one spam (orange) and one good email (blue). Your share of pairs where spam scores higher gets close to the exact AUC."
       controls={
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => draw(1)}>Draw 1 pair</Button>
@@ -378,7 +378,7 @@ export function AucPairs() {
         </div>
       }
     >
-      <svg viewBox="0 0 600 130" className="w-full" role="img" aria-label="All scores on a number line with the latest sampled pair highlighted">
+      <svg viewBox="0 0 600 130" className="w-full" role="img" aria-label="All scores on a number line, with the latest pair highlighted">
         <line x1={24} x2={576} y1={100} y2={100} stroke={C.grid} strokeWidth={1} />
         {NEG.map((v, i) => (
           <circle key={`n${i}`} cx={STRIP_X(v).toFixed(1)} cy={(18 + ((i * 37) % 70)).toFixed(0)} r={2.4} fill={C.blue} opacity={0.35} />
@@ -402,8 +402,8 @@ export function AucPairs() {
           const win = a > b;
           return (
             <div key={`${st.n}-${i}`} className="flex items-center gap-2" style={{ opacity: 1 - i * 0.14 }}>
-              <span style={{ color: win ? C.green : C.red }}>{win ? "correct" : "wrong"}</span>
-              <span>{`pos ${fmt(a, 2)} ${win ? ">" : "<"} neg ${fmt(b, 2)}`}</span>
+              <span style={{ color: win ? C.green : C.red }}>{win ? "spam higher" : "good higher"}</span>
+              <span>{`spam ${fmt(a, 2)} ${win ? ">" : "<"} good ${fmt(b, 2)}`}</span>
             </div>
           );
         })}
@@ -411,9 +411,9 @@ export function AucPairs() {
       <div className="mt-3">
         <Readouts cols={4}>
           <Readout label="Pairs drawn" value={`${st.n}`} />
-          <Readout label="Positive ranked higher" value={st.n ? pct(est, 1) : "-"} color={C.orange} />
+          <Readout label="Spam scored higher" value={st.n ? pct(est, 1) : "-"} color={C.orange} />
           <Readout label="Exact AUC (all 30,000 pairs)" value={fmt(CURVES.auc, 4)} color={C.blue} />
-          <Readout label="Typical noise (1 std err)" value={st.n ? `+/- ${fmt(se * 100, 1)} pts` : "-"} />
+          <Readout label="Usual error so far" value={st.n ? `± ${fmt(se * 100, 1)} points` : "-"} />
         </Readouts>
       </div>
     </Figure>

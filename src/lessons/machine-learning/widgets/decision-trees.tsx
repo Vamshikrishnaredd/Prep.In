@@ -122,20 +122,20 @@ export function SplitFinder() {
 
   const msg =
     score > 0.999
-      ? `That's the best split anywhere: ${FEAT[best.a]} ≤ ${fmt(best.t, 2)} with gain ${fmt(best.gain, 3)}. CART tries every feature and every midpoint between sorted values and keeps exactly this one.`
+      ? `This is the best split of all: ${FEAT[best.a]} ≤ ${fmt(best.t, 2)}, with gain ${fmt(best.gain, 3)}. The tree tries every feature and every halfway point between values, and keeps this one.`
       : st.nl === 0 || st.nr === 0
-        ? "Everything is on one side: the 'split' does nothing, so the gain is 0."
+        ? "All points are on one side. This cut separates nothing, so the gain is 0."
         : (st.il < 1e-9 || st.ir < 1e-9) && score < 0.95
-          ? `One child is perfectly pure, yet the gain is only ${fmt(st.gain, 3)}: the other child is still a big mixed bag, and impurity is weighted by how many points each child holds.`
-          : `Gain ${fmt(st.gain, 3)} = parent ${fmt(st.parent, 3)} − weighted children ${fmt(st.weighted, 3)}. ${axis === 1 ? "Try splitting on x₁ instead." : "Slide the line to push the gain higher."}`;
+          ? `One group is pure (one class only), yet the gain is only ${fmt(st.gain, 3)}. The other group is still mixed, and a bigger group counts more.`
+          : `Gain ${fmt(st.gain, 3)} = mix before ${fmt(st.parent, 3)} − average mix after ${fmt(st.weighted, 3)}. ${best.a !== axis ? `Try splitting on ${FEAT[best.a]} instead.` : "Slide the line to make the gain higher."}`;
 
   return (
     <Figure
       title="Find the best split"
       caption={
         <>
-          Drag the line (or its handle) and switch between splitting on x₁ and x₂. The cards show each child&apos;s class mix and impurity; the curve
-          below shows the information gain for every threshold on this feature. Can you reach a score of 100 before pressing the button?
+          Drag the line, and switch between cutting on x₁ and on x₂. The cards show the mix in each of the two groups (“children”). The curve below
+          shows the gain for every position of the line. Can you reach a score of 100 before pressing the button?
         </>
       }
       controls={
@@ -154,7 +154,7 @@ export function SplitFinder() {
               ]}
             />
             <Segmented
-              label="Impurity"
+              label="Measure of mixing"
               value={crit}
               onChange={setCrit}
               options={[
@@ -164,10 +164,10 @@ export function SplitFinder() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Parent" value={fmt(st.parent, 3)} />
-            <Readout label="Weighted children" value={fmt(st.weighted, 3)} />
+            <Readout label="Mix before" value={fmt(st.parent, 3)} />
+            <Readout label="Mix after" value={fmt(st.weighted, 3)} />
             <Readout label="Gain" value={fmt(st.gain, 3)} color={C.violet} />
-            <Readout label="Score" value={`${Math.round(score * 100)} / 100`} sub="vs best split" />
+            <Readout label="Score" value={`${Math.round(score * 100)} / 100`} sub="best split = 100" />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -186,7 +186,7 @@ export function SplitFinder() {
       <Narration>{msg}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)]">
         <div>
-          <Plot x={SF_X} y={SF_Y} height={330} xLabel="x₁" yLabel="x₂" ariaLabel="Two-class data with a draggable split line">
+          <Plot x={SF_X} y={SF_Y} height={330} xLabel="x₁" yLabel="x₂" ariaLabel="Points of two classes and a cutting line you can drag">
             {(s) => (
               <>
                 {axis === 0 ? (
@@ -241,7 +241,7 @@ export function SplitFinder() {
           xLabel={`threshold on ${FEAT[axis]}`}
           yLabel="gain"
           yTicks={3}
-          ariaLabel="Information gain as a function of the threshold"
+          ariaLabel="Gain for each position of the cutting line"
         >
           {(s) => (
             <>
@@ -421,28 +421,28 @@ export function TreeGrower() {
   const sb = G_BOUNDS.get(selected)!;
 
   let msg: string;
-  if (k === 0) msg = `The root holds all ${G_TREE.n} points (22 per class), Gini ${fmt(G_TREE.impurity, 3)}. Predicting the majority class here gets only ${pct(trainAcc, 0)} right. Press Next to split.`;
+  if (k === 0) msg = `The first box (the root) holds all ${G_TREE.n} points, 22 of each class. Its Gini mix is ${fmt(G_TREE.impurity, 3)}. Guessing the most common class gets only ${pct(trainAcc, 0)} right. Press Next to ask a question.`;
   else {
     const nd = newest!;
     const wl = (nd.left!.n * nd.left!.impurity + nd.right!.n * nd.right!.impurity) / nd.n;
-    msg = `Split ${k}: the node with n = ${nd.n} (Gini ${fmt(nd.impurity, 3)}) is cut at ${FEAT[nd.feature]} ≤ ${fmt(nd.threshold, 2)}. Weighted child Gini falls to ${fmt(wl, 3)}. Training accuracy is now ${pct(trainAcc, 0)}.`;
-    if (k === G_SPLITS.length) msg += ` Every leaf is pure or at max depth 4: ${countLeaves(G_TREE)} leaves, ${G_SPLITS.length} questions.`;
+    msg = `Split ${k}: the box with ${nd.n} points (Gini ${fmt(nd.impurity, 3)}) is cut at ${FEAT[nd.feature]} ≤ ${fmt(nd.threshold, 2)}. The average Gini of the two new boxes is ${fmt(wl, 3)}. The tree now gets ${pct(trainAcc, 0)} of these points right.`;
+    if (k === G_SPLITS.length) msg += ` Every final box (leaf) is now pure or 4 questions deep: ${countLeaves(G_TREE)} leaves, ${G_SPLITS.length} questions.`;
   }
 
   return (
     <Figure
-      title="Grow a tree, one greedy split at a time"
+      title="Grow a tree, one question at a time"
       caption={
         <>
-          Each split is the best single cut for the points in one node, found exactly like in the previous figure, then the algorithm recurses on
-          both children. The scatter shows the axis-aligned boxes the leaves carve out. Click any node in the diagram to outline its region.
+          Each question is the best single cut for the points in one box, found as in the figure above. Then the same is done inside both new boxes.
+          In the diagram, “n” is the number of points and “G” is the Gini mix. Click any box in the diagram to outline its area.
         </>
       }
       controls={<StepControls stepper={st} label={`${k} of ${G_SPLITS.length} splits`} />}
     >
       <Narration>{msg}</Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <Plot x={[GD_B[0], GD_B[1]]} y={[GD_B[2], GD_B[3]]} width={400} height={350} xLabel="x₁" yLabel="x₂" grid={false} ariaLabel="Data partitioned by the tree's leaves">
+        <Plot x={[GD_B[0], GD_B[1]]} y={[GD_B[2], GD_B[3]]} width={400} height={350} xLabel="x₁" yLabel="x₂" grid={false} ariaLabel="The points, cut into rectangles by the tree">
           {(s) => (
             <>
               {rects.map((r) => (
@@ -480,12 +480,12 @@ export function TreeGrower() {
             </div>
           </div>
           <div className="mt-2 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-700">
-            <span className="font-semibold text-zinc-900">Selected node</span> (dashed box): n = {selNode.n}, counts{" "}
+            <span className="font-semibold text-zinc-900">Selected box</span> (dashed): {selNode.n} points, by class{" "}
             <span className="font-mono">
               <span style={{ color: C.blue }}>●{selNode.counts[0]}</span> <span style={{ color: C.orange }}>■{selNode.counts[1]}</span>{" "}
               <span style={{ color: C.aqua }}>▲{selNode.counts[2]}</span>
             </span>
-            , Gini {fmt(selNode.impurity, 3)}, predicts {["●", "■", "▲"][selNode.value]}.
+            , Gini {fmt(selNode.impurity, 3)}, guesses {["●", "■", "▲"][selNode.value]}.
           </div>
         </div>
       </div>
@@ -562,25 +562,25 @@ export function OverfitLab() {
   const gap = trAcc - teAcc;
   const msg =
     gap > 0.12
-      ? `Overfitting: ${nLeaves} leaves memorize the training set (${pct(trAcc, 0)}) including its flipped labels, but test accuracy is only ${pct(teAcc, 0)}. Notice the tiny islands around single noisy points.`
+      ? `Overfitting: ${nLeaves} leaves learn the training points by heart (${pct(trAcc, 0)} right), even the wrong labels. On new points only ${pct(teAcc, 0)} are right. Look for tiny islands around single points.`
       : nLeaves <= 3
-        ? `Underfitting: ${nLeaves} leaves can't follow the moons. Train ${pct(trAcc, 0)}, test ${pct(teAcc, 0)}.`
-        : `A good balance: ${nLeaves} leaves, train ${pct(trAcc, 0)}, test ${pct(teAcc, 0)}. The best test accuracy on this curve is ${pct(bestRow[2], 1)}.`;
+        ? `Too simple (underfitting): ${nLeaves} leaves cannot follow the two curved shapes. Train ${pct(trAcc, 0)}, test ${pct(teAcc, 0)}.`
+        : `Train and test are fairly close: ${nLeaves} leaves, train ${pct(trAcc, 0)}, test ${pct(teAcc, 0)}. The best test accuracy on this curve is ${pct(bestRow[2], 1)}.`;
 
   return (
     <Figure
-      title="Depth is a variance knob"
+      title="How complex should the tree be?"
       caption={
         <>
-          Noisy moons (10% of labels flipped). Pick a complexity control and slide it. Left: the tree&apos;s decision regions. Right: train and test
-          accuracy across the whole range, with your setting marked. Then press &quot;New training sample&quot; at full depth: the regions jump
-          around, which is what high variance looks like.
+          The points form two curved shapes (“moons”), and 10% of the labels are flipped on purpose. Pick a setting and slide it. Left: what the tree
+          guesses in each area. Right: the share it gets right on training points and on new (test) points. Then set max_depth to 12 and press “New
+          training sample”. The areas jump around: that is high variance.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Complexity control"
+            label="Setting that limits the tree"
             value={knob}
             onChange={setKnob}
             options={[
@@ -592,7 +592,7 @@ export function OverfitLab() {
           <ControlGrid cols={2}>
             {knob === "depth" && <Slider label="max_depth" value={depth} min={1} max={12} step={1} onChange={setDepth} format={(v) => `${v}`} />}
             {knob === "leaf" && <Slider label="min_samples_leaf" value={leaf} min={1} max={30} step={1} onChange={setLeaf} format={(v) => `${v}`} />}
-            {knob === "ccp" && <Slider label="ccp_alpha" value={alpha} min={0} max={0.04} step={0.001} onChange={setAlpha} format={(v) => fmt(v, 3)} hint="Prune subtrees whose impurity reduction per extra leaf is below α" />}
+            {knob === "ccp" && <Slider label="ccp_alpha" value={alpha} min={0} max={0.04} step={0.001} onChange={setAlpha} format={(v) => fmt(v, 3)} hint="Cut branches that save less than α of mixing per extra leaf" />}
             <Readouts cols={3}>
               <Readout label="Leaves" value={nLeaves} />
               <Readout label="Train acc" value={pct(trAcc, 0)} color={C.blue} />
@@ -612,7 +612,7 @@ export function OverfitLab() {
     >
       <Narration>{msg}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={O_X} y={O_Y} width={420} height={320} grid={false} ariaLabel="Decision regions of the tree on noisy moons">
+        <Plot x={O_X} y={O_Y} width={420} height={320} grid={false} ariaLabel="The tree's guess in each area, with the training points">
           {(s) => (
             <>
               <RegionFill s={s} grid={grid} color={(v) => classTint(v, 0.7)} />
@@ -631,7 +631,7 @@ export function OverfitLab() {
           xLabel={knob === "depth" ? "max_depth (more complex →)" : knob === "leaf" ? "min_samples_leaf (← more complex)" : "ccp_alpha (← more complex)"}
           yLabel="accuracy"
           formatY={(v) => `${Math.round(v * 100)}%`}
-          ariaLabel="Train and test accuracy versus the complexity control"
+          ariaLabel="Train and test accuracy for each value of the setting"
         >
           {(s) => (
             <>
@@ -679,7 +679,8 @@ const R_PTS: P2[] = (() => {
   const rng = mulberry32(31);
   return Array.from({ length: 24 }, (_, i) => {
     const x = 0.3 + (9.4 * (i + 0.2 + 0.6 * rng())) / 24;
-    return [x, 3 + 1.7 * Math.sin(0.75 * x) + 0.25 * x - 1 + randn(rng, 0, 0.35)] as P2;
+    // rounded, so the server and the browser agree to the last digit
+    return [x, +(3 + 1.7 * Math.sin(0.75 * x) + 0.25 * x - 1 + randn(rng, 0, 0.35)).toFixed(6)] as P2;
   });
 })();
 
@@ -717,11 +718,11 @@ export function RegressionTreeLab() {
 
   return (
     <Figure
-      title="Regression trees: a staircase of averages"
+      title="Regression trees: flat steps of averages"
       caption={
         <>
-          Each leaf predicts the <strong>mean</strong> of its training points, so the fit is a step function. Splits are chosen to minimize the
-          weighted variance (MSE) of the children. Drag points and watch whole steps jump; raise the depth until every point gets its own step.
+          Each leaf guesses the <strong>average</strong> of its points, so the line is made of flat steps. Each cut is chosen to make the squared
+          misses (MSE, mean squared error) small. Drag points and watch steps jump. Raise the depth until almost every point has its own step.
         </>
       }
       controls={
@@ -733,8 +734,8 @@ export function RegressionTreeLab() {
           <Readouts cols={4}>
             <Readout label="Leaves" value={segs.length} />
             <Readout label="Train MSE" value={fmt(mse, 3)} />
-            <Readout label="R²" value={fmt(1 - mse / sst, 3)} />
-            <Readout label="Root split" value={root.left ? `x ≤ ${fmt(root.threshold, 2)}` : "none"} sub={root.left ? `variance ↓ ${fmt(rootGain, 3)}` : undefined} />
+            <Readout label="R² (share explained)" value={fmt(1 - mse / sst, 3)} />
+            <Readout label="First cut" value={root.left ? `x ≤ ${fmt(root.threshold, 2)}` : "none"} sub={root.left ? `spread falls by ${fmt(rootGain, 3)}` : undefined} />
           </Readouts>
           <Button size="sm" variant="ghost" onClick={() => setPts(R_PTS)}>
             Reset points
@@ -744,11 +745,11 @@ export function RegressionTreeLab() {
     >
       <Narration>
         {segs.length >= pts.length - 2
-          ? `${segs.length} leaves for ${pts.length} points: almost every point is its own average. Train MSE ${fmt(mse, 3)} looks great, but this is pure memorization.`
-          : `${segs.length} leaves. The root split at x = ${fmt(root.threshold, 2)} is the single cut that most reduces the variance of y. Predictions are flat inside each leaf and cannot extrapolate beyond the last step.`}
+          ? `${segs.length} leaves for ${pts.length} points: almost every point is its own average. Train MSE ${fmt(mse, 3)} looks great, but the tree has only memorized.`
+          : `${segs.length} leaves. The first cut, at x = ${fmt(root.threshold, 2)}, is the one that shrinks the spread of y the most. Each leaf is flat, and past the last cut the line stays flat.`}
       </Narration>
       <div className="mt-3">
-        <Plot x={[0, 10]} y={[0, 6.5]} height={340} xLabel="x" yLabel="y" ariaLabel="Regression tree fit on draggable points">
+        <Plot x={[0, 10]} y={[0, 6.5]} height={340} xLabel="x" yLabel="y" ariaLabel="Flat steps of a regression tree through points you can drag">
           {(s) => (
             <>
               {splits.map((n) => (
@@ -784,8 +785,8 @@ export function RegressionTreeLab() {
         items={[
           { label: "training points (drag)", color: C.blue, shape: "dot" },
           { label: "tree prediction (leaf means)", color: C.violet },
-          { label: "residual", color: C.orange },
-          { label: "split threshold", color: C.faint, dash: true },
+          { label: "miss (residual)", color: C.orange },
+          { label: "cut point", color: C.faint, dash: true },
         ]}
       />
     </Figure>

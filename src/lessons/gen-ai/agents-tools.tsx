@@ -35,26 +35,67 @@ export default function Lesson() {
   return (
     <>
       <Lead>
-        A language model can only produce text. It cannot look up an order, run a calculation or send an email. <b>Tool use</b> fixes this with a simple trick: the model writes a request, your code carries it out, and the result is fed back in. Repeat that until the task is done, and you have an <b>agent</b>.
+        You ask a chat assistant where your order is. The program behind it, a language model, can only write text. It cannot open your shop&apos;s records, work a calculator or send an email. This lesson shows how your own code does those jobs for it, safely and at a sensible cost.
       </Lead>
 
       <BigIdea
-        hook="An agent is an LLM in a loop: it proposes an action, your code does it, the result goes back in, and this repeats until the model answers."
-        because="The model never leaves the text box. Every real effect (a database read, a refund, a web search) is performed by ordinary program code that you wrote and that you are responsible for."
+        hook="An agent is an LLM (large language model, a program that writes text) in a loop. It asks for an action, your code does it, and the result goes back in. This repeats until the model answers."
+        because="The model only ever writes text. Its requests are small JSON notes (JSON is a plain format of names and values). Your own code does every real action, such as a refund or a web search, so you are responsible for it."
         mnemonic="Model asks, app acts."
       >
         <LoopPicture />
       </BigIdea>
 
+      <Section id="by-hand" title="A clever friend with no phone" eyebrow="Start here">
+        <p>
+          Your friend is clever but has no phone, calculator or calendar. You will lend a hand, one request at a time. You ask: “A taxi costs ₹18 per km plus ₹50. We are going 12 km. Is it cheaper than ₹300 of bus tickets?”
+        </p>
+        <p>Your friend writes what they need on a slip of paper. You work it out, hand back the result, and they carry on.</p>
+        <CompareTable
+          head={["Turn", "Friend writes", "You hand back"]}
+          rows={[
+            ["1", "Calculator: 12 × 18 + 50", "266"],
+            ["2", "Calculator: 300 − 266", "34"],
+            ["3", "“Yes. The taxi is ₹266, so ₹34 cheaper.”", "Nothing: done"],
+          ]}
+          caption="Count the slips: 2 requests for help, and 3 turns from your friend."
+        />
+        <QuickCheck
+          kind="predict"
+          question="A longer job takes 5 steps. Your friend gets each step right 9 times out of 10. One wrong step spoils the answer. How often is the final answer right?"
+          options={["About 9 times in 10", "About 8 times in 10", "About 6 times in 10", "About 1 time in 10"]}
+          answer={2}
+          explanation="About 6 in 10. All five steps must be right, so multiply: 0.9 × 0.9 × 0.9 × 0.9 × 0.9 = 0.59. This assumes one mistake does not depend on another, and that nobody catches it."
+        />
+        <CompareTable
+          head={["Steps", "1", "2", "3", "4", "5"]}
+          rows={[["All right", "0.90", "0.81", "0.73", "0.66", "0.59"]]}
+          caption="Chance that every step is right. Longer jobs fail more often."
+        />
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just saw", "Its name"]}
+          rows={[
+            ["Your clever friend", "the language model (LLM)"],
+            ["The calculator you work for them", "a tool"],
+            ["A slip saying what they need", "a tool call"],
+            ["The result you hand back", "an observation (tool result)"],
+            ["Slip, result, next slip, again", "the loop"],
+            ["A friend working this way until done", "an agent"],
+            ["A rule such as “at most 5 slips”", "a step limit"],
+          ]}
+        />
+      </Section>
+
       <Section id="tool-use" title="From chatbot to agent" eyebrow="Basics">
         <p>
-          A chatbot answers from what it learned in training. Ask it about order 1042 and it can only guess, because that order lives in your database. <b>Tool use</b> (also called <b>function calling</b>) gives the model a way out:
+          A chatbot answers from what it learned in training (from the text it studied beforehand). Ask it about order 1042 and it can only guess. That order lives in your database. <b>Tool use</b> (also called <b>function calling</b>) gives the model a way out:
         </p>
         <StepsList
           items={[
-            { title: "The app lists the tools", body: "Each tool has a name, a plain-language description and a JSON schema for its parameters. This list is sent with the conversation." },
-            { title: "The model may reply with a tool call", body: 'Instead of text, it outputs a name and JSON arguments, for example {"name": "get_order", "arguments": {"order_id": 1042}}.' },
-            { title: "The app runs the tool", body: "Your code checks the arguments, runs the real function and gets a return value. The model did none of this." },
+            { title: "The app lists the tools", body: "Each tool has a name and a plain-language description. It also has a JSON schema: a list of the inputs it takes and their types. This list is sent with the conversation." },
+            { title: "The model may reply with a tool call", body: 'Instead of an answer, it writes a tool name and its arguments (the input values), for example {"name": "get_order", "arguments": {"order_id": 1042}}.' },
+            { title: "The app runs the tool", body: "Your code checks the arguments, runs the real function and gets its answer back. The model did none of this." },
             { title: "The result goes back as a new message", body: "The model reads it and either asks for another tool or writes the final answer." },
           ]}
         />
@@ -63,36 +104,36 @@ export default function Lesson() {
         </p>
         <QuickCheck
           kind="predict"
-          question="An agent is given a database tool and decides to run a SQL query. Which part of the system actually executes the query?"
+          question="An agent has a database tool. It decides to run a SQL query (a question written in the database’s language). Which part of the system actually runs it?"
           options={["The language model, inside its network", "The application code that received the tool call", "The user's browser", "The model provider's servers, automatically"]}
           answer={1}
-          explanation="The model only wrote text that says 'call run_sql with this query'. Your application read that text, ran the query with its own database credentials and sent the rows back. The figure below shows the split: green and orange messages come from the model, teal ones from the app."
+          explanation="The model only wrote text that says 'call run_sql with this query'. Your application read that text and ran the query with its own database password. Then it sent the rows back. The figure below shows the split: green and orange messages come from the model, teal ones from the app."
         />
         <AgentLoopFigure />
         <Callout kind="note" title="What the figure is, and is not">
-          The model&apos;s side of the conversation is a script written for teaching, so no real model ran. In a real system the model chooses each call itself. The tools, though, are real functions: change the order data and the results change.
+          The model&apos;s side of the conversation is a script written for teaching. No real model ran. In a real system the model chooses each call itself. The tools are real functions, though: change the order data and the results change.
         </Callout>
         <Trap
           title="The model executes the tools by itself"
           wrong="Reading a tool call as proof that the model ran the query or sent the refund."
           right="The model emitted a request: name plus JSON. Your code decided whether to run it, with which permissions, and what to return."
-          why="This is why safety lives in your code: validation, permissions and approvals are all application logic."
+          why="This is why safety lives in your code. Your code checks the inputs, decides what is allowed and asks a person to approve."
         />
       </Section>
 
       <Section id="writing-calls" title="What a tool call really is" eyebrow="Basics">
         <p>
-          The model is shown the schema and has to produce arguments that fit it. Models are good at this but not perfect, so the app must check every call before running it. Be the model below: type arguments and see what the app does.
+          The model is shown the schema and must write arguments that fit it. Models are good at this but not perfect. So the app must check every call before running it. Be the model below: type arguments and see what the app does.
         </p>
         <ToolCallBuilder />
         <p>
-          A rejected call is not a crash. The error text is sent back as the tool result, and the model usually corrects itself on the next turn. Good tool descriptions matter, because the model chooses tools by reading them.
+          A rejected call is not a crash. The error message is sent back as the tool result, and the model usually corrects itself on the next turn. Good tool descriptions matter, because the model chooses tools by reading them.
         </p>
       </Section>
 
       <Section id="react" title="Thinking before acting: ReAct" eyebrow="Pattern">
         <p>
-          <b>ReAct</b> (reason + act) asks the model to alternate three things: a <b>Thought</b> (what do I need next?), an <b>Action</b> (a tool call) and an <b>Observation</b> (the tool result). Then it repeats. Here is the shape, written out for the refund task:
+          <b>ReAct</b> (reason + act) asks the model to take turns with three things. First a <b>Thought</b> (what do I need next?), then an <b>Action</b> (a tool call), then an <b>Observation</b> (the tool result). Then it repeats. Here is the shape for the refund task, as a trace (the written record of a run):
         </p>
         <CodeBlock
           lang="text"
@@ -109,13 +150,16 @@ Thought: 30 - 18 = 12. I can answer now.
 Answer: Eligible, 12 days left.`}
         />
         <p>
-          Writing the thought down helps for the same reason chain-of-thought does (see <Link href="/gen-ai/prompting">prompting</Link>): the model&apos;s next token depends on all earlier tokens, so a written plan steers the next action and makes it easier to spot where a run went wrong. Many current systems use built-in tool calling with an optional reasoning step rather than this exact text format, but the idea is the same.
+          Why write the thought down? The model writes one token (a small piece of text, about part of a word) at a time. Each new token depends on everything already written. So a written plan steers the next action, and it helps you spot where a run went wrong. <Link href="/gen-ai/prompting">Chain-of-thought</Link> (asking the model to write its reasoning first) works for the same reason.
         </p>
+        <Callout kind="note" title="Going deeper: built-in tool calling">
+          Many current systems use built-in tool calling, with an optional reasoning step, rather than this exact text format. The idea is the same.
+        </Callout>
       </Section>
 
       <Section id="cost" title="Why agents get slow and expensive" eyebrow="Cost">
         <p>
-          A model has no memory between calls. To continue, you must send the <b>whole conversation again</b>: system prompt, question, every earlier tool call and every result. So step k pays for everything from steps 1 to k−1 again.
+          A model has no memory between calls. To continue, you must send the <b>whole conversation again</b>. That means the system prompt (your standing instructions), the question, and every earlier tool call and result. So each new step pays for all the earlier steps again.
         </p>
         <QuickCheck
           kind="predict"
@@ -126,25 +170,25 @@ Answer: Eligible, 12 days left.`}
         />
         <TokenGrowthFigure />
         <p>
-          The total grows with the <i>square</i> of the number of steps, so long runs get costly fast, and each call also takes longer because there is more to read. What helps:
+          The total grows roughly with the <i>square</i> of the number of steps: twice the steps can cost far more than twice as much. So long runs get costly fast. Each call also takes longer, because there is more to read. What helps:
         </p>
         <ul className="list-disc space-y-1 pl-6">
           <li><b>Cap the steps</b> so a stuck run cannot grow forever.</li>
           <li><b>Summarise or trim history</b>: replace old tool results with a short summary, or keep only the last few steps.</li>
           <li><b>Return small results</b>: a tool should send back the 3 fields needed, not a 5,000-token page.</li>
-          <li><b>Cache the stable prefix</b>: many providers can reuse the processing of an unchanged start of the prompt (see <Link href="/gen-ai/llm-serving">LLM serving</Link>).</li>
+          <li><b>Cache the stable prefix</b>: the prefix is the unchanged start of the prompt. Many providers can reuse the work already done on it (see <Link href="/gen-ai/llm-serving">LLM serving</Link>).</li>
         </ul>
       </Section>
 
       <Section id="guardrails" title="Guardrails: keeping an agent safe" eyebrow="Safety">
         <p>
-          An agent with tools can change the world, and it reads text that anyone may have written (web pages, emails, documents). That creates real risks, so the app wraps the model in checks:
+          An agent with tools can change real things. It also reads text that anyone may have written, such as web pages and emails. That creates real risks, so the app wraps the model in checks:
         </p>
         <ul className="list-disc space-y-1 pl-6">
           <li><b>Max steps</b> stops loops.</li>
           <li><b>Least privilege</b>: give the agent only the tools (and database permissions) the task needs.</li>
-          <li><b>Argument validation</b>: check types and ranges, as the app did in Figure 4.</li>
-          <li><b>Human confirmation</b> before side effects such as refunds, deletes or emails.</li>
+          <li><b>Argument validation</b> (checking the inputs): check types and ranges, as the app did in Figure 4.</li>
+          <li><b>Human confirmation</b> before side effects (actions that change something), such as refunds, deletes or emails.</li>
           <li><b>Treat tool output as untrusted data.</b> <b>Prompt injection</b> is text inside a tool result (a web page, a document) that tries to give the model new orders.</li>
         </ul>
         <p>Switch the guards on one at a time and watch the scripted, flawed agent. Then turn on the paraphrased attack.</p>
@@ -152,18 +196,18 @@ Answer: Eligible, 12 days left.`}
         <Trap
           title="One strong guard makes an agent safe"
           wrong="Adding a filter for the phrase 'ignore previous instructions' and calling the agent protected."
-          right="Layer the guards. A reworded attack passes a keyword filter, but validation, least privilege and human approval still stop the refund."
+          right="Stack several guards. A reworded attack slips past a word filter. Argument checks, least privilege and human approval can still stop the refund."
           why="Guards reduce risk; nothing makes it zero. Assume the model can be fooled and limit what a fooled model can do."
         />
       </Section>
 
       <Section id="memory" title="Memory" eyebrow="Design">
         <p>
-          <b>Short-term memory</b> is the context window: whatever is in the conversation right now. It is limited, and as Figure 2 showed, filling it costs money. <b>Long-term memory</b> lives outside the model. The agent saves a note (&ldquo;customer prefers Hindi&rdquo;) to a store, and later searches that store and puts the best matches back into the prompt. That is <Link href="/gen-ai/rag">RAG</Link> over the agent&apos;s own memories.
+          <b>Short-term memory</b> is the context window: the text the model can see right now. It is limited, and as Figure 2 showed, filling it costs money. <b>Long-term memory</b> lives outside the model. The agent saves a note (&ldquo;customer prefers Hindi&rdquo;) to a store, and later searches that store. The best matches go back into the prompt. This is <Link href="/gen-ai/rag">RAG</Link> (retrieval-augmented generation: search first, then answer) over the agent&apos;s own notes.
         </p>
         <MemoryFigure />
         <p>
-          Retrieval here is a toy word match. Real systems use embeddings (see <Link href="/gen-ai/vector-search">vector search</Link>). Memory has its own risks: stale notes, wrong notes and private data stored longer than it should be.
+          Retrieval (finding the saved notes) here is a toy word match. Real systems use embeddings: lists of numbers that capture meaning (see <Link href="/gen-ai/vector-search">vector search</Link>). Memory has its own risks: stale notes, wrong notes and private data stored longer than it should be.
         </p>
       </Section>
 
@@ -173,19 +217,19 @@ Answer: Eligible, 12 days left.`}
           rows={[
             ["Who chooses the steps?", "You, in code", "The model, at run time"],
             ["Predictability", "High: same path each time", "Lower: paths vary"],
-            ["Cost and latency", "Known in advance", "Varies; can grow fast"],
+            ["Cost and waiting time", "Known in advance", "Varies; can grow fast"],
             ["Good for", "Tasks whose steps you can list", "Open-ended tasks with unknown steps"],
-            ["Main risks", "Cannot handle surprises", "Loops, wrong tools, injection"],
+            ["Main risks", "Cannot handle surprises", "Loops, wrong tools, prompt injection"],
           ]}
         />
         <p>
-          <b>Use the simplest thing that works.</b> If the steps are always &ldquo;retrieve, then summarise, then format&rdquo;, write that as a pipeline of model calls. Reach for an agent only when the number or order of steps really cannot be known in advance.
+          <b>Use the simplest thing that works.</b> If the steps are always &ldquo;retrieve, then summarise, then format&rdquo;, write that as a pipeline (a fixed chain) of model calls. Reach for an agent only when the number or order of steps really cannot be known in advance.
         </p>
         <Trap
           title="An agent is always better than a fixed pipeline"
           wrong="Replacing a 3-step pipeline that works with an agent because agents sound more powerful."
           right="Keep the pipeline. An agent adds failure modes (loops, wrong tool choice), unpredictable cost and harder testing."
-          why="Autonomy is a cost you pay only when the task needs it."
+          why="Letting the model choose the steps has a price. Pay it only when the task needs it."
         />
         <SubHeading>Other patterns you will hear about</SubHeading>
         <ul className="list-disc space-y-1 pl-6">
@@ -278,32 +322,32 @@ step 2: calculator({"expression": "30 - 18"}) -> {"result": 12}
           {
             level: "Easy",
             q: "How does function calling work?",
-            a: "The app sends the model a list of tools, each with a name, description and JSON parameter schema. Instead of text, the model can reply with a tool call: a name and JSON arguments. The application validates and runs the function, then sends the result back as a new message, and the model continues. The model never executes anything itself.",
+            a: "In short: the model asks for a function by name, and your code runs it. The app sends the model a list of tools, each with a name, description and JSON parameter schema. Instead of text, the model can reply with a tool call: a name and JSON arguments. The application validates and runs the function, then sends the result back as a new message, and the model continues. The model never executes anything itself.",
           },
           {
             level: "Easy",
             q: "What is the ReAct pattern and why does it help?",
-            a: "ReAct alternates Thought, Action (a tool call) and Observation (the result) until the model can answer. Writing the thought puts a plan into the context, so later tokens condition on it, which usually improves tool choice and makes the trace easier to debug. It is related to chain-of-thought prompting.",
+            a: "In short: the model writes down what it needs before each action. ReAct alternates Thought, Action (a tool call) and Observation (the result) until the model can answer. Writing the thought puts a plan into the context, so later tokens condition on it, which usually improves tool choice and makes the trace easier to debug. It is related to chain-of-thought prompting.",
           },
           {
             level: "Medium",
             q: "How do you stop an agent from looping forever?",
-            a: "Set a hard maximum on steps (and on tokens, time or cost), detect repeated identical calls, return clear errors so the model can change approach, and fall back to a message or human handoff when the limit is hit. Cost grows roughly with the square of the steps, so a stuck loop is expensive as well as useless.",
+            a: "In short: put a firm limit on the number of steps. Set a hard maximum on steps (and on tokens, time or cost), detect repeated identical calls, return clear errors so the model can change approach, and fall back to a message or human handoff when the limit is hit. Cost grows roughly with the square of the steps, so a stuck loop is expensive as well as useless.",
           },
           {
             level: "Hard",
             q: "How would you secure an agent that has access to tools?",
-            a: "Least privilege: only the tools and database permissions the task needs. Validate every argument against a schema and ranges. Require human confirmation before irreversible side effects. Treat tool output and retrieved text as untrusted data to defend against prompt injection (separate it from instructions, filter, and limit what a fooled model can do). Log every call. Layer these defences, since none is perfect.",
+            a: "In short: give the agent as little power as the job needs, and check what it asks for. Least privilege: only the tools and database permissions the task needs. Validate every argument against a schema and ranges. Require human confirmation before irreversible side effects. Treat tool output and retrieved text as untrusted data to defend against prompt injection (separate it from instructions, filter, and limit what a fooled model can do). Log every call. Layer these defences, since none is perfect.",
           },
           {
             level: "Medium",
             q: "When would you use a fixed workflow instead of an agent?",
-            a: "When the steps are known in advance (for example retrieve, summarise, format). A workflow is more predictable, cheaper, faster and easier to test. Use an agent when the number or order of steps depends on what the tools return. Many production systems are mostly workflows with a small agentic step inside.",
+            a: "In short: use a fixed workflow when you can list the steps yourself. That means the steps are known in advance (for example retrieve, summarise, format). A workflow is more predictable, cheaper, faster and easier to test. Use an agent when the number or order of steps depends on what the tools return. Many production systems are mostly workflows with a small agentic step inside.",
           },
           {
             level: "Hard",
             q: "How do you evaluate an agent?",
-            a: "Build a set of tasks with a checkable outcome and measure task success rate. Also track steps per task, tokens and cost, latency and error or retry rates. Check the trajectory too: did it call the right tools, avoid forbidden ones, and avoid redundant calls? Run each task several times, because runs vary, and review failures by hand. Test safety cases (injection, bad arguments) separately.",
+            a: "In short: give it tasks with a known right result, and count how often it gets there. Build a set of tasks with a checkable outcome and measure task success rate. Also track steps per task, tokens and cost, latency and error or retry rates. Check the trajectory too: did it call the right tools, avoid forbidden ones, and avoid redundant calls? Run each task several times, because runs vary, and review failures by hand. Test safety cases (injection, bad arguments) separately.",
           },
         ]}
       />

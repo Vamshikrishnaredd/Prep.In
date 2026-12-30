@@ -79,15 +79,15 @@ export function BootstrapLab() {
   const avg = history.length ? history.reduce((a, b) => a + b, 0) / history.length : NaN;
   const bins = Array.from({ length: n + 1 }, (_, k) => ({ x0: (k - 0.5) / n, x1: (k + 0.5) / n, y: 0 }));
   for (const h of history) bins[Math.round(h * n)].y++;
-  const yMax = Math.max(1, ...bins.map((b) => b.y / history.length || 0));
+  const yMax = history.length ? Math.max(...bins.map((b) => b.y / history.length)) : 1;
 
   return (
     <Figure
       title="Draw a bootstrap sample"
       caption={
         <>
-          A bootstrap sample draws n rows <strong>with replacement</strong> from n training rows. Some rows are picked twice or more, and the ones
-          never picked (dashed) are <em>out-of-bag</em> for that tree. Draw a few samples, then a few hundred: the out-of-bag share settles near
+          A bootstrap sample picks n rows from n rows, <strong>with replacement</strong> (each row goes back after a pick). Some rows are picked twice or more, and the ones
+          never picked (dashed) are <em>out-of-bag</em> for that tree. Draw a few samples, then a few hundred: the average left-out share settles near
           (1 − 1/n)ⁿ, which tends to 1/e ≈ 36.8%.
         </>
       }
@@ -117,10 +117,10 @@ export function BootstrapLab() {
     >
       <Narration>
         {drawn === 0
-          ? "Each ball is one training row. Press 'Draw one sample' to pick n rows at random, with replacement."
+          ? "Each circle is one row. Press 'Draw one sample' to make n random picks. A row can be picked again."
           : !done
-            ? `Pick ${drawn}: row ${last + 1}. Rows can come up again; every pick is independent with probability 1/${n} per row.`
-            : `Done: ${n - oob} distinct rows made it into the bag, ${oob} rows (${pct(oob / n, 0)}) never did. Each row is missed with probability (1 − 1/${n})^${n} = ${pct(theory, 1)}.`}
+            ? `Pick ${drawn}: row ${last + 1}. Rows can come up again: each pick gives every row the same chance, 1 in ${n}.`
+            : `Done: ${n - oob} different rows were picked, ${oob} rows (${pct(oob / n, 0)}) were left out. On average, a row is left out with chance (1 − 1/${n})^${n} = ${pct(theory, 1)}.`}
       </Narration>
       <div className="mt-4 flex flex-wrap gap-2">
         {counts.map((c, i) => {
@@ -153,7 +153,7 @@ export function BootstrapLab() {
           x={[-0.02, 0.8]}
           y={[0, yMax * 1.15]}
           height={190}
-          xLabel="out-of-bag fraction in one bootstrap sample"
+          xLabel="share of rows left out in one sample"
           yLabel="share of samples"
           formatX={(v) => `${Math.round(v * 100)}%`}
           formatY={(v) => `${Math.round(v * 100)}%`}
@@ -174,7 +174,7 @@ export function BootstrapLab() {
         <Legend
           className="mt-1"
           items={[
-            { label: "simulated OOB fractions", color: C.orange, shape: "box" },
+            { label: "your samples", color: C.orange, shape: "box" },
             { label: "expected for this n", color: C.ink },
             { label: "limit 1/e ≈ 36.8%", color: C.violet, dash: true },
           ]}
@@ -209,40 +209,40 @@ export function AveragingLab() {
   const show = sim.forests.slice(0, 8);
   return (
     <Figure
-      title="Averaging B correlated trees"
+      title="Averaging B trees that partly agree"
       caption={
         <>
-          Each tree&apos;s prediction at a test point = truth (0) + noise with variance σ² = 1, and any two trees&apos; errors have correlation ρ.
-          Rows below are eight forests: small dots are their trees, the big dot is the forest&apos;s average. Raise B and watch the big dots
-          tighten, but only down to the floor ρσ².
+          Made-up numbers. The right answer is 0. Each tree misses it by a random amount (variance σ² = 1), and two trees&apos; misses have correlation ρ.
+          Each row on the left is one of eight forests: small dots are its trees (up to 60 drawn), the big dot is their average. Raise B and watch the big dots
+          pull together, but only down to the floor ρσ².
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Correlation between trees ρ" value={rho} min={0} max={1} step={0.01} onChange={setRho} format={(v) => fmt(v, 2)} />
+            <Slider label="How alike the trees are, ρ" value={rho} min={0} max={1} step={0.01} onChange={setRho} format={(v) => fmt(v, 2)} />
             <Slider label="Number of trees B" value={B} min={1} max={100} step={1} onChange={setB} format={(v) => `${v}`} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Var(one tree)" value="1.000" />
-            <Readout label="Var(forest), theory" value={fmt(theory, 3)} color={C.violet} />
-            <Readout label="Var(forest), simulated" value={fmt(sim.v, 3)} sub="60 forests" />
+            <Readout label="Variance: one tree" value="1.000" />
+            <Readout label="Forest, formula" value={fmt(theory, 3)} color={C.violet} />
+            <Readout label="Forest, simulated" value={fmt(sim.v, 3)} sub="60 forests" />
           </Readouts>
           <Button size="sm" onClick={() => setSeed(newSeed())}>
-            Resimulate
+            New random draws
           </Button>
         </div>
       }
     >
       <Narration>
         {rho > 0.95
-          ? "Perfectly correlated trees make identical mistakes: averaging 100 copies of the same tree is the same tree. This is why bagging alone helps less than you'd hope."
+          ? "The trees are almost copies, so they miss together. Averaging exact copies changes nothing."
           : B === 1
-            ? "One tree: the full variance σ² = 1. Add trees."
-            : `With ρ = ${fmt(rho, 2)} the variance falls from 1 to ${fmt(theory, 3)}. The (1 − ρ)σ²/B part vanishes as B grows; the ρσ² = ${fmt(rho, 2)} part never does. Random forests attack ρ itself.`}
+            ? "One tree: the full variance, σ² = 1. Now add trees."
+            : `With ρ = ${fmt(rho, 2)} the variance falls from 1 to ${fmt(theory, 3)}. The (1 − ρ)σ²/B part shrinks as you add trees; the ρσ² = ${fmt(rho, 2)} part stays. Random forests lower ρ itself.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[-3.2, 3.2]} y={[-0.5, show.length - 0.5]} width={420} height={300} yTicks={[]} xLabel="prediction error" ariaLabel="Tree predictions and forest averages">
+        <Plot x={[-3.2, 3.2]} y={[-0.5, show.length - 0.5]} width={420} height={300} yTicks={[]} xLabel="how far from the right answer" ariaLabel="Tree predictions and forest averages">
           {(s) => (
             <>
               <VLine s={s} x={0} color={C.ink} dash="" width={1.25} />
@@ -275,10 +275,10 @@ export function AveragingLab() {
       <Legend
         className="mt-2"
         items={[
-          { label: "single tree errors", color: C.blue, shape: "dot" },
+          { label: "one tree's miss", color: C.blue, shape: "dot" },
           { label: "forest average", color: C.orange, shape: "dot" },
           { label: "ρσ² + (1−ρ)σ²/B", color: C.violet },
-          { label: "independent trees (σ²/B)", color: C.faint, dash: true },
+          { label: "unrelated trees (σ²/B)", color: C.faint, dash: true },
         ]}
       />
     </Figure>
@@ -401,12 +401,12 @@ export function ForestLab() {
 
   return (
     <Figure
-      title="A forest of noisy trees votes"
+      title="A forest of trees votes"
       caption={
         <>
-          Each faint line is one tree&apos;s boundary (the first 12 are drawn); shading is the share of trees voting orange, and the thick line is
-          the majority vote. Grow the forest and watch jagged single-tree boundaries average into a smooth one. Compare max_features = 2 (plain
-          bagging) with 1 (a random forest on these two features): individual trees get worse but less correlated.
+          Each dot or square is a training row of one of two classes. Each faint line is where one tree switches its answer (up to 12 trees drawn). Shading shows how the trees vote, and the thick line is where
+          the majority switches. Grow the forest and watch ragged edges smooth out. Compare max_features = 2 (plain
+          bagging, since there are only two columns) with 1 (a random forest): look at the single-tree error and the correlation.
         </>
       }
       controls={
@@ -425,9 +425,9 @@ export function ForestLab() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Forest test error" value={pct(testErr, 1)} color={C.orange} />
-            <Readout label="OOB error estimate" value={Number.isNaN(oobErr) ? "—" : pct(oobErr, 1)} color={C.violet} />
-            <Readout label="Avg single tree" value={pct(1 - F.single, 1)} sub="test error" />
-            <Readout label="Tree correlation ρ" value={fmt(F.rho, 2)} />
+            <Readout label="Out-of-bag error" value={Number.isNaN(oobErr) ? "—" : pct(oobErr, 1)} color={C.violet} />
+            <Readout label="Average single tree" value={pct(1 - F.single, 1)} sub="test error" />
+            <Readout label="How alike trees are, ρ" value={fmt(F.rho, 2)} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -446,13 +446,13 @@ export function ForestLab() {
     >
       <Narration>
         {B === 1
-          ? `One fully grown tree on a bootstrap sample: test error ${pct(testErr, 1)}, with islands around noisy points. Press "Grow the forest".`
+          ? `One fully grown tree: it is wrong on ${pct(testErr, 1)} of new points, with little islands around odd points. Press "Grow the forest".`
           : B < 15
-            ? `${B} trees. Where trees disagree the shading is pale; the majority vote already irons out many single-tree islands.`
-            : `${B} trees: test error ${pct(testErr, 1)} vs ${pct(1 - F.single, 1)} for an average single tree. The out-of-bag estimate (${pct(oobErr, 1)}) tracks it without touching the test set. More trees never overfit; they just stop helping.`}
+            ? `${B} trees. Pale shading means the trees disagree. The majority vote already removes many of the little islands.`
+            : `${B} trees: test error ${pct(testErr, 1)}, against ${pct(1 - F.single, 1)} for an average single tree. The out-of-bag error (${pct(oobErr, 1)}) is an estimate made without the test points. Extra trees do not cause overfitting; they stop helping.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <Plot x={F_X} y={F_Y} width={440} height={330} grid={false} ariaLabel="Random forest vote map with individual tree boundaries">
+        <Plot x={F_X} y={F_Y} width={440} height={330} grid={false} ariaLabel="Map of the forest's vote with single-tree edges">
           {(s) => (
             <>
               <RegionFill s={s} grid={vote} color={voteColor} />
@@ -595,12 +595,12 @@ export function ImportanceLab() {
 
   return (
     <Figure
-      title="Which features matter? Two answers"
+      title="Which columns matter? Two answers"
       caption={
         <>
-          The label depends only on x₁ and x₂. Two pure-noise features ride along: one continuous (many possible split points), one binary. Left:
-          impurity-based importance (MDI, sklearn&apos;s <code>feature_importances_</code>). Right: permutation importance, the accuracy lost when a
-          feature&apos;s column is shuffled. Add a near-copy of x₁ and see how both methods treat correlated features.
+          The answer depends only on x₁ and x₂. Two useless noise columns ride along: one with many different values, one with only two. First (MDI):
+          sklearn&apos;s <code>feature_importances_</code>. Second (permutation importance): the accuracy lost when a
+          column is shuffled. Add a near-copy of x₁ and see how both treat two columns that say the same thing.
         </>
       }
       controls={
@@ -609,7 +609,7 @@ export function ImportanceLab() {
             <Toggle label="Add a near-copy of x₁" checked={dup} onChange={setDup} />
             <Slider label="min_samples_leaf" value={minLeaf} min={1} max={10} step={1} onChange={setMinLeaf} format={(v) => `${v}`} />
             <Segmented
-              label="Permute on"
+              label="Shuffle and score on"
               value={on}
               onChange={setOn}
               size="sm"
@@ -621,7 +621,7 @@ export function ImportanceLab() {
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="Forest accuracy" value={pct(res.test.base, 1)} sub="held-out" />
-            <Readout label="MDI of continuous noise" value={pct(res.mdi[noiseIdx], 1)} color={C.red} />
+            <Readout label="MDI of many-valued noise" value={pct(res.mdi[noiseIdx], 1)} color={C.red} />
             <Readout label={`Permutation (${on})`} value={fmt(perm[noiseIdx], 3)} sub="for that noise feature" />
           </Readouts>
         </div>
@@ -629,8 +629,8 @@ export function ImportanceLab() {
     >
       <Narration>
         {dup
-          ? `The copy steals importance. MDI splits x₁'s credit between x₁ (${pct(res.mdi[0], 0)}) and its copy (${pct(res.mdi[2], 0)}); permutation importance drops for both, because shuffling one leaves the other to carry the signal. Neither number means "x₁ doesn't matter".`
-          : `MDI gives the continuous noise feature ${pct(res.mdi[noiseIdx], 0)} of the total, because deep trees find many lucky split points in it. Shuffling it on held-out data costs ${fmt(perm[noiseIdx], 3)} accuracy: it is useless.${on === "train" ? " Measured on training data, though, even permutation importance credits noise the trees memorized." : ""}`}
+          ? `The two now share the credit. MDI gives x₁ ${pct(res.mdi[0], 0)} and its copy ${pct(res.mdi[2], 0)}. Permutation importance drops for both, because shuffling one leaves the other. Neither number means "x₁ doesn't matter".`
+          : `MDI gives the many-valued noise column ${pct(res.mdi[noiseIdx], 0)} of the total, because trees find lucky places to split it. Shuffling it on ${on === "test" ? "held-out" : "training"} data costs ${fmt(perm[noiseIdx], 3)} accuracy.${on === "train" ? " On training data, even permutation importance can reward noise that the trees memorised." : " It is useless."}`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         {[
@@ -660,7 +660,7 @@ export function ImportanceLab() {
         ))}
       </div>
       <p className="mt-2 text-[12px] text-zinc-500">
-        Forest: 60 trees, max_features = √p, bootstrap. Data: 300 training and 600 held-out rows; label = [x₁ + 0.7·x₂ + noise &gt; 0].
+        Made-up data: 300 training and 600 held-out rows; the answer is 1 when x₁ + 0.7·x₂ + some noise &gt; 0. Forest: 60 trees, max_features = √p (p = number of columns).
       </p>
     </Figure>
   );

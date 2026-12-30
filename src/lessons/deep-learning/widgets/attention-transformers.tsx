@@ -39,7 +39,7 @@ type Ending = "tired" | "wide";
 
 const BASE_TOKENS = ["The", "animal", "didn't", "cross", "the", "street", "because", "it", "was", "too"];
 
-function headScores(head: Head, ending: Ending): Mat {
+function headScores(head: Head, ending: Ending, causal: boolean): Mat {
   const n = 11;
   const S: Mat = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   const ante = ending === "tired" ? 1 : 5; // "animal" or "street"
@@ -55,6 +55,8 @@ function headScores(head: Head, ending: Ending): Mat {
     for (let i = 0; i < n; i++) S[i][i] = 1.5;
     S[7][ante] = 4.2;
     S[7][other] = 1.6;
+    // With the mask on, “it” comes before the last word and cannot use it: both nouns stay equally likely.
+    if (causal) S[7][ante] = S[7][other] = 2.9;
     S[7][7] = 1;
     S[10][7] = 2.6;
     S[10][ante] = 2.2;
@@ -78,9 +80,9 @@ function headScores(head: Head, ending: Ending): Mat {
 }
 
 const HEADS: Record<Head, { name: string; note: string }> = {
-  coref: { name: "Head 1 · coreference", note: "resolves what “it” refers to" },
-  prev: { name: "Head 2 · previous token", note: "each token looks one step back" },
-  syntax: { name: "Head 3 · verb ↔ arguments", note: "verbs find their subject and object" },
+  coref: { name: "Head 1 · what “it” means", note: "finds the noun that “it” stands for" },
+  prev: { name: "Head 2 · previous word", note: "each word looks one step back" },
+  syntax: { name: "Head 3 · verbs and nouns", note: "verbs find who did it and to what" },
 };
 
 export function AttentionExplorer() {
@@ -91,7 +93,7 @@ export function AttentionExplorer() {
 
   const tokens = [...BASE_TOKENS, ending];
   const A = useMemo(() => {
-    const S = headScores(head, ending).map((row, i) => row.map((v, j) => (causal && j > i ? NEG_INF : v)));
+    const S = headScores(head, ending, causal).map((row, i) => row.map((v, j) => (causal && j > i ? NEG_INF : v)));
     return softmaxRows(S);
   }, [head, ending, causal]);
   const row = A[q];
@@ -102,12 +104,14 @@ export function AttentionExplorer() {
   const baseY = 150;
 
   const narr =
-    head === "coref" && q === 7
+    head === "coref" && q === 7 && causal
+      ? `With the causal mask on, “it” cannot see the last word, because that word comes later. So it cannot decide: “animal” and “street” get ${fmt(row[1] * 100, 0)}% each. Change the last word and nothing moves for “it”.`
+      : head === "coref" && q === 7
       ? `“it” puts ${fmt(row[top] * 100, 0)}% of its attention on “${tokens[top]}”. Change the last word to “${
           ending === "tired" ? "wide" : "tired"
-        }” and watch the arrow jump: the same pronoun now means something else, and only the context can tell.`
-      : `“${tokens[q]}” attends most to “${tokens[top]}” (${fmt(row[top] * 100, 0)}%). ${HEADS[head].name.split("·")[1].trim()}: ${HEADS[head].note}.${
-          causal ? " With the causal mask, tokens to the right are invisible (weight exactly 0)." : ""
+        }” and watch the thick arc jump: the same “it” now means something else, and only the other words can tell.`
+      : `“${tokens[q]}” looks most at “${tokens[top]}” (${fmt(row[top] * 100, 0)}%). ${HEADS[head].name.split("·")[1].trim()}: ${HEADS[head].note}.${
+          causal ? " With the causal mask, words to the right are hidden (share exactly 0)." : ""
         }`;
 
   return (
@@ -115,9 +119,9 @@ export function AttentionExplorer() {
       title="Click a word to see where it looks"
       caption={
         <>
-          Each word is a <strong>query</strong>; the arcs show its attention weights over all words (<strong>keys</strong>), which sum to 1. A layer
-          runs several heads in parallel and each learns a different pattern; switch heads to compare. The weights here come from hand-set scores
-          passed through a real softmax, mimicking patterns found in trained models.
+          The clicked word asks the question (<strong>query</strong>). The arcs show what share it gives each word’s label (<strong>key</strong>).
+          The shares add up to 1. Switch heads to see other ways of looking. The scores are set by hand, then put through a real softmax, to copy
+          patterns seen in trained models.
         </>
       }
       controls={
@@ -140,13 +144,13 @@ export function AttentionExplorer() {
               ]}
             />
           </ControlGrid>
-          <Toggle label="Causal mask (decoder: no peeking right)" checked={causal} onChange={setCausal} />
+          <Toggle label="Causal mask (no peeking to the right)" checked={causal} onChange={setCausal} />
         </div>
       }
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 overflow-x-auto">
-        <svg viewBox={`0 0 ${W} 190`} className="block h-auto w-full min-w-[36rem]" role="img" aria-label="Attention arcs from the selected word">
+        <svg viewBox={`0 0 ${W} 190`} className="block h-auto w-full min-w-[36rem]" role="img" aria-label="Arcs from the selected word to the words it looks at">
           {row.map((w, j) => {
             if (w < 0.01) return null;
             const x1 = X(q);
@@ -186,7 +190,7 @@ export function AttentionExplorer() {
           highlight={(i) => i === q}
         />
       </div>
-      <p className="mt-1 text-center text-[11.5px] text-zinc-500">Full attention matrix: row = query, column = key. Each row sums to 1.</p>
+      <p className="mt-1 text-center text-[11.5px] text-zinc-500">All shares at once: each row is the word asking, each column the word looked at. Each row adds up to 1.</p>
     </Figure>
   );
 }
@@ -256,24 +260,23 @@ export function ScaledDotProductLab() {
   const scoreColor = (v: number) => (Number.isFinite(v) ? diverging(v / 2) : "#e4e4e7");
 
   const narr = [
-    `Each token has a query (what it is looking for), a key (what it offers) and a value (what it passes on). Here d_k = 2, so you can drag the vectors in the plot. Values are colors.`,
-    `S[i][j] = qᵢ · kⱼ. Row “${TOK4[sel]}”: ${K.map((k, j) => `${f2(Q[sel][0])}·${f2(k[0])} + ${f2(Q[sel][1])}·${f2(k[1])} = ${f2(S[sel][j])}`).slice(0, 2).join(";  ")} … Bigger = key points the same way as the query.`,
-    `Divide by √d_k = √${DK} ≈ ${fmt(Math.sqrt(DK), 3)}. Dot products of d-dimensional vectors grow like √d, so this keeps the scores in a range where softmax isn't saturated.`,
+    `Each token has a query (its question), a key (its label) and a value (what it passes on). Queries and keys have 2 numbers here (d_k = 2), so you can drag them in the plot. Values are colors.`,
+    `S[i][j] = qᵢ · kⱼ. Row “${TOK4[sel]}”: ${K.map((k, j) => `${f2(Q[sel][0])}·${f2(k[0])} + ${f2(Q[sel][1])}·${f2(k[1])} = ${f2(S[sel][j])}`).slice(0, 2).join(";  ")} … A score is big when the key points the same way as the query and is long.`,
+    `Divide by √d_k = √${DK} ≈ ${fmt(Math.sqrt(DK), 3)}. Scores tend to grow as vectors get longer, about like √d_k. Dividing stops softmax from giving nearly everything to one key.`,
     causal
-      ? "Causal mask: set every score above the diagonal to −∞, so token i can only see tokens 0…i. That is what makes a decoder autoregressive."
-      : "No mask (encoder / bidirectional attention): every token may look at every other. Turn on the causal mask to see the triangle.",
-    `Softmax each row: weights are positive and sum to 1. “${TOK4[sel]}” spends ${A[sel].map((a, j) => `${fmt(a * 100, 0)}% on “${TOK4[j]}”`).join(", ")}.`,
-    `Output row i = Σⱼ Aᵢⱼ vⱼ: a weighted average of the value vectors. The new representation of “${TOK4[sel]}” is a blend of the colors it attended to.`,
+      ? "Causal mask: every score above the diagonal becomes −∞, so token i can see only tokens 0 to i. This is what lets a model learn to predict the next token."
+      : "No mask: every token may look at every other one, in both directions. Turn on the causal mask to see the hidden triangle.",
+    `Softmax each row: the shares are positive and add up to 1. “${TOK4[sel]}” gives ${A[sel].map((a, j) => `${fmt(a * 100, 0)}% on “${TOK4[j]}”`).join(", ")}.`,
+    `Output: mix the values using the shares (row i = Σⱼ Aᵢⱼ vⱼ, where Σ means add up). The new color of “${TOK4[sel]}” is a blend of the colors it looked at.`,
   ][stage];
 
   return (
     <Figure
-      title="Scaled dot-product attention, step by step"
+      title="Attention for four words, one step at a time"
       caption={
         <>
-          Four tokens, d_k = 2. Step through the pipeline; click a row label to follow a different token. Drag the orange <strong>query</strong> of the
-          selected token or any blue <strong>key</strong> and every matrix updates. The values are RGB colors, so the output row is literally the
-          color mix the token attended to.
+          Press through the steps. Choose a token to follow. Drag its orange <strong>query</strong> or any blue <strong>key</strong> and every table
+          updates. Each value is a color (red, green, blue), so each output is the color mix that token collected.
         </>
       }
       controls={
@@ -419,27 +422,27 @@ export function WhyScaleLab() {
 
   return (
     <Figure
-      title="Why divide by √d? Watch softmax saturate"
+      title="Why divide by √d? Watch one key take everything"
       caption={
         <>
-          A random query is scored against 8 random keys, all with unit-variance entries. Each dot product is a sum of d terms, so its standard
-          deviation is √d. Increase d: without scaling, the largest score dwarfs the rest, softmax becomes one-hot, and its gradient p(1 − p) goes to
-          zero. Dividing by √d keeps the spread near 1 at every dimension.
+          One random query is scored against 8 random keys (their numbers have mean 0 and variance 1). Increase d_k. On the left, without dividing,
+          the scores spread like √d, one bar takes nearly everything, and the training signal p(1 − p), where p is a share, shrinks towards zero. On
+          the right, dividing by √d keeps the spread near 1.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Dimension d_k" value={logd} min={1} max={10} step={1} onChange={setLogd} format={(v) => `${2 ** v}`} />
+            <Slider label="Numbers per vector d_k" value={logd} min={1} max={10} step={1} onChange={setLogd} format={(v) => `${2 ** v}`} />
             <div className="flex items-end justify-end">
-              <Button onClick={() => setSeed(newSeed())}>Resample q and keys</Button>
+              <Button onClick={() => setSeed(newSeed())}>New random q and keys</Button>
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Score spread, raw" value={fmt(sd(raw), 2)} sub={`theory √d = ${fmt(Math.sqrt(d), 1)}`} color={C.red} />
-            <Readout label="Score spread, scaled" value={fmt(sd(scaled), 2)} sub="theory 1" color={C.blue} />
-            <Readout label="Max softmax grad, raw" value={grad(pRaw) < 1e-4 ? grad(pRaw).toExponential(1) : fmt(grad(pRaw), 3)} sub="max p(1 − p)" />
-            <Readout label="Max softmax grad, scaled" value={fmt(grad(pSc), 3)} sub="max p(1 − p)" />
+            <Readout label="Score spread, not divided" value={fmt(sd(raw), 2)} sub={`theory √d = ${fmt(Math.sqrt(d), 1)}`} color={C.red} />
+            <Readout label="Score spread, divided" value={fmt(sd(scaled), 2)} sub="theory 1" color={C.blue} />
+            <Readout label="Biggest gradient, not divided" value={grad(pRaw) < 1e-4 ? grad(pRaw).toExponential(1) : fmt(grad(pRaw), 3)} sub="max p(1 − p)" />
+            <Readout label="Biggest gradient, divided" value={fmt(grad(pSc), 3)} sub="max p(1 − p)" />
           </Readouts>
         </div>
       }
@@ -488,33 +491,33 @@ export function PositionalEncodingLab() {
 
   return (
     <Figure
-      title="Sinusoidal positional encodings: a clock with 24 hands"
+      title="Positions as a clock with 24 hands"
       caption={
         <>
-          Left: the encoding vector for positions 0–31 (rows) across 48 dimensions (columns). Each pair of columns (sin, cos) is one clock hand
-          turning at its own speed: the first pairs spin fast, the last barely move. Right: the hand for one pair. Moving k positions forward always
-          rotates it by the same angle k·ω, whatever the starting position, so relative offsets are a fixed linear map the model can learn.
+          Left: one row for each position 0–31, with 48 numbers in each row. Two columns (sin, cos) make one clock hand. The first hands turn fast,
+          the last hardly move. Right: one hand. Stepping k positions forward turns it by the same angle k·ω (ω is its speed), wherever you start.
+          So “k apart” looks the same everywhere.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider label="Position p" value={pos} min={0} max={PE_N - 1} step={1} onChange={setPos} />
-            <Slider label="Dimension pair i" value={pair} min={0} max={PE_D / 2 - 1} step={1} onChange={setPair} format={(v) => `${v} (dims ${2 * v}, ${2 * v + 1})`} />
-            <Slider label="Offset k" value={shift} min={0} max={8} step={1} onChange={setShift} />
+            <Slider label="Which hand i" value={pair} min={0} max={PE_D / 2 - 1} step={1} onChange={setPair} format={(v) => `${v} (slots ${2 * v}, ${2 * v + 1})`} />
+            <Slider label="Steps forward k" value={shift} min={0} max={8} step={1} onChange={setShift} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="ω_i = 10000^(−2i/d)" value={fmt(w, 4)} />
-            <Readout label="Wavelength 2π/ω" value={`${fmt((2 * Math.PI) / w, 1)} positions`} />
-            <Readout label="Rotation for offset k" value={`${fmt((((shift * w * 180) / Math.PI) % 360 + 360) % 360, 1)}°`} color={C.orange} />
-            <Readout label="PE(p)·PE(p+1) / 24" value={fmt(sim[pos + 1], 3)} sub="neighbors are similar" />
+            <Readout label="Speed ω = 10000^(−2i/d)" value={fmt(w, 4)} />
+            <Readout label="One full turn 2π/ω" value={`${fmt((2 * Math.PI) / w, 1)} positions`} />
+            <Readout label="Turn after k steps" value={`${fmt((((shift * w * 180) / Math.PI) % 360 + 360) % 360, 1)}°`} color={C.orange} />
+            <Readout label="PE(p)·PE(p+1) / 24" value={fmt(sim[pos + 1], 3)} sub="similarity of neighbors" />
           </Readouts>
         </div>
       }
     >
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${PE_D * cell + 34} ${PE_N * cell + 20}`} className="block h-auto w-full min-w-[22rem] max-sm:min-w-[30rem]" role="img" aria-label="Positional encoding heatmap">
+          <svg viewBox={`0 0 ${PE_D * cell + 34} ${PE_N * cell + 20}`} className="block h-auto w-full min-w-[22rem] max-sm:min-w-[30rem]" role="img" aria-label="Table of positional encoding numbers shown as colors">
             {PE_MAT.map((r, p) =>
               r.map((v, k) => <rect key={`${p}-${k}`} x={30 + k * cell} y={p * cell} width={cell} height={cell} fill={diverging(v)} />),
             )}
@@ -526,15 +529,15 @@ export function PositionalEncodingLab() {
               </text>
             ))}
             <text x={30} y={PE_N * cell + 14} fontSize={9} fill={C.muted}>
-              dim 0 (fast)
+              slot 0 (fast)
             </text>
             <text x={30 + PE_D * cell} y={PE_N * cell + 14} fontSize={9} fill={C.muted} textAnchor="end">
-              dim 47 (slow)
+              slot 47 (slow)
             </text>
           </svg>
         </div>
         <div>
-          <Plot x={[-1.35, 1.35]} y={[-1.35, 1.35]} equal width={300} height={290} axes="none" grid={false} ariaLabel="Rotation of one sin/cos pair">
+          <Plot x={[-1.35, 1.35]} y={[-1.35, 1.35]} equal width={300} height={290} axes="none" grid={false} ariaLabel="One clock hand made from a sine and cosine pair">
             {(s) => (
               <>
                 <circle cx={s.x(0)} cy={s.y(0)} r={s.kx} fill="none" stroke={C.grid} strokeWidth={1.5} />
@@ -544,7 +547,7 @@ export function PositionalEncodingLab() {
                 <Arrow s={s} to={pt(pos)} color={C.blue} label={`p=${pos}`} />
                 <Arrow s={s} to={pt(pos + shift)} color={C.orange} dash="5 4" label={shift === 0 ? undefined : `p+${shift}`} />
                 <Label s={s} x={0} y={-1.25} anchor="middle" color={C.muted} size={11}>
-                  (sin pω, cos pω) for pair {pair}
+                  (sin pω, cos pω) for hand {pair}
                 </Label>
               </>
             )}
@@ -552,7 +555,7 @@ export function PositionalEncodingLab() {
         </div>
       </div>
       <div className="mt-2">
-        <Plot x={[0, 63]} y={[-0.5, 1.05]} height={170} xLabel="other position q" yLabel="similarity" ariaLabel="Dot product between position encodings">
+        <Plot x={[0, 63]} y={[-0.5, 1.05]} height={170} xLabel="other position q" yLabel="similarity" ariaLabel="How similar each position is to position p">
           {(s) => (
             <>
               <HLine s={s} y={0} color={C.faint} />
@@ -561,7 +564,7 @@ export function PositionalEncodingLab() {
             </>
           )}
         </Plot>
-        <p className="text-center text-[11.5px] text-zinc-500">PE(p)·PE(q), normalized: peaks at q = p and depends only on the distance |p − q|.</p>
+        <p className="text-center text-[11.5px] text-zinc-500">Similarity of positions p and q (dot product ÷ 24). It peaks at q = p and depends only on the distance between them.</p>
       </div>
     </Figure>
   );
@@ -600,37 +603,37 @@ export function TransformerBlockLab() {
   const scoreMem = B * h * n * n * 2;
 
   const stages: { id: StageId; name: string; shape: string; color: string; note: string }[] = [
-    { id: "emb", name: "Token embedding + positional encoding", shape: `(${B}, ${n}, ${d})`, color: C.aqua, note: `Each of the ${n} tokens becomes a ${d}-dimensional vector; positional information is added so order isn't lost.` },
+    { id: "emb", name: "Token embedding + positional encoding", shape: `(${B}, ${n}, ${d})`, color: C.aqua, note: `Each of the ${n} tokens becomes a list of ${d} numbers. Position information is added so that word order is not lost.` },
     {
       id: "qkv",
-      name: "Q, K, V projections, split into heads",
+      name: "Make Q, K, V and split into heads",
       shape: `(${B}, ${h}, ${n}, ${fmt(dk, 0)}) ×3`,
       color: C.blue,
-      note: `Three d×d matrices project every token; the ${d} dims are split into ${h} heads of d_k = ${fmt(dk, 1)}. Params: 3d² = ${compact(3 * d * d)}.`,
+      note: `Three tables of d×d weights turn every token into q, k and v. The ${d} numbers are split into ${h} heads of d_k = ${fmt(dk, 1)}. Weights: 3d² = ${compact(3 * d * d)}.`,
     },
     {
       id: "scores",
       name: "Scores QKᵀ/√d_k → softmax",
       shape: `(${B}, ${h}, ${n}, ${n})`,
       color: C.red,
-      note: `The only n×n tensor in the model: ${compact(B * h * n * n)} numbers = ${bytes(scoreMem)} in fp16 for this batch. Doubling n quadruples it. (FlashAttention avoids materializing it.)`,
+      note: `The only n×n table in the model: ${compact(B * h * n * n)} numbers = ${bytes(scoreMem)} for this batch, at 2 bytes each (fp16). Double n and it gets four times bigger. (FlashAttention never stores it whole.)`,
     },
     {
       id: "attnout",
       name: "Weighted sum of V, concat heads, W_O",
       shape: `(${B}, ${n}, ${d})`,
       color: C.blue,
-      note: `Each head returns (n, d_k); concatenating ${h} heads gives back d = ${d}, then the output projection W_O (d×d) mixes them.`,
+      note: `Each head returns n rows of d_k numbers. Gluing ${h} heads gives back d = ${d}. Then W_O (d×d weights) mixes them.`,
     },
-    { id: "norm1", name: "Add & LayerNorm", shape: `(${B}, ${n}, ${d})`, color: C.violet, note: "Residual: x + Attention(x), then LayerNorm over the last dimension. Shapes never change across a residual." },
+    { id: "norm1", name: "Add & LayerNorm", shape: `(${B}, ${n}, ${d})`, color: C.violet, note: "Add the input back: x + Attention(x). Then layer normalization rescales each token’s numbers. The shape does not change." },
     {
       id: "ffn",
       name: "Feed-forward: Linear → GELU → Linear",
       shape: `(${B}, ${n}, ${dff}) → (${B}, ${n}, ${d})`,
       color: C.green,
-      note: `Applied to each token independently. Expands to d_ff = 4d = ${dff}, then back. Holds about two thirds of the block's parameters (${compact(ffnParams)}).`,
+      note: `Run on each token separately. It widens to d_ff = 4d = ${dff} numbers, then narrows back. It holds about two thirds of the block’s weights (${compact(ffnParams)}).`,
     },
-    { id: "norm2", name: "Add & LayerNorm", shape: `(${B}, ${n}, ${d})`, color: C.violet, note: "Second residual + norm. The output has exactly the input's shape, which is why blocks stack." },
+    { id: "norm2", name: "Add & LayerNorm", shape: `(${B}, ${n}, ${d})`, color: C.violet, note: "Add back and rescale a second time. The output has the same shape as the input, so blocks can be stacked." },
   ];
   const cur = stages.find((s) => s.id === stage) ?? stages[0];
 
@@ -639,23 +642,23 @@ export function TransformerBlockLab() {
       title="One transformer block, with the tensor shape at every stage"
       caption={
         <>
-          Click a stage to see what it does. Then drag the sequence length: everything is linear in n except the score tensor, which is n×n per head.
-          The stacked bar shows how much of the block&apos;s compute is the quadratic part; it takes over once n passes about 6·d.
+          Click a stage to see what it does. Shapes are written (texts in the batch, tokens, numbers). Then make the sequence longer: only the score
+          table grows with n×n. The bar shows that part’s share of the work. It takes the lead once n passes 6·d.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={4}>
-            <Slider label="Batch B" value={B} min={1} max={64} step={1} onChange={setB} />
-            <Slider label="Sequence length n" value={logn} min={4} max={15} step={1} onChange={setLogn} format={(v) => `${2 ** v}`} />
-            <Slider label="Model width d" value={di} min={0} max={DMODELS.length - 1} step={1} onChange={setDi} format={(v) => `${DMODELS[v]}`} />
+            <Slider label="Texts at once B" value={B} min={1} max={64} step={1} onChange={setB} />
+            <Slider label="Tokens n" value={logn} min={4} max={15} step={1} onChange={setLogn} format={(v) => `${2 ** v}`} />
+            <Slider label="Numbers per token d" value={di} min={0} max={DMODELS.length - 1} step={1} onChange={setDi} format={(v) => `${DMODELS[v]}`} />
             <Slider label="Heads h" value={hi} min={0} max={HEADS_N.length - 1} step={1} onChange={setHi} format={(v) => `${HEADS_N[v]}`} hint={ok ? `d_k = ${dk}` : "h must divide d"} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Params per block" value={compact(total)} sub={`attn ${compact(attnParams)} · FFN ${compact(ffnParams)}`} />
-            <Readout label="Linear-in-n work" value={compact(linMacs)} sub="multiply-adds: 4nd² + 2n·d·d_ff" color={C.blue} />
-            <Readout label="Quadratic work" value={compact(quadMacs)} sub="QKᵀ and A·V: 2n²d" color={C.red} />
-            <Readout label="Score memory" value={bytes(scoreMem)} sub="B·h·n² in fp16" color={C.red} />
+            <Readout label="Weights per block" value={compact(total)} sub={`attn ${compact(attnParams)} · FFN ${compact(ffnParams)}`} />
+            <Readout label="Work that grows like n" value={compact(linMacs)} sub="multiply-adds: 4nd² + 2n·d·d_ff" color={C.blue} />
+            <Readout label="Work that grows like n²" value={compact(quadMacs)} sub="QKᵀ and A·V: 2n²d" color={C.red} />
+            <Readout label="Memory for scores" value={bytes(scoreMem)} sub="B·h·n² in fp16" color={C.red} />
           </Readouts>
         </div>
       }
@@ -679,15 +682,15 @@ export function TransformerBlockLab() {
             </div>
           ))}
           <div className="pt-1 text-[11.5px] text-zinc-500">
-            Original (post-LN) ordering. Modern LLMs use pre-LN: x + Attn(LN(x)), x + FFN(LN(x)). The block is repeated N times.
+            This is the original order (post-LN). Many newer models rescale first (pre-LN): x + Attn(LN(x)), then x + FFN(LN(x)). The block is repeated many times.
           </div>
         </div>
         <div className="space-y-4">
           <Narration>{cur.note}</Narration>
           <div>
             <div className="mb-1 flex justify-between text-[12px] font-medium text-zinc-600">
-              <span>Compute per block</span>
-              <span className="font-mono">{fmt(quadShare * 100, 0)}% quadratic</span>
+              <span>Work per block</span>
+              <span className="font-mono">{fmt(quadShare * 100, 0)}% grows like n²</span>
             </div>
             <div className="flex h-6 overflow-hidden rounded-lg ring-1 ring-zinc-200">
               <div className="transition-[width] duration-300" style={{ width: `${(1 - quadShare) * 100}%`, background: C.blue }} />
@@ -702,8 +705,8 @@ export function TransformerBlockLab() {
             />
           </div>
           <div className="rounded-xl bg-zinc-50 p-3 text-[12.5px] leading-relaxed text-zinc-600 ring-1 ring-zinc-200">
-            At n = {n} and d = {d}: quadratic/linear = 2n²d / 12nd² = n/(6d) = <span className="font-mono font-semibold text-zinc-900">{fmt(n / (6 * d), 2)}</span>.
-            {n / (6 * d) > 1 ? " Long context: attention dominates." : " Short context: the matrix multiplies in projections and FFN dominate."}
+            At n = {n} and d = {d}: n² work ÷ n work = 2n²d / 12nd² = n/(6d) = <span className="font-mono font-semibold text-zinc-900">{fmt(n / (6 * d), 2)}</span>.
+            {n / (6 * d) > 1 ? " Long text: the scores and mixing are the bigger part." : " Short text: the projections and FFN are the bigger part."}
           </div>
         </div>
       </div>

@@ -76,20 +76,20 @@ export function NeighborVote() {
   );
 
   const counts = [0, 1, 2].map((c) => res.nb.filter((n) => NV_DATA[n.i].c === c).length);
-  const narr = `The ${k} nearest neighbor${k > 1 ? "s" : ""} (${metric}) ${k > 1 ? "are" : "is"} ${counts
+  const narr = `The ${k} nearest neighbor${k > 1 ? "s" : ""} (${metric} distance) ${k > 1 ? "are" : "is"} ${counts
     .map((n, c) => (n ? `${n} × class ${"ABC"[c]}` : ""))
     .filter(Boolean)
     .join(", ")}. ${
-    weighting === "distance" ? "Each vote is weighted by 1 / distance, so closer neighbors count more. " : ""
-  }${res.tied ? "The vote is tied, so the tie goes to the class of the closest tied neighbor. " : ""}Prediction: class ${"ABC"[res.pred]}.`;
+    weighting === "distance" ? "Each vote counts as 1 ÷ distance, so closer neighbors count more. " : ""
+  }${res.tied ? "The vote is tied, so the closest of the tied neighbors decides. " : ""}The answer is class ${"ABC"[res.pred]}.`;
 
   return (
     <Figure
-      title="Drag the query point and watch the neighbors vote"
+      title="Drag the new point and watch its neighbors vote"
       caption={
         <>
-          The dashed outline is the neighborhood: every point inside it is one of the k nearest. Euclidean distance makes it a circle; Manhattan
-          distance makes it a diamond. Drag the query into the contested middle, then change k and watch the verdict flip.
+          The black point is the new one. The dashed outline holds its k nearest points. Straight-line (Euclidean) distance makes it a circle;
+          block-by-block (Manhattan) distance makes it a diamond. Drag the black point to the middle, change k, and watch the answer change.
         </>
       }
       controls={
@@ -98,16 +98,16 @@ export function NeighborVote() {
             <Slider label="Neighbors k" value={k} min={1} max={15} step={1} onChange={setK} format={(v) => String(v)} />
             <div className="space-y-3">
               <Segmented label="Distance" size="sm" value={metric} onChange={setMetric} options={[{ value: "euclidean", label: "Euclidean (L2)" }, { value: "manhattan", label: "Manhattan (L1)" }]} />
-              <Segmented label="Votes" size="sm" value={weighting} onChange={setWeighting} options={[{ value: "uniform", label: "One each" }, { value: "distance", label: "Weighted by 1/d" }]} />
+              <Segmented label="Votes" size="sm" value={weighting} onChange={setWeighting} options={[{ value: "uniform", label: "One each" }, { value: "distance", label: "1 ÷ distance" }]} />
             </div>
           </ControlGrid>
-          <Toggle label="Show decision regions for these settings" checked={regions} onChange={setRegions} />
+          <Toggle label="Color the whole map by the answer it would get" checked={regions} onChange={setRegions} />
         </div>
       }
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem]">
-        <Plot x={NV_X} y={NV_Y} equal width={460} height={340} grid={!regions} xLabel="feature 1" yLabel="feature 2" ariaLabel="Three-class scatter with a draggable query point and its nearest neighbors">
+        <Plot x={NV_X} y={NV_Y} equal width={460} height={340} grid={!regions} xLabel="feature 1" yLabel="feature 2" ariaLabel="Points of three classes, a new point you can drag, and lines to its nearest neighbors">
           {(s) => (
             <>
               {grid && <RegionRects s={s} grid={grid} />}
@@ -131,12 +131,12 @@ export function NeighborVote() {
               {NV_DATA.map((p, i) => (
                 <ClassMark key={i} s={s} x={p.x} y={p.y} c={p.c} r={nbSet.has(i) ? 6.5 : 4.5} opacity={nbSet.has(i) ? 1 : 0.55} stroke={nbSet.has(i) ? C.ink : "#fff"} />
               ))}
-              <DragPoint s={s} x={q[0]} y={q[1]} onChange={(x, y) => setQ([x, y])} color={C.ink} label="Query point" r={7} />
+              <DragPoint s={s} x={q[0]} y={q[1]} onChange={(x, y) => setQ([x, y])} color={C.ink} label="New point" r={7} />
             </>
           )}
         </Plot>
         <div className="space-y-3">
-          <div className="text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Vote tally</div>
+          <div className="text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Votes</div>
           {[0, 1, 2].map((c) => (
             <div key={c}>
               <div className="flex items-baseline justify-between text-[13px]">
@@ -151,7 +151,7 @@ export function NeighborVote() {
           <div className="rounded-xl px-3 py-2 text-center text-[13px] font-semibold transition-colors duration-300" style={{ background: mix("#ffffff", CLASS_COLORS[res.pred], 0.18), color: mix(CLASS_COLORS[res.pred], C.ink, 0.45) }}>
             Prediction: class {"ABC"[res.pred]}
           </div>
-          <Readout label={`Distance to neighbor #${k}`} value={fmt(rk, 2)} sub="radius of the neighborhood" />
+          <Readout label={`Distance to neighbor #${k}`} value={fmt(rk, 2)} sub="size of the dashed outline" />
         </div>
       </div>
     </Figure>
@@ -211,40 +211,40 @@ export function KRegions() {
 
   const narr =
     k === 1
-      ? "k = 1: every training point is its own nearest neighbor, so training accuracy is a perfect 100%. The boundary is jagged, with islands around individual noisy points. That is variance: a different sample would carve different islands."
+      ? "k = 1: every stored point is its own nearest neighbor, so it scores 100% on the stored points. The border is jagged, with small islands around odd points. That is high variance: new data would give different islands."
       : k <= 7
-        ? `k = ${k}: averaging a few neighbors already smooths away most islands. Test accuracy ${pct(testAcc, 1)}.`
+        ? `k = ${k}: a few neighbors voting already removes most islands. On new points it is right ${pct(testAcc, 1)} of the time.`
         : k <= 35
-          ? `k = ${k}: a smooth boundary that follows the moons. The best test accuracy here is at k = ${bestK} (${pct(1 - pre.errTe[bestIdx], 1)}).`
-          : `k = ${k}: each vote now spans a big chunk of the data, so the boundary is too smooth to follow the curves: bias. At k = n every point gets the majority class.`;
+          ? `k = ${k}: a smoother border between the two moon shapes. The best score on new points is at k = ${bestK} (${pct(1 - pre.errTe[bestIdx], 1)}).`
+          : `k = ${k}: each vote now covers a big part of the data, so the border is too smooth to follow the curves. That is high bias. When k equals the number of stored points, every place gets the most common class.`;
 
   return (
     <Figure
-      title="How k reshapes the decision boundary"
+      title="How k changes the border between the classes"
       caption={
         <>
-          The background is colored by the k-NN prediction at each grid cell. Small k = flexible, jagged boundary (low bias, high variance). Large
-          k = smooth, rigid boundary (high bias, low variance). The right chart shows the classic consequence: training error rises with k, test
-          error is U-shaped.
+          The background color is the answer k-NN would give there. Small k gives a jagged border; large k gives a smooth, stiff one. The chart
+          shows the share of wrong answers. On stored (training) points it mostly rises with k. On new (test) points it is high at both ends and
+          low in between.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Neighbors k" value={k} min={1} max={K_MAX} step={2} onChange={setK} format={(v) => String(v)} hint="Odd values only, so two-class votes can't tie." />
+            <Slider label="Neighbors k" value={k} min={1} max={K_MAX} step={2} onChange={setK} format={(v) => String(v)} hint="Odd numbers only, so a two-class vote cannot tie." />
             <Readouts cols={3}>
-              <Readout label="Train acc" value={pct(trainAcc, 1)} color={C.blue} />
-              <Readout label="Test acc" value={pct(testAcc, 1)} color={C.orange} />
-              <Readout label="Best k" value={bestK} sub="by test acc" />
+              <Readout label="Right, stored" value={pct(trainAcc, 1)} color={C.blue} />
+              <Readout label="Right, new" value={pct(testAcc, 1)} color={C.orange} />
+              <Readout label="Best k" value={bestK} sub="on new points" />
             </Readouts>
           </ControlGrid>
-          <Toggle label="Show test points (hollow)" checked={showTest} onChange={setShowTest} />
+          <Toggle label="Show some of the new points (hollow)" checked={showTest} onChange={setShowTest} />
         </div>
       }
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <Plot x={KR_X} y={KR_Y} equal width={460} height={340} grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel="k-NN decision regions on two-moons data">
+        <Plot x={KR_X} y={KR_Y} equal width={460} height={340} grid={false} xLabel="feature 1" yLabel="feature 2" ariaLabel="Map colored by the k-NN answer, with two moon-shaped groups of points">
           {(s) => (
             <>
               <RegionRects s={s} grid={colored} />
@@ -260,10 +260,10 @@ export function KRegions() {
           y={[0, 0.34]}
           width={360}
           height={340}
-          xLabel="k (← more flexible)"
-          yLabel="error rate"
+          xLabel="k (← more jagged)"
+          yLabel="share wrong"
           formatY={(v) => `${Math.round(v * 100)}%`}
-          ariaLabel="Training and test error as a function of k"
+          ariaLabel="Share of wrong answers on stored and new points for each k"
         >
           {(s) => (
             <>
@@ -284,8 +284,8 @@ export function KRegions() {
         items={[
           { label: "Class 0", color: CLASS_COLORS[0], shape: "dot" },
           { label: "Class 1", color: CLASS_COLORS[1], shape: "box" },
-          { label: "Training error", color: C.blue },
-          { label: "Test error", color: C.orange, dash: true },
+          { label: "Wrong on stored points", color: C.blue },
+          { label: "Wrong on new points", color: C.orange, dash: true },
         ]}
       />
     </Figure>
@@ -342,31 +342,31 @@ export function ScalingEffect() {
 
   return (
     <Figure
-      title="Why k-NN needs feature scaling"
+      title="Why k-NN needs both columns on the same scale"
       caption={
         <>
-          Age (years) decides the label; income (dollars) is irrelevant. Both axes are drawn on comparable scales, but unscaled k-NN measures
-          distance in raw units, where one standard deviation of income is about {fmt(INC_S / AGE_S, 0)} times bigger than one of age. Its
-          &quot;circle&quot; becomes a flat band: the neighbors are simply the people with the most similar income.
+          Made-up people. The label (shape and color) depends mostly on age; income tells nothing. Without scaling, distance uses raw numbers,
+          and the typical spread of income is about {fmt(INC_S / AGE_S, 0)} times that of age. The dashed circle turns into a flat band: the
+          neighbors are the people with the closest income. Drag the black point, then switch the toggle.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Toggle label="Standardize features (z-scores)" checked={scaled} onChange={setScaled} />
+            <Toggle label="Put both on the same scale (z-scores)" checked={scaled} onChange={setScaled} />
           </div>
           <Readouts cols={3}>
-            <Readout label="LOO accuracy, raw" value={pct(loo.raw, 1)} color={scaled ? undefined : C.red} sub={`k = ${SC_K}`} />
-            <Readout label="LOO accuracy, scaled" value={pct(loo.z, 1)} color={scaled ? C.green : undefined} sub={`k = ${SC_K}`} />
-            <Readout label="Majority baseline" value={pct(Math.max(PEOPLE.filter((p) => p.c).length, PEOPLE.filter((p) => !p.c).length) / PEOPLE.length, 1)} />
+            <Readout label="Right, raw" value={pct(loo.raw, 1)} color={scaled ? undefined : C.red} sub={`k = ${SC_K}`} />
+            <Readout label="Right, scaled" value={pct(loo.z, 1)} color={scaled ? C.green : undefined} sub={`k = ${SC_K}`} />
+            <Readout label="Always one guess" value={pct(Math.max(PEOPLE.filter((p) => p.c).length, PEOPLE.filter((p) => !p.c).length) / PEOPLE.length, 1)} />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {scaled
-          ? `Standardized: both features have mean 0 and standard deviation 1, so a year of age and $${fmt(INC_S / AGE_S, 0)} of income count the same. The neighbors are now people of similar age, and leave-one-out accuracy jumps to ${pct(loo.z, 0)}.`
-          : `Raw units: a $1,000 income gap outweighs a 40-year age gap. The ${SC_K} neighbors line up horizontally at the query's income, ignoring age, so k-NN is barely better than a coin flip (${pct(loo.raw, 0)}).`}
+          ? `Scaled: each column now has average 0 and spread 1, so 1 year of age counts like $${fmt(INC_S / AGE_S, 0)} of income. Age gets a real say. Tested by hiding one person at a time, the share of right answers is ${pct(loo.z, 0)}.`
+          : `Raw numbers: an income gap of $1,000 counts for more than an age gap of 40 years. The ${SC_K} neighbors all have nearly the same income as the black point, whatever their age. Tested by hiding one person at a time, only ${pct(loo.raw, 0)} are right.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_15rem]">
         <Plot
@@ -380,7 +380,7 @@ export function ScalingEffect() {
           yTicks={[-1.5, -0.75, 0, 0.75, 1.5]}
           formatX={(z) => String(Math.round(AGE_M + z * AGE_S))}
           formatY={(z) => `$${Math.round((INC_M + z * INC_S) / 1000)}k`}
-          ariaLabel="Age versus income scatter with the query's nearest neighbors"
+          ariaLabel="People by age and income, with the nearest neighbors of the black point"
         >
           {(s) => (
                 <>
@@ -402,7 +402,7 @@ export function ScalingEffect() {
                   {Z_PTS.map((p, i) => (
                     <ClassMark key={i} s={s} x={p.x} y={p.y} c={p.c} r={nbSet.has(i) ? 6.5 : 4.5} opacity={nbSet.has(i) ? 1 : 0.5} stroke={nbSet.has(i) ? C.ink : "#fff"} />
                   ))}
-                  <DragPoint s={s} x={q[0]} y={q[1]} onChange={(x, y) => setQ([x, y])} color={C.ink} label="Query person" />
+                  <DragPoint s={s} x={q[0]} y={q[1]} onChange={(x, y) => setQ([x, y])} color={C.ink} label="New person" />
                 </>
           )}
         </Plot>
@@ -411,9 +411,9 @@ export function ScalingEffect() {
           <table className="w-full text-[12px] tabular-nums">
             <thead>
               <tr className="text-left text-zinc-500">
-                <th className="py-1 pr-2 font-medium">Δ age</th>
-                <th className="py-1 pr-2 font-medium">Δ income</th>
-                <th className="py-1 font-medium">dist</th>
+                <th className="py-1 pr-2 font-medium">Age gap</th>
+                <th className="py-1 pr-2 font-medium">Income gap</th>
+                <th className="py-1 font-medium">Distance</th>
               </tr>
             </thead>
             <tbody className="font-mono">
@@ -429,7 +429,7 @@ export function ScalingEffect() {
             </tbody>
           </table>
           <p className="mt-2 text-[12px] leading-snug text-zinc-500">
-            {scaled ? "Distance in standard-deviation units mixes both features." : "Raw distance ≈ |Δ income|: the age column barely registers."}
+            {scaled ? "Each gap is divided by its typical spread, so both columns count." : "Distance is almost the same as the income gap. Age hardly counts."}
           </p>
         </div>
       </div>
@@ -480,39 +480,38 @@ export function CurseOfDimensionality() {
 
   return (
     <Figure
-      title="The curse of dimensionality: everything becomes equally far"
+      title="With many features, everything looks equally far"
       caption={
         <>
-          {CD_N} random points in the unit hypercube [0, 1]<sup>d</sup> and one random query. Left: the histogram of distances from the query, divided
-          by their mean. As d grows it collapses into a spike at 1: the nearest and the farthest point are almost the same distance away, so
-          &quot;nearest neighbor&quot; stops meaning much.
+          {CD_N} random points and one random new point, each with d features between 0 and 1. The bars show the distances from the new point,
+          divided by their average. Move d up: the bars squeeze into a spike at 1. The nearest and farthest points become almost equally far.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Dimensions d" value={di} min={0} max={DIMS.length - 1} step={1} onChange={setDi} format={(v) => String(DIMS[v])} />
+            <Slider label="Number of features d" value={di} min={0} max={DIMS.length - 1} step={1} onChange={setDi} format={(v) => String(DIMS[v])} />
             <Readouts cols={3}>
-              <Readout label="nearest / farthest" value={fmt(ratio, 3)} sub="→ 1 as d grows" />
-              <Readout label="spread / mean" value={fmt(cur.sd / cur.mean, 3)} sub="≈ 0.59/√d for large d" />
-              <Readout label="1% box edge" value={pct(edge, 0)} sub="of each axis" />
+              <Readout label="nearest / farthest" value={fmt(ratio, 3)} sub="nears 1 as d grows" />
+              <Readout label="spread / mean" value={fmt(cur.sd / cur.mean, 3)} sub="shrinks like 1/√d" />
+              <Readout label="1% box side" value={pct(edge, 0)} sub="of each range" />
             </Readouts>
           </ControlGrid>
           <div className="flex justify-end">
-            <Button onClick={() => setSeed(newSeed())}>Resample points</Button>
+            <Button onClick={() => setSeed(newSeed())}>New random points</Button>
           </div>
         </div>
       }
     >
       <Narration>
         {cur.d <= 2
-          ? `d = ${cur.d}: distances are spread out. The nearest point is ${fmt(1 / ratio, 0)}× closer than the farthest, so "near" is meaningful.`
+          ? `d = ${cur.d}: distances are very different from each other. The farthest point is ${fmt(1 / ratio, 0)} times as far as the nearest, so "near" means something.`
           : cur.d <= 20
-            ? `d = ${cur.d}: the distribution is already narrowing. The nearest point is only ${fmt(1 / ratio, 1)}× closer than the farthest. A cube capturing 1% of the data must span ${pct(edge, 0)} of every axis: hardly "local".`
-            : `d = ${cur.d}: mean distance ≈ √(d/6) = ${fmt(Math.sqrt(cur.d / 6), 2)} while the spread stays ≈ ${fmt(cur.sd, 2)}. Every point sits on a thin shell around the query, and the 1% neighborhood spans ${pct(edge, 0)} of each axis.`}
+            ? `d = ${cur.d}: the bars are already squeezing together. The farthest point is only ${fmt(1 / ratio, 1)} times as far as the nearest. A box holding 1% of evenly spread data must cover ${pct(edge, 0)} of every range.`
+            : `d = ${cur.d}: the average distance is about √(d/6) = ${fmt(Math.sqrt(cur.d / 6), 2)}, but the spread is only about ${fmt(cur.sd, 2)}. Almost every point is nearly equally far away. The 1% box covers ${pct(edge, 0)} of each range.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 2.2]} y={[0, yMax]} width={420} height={300} xLabel="distance ÷ mean distance" yLabel="share of points" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="Histogram of normalized distances from the query">
+        <Plot x={[0, 2.2]} y={[0, yMax]} width={420} height={300} xLabel="distance ÷ average distance" yLabel="share of points" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="Bar chart of distances from the new point, divided by their average">
           {(s) => (
             <>
               <Bars s={s} data={hist} gap={1} />
@@ -532,11 +531,11 @@ export function CurseOfDimensionality() {
           y={[0, 1]}
           width={420}
           height={300}
-          xLabel="dimensions d (log scale)"
+          xLabel="features d (log scale)"
           yLabel="ratio"
           xTicks={[0, 1, 2, 3]}
           formatX={(v) => String(10 ** v)}
-          ariaLabel="Nearest-to-farthest distance ratio and 1% neighborhood edge length versus dimension"
+          ariaLabel="Nearest divided by farthest distance, and the side of a 1% box, for each number of features"
         >
           {(s) => (
             <>
@@ -553,7 +552,7 @@ export function CurseOfDimensionality() {
         className="mt-2"
         items={[
           { label: "Nearest ÷ farthest distance", color: C.violet },
-          { label: "Edge of a cube holding 1% of the data", color: C.yellow, dash: true },
+          { label: "Side of a box holding 1% of the data", color: C.yellow, dash: true },
           { label: "Nearest", color: C.aqua },
           { label: "Farthest", color: C.red },
         ]}

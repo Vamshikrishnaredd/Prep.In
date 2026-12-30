@@ -164,7 +164,7 @@ function SimControls(props: {
 }) {
   return (
     <ControlGrid cols={2}>
-      <Segmented label="Initialization" options={INIT_OPTS} value={props.init} onChange={(v) => props.setInit(v as Init)} />
+      <Segmented label="Starting weights" options={INIT_OPTS} value={props.init} onChange={(v) => props.setInit(v as Init)} />
       <Segmented label="Activation" options={ACT_OPTS} value={props.act} onChange={(v) => props.setAct(v as Act)} />
       <Slider label="Depth (layers)" value={props.depth} onChange={props.setDepth} min={1} max={MAXL} step={1} format={(v) => String(v)} />
     </ControlGrid>
@@ -181,32 +181,32 @@ export function ForwardSignal() {
   const [depth, setDepth] = useState(8);
   const sim = useMemo(() => simulate(depth, init, act, false), [depth, init, act]);
   const ratio = sim.fstd[depth] / sim.fstd[0];
-  let verdict = "Healthy: spread stays steady";
+  let verdict = "Healthy: spread stays usable";
   let kind: "ok" | "bad" | "warn" = "ok";
   if (ratio < 0.05) {
-    verdict = "Collapsing: activations die toward a constant";
+    verdict = "Fading: the values die away";
     kind = "bad";
   } else if (sim.sat > 0.5) {
-    verdict = "Saturated: units pinned at the flat ends";
+    verdict = "Stuck: values pinned at the flat ends";
     kind = "bad";
   } else if (ratio > 20) {
-    verdict = "Exploding: activations blow up";
+    verdict = "Exploding: values blow up";
     kind = "bad";
   } else if (ratio < 0.3 || ratio > 3) {
-    verdict = "Drifting: not stable yet";
+    verdict = "Drifting: not steady yet";
     kind = "warn";
   }
   const pts: [number, number][] = sim.fstd.map((v, l) => [l, logClamp(v)]);
   const shown = [0, ...Array.from({ length: depth }, (_, i) => i + 1)];
   return (
     <Figure
-      title="Forward pass: do activations survive depth?"
-      caption="Fixed batch of 32 standard-normal inputs through a width-64 MLP with zero biases. Each tile is the histogram of one layer's activations; the chart tracks their spread on a log scale."
+      title="Forward trip: do the values survive many layers?"
+      caption="32 random inputs go through a network with 64 units per layer and biases of 0. Each small chart shows how one layer's values are spread (σ is the std). The line chart follows that spread; each step on its axis is 10 times bigger or smaller."
       controls={<SimControls init={init} setInit={setInit} act={act} setAct={setAct} depth={depth} setDepth={setDepth} />}
     >
       <Readouts cols={3}>
-        <Readout label="Weight std" value={fmt(SIGMA[init], 3)} sub={init === "xavier" ? "sqrt(2/(n_in+n_out))" : init === "he" ? "sqrt(2/n_in)" : "fixed"} />
-        <Readout label="Spread, last / first" value={ratio < 0.001 || ratio > 999 ? ratio.toExponential(1) : fmt(ratio, 3)} />
+        <Readout label="Weight size (std)" value={fmt(SIGMA[init], 3)} sub={init === "xavier" ? "sqrt(2/(n_in+n_out))" : init === "he" ? "sqrt(2/n_in)" : "fixed"} />
+        <Readout label="Spread: last ÷ input" value={ratio < 0.001 || ratio > 999 ? ratio.toExponential(1) : fmt(ratio, 3)} />
         <Readout label="Verdict" value={verdict} color={verdictColor(kind)} />
       </Readouts>
       <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
@@ -217,9 +217,9 @@ export function ForwardSignal() {
       <Plot
         x={[0, MAXL]}
         y={[LOG_LO, LOG_HI]}
-        ariaLabel="Log standard deviation of activations per layer"
+        ariaLabel="Spread of the values at each layer, on a log scale"
         xLabel="layer"
-        yLabel="std of activations"
+        yLabel="spread (std) of values"
         yTicks={LOG_TICKS}
         xTicks={[0, 2, 4, 6, 8, 10]}
         formatY={(v) => `1e${v}`}
@@ -256,32 +256,32 @@ export function BackwardGradient() {
     verdict = "Exploding: updates will be huge";
     kind = "bad";
   } else if (ratio < 0.3 || ratio > 3) {
-    verdict = "Drifting: not stable yet";
+    verdict = "Drifting: not steady yet";
     kind = "warn";
   }
   const pts: [number, number][] = sim.gstd.map((v, l) => [l, logClamp(v)]);
   return (
     <Figure
-      title="Backward pass: does the gradient reach the first layer?"
-      caption="Same network, now sending a random unit-variance gradient back from the output. The line is the std of dL/da at each layer (layer 0 is the input side). Turn on skip connections to see why ResNets train at depth."
+      title="Backward trip: does the gradient reach the first layer?"
+      caption="The same kind of network. A random gradient of size about 1 is sent back from the output. The line shows the size (std) of the gradient at each layer; layer 0 is the input side. Turn on the side road to see why very deep residual networks (ResNets) can train."
       controls={
         <>
           <SimControls init={init} setInit={setInit} act={act} setAct={setAct} depth={depth} setDepth={setDepth} />
-          <Toggle label="Residual (skip) connections: a = a_prev + f(Wa_prev)" checked={residual} onChange={setResidual} />
+          <Toggle label="Side road (residual): a = a_prev + f(W a_prev)" checked={residual} onChange={setResidual} />
         </>
       }
     >
       <Readouts cols={3}>
-        <Readout label="Gradient std at output" value={fmt(sim.gstd[depth], 3)} />
-        <Readout label="Gradient std at layer 0" value={sim.gstd[0] < 0.001 || sim.gstd[0] > 999 ? sim.gstd[0].toExponential(1) : fmt(sim.gstd[0], 3)} />
+        <Readout label="Gradient size at output" value={fmt(sim.gstd[depth], 3)} />
+        <Readout label="Gradient size at layer 0" value={sim.gstd[0] < 0.001 || sim.gstd[0] > 999 ? sim.gstd[0].toExponential(1) : fmt(sim.gstd[0], 3)} />
         <Readout label="Verdict" value={verdict} color={verdictColor(kind)} />
       </Readouts>
       <Plot
         x={[0, MAXL]}
         y={[LOG_LO, LOG_HI]}
-        ariaLabel="Log standard deviation of gradients per layer"
+        ariaLabel="Size of the gradient at each layer, on a log scale"
         xLabel="layer (0 = input side, right = output side)"
-        yLabel="std of gradient"
+        yLabel="size (std) of gradient"
         yTicks={LOG_TICKS}
         xTicks={[0, 2, 4, 6, 8, 10]}
         formatY={(v) => `1e${v}`}
@@ -331,7 +331,7 @@ function runningStats(k: number) {
   return { m, v };
 }
 
-const BN_ROWS = ["1. raw x", "2. x - mean", "3. divide by std", "4. gamma * x_hat + beta"];
+const BN_ROWS = ["1. raw values", "2. minus average", "3. divide by std", "4. × gamma, + beta"];
 
 export function BatchNormStep() {
   const st = useStepper(4, { interval: 1400 });
@@ -357,28 +357,28 @@ export function BatchNormStep() {
   const om = out.reduce((a, b) => a + b, 0) / n;
   const os = Math.sqrt(out.reduce((a, b) => a + (b - om) ** 2, 0) / n);
   const narr = [
-    `Raw pre-activations for one feature across a mini-batch of ${n}: centred near ${fmt(bm, 2)}, spread ${fmt(Math.sqrt(bv), 2)}.`,
-    `Subtract the ${mode === "train" ? "batch" : "running"} mean ${fmt(mu, 2)}: the cloud is now centred on 0.`,
-    `Divide by sqrt(var + eps) = ${fmt(Math.sqrt(variance + EPS), 2)}: unit spread (exactly so only in train mode).`,
-    `Scale by gamma = ${fmt(gamma, 2)} and shift by beta = ${fmt(beta, 2)}: the network chooses its own mean and spread. gamma = std, beta = mean recovers the identity.`,
+    `One unit's values for a batch of ${n} examples: average ${fmt(bm, 2)}, spread ${fmt(Math.sqrt(bv), 2)}.`,
+    `Subtract the ${mode === "train" ? "batch" : "saved running"} average ${fmt(mu, 2)}. In train mode the dots are now centred on 0.`,
+    `Divide by sqrt(variance + eps) = ${fmt(Math.sqrt(variance + EPS), 2)}: the spread becomes about 1 (in train mode).`,
+    `Multiply by gamma = ${fmt(gamma, 2)} and add beta = ${fmt(beta, 2)}: the network picks its own average and spread. gamma = old std and beta = old average give the raw values back.`,
   ];
   return (
     <Figure
-      title="Batch norm, one feature at a time"
-      caption="Each row is the same 8 values after one more operation. Switch to eval mode: the batch is normalised with running averages collected over earlier batches (momentum 0.1) instead of its own statistics."
+      title="Batch norm, one unit at a time"
+      caption="Each row is the same 8 values after one more step. In eval mode they are normalized with averages saved from earlier batches (momentum 0.1), not with their own."
       controls={
         <>
           <ControlGrid cols={2}>
             <Segmented
               label="Mode"
               options={[
-                { value: "train", label: "Train (batch stats)" },
-                { value: "eval", label: "Eval (running stats)" },
+                { value: "train", label: "Train (this batch)" },
+                { value: "eval", label: "Eval (saved averages)" },
               ]}
               value={mode}
               onChange={(v) => setMode(v as "train" | "eval")}
             />
-            <Slider label="Batches seen (for running stats)" value={seen} onChange={setSeen} min={0} max={60} step={1} format={(v) => String(v)} disabled={mode === "train"} />
+            <Slider label="Batches seen (for saved averages)" value={seen} onChange={setSeen} min={0} max={60} step={1} format={(v) => String(v)} disabled={mode === "train"} />
             <Slider label="gamma (scale)" value={gamma} onChange={setGamma} min={0.2} max={3} step={0.1} format={(v) => fmt(v, 1)} />
             <Slider label="beta (shift)" value={beta} onChange={setBeta} min={-3} max={3} step={0.1} format={(v) => fmt(v, 1)} />
           </ControlGrid>
@@ -387,12 +387,12 @@ export function BatchNormStep() {
       }
     >
       <Readouts cols={4}>
-        <Readout label="Mean used" value={fmt(mu, 3)} sub={mode === "train" ? "this batch" : "running"} />
+        <Readout label="Average used" value={fmt(mu, 3)} sub={mode === "train" ? "this batch" : "running"} />
         <Readout label="Variance used" value={fmt(variance, 3)} sub={mode === "train" ? "this batch (biased)" : "running (unbiased)"} />
-        <Readout label="Output mean" value={fmt(om, 3)} sub={`beta = ${fmt(beta, 1)}`} color={C.green} />
+        <Readout label="Output average" value={fmt(om, 3)} sub={`beta = ${fmt(beta, 1)}`} color={C.green} />
         <Readout label="Output std" value={fmt(os, 3)} sub={`gamma = ${fmt(gamma, 1)}`} color={C.green} />
       </Readouts>
-      <Plot x={[-8, 12]} y={[-0.6, 3.6]} ariaLabel="Mini-batch values after each batch norm step" yTicks={[]} xTicks={[-6, -3, 0, 3, 6, 9, 12]} height={260}>
+      <Plot x={[-8, 12]} y={[-0.6, 3.6]} ariaLabel="The batch values after each batch norm step" yTicks={[]} xTicks={[-6, -3, 0, 3, 6, 9, 12]} height={260}>
         {(s) => (
           <>
             {rows.map((vals, r) =>
@@ -432,7 +432,7 @@ export function GradientClipping() {
   return (
     <Figure
       title="Clipping a gradient"
-      caption="Drag the red tip to make a spike. Clipping by global norm rescales the whole vector (direction kept); clipping by value squashes each component separately (direction can change)."
+      caption="Drag the red tip to make a very large gradient. By norm shrinks the whole arrow (same direction). By value cuts each number on its own (the direction can change)."
       controls={
         <ControlGrid cols={2}>
           <Segmented
@@ -444,14 +444,14 @@ export function GradientClipping() {
             value={mode}
             onChange={(v) => setMode(v as "norm" | "value")}
           />
-          <Slider label="Threshold c" value={c} onChange={setC} min={0.5} max={5} step={0.1} format={(v) => fmt(v, 1)} />
+          <Slider label="Limit c" value={c} onChange={setC} min={0.5} max={5} step={0.1} format={(v) => fmt(v, 1)} />
         </ControlGrid>
       }
     >
       <Readouts cols={4}>
-        <Readout label="||g||" value={fmt(n, 2)} color={C.red} />
-        <Readout label="Scale factor" value={mode === "norm" ? fmt(scale, 3) : "n/a"} sub={mode === "norm" ? "min(1, c / ||g||)" : "per component"} />
-        <Readout label="||clipped||" value={fmt(cn, 2)} color={C.green} />
+        <Readout label="Length of g" value={fmt(n, 2)} color={C.red} />
+        <Readout label="Scale factor" value={mode === "norm" ? fmt(scale, 3) : "n/a"} sub={mode === "norm" ? "min(1, c / length)" : "each number alone"} />
+        <Readout label="Clipped length" value={fmt(cn, 2)} color={C.green} />
         <Readout label="Direction change" value={`${fmt(dAng, 1)} deg`} color={dAng < 0.05 ? C.green : C.orange} />
       </Readouts>
       <Plot x={[-6, 6]} y={[-6, 6]} equal grid axes="origin" ariaLabel="Gradient vector and its clipped version" height={360}>
