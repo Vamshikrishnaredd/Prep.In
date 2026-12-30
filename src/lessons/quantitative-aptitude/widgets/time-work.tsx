@@ -147,6 +147,7 @@ export function LcmUnitsFigure() {
             value={A}
             min={2}
             max={20}
+            step={1}
             onChange={(v) => {
               setA(v);
               pb.reset();
@@ -157,6 +158,7 @@ export function LcmUnitsFigure() {
             value={B}
             min={2}
             max={20}
+            step={1}
             onChange={(v) => {
               setB(v);
               pb.reset();
@@ -229,9 +231,9 @@ export function PipesFigure() {
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
-            <Slider label="Pipe 1 fills in (h)" value={p1} min={2} max={30} onChange={setP1} />
-            <Slider label="Pipe 2 fills in (h)" value={p2} min={2} max={30} onChange={setP2} />
-            <Slider label="Leak empties in (h)" value={q} min={2} max={30} onChange={setQ} />
+            <Slider label="Pipe 1 fills in (h)" value={p1} min={2} max={30} step={1} onChange={setP1} />
+            <Slider label="Pipe 2 fills in (h)" value={p2} min={2} max={30} step={1} onChange={setP2} />
+            <Slider label="Leak empties in (h)" value={q} min={2} max={30} step={1} onChange={setQ} />
           </ControlGrid>
           <div className="flex flex-wrap gap-4">
             <Toggle label="Pipe 1 open" checked={on1} onChange={setOn1} />
@@ -323,9 +325,9 @@ export function ManDaysFigure() {
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
-            <Slider label="Job 1: workers" value={M1} min={2} max={24} onChange={setM1} />
-            <Slider label="Job 1: days" value={D1} min={2} max={30} onChange={setD1} />
-            <Slider label="Job 2: workers" value={M2} min={1} max={48} onChange={setM2} />
+            <Slider label="Job 1: workers" value={M1} min={2} max={24} step={1} onChange={setM1} />
+            <Slider label="Job 1: days" value={D1} min={2} max={30} step={1} onChange={setD1} />
+            <Slider label="Job 2: workers" value={M2} min={1} max={48} step={1} onChange={setM2} />
           </ControlGrid>
           <ControlGrid cols={3}>
             <Segmented
@@ -416,7 +418,7 @@ export function EfficiencyFigure() {
             value={k}
             onChange={setK}
           />
-          <Slider label="A alone takes (days)" value={x} min={2} max={30} onChange={setX} />
+          <Slider label="A alone takes (days)" value={x} min={2} max={30} step={1} onChange={setX} />
         </ControlGrid>
       }
     >
@@ -495,6 +497,7 @@ export function AlternateFigure() {
               value={A}
               min={2}
               max={20}
+              step={1}
               onChange={(v) => {
                 setA(v);
                 pb.reset();
@@ -505,6 +508,7 @@ export function AlternateFigure() {
               value={B}
               min={2}
               max={20}
+              step={1}
               onChange={(v) => {
                 setB(v);
                 pb.reset();

@@ -103,8 +103,8 @@ export function EuclidTilingFigure() {
       controls={
         <>
           <ControlGrid cols={2}>
-            <Slider label="Length a" value={a} onChange={(v) => { setA(v); st.reset(); }} min={4} max={60} />
-            <Slider label="Width b" value={b} onChange={(v) => { setB(v); st.reset(); }} min={2} max={40} />
+            <Slider label="Length a" value={a} onChange={(v) => { setA(v); st.reset(); }} min={4} max={60} step={1} />
+            <Slider label="Width b" value={b} onChange={(v) => { setB(v); st.reset(); }} min={2} max={40} step={1} />
           </ControlGrid>
           <StepControls stepper={st} />
         </>
@@ -215,9 +215,9 @@ export function PrimeVennFigure() {
             onChange={setMode}
           />
           <ControlGrid cols={mode === "two" ? 2 : 3}>
-            <Slider label="Number A" value={a} onChange={setA} min={2} max={120} />
-            <Slider label="Number B" value={b} onChange={setB} min={2} max={120} />
-            {mode === "three" && <Slider label="Number C" value={c} onChange={setC} min={2} max={120} />}
+            <Slider label="Number A" value={a} onChange={setA} min={2} max={120} step={1} />
+            <Slider label="Number B" value={b} onChange={setB} min={2} max={120} step={1} />
+            {mode === "three" && <Slider label="Number C" value={c} onChange={setC} min={2} max={120} step={1} />}
           </ControlGrid>
         </>
       }
@@ -320,11 +320,12 @@ export function BellsFigure() {
                 onChange={(x) => { setIv((old) => old.map((o, j) => (j === i ? x : o))); setT(0); }}
                 min={2}
                 max={12}
+                step={1}
                 format={(x) => `${x} s`}
               />
             ))}
           </ControlGrid>
-          <Slider label="Scrub time" value={tt} onChange={setT} min={0} max={win} format={(x) => `${x} s`} />
+          <Slider label="Scrub time" value={tt} onChange={setT} min={0} max={win} step={1} format={(x) => `${x} s`} />
         </>
       }
     >
@@ -452,12 +453,12 @@ export function RemainderFigure() {
             onChange={setMode}
           />
           <ControlGrid cols={2}>
-            <Slider label="Divisor 1" value={a} onChange={setA} min={2} max={20} />
-            <Slider label="Divisor 2" value={b} onChange={setB} min={2} max={20} />
-            <Slider label="Divisor 3" value={c} onChange={setC} min={2} max={20} />
-            <Slider label={mode === "plus" ? "Remainder r" : "Short by r"} value={rr} onChange={setR} min={1} max={Math.max(2, m - 1)} />
+            <Slider label="Divisor 1" value={a} onChange={setA} min={2} max={20} step={1} />
+            <Slider label="Divisor 2" value={b} onChange={setB} min={2} max={20} step={1} />
+            <Slider label="Divisor 3" value={c} onChange={setC} min={2} max={20} step={1} />
+            <Slider label={mode === "plus" ? "Remainder r" : "Short by r"} value={rr} onChange={setR} min={1} max={Math.max(2, m - 1)} step={1} />
           </ControlGrid>
-          <Slider label="Multiplier k" value={kk} onChange={setK} min={mode === "plus" ? 0 : 1} max={6} />
+          <Slider label="Multiplier k" value={kk} onChange={setK} min={mode === "plus" ? 0 : 1} max={6} step={1} />
         </>
       }
     >

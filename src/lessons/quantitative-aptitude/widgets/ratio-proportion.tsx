@@ -98,9 +98,9 @@ export function BlockSplitFigure() {
             ]}
           />
           <ControlGrid cols={2}>
-            <Slider label="Ravi's part" value={a} onChange={setA} min={1} max={9} />
-            <Slider label="Sita's part" value={b} onChange={setB} min={1} max={9} />
-            <Slider label="Kiran's part (0 = no Kiran)" value={c} onChange={setC} min={0} max={9} />
+            <Slider label="Ravi's part" value={a} onChange={setA} min={1} max={9} step={1} />
+            <Slider label="Sita's part" value={b} onChange={setB} min={1} max={9} step={1} />
+            <Slider label="Kiran's part (0 = no Kiran)" value={c} onChange={setC} min={0} max={9} step={1} />
             {mode === "total" ? (
               <Slider label="Total amount" value={total} onChange={setTotal} min={120} max={3600} step={60} format={(v) => inr(v)} />
             ) : (
@@ -159,10 +159,10 @@ export function CombineRatiosFigure() {
       caption="B appears in both ratios. Stretch each ratio until B has the same number of blocks, then read A : B : C."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="A in A : B" value={a} onChange={setA} min={1} max={9} />
-          <Slider label="B in A : B" value={b} onChange={setB} min={1} max={9} />
-          <Slider label="B in B : C" value={c} onChange={setC} min={1} max={9} />
-          <Slider label="C in B : C" value={d} onChange={setD} min={1} max={9} />
+          <Slider label="A in A : B" value={a} onChange={setA} min={1} max={9} step={1} />
+          <Slider label="B in A : B" value={b} onChange={setB} min={1} max={9} step={1} />
+          <Slider label="B in B : C" value={c} onChange={setC} min={1} max={9} step={1} />
+          <Slider label="C in B : C" value={d} onChange={setD} min={1} max={9} step={1} />
         </ControlGrid>
       }
     >
@@ -293,10 +293,10 @@ export function ProportionFigure() {
             ]}
           />
           <ControlGrid cols={2}>
-            <Slider label="a" value={a} onChange={setA} min={1} max={20} />
-            <Slider label="b" value={b} onChange={setB} min={1} max={20} />
-            <Slider label="c" value={c} onChange={setC} min={1} max={30} disabled={!useC} />
-            <Slider label="d" value={d} onChange={setD} min={1} max={40} disabled={!useD} />
+            <Slider label="a" value={a} onChange={setA} min={1} max={20} step={1} />
+            <Slider label="b" value={b} onChange={setB} min={1} max={20} step={1} />
+            <Slider label="c" value={c} onChange={setC} min={1} max={30} step={1} disabled={!useC} />
+            <Slider label="d" value={d} onChange={setD} min={1} max={40} step={1} disabled={!useD} />
           </ControlGrid>
         </>
       }
@@ -343,8 +343,8 @@ export function PartnershipFigure() {
           <Slider label="Ravi's capital" value={ca} onChange={setCa} min={10} max={100} step={5} format={(v) => `₹${v}k`} />
           <Slider label="Sita's capital" value={cb} onChange={setCb} min={10} max={100} step={5} format={(v) => `₹${v}k`} />
           <Slider label="Kiran's capital" value={cc} onChange={setCc} min={10} max={100} step={5} format={(v) => `₹${v}k`} />
-          <Slider label="Sita stays (months)" value={mb} onChange={setMb} min={1} max={12} hint="12 minus this = months she joined late" />
-          <Slider label="Kiran stays (months)" value={mc} onChange={setMc} min={1} max={12} />
+          <Slider label="Sita stays (months)" value={mb} onChange={setMb} min={1} max={12} step={1} hint="12 minus this = months she joined late" />
+          <Slider label="Kiran stays (months)" value={mc} onChange={setMc} min={1} max={12} step={1} />
           <Slider label="Yearly profit" value={profit} onChange={setProfit} min={10000} max={200000} step={5000} format={(v) => inr(v)} />
           <Toggle label="Ravi is a working partner" checked={work} onChange={setWork} />
           <Slider label="Ravi's salary per month" value={sal} onChange={setSal} min={0} max={5000} step={500} format={(v) => inr(v)} disabled={!work} />
@@ -417,9 +417,9 @@ export function AgeTimelineFigure() {
       caption="Both people age at the same speed, so the gap between them never changes. Only the ratio does."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Ravi's age now" value={a} onChange={setA} min={1} max={60} />
-          <Slider label="Sita's age now" value={b} onChange={setB} min={1} max={60} />
-          <Slider label="Years from now (negative = past)" value={y} onChange={setYrs} min={minY} max={30} format={(v) => (v > 0 ? `+${v}` : String(v))} />
+          <Slider label="Ravi's age now" value={a} onChange={setA} min={1} max={60} step={1} />
+          <Slider label="Sita's age now" value={b} onChange={setB} min={1} max={60} step={1} />
+          <Slider label="Years from now (negative = past)" value={y} onChange={setYrs} min={minY} max={30} step={1} format={(v) => (v > 0 ? `+${v}` : String(v))} />
         </ControlGrid>
       }
     >
@@ -474,11 +474,11 @@ export function AgeSolverFigure() {
       caption="Try the example: 3 : 5 now and 2 : 3 after 6 years. Then change any number and read the method."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Ratio now: Ravi" value={p} onChange={setP} min={1} max={9} />
-          <Slider label="Ratio now: Sita" value={q} onChange={setQ} min={1} max={9} />
-          <Slider label="After (years)" value={t} onChange={setT} min={1} max={20} />
-          <Slider label="Ratio later: Ravi" value={r} onChange={setR} min={1} max={9} />
-          <Slider label="Ratio later: Sita" value={s} onChange={setS} min={1} max={9} />
+          <Slider label="Ratio now: Ravi" value={p} onChange={setP} min={1} max={9} step={1} />
+          <Slider label="Ratio now: Sita" value={q} onChange={setQ} min={1} max={9} step={1} />
+          <Slider label="After (years)" value={t} onChange={setT} min={1} max={20} step={1} />
+          <Slider label="Ratio later: Ravi" value={r} onChange={setR} min={1} max={9} step={1} />
+          <Slider label="Ratio later: Sita" value={s} onChange={setS} min={1} max={9} step={1} />
         </ControlGrid>
       }
     >

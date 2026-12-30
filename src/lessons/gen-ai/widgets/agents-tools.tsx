@@ -285,12 +285,12 @@ export function TokenGrowthFigure() {
       caption="Step k sends the base prompt plus everything added in steps 1 to k-1. Only input tokens are counted. The price is an assumption you can change, not a real quote."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Steps in the task" value={n} onChange={setN} min={1} max={40} />
+          <Slider label="Steps in the task" value={n} onChange={setN} min={1} max={40} step={1} />
           <Slider label="Base prompt tokens" value={base} onChange={setBase} min={200} max={4000} step={100} format={fmtInt} />
           <Slider label="Tokens added per step" value={per} onChange={setPer} min={50} max={2000} step={50} format={fmtInt} />
           <Slider label="Price per 1M input tokens (assumed)" value={price} onChange={setPrice} min={0.5} max={15} step={0.5} format={(v) => "$" + v.toFixed(1)} />
           <Toggle label="Keep only the last few steps of history" checked={trim} onChange={setTrim} />
-          <Slider label="Steps of history kept" value={keep} onChange={setKeep} min={1} max={10} disabled={!trim} />
+          <Slider label="Steps of history kept" value={keep} onChange={setKeep} min={1} max={10} step={1} disabled={!trim} />
         </ControlGrid>
       }
     >
@@ -430,7 +430,7 @@ export function GuardrailsFigure() {
       controls={
         <ControlGrid cols={2}>
           <Toggle label="Max steps" checked={g.max} onChange={(v) => set({ max: v })} />
-          <Slider label="Step limit" value={g.limit} onChange={(v) => set({ limit: v })} min={4} max={14} disabled={!g.max} />
+          <Slider label="Step limit" value={g.limit} onChange={(v) => set({ limit: v })} min={4} max={14} step={1} disabled={!g.max} />
           <Toggle label="Tool allowlist (least privilege)" checked={g.allow} onChange={(v) => set({ allow: v })} />
           <Toggle label="Argument validation" checked={g.validate} onChange={(v) => set({ validate: v })} />
           <Toggle label="Human approval for side effects" checked={g.confirm} onChange={(v) => set({ confirm: v })} />
@@ -637,7 +637,7 @@ export function MemoryFigure() {
       controls={
         <ControlGrid cols={1}>
           <Segmented label="Question asked now" options={QUESTIONS.map((x) => ({ value: x.value, label: x.label }))} value={qi} onChange={setQi} />
-          <Slider label="Context window (messages that still fit)" value={win} onChange={setWin} min={2} max={12} />
+          <Slider label="Context window (messages that still fit)" value={win} onChange={setWin} min={2} max={12} step={1} />
           <Toggle label="Long-term memory on (save and retrieve notes)" checked={mem} onChange={setMem} />
         </ControlGrid>
       }

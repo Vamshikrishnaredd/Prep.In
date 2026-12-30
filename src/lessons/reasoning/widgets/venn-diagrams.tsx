@@ -286,10 +286,10 @@ export function TwoSetSurvey() {
       caption="Move the sliders. The four regions fill in; a region with a negative count turns red and a warning appears."
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Total people" value={total} onChange={setTotal} min={20} max={100} />
-          <Slider label="Like A (circle A)" value={a} onChange={setA} min={0} max={100} />
-          <Slider label="Like B (circle B)" value={b} onChange={setB} min={0} max={100} />
-          <Slider label="Like both" value={both} onChange={setBoth} min={0} max={100} />
+          <Slider label="Total people" value={total} onChange={setTotal} min={20} max={100} step={1} />
+          <Slider label="Like A (circle A)" value={a} onChange={setA} min={0} max={100} step={1} />
+          <Slider label="Like B (circle B)" value={b} onChange={setB} min={0} max={100} step={1} />
+          <Slider label="Like both" value={both} onChange={setBoth} min={0} max={100} step={1} />
         </ControlGrid>
       }
     >
@@ -410,7 +410,7 @@ export function ThreeSetRegions() {
       controls={
         <ControlGrid cols={2}>
           {THREE_SLIDERS.map((s) => (
-            <Slider key={s.p} label={s.label} value={counts[s.p]} onChange={(v) => setCounts((c) => ({ ...c, [s.p]: v }))} min={0} max={30} />
+            <Slider key={s.p} label={s.label} value={counts[s.p]} onChange={(v) => setCounts((c) => ({ ...c, [s.p]: v }))} min={0} max={30} step={1} />
           ))}
         </ControlGrid>
       }

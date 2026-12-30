@@ -9,7 +9,7 @@ export function Slider({
   onChange,
   min,
   max,
-  step = 0.01,
+  step,
   format,
   hint,
   disabled,
@@ -19,7 +19,8 @@ export function Slider({
   onChange: (v: number) => void;
   min: number;
   max: number;
-  step?: number;
+  /** Always say it: 1 for whole numbers. A forgotten step once let “days” become 3.47. */
+  step: number;
   format?: (v: number) => string;
   hint?: ReactNode;
   disabled?: boolean;

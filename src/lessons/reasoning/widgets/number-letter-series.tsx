@@ -556,16 +556,16 @@ export function LetterSeries() {
   const modeControls =
     mode === "jumps" ? (
       <ControlGrid cols={1}>
-        <Slider label="Start letter" value={start} onChange={setStart} min={1} max={26} format={(v) => `${L(v)} (${v})`} />
-        <Slider label="Jump each time" value={stepSz} onChange={setStepSz} min={-5} max={8} format={(v) => (v > 0 ? `+${v}` : String(v))} />
+        <Slider label="Start letter" value={start} onChange={setStart} min={1} max={26} step={1} format={(v) => `${L(v)} (${v})`} />
+        <Slider label="Jump each time" value={stepSz} onChange={setStepSz} min={-5} max={8} step={1} format={(v) => (v > 0 ? `+${v}` : String(v))} />
         <Toggle label="Jump grows by 1 each time" checked={grow} onChange={setGrow} />
       </ControlGrid>
     ) : mode === "groups" ? (
       <ControlGrid cols={1}>
-        <Slider label="First letter starts at" value={a} onChange={setA} min={1} max={26} format={(v) => `${L(v)} (${v})`} />
-        <Slider label="Second letter starts at" value={b} onChange={setB} min={1} max={26} format={(v) => `${L(v)} (${v})`} />
-        <Slider label="First letter moves" value={sa} onChange={setSa} min={-3} max={3} format={(v) => (v > 0 ? `+${v}` : String(v))} />
-        <Slider label="Second letter moves" value={sb} onChange={setSb} min={-3} max={3} format={(v) => (v > 0 ? `+${v}` : String(v))} />
+        <Slider label="First letter starts at" value={a} onChange={setA} min={1} max={26} step={1} format={(v) => `${L(v)} (${v})`} />
+        <Slider label="Second letter starts at" value={b} onChange={setB} min={1} max={26} step={1} format={(v) => `${L(v)} (${v})`} />
+        <Slider label="First letter moves" value={sa} onChange={setSa} min={-3} max={3} step={1} format={(v) => (v > 0 ? `+${v}` : String(v))} />
+        <Slider label="Second letter moves" value={sb} onChange={setSb} min={-3} max={3} step={1} format={(v) => (v > 0 ? `+${v}` : String(v))} />
         <Button
           variant="secondary"
           size="sm"

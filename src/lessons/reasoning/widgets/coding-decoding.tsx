@@ -237,7 +237,7 @@ export function ShiftLab() {
           />
           <Segmented options={KIND_OPTIONS} value={kind} onChange={(v) => setKind(v as Kind)} label="Rule" size="sm" />
           <ControlGrid cols={2}>
-            <Slider label="k (for shifts)" value={k} onChange={setK} min={1} max={25} disabled={kind !== "fwd" && kind !== "back"} />
+            <Slider label="k (for shifts)" value={k} onChange={setK} min={1} max={25} step={1} disabled={kind !== "fwd" && kind !== "back"} />
             <StepControls stepper={st} />
           </ControlGrid>
         </>
