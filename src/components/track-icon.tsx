@@ -114,6 +114,13 @@ const GLYPHS: Record<string, ReactNode> = {
       <circle cx="17" cy="17" r="2.5" />
     </>
   ),
+  vastu: (
+    <>
+      <path d="M3 11 12 3.5 21 11" />
+      <path d="M5.5 9.5V20h13V9.5" />
+      <path d="M12 11.5v6M9 14.5h6" />
+    </>
+  ),
   reasoning: (
     <>
       <path d="M9 18h6M10 21h4" />

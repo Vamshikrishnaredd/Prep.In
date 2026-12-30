@@ -233,6 +233,41 @@ digit grouping look the same.
   edition, update `LATEST` in `src/lessons/nism-research-analyst/workbook.tsx`. To check chapter detection against a
   PDF without a browser: `node scripts/check-workbook.cjs "<path to the PDF>" --find "price to earnings"`.
 
+## Vastu track (`vastu`)
+
+Readers plan to build a house (many in Telangana and Andhra Pradesh) and want to know Vastu well enough to judge a plan
+themselves. Many read English as a second language: short sentences, plain words, define every term the first time, and
+give the Telugu word once in Telugu script where the facts file has it (ఈశాన్యం, the north-east).
+
+- **Facts come only from `docs/vastu-facts.md` and `src/lib/vastu/rules.ts`.** Read section 0 of the facts file, your own
+  section, your lesson brief at its end, and all of rules.ts. Never add a Vastu claim from memory; never invent a verse
+  number, a percentage or a "scientific reason". Import tables and helpers from `@/lib/vastu/rules` in the widget file
+  instead of retyping them. If something you need is missing, leave it out and say so in your final reply.
+- **Voice:** teach the tradition exactly and respectfully: "the old text says", "most guides agree", "Telugu practice
+  holds". Outcomes (wealth, health) are the tradition's claims, never facts of science, and never mocked. Where the facts
+  file marks a disagreement, show both sides and say which choice satisfies both. Anything marked [unconfirmed] is either
+  left out or labelled "could not be confirmed". Sizes and safety: say once that an engineer designs the structure and
+  local building rules come first.
+- **Shape:** `<Lead>` → `<BigIdea>` with a small static SVG → 4–6 sections in the brief's order → **3–4 interactive
+  figures** (the brief lists ideas; every one makes the reader tap, drag or slide and shows a verdict at once) → 1–2
+  `QuickCheck` (one `kind="predict"` placed before the figure that answers it) → 1–2 `<Trap>` → "Lock it in" (8
+  `RecallCards`, each `{ front: string; back: string }`, + `Connections`) → cheat sheet `KeyIdeas` → `<InterviewQuestions title="Check yourself" items={6}>`
+  (Easy/Medium/Hard) → last, `<Callout kind="note" title="Where this comes from">` naming the text and the kinds of
+  sources used (names, no URLs). No `PracticeDrill`, no code blocks, no formulas except in the Ayadi lesson.
+- **Shared parts:** `ZoneMap{fit?, fill?, text?, value?, onPick?, size?}` and `FitLegend` from
+  `@/components/vastu/zone-map`: a north-up 3 × 3 map of the nine zones; `fit` colours zones from a
+  `Record<Zone, Fit>` (e.g. `ROOM_RULE.kitchen.fit`), `fill` takes hex colours, `text` a short second line, `onPick`
+  makes zones tappable. Types `Zone`, `Side` from `@/lib/vastu/types`; `Fit`, `FIT_COLOR`, `FIT_LABEL` from the rules.
+- **Drawings:** north is always up and labelled. x runs west to east, y north to south. Show lengths with `ftIn`
+  (10'6"). Plot area in square feet and square yards. Verdict colours: use `FIT_COLOR` (green to red), not your own.
+- **Connections slugs (this track):** directions-and-elements, vastu-purusha-mandala, choosing-a-plot,
+  main-door-and-gate, site-layout, water-and-drainage, room-placement, staircases-and-floors, interiors,
+  ayadi-calculation, plans-by-facing, defects-and-remedies, construction-sequence, house-plan-maker. Point at least one
+  connection to `/vastu/house-plan-maker` ("see this rule applied to your own plot").
+- **Do not register the lesson** (the main session does it) and do not edit any file except your two. **Never start, stop
+  or curl a dev server and run no background commands.** Checks: the tsc and eslint lines below with track `vastu`.
+  Other files in the repo are being written at the same time, so ignore errors outside your two files.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

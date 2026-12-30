@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getTopic } from "@/content/tracks";
+import { isLive } from "@/lessons/registry";
 
 /**
  * Blocks that make a lesson stick: one idea to remember, the classic mistake next to the right way,
@@ -72,17 +74,33 @@ export function Trap({ title, wrong, right, why }: { title: ReactNode; wrong: Re
 }
 
 /** Where this idea comes back in other lessons. */
+/** A link to a lesson that its track lists but nobody has written yet: shown as "Coming soon", not as a dead link. */
+function comingSoon(href: string): boolean {
+  const m = /^\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(href);
+  return Boolean(m && getTopic(m[1], m[2]) && !isLive(m[1], m[2]));
+}
+
 export function Connections({ items, title = "Where this idea comes back" }: { items: { href: string; title: string; why: ReactNode }[]; title?: ReactNode }) {
   return (
     <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
       <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{title}</div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {items.map((it) => (
-          <Link key={it.href} href={it.href} className="group min-w-0 rounded-xl border border-zinc-200 px-3.5 py-2.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40">
-            <div className="font-semibold text-zinc-900 group-hover:text-indigo-700">{it.title} →</div>
-            <div className="mt-0.5 text-sm leading-relaxed text-zinc-600">{it.why}</div>
-          </Link>
-        ))}
+        {items.map((it) =>
+          comingSoon(it.href) ? (
+            <div key={it.href} className="min-w-0 rounded-xl border border-dashed border-zinc-200 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-zinc-500">{it.title}</span>
+                <span className="text-xs font-medium text-zinc-400">Coming soon</span>
+              </div>
+              <div className="mt-0.5 text-sm leading-relaxed text-zinc-600">{it.why}</div>
+            </div>
+          ) : (
+            <Link key={it.href} href={it.href} className="group min-w-0 rounded-xl border border-zinc-200 px-3.5 py-2.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40">
+              <div className="font-semibold text-zinc-900 group-hover:text-indigo-700">{it.title} →</div>
+              <div className="mt-0.5 text-sm leading-relaxed text-zinc-600">{it.why}</div>
+            </Link>
+          ),
+        )}
       </div>
     </div>
   );

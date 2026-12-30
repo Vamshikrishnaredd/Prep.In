@@ -12,7 +12,7 @@ export type Topic = {
   chapter?: string;
 };
 
-export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams" | "Finance certifications";
+export type TrackGroup = "Coding" | "Math foundations" | "Machine learning" | "Systems" | "Interview edge" | "Aptitude for exams" | "Finance certifications" | "House & Vastu";
 
 export type Track = {
   slug: string;
@@ -24,6 +24,8 @@ export type Track = {
   color: string;
   group: TrackGroup;
   topics: Topic[];
+  /** Slug of the topic that is a tool rather than a lesson; the track page gets a button for it. */
+  tool?: { slug: string; label: string };
 };
 
 /** "Chapter 8", "Chapters 1–2"; short form "Ch 8". */
@@ -57,6 +59,10 @@ export const GROUPS: { name: TrackGroup; blurb: string }[] = [
   {
     name: "Finance certifications",
     blurb: "Securities-market certification exams, taught with live calculators, charts and exam-style drills with negative marking.",
+  },
+  {
+    name: "House & Vastu",
+    blurb: "Vastu Shastra for building a house, from the old texts to a plan drawn for your own plot.",
   },
 ];
 
@@ -407,6 +413,31 @@ export const tracks: Track[] = [
       { slug: "technical-indicators", chapter: "15", title: "Technical indicators", blurb: "Moving averages, MACD, RSI, ADX, OBV and relative strength, computed live.", level: "Advanced" },
       { slug: "mock-exam", chapter: "1–15", title: "Full mock exam", blurb: "100 questions in 2 hours with negative marking, weighted like the syllabus, then a chapter-by-chapter report.", level: "Advanced" },
       { slug: "workbook", title: "Read the workbook", blurb: "Open your own copy of the NISM workbook on this site: jump to a chapter, search it, and carry on where you stopped.", level: "Advanced" },
+    ],
+  },
+  {
+    slug: "vastu",
+    title: "Vastu for House Plans",
+    short: "Vastu",
+    blurb: "Vastu Shastra for building a house, taught from the old texts and present-day practice: plots, doors, rooms, stairs and floors. Then a plan maker draws a plan for your own plot and checks it against every rule.",
+    color: "#a8551e",
+    group: "House & Vastu",
+    tool: { slug: "house-plan-maker", label: "Open the plan maker" },
+    topics: [
+      { slug: "directions-and-elements", title: "Directions, lords and the five elements", blurb: "The eight directions and the centre, who guards each one, and why the north-east stays light and the south-west heavy.", level: "Basics" },
+      { slug: "vastu-purusha-mandala", title: "The Vastu Purusha Mandala", blurb: "The 81-square grid behind every rule: 45 deities, the open centre, and how it becomes nine zones.", level: "Basics" },
+      { slug: "choosing-a-plot", title: "Choosing a plot", blurb: "Shape, slope, soil tests, roads on each side and the eight kinds of street focus.", level: "Basics" },
+      { slug: "main-door-and-gate", title: "Main door and gate", blurb: "The 32 door positions and the exalted halves, and the one spot on each side where they agree.", level: "Basics" },
+      { slug: "site-layout", title: "Placing the house on the plot", blurb: "Open space, compound wall, gates, parking and trees: light to the north-east, weight to the south-west.", level: "Core" },
+      { slug: "water-and-drainage", title: "Water: borewell, sump, tanks and drains", blurb: "Where water goes below and above the ground, where the septic tank goes, and which way everything drains.", level: "Core" },
+      { slug: "room-placement", title: "Rooms by zone", blurb: "Kitchen, pooja, bedrooms, toilets, dining and store: the best zone for each, and where the guides disagree.", level: "Core" },
+      { slug: "staircases-and-floors", title: "Staircases and upper floors", blurb: "Stairs inside and outside, step counts, G+1 to G+3, duplex homes, balconies, terraces, stilt and basement.", level: "Core" },
+      { slug: "interiors", title: "Inside each room", blurb: "Bed head direction, stove and sink, the pooja shelf, toilet seats, seating, wardrobes and lockers.", level: "Core" },
+      { slug: "ayadi-calculation", title: "Ayadi: the sums for house size", blurb: "Aya, Vyaya, Yoni and the rest: test a length and breadth, in hastas or in gajas.", level: "Advanced" },
+      { slug: "plans-by-facing", title: "Plans for north, east, south and west facing plots", blurb: "The same house on four plots: what moves, what stays, and why south and west need more care.", level: "Advanced" },
+      { slug: "defects-and-remedies", title: "Defects and what can be done", blurb: "The common faults, the fixes that change the building, and an honest look at pyramids, mirrors and yantras.", level: "Advanced" },
+      { slug: "construction-sequence", title: "From bhoomi puja to house-warming", blurb: "What is built first and last, where digging starts and where materials are stacked.", level: "Advanced" },
+      { slug: "house-plan-maker", title: "House plan maker", blurb: "Enter your plot size and facing: get a drawn plan with rooms, doors, stairs, sump, septic tank and gate, checked against every rule.", level: "Advanced" },
     ],
   },
 ];

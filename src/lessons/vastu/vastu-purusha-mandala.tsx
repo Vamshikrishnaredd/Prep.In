@@ -1,0 +1,215 @@
+import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
+import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
+import { DIRECTION, MANDALA_INNER, mandalaCell } from "@/lib/vastu/rules";
+import { CentreSort, FoldBoard, GridChoice, MandalaBoard } from "./widgets/vastu-purusha-mandala";
+
+const IDX = Array.from({ length: 9 }, (_, i) => i);
+const CELLS = IDX.flatMap((r) => IDX.map((c) => ({ r, c, ring: mandalaCell(r, c).ring })));
+const TOTAL = CELLS.length;
+const OUTER = CELLS.filter((x) => x.ring === "outer").length;
+const BRAHMA = CELLS.filter((x) => x.ring === "brahma").length;
+const INNER_NAMES = MANDALA_INNER.reduce((n, m) => n + m.names.length, 0);
+const DEITIES = OUTER + INNER_NAMES;
+
+function MandalaPicture() {
+  return (
+    <svg viewBox="0 0 220 226" className="h-auto w-full max-w-sm" role="img" aria-label="A north-up grid of 81 squares: an outer ring, nine central squares for Brahma, and the head of the Vastu Purusha in the north-east corner">
+      <text x={110} y={13} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">N ↑</text>
+      {CELLS.map(({ r, c, ring }) => (
+        <rect key={`${r}-${c}`} x={11 + c * 22} y={20 + r * 22} width={20} height={20} rx={3} fill={ring === "brahma" ? "#f2a600" : ring === "outer" ? "#9db8e8" : "#e4e8ee"} />
+      ))}
+      {[1, 2].map((k) => (
+        <g key={k} stroke="#18181b" strokeWidth={2}>
+          <line x1={10 + k * 66} y1={19} x2={10 + k * 66} y2={217} />
+          <line x1={10} y1={19 + k * 66} x2={208} y2={19 + k * 66} />
+        </g>
+      ))}
+      <circle cx={197} cy={30} r={9} fill="#18181b" />
+      <text x={165} y={34} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">head</text>
+      <text x={109} y={123} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">open</text>
+    </svg>
+  );
+}
+
+export default function Lesson() {
+  return (
+    <>
+      <Lead>
+        Vastu Shastra (వాస్తు శాస్త్రం) is India’s traditional set of rules for choosing a site and planning a building. Many of those rules hang on one
+        drawing: a square grid with a figure lying in it. Learn the grid once, and room, door and centre rules become easier to remember.
+      </Lead>
+
+      <BigIdea
+        hook="Lay a grid over the plan: the edge judges the door, nine zones place the rooms, and the middle stays open."
+        because="In the tradition a god holds each square of the figure under the building. The central squares belong to Brahma."
+        mnemonic="Edge for entry, zones for rooms, middle for breathing."
+      >
+        <MandalaPicture />
+      </BigIdea>
+
+      <Section id="story" title="The story behind the grid" eyebrow="Basics">
+        <p>
+          The Brihat Samhita, a book by Varahamihira from the 6th century, tells it in chapter 53. A being was pressed to the ground, face down, by the
+          gods. The gods then stayed on top of him. This being is the <strong>Vastu Purusha</strong>.
+        </p>
+        <p>
+          His head lies in the north-east (ఈశాన్యం). Each god holds the square he sits on. The drawing of figure and squares together is the{" "}
+          <strong>Vastu Purusha Mandala</strong>, and the plan of a building is laid over it.
+        </p>
+        <Callout kind="note" title="How to read this lesson">
+          These are the tradition’s beliefs and rules. They are not findings of science, and they say nothing about whether a structure is safe.
+        </Callout>
+      </Section>
+
+      <Section id="two-grids" title="81 squares or 64 squares" eyebrow="The grid">
+        <p>
+          The old text allows two grids: <strong>9 × 9 = {TOTAL} squares</strong>, or <strong>8 × 8 = 64 squares</strong>. Both keep a central block. It is
+          called the <strong>Brahmasthana</strong> (బ్రహ్మస్థానం), the place of Brahma. It has {BRAHMA} squares in the {TOTAL}-square plan and 4 squares in
+          the 64-square plan.
+        </p>
+        <GridChoice />
+        <p>The rest of this lesson uses the {TOTAL}-square plan.</p>
+      </Section>
+
+      <Section id="outer-ring" title={`The outer ring: ${OUTER} squares`} eyebrow="The edge">
+        <p>
+          The text names {DEITIES} deities in all: {OUTER} on the outer ring and {INNER_NAMES} inside. On the ring there are eight names for each side.
+          They are counted clockwise, and each side starts at a corner: east from the north-east, south from the south-east, west from the south-west,
+          north from the north-west.
+        </p>
+        <p>
+          Each of these squares is also a door position, called a <strong>pada</strong>. The old text gives a result for a door in every one. These
+          results are the tradition’s claims.
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="On the 81-square plan, each side of the board is nine squares long. How many squares form the outer ring?"
+          options={["36", `${OUTER}`, "28", "45"]}
+          answer={1}
+          explanation={`Four sides of nine would be 36, but each corner square is then counted twice. So there are ${OUTER}. A side shows its own eight names, then the corner that starts the next side. The figure below shows why.`}
+        />
+        <MandalaBoard />
+        <Trap
+          title="Nine squares on a side means nine door names for that side"
+          wrong={<>Count 4 sides × 9 = 36 names on the ring.</>}
+          right={
+            <>
+              Each side owns 8 names. Its ninth square is the next side’s first. 4 × 8 = {OUTER}.
+            </>
+          }
+          why="A wall is cut in eight with the 64-square plan and in present-day lists, and in nine with the 81-square plan. So the good door positions shift a little between the two."
+        />
+      </Section>
+
+      <Section id="inside" title="Inside the ring, and the open centre" eyebrow="The middle">
+        <p>
+          Brahma holds the {BRAHMA} central squares. Round him are Aryaman in the east, Vivasvan in the south, Mitra in the west and Prithvidhara in the
+          north. Eight more names fill the four inner corners. That makes {INNER_NAMES} inner deities. Spellings differ between texts.
+        </p>
+        <CompareTable
+          head={["Name", "Where", "Squares in the usual drawing"]}
+          rows={MANDALA_INNER.map((m) => [m.names.join(" and "), m.where, (m.r1 - m.r0 + 1) * (m.c1 - m.c0 + 1)])}
+          caption="The text itself gives one square to each of the twelve deities round Brahma. The usual drawing gives each side deity six squares and lets each corner pair share four."
+        />
+        <p>
+          The <strong>Brahmasthana</strong> is kept open, clean and unloaded. That means no toilet, staircase, kitchen, store, heavy furniture, pit or
+          tank. Light furniture or a courtyard is fine. Guides disagree on a dining table and on pillars. Keeping both out of the middle satisfies every
+          view.
+        </p>
+        <CentreSort />
+        <Trap
+          title="An open centre means a completely empty, roofless courtyard"
+          wrong={<>“We cannot build a courtyard, so we cannot follow the centre rule.”</>}
+          right={<>An open hall with light furniture keeps the centre rule. A courtyard is one good way, not the only way.</>}
+          why="What the rule keeps out is load and dirt: toilets, stairs, kitchens, stores, heavy things, pits and tanks."
+        />
+        <p>
+          The text also lists sensitive points of the figure, called <strong>marma</strong> points. Pillars, walls and door centres should miss them.
+          Their positions are not taught in this lesson.
+        </p>
+      </Section>
+
+      <Section id="today" title="How the grid is used today" eyebrow="Practice">
+        <p>In daily use the same grid is read in three ways.</p>
+        <CompareTable
+          head={["Your question", "How to read the grid"]}
+          rows={[
+            ["Where does a room go?", "Nine zones: a 3 × 3 grid over the plot or the house."],
+            ["Where does the main door go?", "Eight parts on each side: the 32 padas."],
+            ["What happens in the middle?", "The centre is kept open."],
+          ]}
+        />
+        <p>
+          The nine zones are north, north-east, east, south-east, south, south-west, west, north-west and the centre. Fold the {TOTAL} squares in blocks
+          of 3 × 3 and you get them.
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="You fold the 81 squares into nine zones. What does the centre zone contain?"
+          options={["Brahma’s squares and nothing else", "Brahma and parts of the four side deities", "Only half of Brahma’s squares"]}
+          answer={0}
+          explanation={`Each zone is a 3 × 3 block, so it has ${TOTAL / 9} squares. Brahma holds exactly the middle ${BRAHMA}. Try it below.`}
+        />
+        <FoldBoard />
+        <p>
+          The north-east zone is called {DIRECTION.NE.sanskrit} ({DIRECTION.NE.telugu}). The next lessons use these zones again and again.
+        </p>
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Say each answer aloud before you turn the card.</p>
+        <RecallCards
+          cards={[
+            { front: "How many squares can the mandala have?", back: `81 (9 × 9) or 64 (8 × 8). The Brihat Samhita allows either.` },
+            { front: "How many deities, and how are they split?", back: `${DEITIES} in all: ${OUTER} on the outer ring and ${INNER_NAMES} inside.` },
+            { front: "Where does the head of the Vastu Purusha lie?", back: "In the north-east (ఈశాన్యం). He lies face down." },
+            { front: "How big is the Brahmasthana?", back: `${BRAHMA} of the ${TOTAL} squares, or 4 of 64. It is the centre.` },
+            { front: "Why is the outer ring 32 squares and not 4 × 9 = 36?", back: "The four corners would be counted twice. Each side owns eight names; its ninth square starts the next side." },
+            { front: "Why does the outer ring matter for the main door?", back: "Each outer position (pada) has a door result in the old text, so the ring is used to choose where the door goes." },
+            { front: "Must the centre be completely empty?", back: "No. Light furniture or a courtyard is fine. Keep out toilet, stairs, kitchen, store, heavy furniture, pit and tank." },
+            { front: "Fold 81 squares into nine zones. How many squares per zone?", back: `81 ÷ 9 = ${TOTAL / 9}. The centre zone is exactly Brahma’s block.` },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/vastu/directions-and-elements", title: "Directions and elements", why: "The nine zones get their guardians, elements and uses." },
+            { href: "/vastu/main-door-and-gate", title: "Main door and gate", why: "The outer ring becomes the 32 door positions." },
+            { href: "/vastu/room-placement", title: "Room placement", why: "Each room is judged by the zone it falls in, including the centre." },
+            { href: "/vastu/house-plan-maker", title: "House plan maker", why: "See the zones and the open centre applied to your own plot." },
+          ]}
+        />
+      </Section>
+
+      <Section id="cheat-sheet" title="Cheat sheet">
+        <KeyIdeas
+          items={[
+            { title: "The figure", body: "A being held face down by the gods, head in the north-east. Each god holds his square." },
+            { title: "The grids", body: `${TOTAL} or 64 squares. ${DEITIES} deities: ${OUTER} outer, ${INNER_NAMES} inner.` },
+            { title: "The ring", body: "Eight names a side, counted clockwise from a corner. These are the door positions." },
+            { title: "The centre", body: "Brahmasthana: open, clean, unloaded. Guides differ on a dining table and pillars." },
+            { title: "Daily use", body: "Nine zones for rooms, 32 padas for the door, an open middle." },
+          ]}
+        />
+      </Section>
+
+      <InterviewQuestions
+        title="Check yourself"
+        items={[
+          { level: "Easy", q: "What is the Vastu Purusha Mandala?", a: "A square grid laid over a plan, with the figure of the Vastu Purusha in it. A deity holds each part of the grid, and building rules are read from these positions." },
+          { level: "Easy", q: "What is the Brahmasthana and how is it treated?", a: `The central block of the grid, ${BRAHMA} of ${TOTAL} squares. It is kept open, clean and unloaded: no toilet, staircase, kitchen, store, heavy furniture, pit or tank.` },
+          { level: "Medium", q: "How are the names on the outer ring counted?", a: "Eight to a side, clockwise. East starts at the north-east corner, south at the south-east, west at the south-west, north at the north-west." },
+          { level: "Medium", q: "A friend wants a small dining table in the middle of the hall. What do you say?", a: "Guides disagree: one allows it, two say to avoid it. Moving the table out of the centre satisfies every view." },
+          { level: "Hard", q: "Why can the good door positions differ between the 64-square and 81-square plans?", a: "The wall is cut in eight in one and in nine in the other. On the 81-square plan the ninth square is the next side’s corner, so each position falls at a slightly different place on the wall." },
+          { level: "Hard", q: "How does the usual 81-square drawing differ from the old text for the inner deities?", a: "The text gives one square to each of the twelve deities round Brahma. The usual drawing gives the four side deities six squares each and lets each inner corner block of four be shared by a pair." },
+        ]}
+      />
+
+      <Callout kind="note" title="Where this comes from">
+        Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer’s 1884 translation, and present-day Vastu guides and “32 entrance” lists for the rules about the centre and
+        the door. Vastu does not cover structure, safety or the law: a licensed engineer designs the structure, and local building rules come first.
+      </Callout>
+    </>
+  );
+}
