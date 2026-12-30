@@ -89,8 +89,9 @@ export default function Lesson() {
         />
         <p>
           Present-day practice lets water leave the plot by the north, east or north-east, which also matches drainage down the slope. The old
-          text, the Brihat Samhita, itself asks for an <strong>even</strong> level: raise the site evenly, and it says a higher north-east corner
-          means loss (verses 115–116).
+          text, the Brihat Samhita, warns against one thing: ground that is raised at the north-east means loss of wealth and sons (verse 115).
+          The 1884 translation reads the next two verses as raising the ground evenly; the Sanskrit words there are about a house growing
+          equally on all sides.
         </p>
         <p>
           Water below and above ground, and the septic tank, have their own places. They are covered in the water and drainage lesson.

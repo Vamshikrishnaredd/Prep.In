@@ -1,7 +1,8 @@
-import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, StepsList, SubHeading } from "@/components/lesson/blocks";
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
+import { Figure } from "@/components/viz/figure";
 import { DIRECTION, DIRECTIONS, ZONE_GRID } from "@/lib/vastu/rules";
 import type { Zone } from "@/lib/vastu/types";
 import { CompassTurn, FacingPicker, LevelsBoard, ZoneExplorer } from "./widgets/directions-and-elements";
@@ -33,6 +34,72 @@ function WeightPicture() {
         )),
       )}
       <text x={110} y={218} textAnchor="middle" fontSize={11} fill="#52525b">S</text>
+    </svg>
+  );
+}
+
+/** An arrow for a drawing: a line with a filled head at `to`. */
+function Arrow({ from, to, color }: { from: [number, number]; to: [number, number]; color: string }) {
+  const [x1, y1] = from;
+  const [x2, y2] = to;
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const ux = (x2 - x1) / len;
+  const uy = (y2 - y1) / len;
+  const r = (v: number) => Math.round(v * 10) / 10;
+  const bx = x2 - ux * 8;
+  const by = y2 - uy * 8;
+  return (
+    <g fill={color} stroke={color}>
+      <line x1={x1} y1={y1} x2={r(bx)} y2={r(by)} strokeWidth={2} strokeLinecap="round" />
+      <polygon points={`${x2},${y2} ${r(bx - uy * 4)},${r(by + ux * 4)} ${r(bx + uy * 4)},${r(by - ux * 4)}`} stroke="none" />
+    </g>
+  );
+}
+
+/**
+ * A side view cut from the south-west corner (left) to the north-east corner (right): the soil, the level floor
+ * and the terrace on the roof slab. The falls are drawn far steeper than they are built.
+ */
+function LevelsPicture() {
+  const ink = "#18181b";
+  const soft = "#52525b";
+  const water = "#1d4ed8";
+  return (
+    <svg
+      viewBox="0 0 360 236"
+      className="mx-auto block h-auto w-full max-w-xl"
+      role="img"
+      aria-label="Side view of a house from the south-west corner to the north-east corner. The soil of the plot and the top of the terrace both fall towards the north-east. The floor of the room is level."
+    >
+      <text x={8} y={15} fontSize={12} fontWeight={700} fill={ink}>South-west</text>
+      <text x={8} y={30} fontSize={11} fill={soft}>higher side</text>
+      <text x={352} y={15} textAnchor="end" fontSize={12} fontWeight={700} fill={ink}>North-east</text>
+      <text x={352} y={30} textAnchor="end" fontSize={11} fill={soft}>lower side</text>
+
+      {/* 1. The soil of the plot. */}
+      <polygon points="8,166 352,190 352,228 8,228" fill="#d8bf94" stroke="#7a5524" strokeWidth={1.5} />
+      {/* The plinth: the soil under it slopes, its top is level. */}
+      <polygon points="92,152 268,152 268,184.1 92,171.9" fill="#b8bec8" stroke={ink} />
+      <text x={180} y={169} textAnchor="middle" fontSize={10.5} fill={ink}>plinth</text>
+      {/* 2. The room and its level floor. */}
+      <rect x={96} y={86} width={168} height={66} fill="#ffffff" stroke={ink} />
+      <rect x={96} y={86} width={8} height={66} fill="#e4e4e7" stroke={ink} />
+      <rect x={256} y={86} width={8} height={66} fill="#e4e4e7" stroke={ink} />
+      <line x1={104} y1={152} x2={256} y2={152} stroke={ink} strokeWidth={2.5} />
+      <text x={180} y={102} textAnchor="middle" fontSize={10.5} fill={soft}>roof slab above</text>
+      <text x={180} y={142} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>2. Room floor: level</text>
+      {/* 3. The roof slab: level underneath, and the terrace on top falls to the north-east. */}
+      <polygon points="88,66 272,77 272,86 88,86" fill="#c9d0da" stroke={ink} />
+      <polygon points="88,52 94,52 94,66.4 88,66" fill="#c9d0da" stroke={ink} />
+      <polygon points="266,62.6 272,62.6 272,77 266,76.6" fill="#c9d0da" stroke={ink} />
+      <text x={180} y={46} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>3. Terrace: falls to the north-east</text>
+      <Arrow from={[118, 60.8]} to={[238, 68]} color={water} />
+      {/* The rain water pipe at the north-east end. */}
+      <path d="M 272 81 L 276 81 L 276 176" fill="none" stroke={water} strokeWidth={2} />
+      <polygon points="272,174 280,174 276,182" fill={water} />
+      <Arrow from={[16, 158.6]} to={[80, 163]} color={water} />
+      <Arrow from={[288, 177.6]} to={[342, 181.3]} color={water} />
+      <text x={180} y={213} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="#3b2607">1. Soil of the plot: falls to the north-east</text>
     </svg>
   );
 }
@@ -115,14 +182,113 @@ export default function Lesson() {
           <span lang="te">నైరుతి</span>) should be the heaviest, highest and most closed. So pooja and underground water go to
           the north-east. The overhead tank and the store room go to the south-west.
         </p>
+        <SubHeading>What raising and lowering the ground means</SubHeading>
         <p>
-          The ground follows the same idea in present-day practice, including Telugu practice. Keep it low on the north,
-          north-east and east, and high on the south, south-west and west. Water should leave by the north, east or north-east.
+          <b>Ground level</b> is how high the top of the soil is. It is not the height of the house. Pour a bucket of water
+          on the plot and watch it. The side it runs towards is the <b>low</b> side. The side it runs away from is the{" "}
+          <b>high</b> side.
         </p>
-        <Callout kind="note" title="The old text is stricter about level">
-          The Brihat Samhita asks for the site to be raised evenly, and says a higher north-east corner brings loss (verses
-          115–116). It also ties the direction of slope to varna (verse 91), which is history. A level plot with a north-east
-          that is not raised fits both the old text and present-day guides on flat ground.
+        <ul className="list-disc pl-5">
+          <li>
+            To <b>raise</b> a part of the plot is to add soil there, so that its top stands higher.
+          </li>
+          <li>
+            To <b>lower</b> a part is to cut soil away, so that its top sits lower.
+          </li>
+        </ul>
+        <p>
+          Present-day practice, including Telugu practice, asks for the soil to be <b>lowest at the north-east</b> and{" "}
+          <b>highest at the south-west</b>. The north and east sides stay low, and the south and west sides stay high. Rain
+          water then crosses the plot and leaves by the north, east or north-east. A flat plot is also accepted.
+        </p>
+        <StepsList
+          items={[
+            {
+              title: "Find out which way your plot falls now",
+              body: "Watch where rain water runs and where it stands. A mason can also check it from the south-west corner to the north-east corner with a level tube, a long clear pipe filled with water.",
+            },
+            {
+              title: "If the north-east is the high corner, correct it",
+              body: "The guides give one fix: raise the soil on the south and west until the north-east is the lowest part. One architect's guide puts it as digging soil out of the raised north-east and placing it on the south and west.",
+            },
+            {
+              title: "Keep the fall gentle",
+              body: "No guide read for these lessons fixes a figure for the plot. One architect suggests that, in the open space round a finished house, the north-east be at least 6 inches lower than the south-west.",
+            },
+            {
+              title: "Ask an engineer before moving a lot of soil",
+              body: "Filling and cutting change how water drains and how the ground carries the house. The same architect advises against fighting the natural slope of a site, and says the site should stay higher than the road.",
+            },
+          ]}
+        />
+
+        <SubHeading>Is this the slope of the slab?</SubHeading>
+        <p>
+          No. The ground is the soil of the plot. The slab is the concrete roof over the rooms. They are two different
+          surfaces, and the board further down is only about the soil.
+        </p>
+        <p>
+          The two are related, though. The guides give the terrace on top of the slab <b>the same direction</b> as the soil:
+          high at the south-west, low at the north-east. One architect&apos;s guide says the rule covers the plot, the land
+          round the house, the roofs and the floor levels alike.
+        </p>
+        <Figure
+          title="One direction, three surfaces"
+          tag="Picture"
+          caption="A side view cut from the south-west corner to the north-east corner. The soil (1) and the terrace (3) fall the same way, and the blue arrows show where rain water runs. The room floor (2) is level. The falls are drawn far steeper than they are built."
+        >
+          <LevelsPicture />
+        </Figure>
+        <CompareTable
+          head={["Surface", "What the guides ask", "How widely it is said"]}
+          rows={[
+            ["Soil of the plot", "Lowest at the north-east, highest at the south-west. Flat is accepted.", "Most guides, and Telugu practice"],
+            ["Open yard round the house", "Rain water leaves by the north, east or north-east.", "Most guides"],
+            [
+              "Floors of the rooms",
+              "Builders lay them level. One book asks for the flooring to fall from the south-west to the north-east.",
+              "One book only",
+            ],
+            ["Bathroom and parking floors", "The fall that carries wash water goes to the north or east.", "Present-day guides"],
+            [
+              "Terrace: the top of the roof slab",
+              "Falls from the south-west down to the north-east, so rain water leaves by the north, east or north-east.",
+              "The books that speak of it. One online answer says the opposite",
+            ],
+            ["Sloping roof of tiles or sheets", "Highest at the south-west, falling to the north or east.", "Present-day guides"],
+          ]}
+        />
+        <p>
+          On the slab itself, one book says two things. The terrace should fall from the south-west to the north-east. The
+          roof slab should be even, with no slope. Read together, that leaves the slab level and puts the fall on the terrace
+          surface that the rain runs on. The book does not explain it further.
+        </p>
+        <p>
+          How much fall the terrace needs, and whether your builder makes it in the slab or in the waterproofing layer over
+          it, is for your engineer to decide. Vastu speaks only about the direction.
+        </p>
+        <Callout kind="intuition" title="In one line">
+          “Raise and lower the ground” is about earth: which part of the plot has its soil higher. The fall of the terrace is
+          a separate job, done to carry rain off the roof. It follows the same direction.
+        </Callout>
+
+        <Callout kind="note" title="What the old text says about level">
+          <p>
+            The Brihat Samhita is firm on one point. Ground that is raised at the north-east brings loss of wealth and sons
+            (verse 115). The 1884 translation and the Sanskrit agree on this.
+          </p>
+          <p>
+            The translation then reads verses 116–117 as “raise the house-ground equally on all sides”. The Sanskrit words
+            there are <i lang="sa">gṛha-vṛddhi</i>, the growth of the house, made equal on all sides. They do not use the
+            word for “raised” that verse 115 uses. So these lessons read those two verses as being about extending a house,
+            not about levelling its ground.
+          </p>
+          <p>
+            The text also names a slope for each varna (verse 91), which is history. A flat plot whose north-east is not
+            raised fits the old text, the translation and present-day guides alike. A plot that falls to the north-east
+            fits present-day practice and the Sanskrit as read here, but not the translation, which wants one level
+            throughout.
+          </p>
         </Callout>
         <LevelsBoard />
         <Trap
@@ -174,6 +340,8 @@ export default function Lesson() {
         <RecallCards
           cards={[
             { front: "What is the one idea behind most Vastu rules?", back: "North-east light, low and open. South-west heavy, high and closed." },
+            { front: "What does it mean to raise or lower the ground?", back: "To add soil to a part of the plot, or to cut soil away, so that the top of the soil stands higher or lower. The north-east should be the lowest part and the south-west the highest." },
+            { front: "Is the level of the ground the same thing as the slope of the roof slab?", back: "No. The ground is the soil of the plot. The terrace on the slab gets its own fall, in the same direction: from the south-west down to the north-east." },
             { front: "Which five elements sit where?", back: "Water: north-east. Fire: south-east. Earth: south-west. Air: north-west. Space: centre." },
             { front: "Guardians of north, east, south and west?", back: "North: Kubera. East: Indra. South: Yama. West: Varuna." },
             { front: "Guardians of the four corners and the centre?", back: "North-east: Ishana. South-east: Agni. South-west: Nirriti. North-west: Vayu. Centre: Brahma." },
@@ -199,6 +367,7 @@ export default function Lesson() {
             { title: "Nine zones", body: "Eight directions and the centre, read on a 3 × 3 grid with north at the top." },
             { title: "Five elements", body: "Water NE, fire SE, earth SW, air NW, space at the centre." },
             { title: "Weight and level", body: "North and east open and low. South and west closed and high." },
+            { title: "Ground and slab", body: "Ground level means the soil of the plot. The terrace has its own fall, in the same direction: south-west down to north-east." },
             { title: "Centre", body: "Brahma's place: open, clean, no toilet, stair, kitchen or pit." },
             { title: "Facing", body: "The road side. North and east are preferred, then west, then south." },
           ]}
@@ -221,7 +390,12 @@ export default function Lesson() {
           {
             level: "Medium",
             q: "A plot is higher at the north-east and lower at the south-west. What would the tradition say?",
-            a: "It is the wrong way round. The north-east should be the lowest and the south-west the highest. The old text also warns that a higher north-east corner brings loss. These are the tradition's claims, and an engineer should advise on any filling or drainage work.",
+            a: "It is the wrong way round. The north-east should be the lowest and the south-west the highest. The old text also warns that ground raised at the north-east brings loss of wealth and sons. The fix the guides give is to raise the soil on the south and west until the north-east is the lowest part. These are the tradition's claims, and an engineer should advise on any filling or drainage work.",
+          },
+          {
+            level: "Medium",
+            q: "Your mason asks whether the roof slab must be cast with a slope, because Vastu wants the north-east low. What do you tell him?",
+            a: "The rule about high and low ground is about the soil of the plot, not the slab. For the roof, the guides ask only that the terrace falls from the south-west towards the north-east, so that rain water leaves by the north, east or north-east. One book adds that the slab itself stays even. How the fall is made, and how much, is the engineer's decision.",
           },
           {
             level: "Medium",
@@ -242,8 +416,9 @@ export default function Lesson() {
       />
 
       <Callout kind="note" title="Where this comes from">
-        The Brihat Samhita, chapter 53, by Varahamihira (6th century), in N. C. Iyer&apos;s 1884 translation; present-day Vastu
-        guides from builders, housing sites and consultants; and Telugu-language practice. Schools differ, and Vastu does not
+        The Brihat Samhita, chapter 53, by Varahamihira (6th century), in N. C. Iyer&apos;s 1884 translation, checked
+        against the Sanskrit text; present-day Vastu guides from builders, housing sites, architects and consultants; and
+        Telugu-language practice. Schools differ, and Vastu does not
         replace an engineer or local building rules.
       </Callout>
     </>

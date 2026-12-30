@@ -839,7 +839,7 @@ export const BUILD_ORDER: { step: string; rule: string; note?: string }[] = [
   { step: "Water first", rule: "Sink the borewell or build the sump in the north-east (or north, east) before anything else: the site needs water anyway." },
   { step: "Compound wall", rule: "Build it before the house. South and west sides first; the north side is finished last.", note: "Guides differ on the starting corner (south-east or south-west)." },
   { step: "Digging", rule: "Start digging at the north-east and finish at the south-west, so the north-east is lowered first." },
-  { step: "Foundation", rule: "Start the concrete and masonry at the south-west and finish at the north-east, so the south-west rises first.", note: "The old text does the opposite: Brihat Samhita 53.112 lays the first stone at the north-east and goes round clockwise." },
+  { step: "Foundation", rule: "Start the concrete and masonry at the south-west and finish at the north-east, so the south-west rises first.", note: "The old text starts elsewhere: in the Sanskrit, Brihat Samhita 53.112 lays the first stone at the south-east corner and goes round clockwise. The 1884 translation prints north-east." },
   { step: "Walls and slab", rule: "Raise walls in the same order: south-west first, north-east last." },
   { step: "Materials", rule: "Stack bricks, sand and steel in the south-west, south or west, never in the north-east." },
   { step: "Upper floors", rule: "If only part of the upper floor is built, build it over the south-west and leave the north and east as open terrace." },

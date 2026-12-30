@@ -44,8 +44,33 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 - The one idea behind most rules: **the north-east is the lightest, lowest and most open corner; the south-west is the
   heaviest, highest and most closed.** North and east stay open and low, south and west closed and high. [common, Telugu]
 - Ground levels in present-day practice: low on the north, east and north-east; high on the south, west and south-west;
-  water should leave by the north, east or north-east. [common, Telugu] The old text itself asks for an even level:
-  raise the site evenly, a higher north-east corner means loss [BS 115–116], and it ties ground slope to varna [BS 91].
+  water should leave by the north, east or north-east. [common, Telugu] "Ground level" means the soil of the plot: to
+  raise a part is to fill soil there, to lower it is to cut soil away.
+- The old text on level, checked against the Sanskrit (December 2026). Verse numbers are the 1884 translation's (ch. 53);
+  the GRETIL Sanskrit numbers the same chapter 52, two verses lower.
+  - BS 115 (Sanskrit 52.113, *prāguttara-unnate dhana-suta-kṣayaḥ*): ground raised at the north-east brings loss of
+    wealth and sons. Translation and Sanskrit agree. This is the one firm rule.
+  - BS 116–117: the 1884 translation reads "raise the house-ground equally on all sides", with bad results for a higher
+    east, south, west or north side and "if unavoidable" the east or north slightly higher. The Sanskrit (52.114–115) is
+    *icched yadi gṛha-vṛddhiṃ tataḥ samantād vivardhayet tulyam ... yadi vṛddhiḥ*: the growth of the house, made equal on
+    all sides, or else on the east or north; it has no word for ground and does not use *unnata* ("raised") as the verse
+    before does. The lessons read it as extending a house and do **not** teach "an even level" as the old text's rule.
+    Results it gives for a one-sided extension: east enmity with friends, south fear of death, west loss of wealth,
+    north mental anguish (not yet taught in any lesson).
+  - BS 91 (Sanskrit 52.89, *udagādi-plavam iṣṭaṃ viprādīnām*): a slope to the north, east, south, west is wanted for the
+    four varnas in that order; the 1884 translation words it as each class "will suffer". History either way.
+- What else the level rule is applied to (read December 2026):
+  - One architect's guide: the rule covers the plot, the land round the house, the roofs and the floor levels; flat land
+    is acceptable; the north-east is never higher than any other part; fix a raised north-east by digging soil there and
+    placing it on the south and west; better not to fight the natural slope; the site stays higher than the road. In a
+    reply the author suggests the north-east at least 6 in lower than the south-west in the setbacks [one]. The same
+    article names the north-west (west-facing) and south-east (south-facing) as the low corner, against its own rule.
+  - Room floors: one book wants the flooring to fall from the south-west to the north-east [one book]. No other guide
+    read asks for sloped room floors.
+  - Terrace: falls from the south-west to the north-east [that book, and the book cited in section 8; one forum answer
+    agrees, another says the opposite]. The same book says the roof slab itself is even, with no slope, and that if the
+    fall is not possible the whole terrace is level. How the fall is made, and how much, is engineering: no figure was
+    read. That book also wants the plinth at most 1 ft above the road, against the "at least 2 ft" in section 3.
 - Finding the directions: use a compass at the centre of the plot, away from steel and vehicles, and take several
   readings. Two guides correct for magnetic declination (true north); in practice the difference in India is small.
 - A plot turned away from the directions is a vidisha (diagonal) plot. Guides disagree on the limit: one says even 1° counts
@@ -290,8 +315,10 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 
 - Steps in `BUILD_ORDER`. Key contrast: **dig from the north-east towards the south-west; build from the south-west
   towards the north-east**, so the north-east is always the lower, lighter corner while work goes on.
-- The old text lays the first stone at the north-east and goes round clockwise, pillars the same [BS 112]: the opposite of
-  present-day practice. A Telugu column agrees with present-day practice (dig from the north-east, first stone in the
+- The old text lays the first stone at one corner and goes round clockwise, pillars the same [BS 112]. The Sanskrit
+  (GRETIL 52.110, *dakṣiṇapūrve koṇe ... śilāṃ nyaset prathamām*; Tripathi's text, no variant from Kern) says the
+  **south-east** corner; the 1884 translation prints "north-eastern corner". Lessons follow the Sanskrit and show both.
+  Either way it is not present-day practice. A Telugu column agrees with present-day practice (dig from the north-east, first stone in the
   south-west). Teach both and say which is which.
 - Bhoomi puja at the north-east, facing east. Days: guides avoid Tuesday, Saturday and Sunday and favour Monday and
   Thursday [one each]; months are a priest's matter. Do not print the "Uttarayana = June to December" claim found on
@@ -373,4 +400,8 @@ Shape for every lesson is in the cheat sheet ("Vastu track"). Titles and blurbs 
 - Ayadi: Boloji "Vastu and building formulae"; vastulogy.blogspot.com; vedajyoti.org; wisdomlib "Canons of architecture".
 - Remedies and their critics: JK Cement, GaneshaSpeaks, Sentinel Assam; purohit.app, vardhinivastu.com, anantvastu.com.
 - Codes: IS 2470 Part 1 (1985); summaries of the National Building Code; Telangana G.O.Ms.No.168 (2012).
+- Sanskrit text of the Brihat Samhita (Tripathi's edition with Kern's variants):
+  https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_varAhamihira-bRhatsaMhitA.htm
+- Levels of ground, floors and terrace: "Site slope" on architectureideas.info (an architect's article, 2008);
+  "Vaastu Principles" by Ankit Mishra (page text on jainqq.org); a NoBroker forum thread on terraces (user answers).
 - subhavaastu.com refuses automated reading and was not used.

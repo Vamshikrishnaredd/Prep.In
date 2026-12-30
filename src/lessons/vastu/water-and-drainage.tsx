@@ -151,7 +151,7 @@ export default function Lesson() {
         <p>
           Start with the ground. Present-day and Telugu practice keep it low on the north, east and north-east, and high on
           the south, west and south-west. Water then runs the way Vastu wants. It also makes plain sense to let water
-          follow the slope. The old text itself asks for an evenly raised site.
+          follow the slope. The old text itself only warns against a north-east that is raised.
         </p>
         <CompareTable
           head={["Water", "Which way it leaves"]}

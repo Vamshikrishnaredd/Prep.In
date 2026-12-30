@@ -100,19 +100,29 @@ export default function Lesson() {
           title="we build from the same corner where we dug first"
           wrong="Dig from the north-east, then lay the first stone at the north-east too."
           right="By present-day practice: dig from the north-east, lay the first stone at the south-west and finish at the north-east."
-          why="Present-day practice wants the south-west to rise first, so the north-east stays low and light. The old text does lay the first stone at the north-east: see the next section."
+          why="Present-day practice wants the south-west to rise first, so the north-east stays low and light. The old text starts the first stone at another corner: see the next section."
         />
       </Section>
 
       <Section id="old-text" title="Where the old text says the opposite" eyebrow="An honest conflict">
         <p>
-          The Brihat Samhita is a 6th-century text by Varahamihira. Its chapter 53, verse 112, lays the <strong>first stone at the north-east</strong>{" "}
-          and then goes round <strong>clockwise</strong> (north-east, then east, then south, and so on). Pillars are raised in the same way.
+          The Brihat Samhita is a 6th-century text by Varahamihira. Its chapter 53, verse 112, lays the first stone at one corner and then goes
+          round <strong>clockwise</strong>. Pillars are raised in the same way. Which corner depends on what you read:
         </p>
+        <ul className="list-disc pl-5">
+          <li>
+            The Sanskrit text says the <strong>south-east</strong> corner. The two editions compared for these lessons agree on it. Clockwise
+            from there is south-east, south-west, north-west, north-east.
+          </li>
+          <li>
+            The 1884 English translation prints the <strong>north-east</strong> corner.
+          </li>
+        </ul>
+        <p>These lessons follow the Sanskrit. Either way, the old text does not start at the south-west.</p>
         <CompareTable
           head={["", "Old text (BS 53.112)", "Present-day and Telugu practice"]}
           rows={[
-            ["First stone", "North-east", "South-west"],
+            ["First stone", "South-east in the Sanskrit. The 1884 translation prints north-east", "South-west"],
             ["Which way the work goes", "Round, clockwise", "From south-west towards north-east"],
             ["Where digging starts", "Not compared here", "North-east"],
           ]}
@@ -126,11 +136,11 @@ export default function Lesson() {
           question="Which statement is true?"
           options={[
             "The old text and present-day practice both put the first stone in the south-west",
-            "The old text puts the first stone in the north-east and goes clockwise",
+            "The Sanskrit of the old text puts the first stone in the south-east and goes clockwise",
             "Only Telugu practice puts the first stone in the north-east",
           ]}
           answer={1}
-          explanation="BS 53.112 starts at the north-east. Present-day practice, and the Telugu column, start at the south-west."
+          explanation="In the Sanskrit, BS 53.112 starts at the south-east corner; the 1884 translation prints north-east. Present-day practice, and the Telugu column, start at the south-west."
         />
       </Section>
 
@@ -160,7 +170,7 @@ export default function Lesson() {
             { front: "Where do the foundation and walls start, and where do they end?", back: "They start at the south-west and end at the north-east." },
             { front: "Why dig and build in opposite directions?", back: "So the north-east is lowered first and built last. It stays the lower, lighter corner while work goes on." },
             { front: "Why is water arranged before anything else is built?", back: "The building site needs water anyway. The borewell or sump goes in the north-east, or else north or east." },
-            { front: "Does the old text lay the first stone in the south-west?", back: "No. BS 53.112 lays it at the north-east and goes round clockwise. South-west first is present-day and Telugu practice." },
+            { front: "Does the old text lay the first stone in the south-west?", back: "No. The Sanskrit of BS 53.112 lays it at the south-east and goes round clockwise; the 1884 translation prints north-east. South-west first is present-day and Telugu practice." },
             { front: "Can bricks and sand wait in the north-east, near the water?", back: "No. Stack them in the south-west, south or west, never in the north-east." },
             { front: "Compound wall: before or after the house, and which side is last?", back: "Before the house. South and west sides first; the north side is finished last." },
             { front: "Bhoomi puja: which corner, facing which way?", back: "At the north-east of the plot, facing east, before any digging." },
@@ -182,7 +192,7 @@ export default function Lesson() {
             { title: "Start on the ground", body: "Bhoomi puja at the north-east facing east, then water, then the compound wall." },
             { title: "Two directions", body: "Dig north-east to south-west. Build south-west to north-east." },
             { title: "Materials", body: "South-west, south or west. Never the north-east." },
-            { title: "One real conflict", body: "The old text starts the first stone at the north-east and goes clockwise; present-day and Telugu practice start at the south-west." },
+            { title: "One real conflict", body: "The old text starts the first stone at the south-east (north-east in the 1884 translation) and goes clockwise; present-day and Telugu practice start at the south-west." },
             { title: "Who decides what", body: "Priest: days and months. Engineer: structural work. Local authority: building rules." },
           ]}
         />
@@ -193,14 +203,14 @@ export default function Lesson() {
             { q: "Where should a lorry of sand be unloaded?", a: "In the south-west, south or west. Never in the north-east, which should stay light.", level: "Easy" },
             { q: "A contractor wants to start the foundation concrete at the north-east because digging began there. What do you say?", a: "Present-day and Telugu practice start building at the south-west and finish at the north-east. Ask the engineer too: the structural order is the engineer's decision.", level: "Medium" },
             { q: "In what order is the compound wall built?", a: "Before the house: south and west sides first, the north side last. Guides differ on whether to start at the south-east or south-west corner.", level: "Medium" },
-            { q: "How does the old text differ from present-day practice on the first stone?", a: "BS 53.112 lays it at the north-east and goes round clockwise, with pillars the same way. Present-day practice lays it at the south-west.", level: "Hard" },
+            { q: "How does the old text differ from present-day practice on the first stone?", a: "In the Sanskrit, BS 53.112 lays it at the south-east corner and goes round clockwise, with pillars the same way; the 1884 translation prints north-east. Present-day practice lays it at the south-west.", level: "Hard" },
             { q: "You can afford only part of the first floor. Which part, and why does it fit the rest of this lesson?", a: "Build over the south-west and keep the north and east as open terrace. It matches the same idea: weight in the south-west, a light north-east.", level: "Hard" },
           ]}
         />
       </Section>
 
       <Callout kind="note" title="Where this comes from">
-        The old text is the Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer&apos;s 1884 translation. The rest comes from present-day Vastu
+        The old text is the Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer&apos;s 1884 translation, checked against the Sanskrit text. The rest comes from present-day Vastu
         guides and a Telugu newspaper column. These are a tradition&apos;s rules, not proven science. A licensed engineer designs the structure, and the
         local authority&apos;s rules come first.
       </Callout>

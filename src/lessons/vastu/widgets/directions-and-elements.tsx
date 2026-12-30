@@ -67,8 +67,8 @@ function judge(l: Levels): { ok: boolean; title: string; notes: string[] } {
   if (min === max) {
     return {
       ok: true,
-      title: "Level ground: acceptable",
-      notes: ["The old text asks for an even level, and present-day guides say a flat plot is fine."],
+      title: "Level ground: accepted",
+      notes: ["Present-day guides accept a flat plot. The old text only warns against a north-east that is raised."],
     };
   }
   const notes: string[] = [];
@@ -77,12 +77,40 @@ function judge(l: Levels): { ok: boolean; title: string; notes: string[] } {
   const highestLow = Math.max(...LOW_SIDE.map((z) => l[z]));
   const lowestHigh = Math.min(...HIGH_SIDE.map((z) => l[z]));
   if (highestLow > lowestHigh) notes.push("North, north-east and east must not be higher than south, south-west or west.");
+  if (l.C < Math.min(l.SW, l.NE)) notes.push("The centre is a dip, so water would stand in the middle of the plot.");
+  if (l.C > Math.max(l.SW, l.NE)) notes.push("The centre is a hump, so water runs off it both ways.");
   if (notes.length) return { ok: false, title: "Does not follow the slope rule", notes };
   return {
     ok: true,
     title: "Follows present-day practice",
     notes: ["Nothing is lower than the north-east or higher than the south-west, and the north and east are not higher than the south and west. Water can leave by the north, east or north-east."],
   };
+}
+
+/** The same plot seen from the side, along the line from the south-west corner to the north-east corner. */
+function CornerToCorner({ levels }: { levels: Levels }) {
+  const top = (level: number) => 84 - level * 20;
+  const [sw, mid, ne] = [top(levels.SW), top(levels.C), top(levels.NE)];
+  const fall = levels.SW - levels.NE;
+  const word = fall > 0 ? "Rain water runs towards the north-east" : fall < 0 ? "Rain water runs towards the south-west" : "No fall from corner to corner";
+  const tone = fall > 0 ? "#15803d" : fall < 0 ? "#b91c1c" : C.muted;
+  return (
+    <svg viewBox="0 0 300 140" className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={`The soil seen from the side, from the south-west corner to the north-east corner. ${word}.`}>
+      <text x={150} y={14} textAnchor="middle" fontSize={12} fontWeight={700} fill={tone}>{word}</text>
+      {fall > 0 && <path d="M 95 27 L 197 27 M 205 27 L 197 23 L 197 31 Z" fill={tone} stroke={tone} strokeWidth={2} strokeLinejoin="round" />}
+      {fall < 0 && <path d="M 205 27 L 103 27 M 95 27 L 103 23 L 103 31 Z" fill={tone} stroke={tone} strokeWidth={2} strokeLinejoin="round" />}
+      <polygon points={`16,${sw} 40,${sw} 150,${mid} 260,${ne} 284,${ne} 284,104 16,104`} fill="#d8bf94" stroke="#7a5524" strokeWidth={1.5} />
+      <circle cx={40} cy={sw} r={3.5} fill={C.ink} />
+      <circle cx={150} cy={mid} r={3.5} fill={C.ink} />
+      <circle cx={260} cy={ne} r={3.5} fill={C.ink} />
+      <text x={16} y={119} fontSize={11} fontWeight={700} fill={C.ink}>South-west corner</text>
+      <text x={150} y={119} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>Centre</text>
+      <text x={284} y={119} textAnchor="end" fontSize={11} fontWeight={700} fill={C.ink}>North-east corner</text>
+      <text x={16} y={133} fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.SW]}</text>
+      <text x={150} y={133} textAnchor="middle" fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.C]}</text>
+      <text x={284} y={133} textAnchor="end" fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.NE]}</text>
+    </svg>
+  );
 }
 
 export function LevelsBoard() {
@@ -92,10 +120,16 @@ export function LevelsBoard() {
   const text = Object.fromEntries(ZONES.map((z) => [z, LEVEL_WORD[levels[z]]])) as Record<Zone, string>;
   return (
     <Figure
-      title="Raise and lower the ground"
-      caption="Tap a zone to change its level: low, middle, high, then low again. The check looks at the six zones the rule names, and at the north-east being lowest and the south-west highest."
+      title="Try it: raise or lower the soil of the plot"
+      caption="The top drawing is the plot seen from above. Tap a square to change how high its soil stands: low, middle, high, then low again. The lower drawing is the same plot seen from the side, from the south-west corner to the north-east corner. Only the soil is shown, not the house or its slab. The check looks at the six zones the rule names, and at the north-east being lowest and the south-west highest."
     >
-      <ZoneMap fill={fill} text={text} onPick={(z) => setLevels((l) => ({ ...l, [z]: (l[z] + 1) % 3 }))} />
+      <ZoneMap
+        fill={fill}
+        text={text}
+        ariaLabel="The plot seen from above, north at the top. Each square shows how high its soil stands."
+        onPick={(z) => setLevels((l) => ({ ...l, [z]: (l[z] + 1) % 3 }))}
+      />
+      <CornerToCorner levels={levels} />
       <div
         className={`mt-3 rounded-xl border p-3 text-sm ${verdict.ok ? "border-green-300 bg-green-50 text-green-900" : "border-red-300 bg-red-50 text-red-900"}`}
         aria-live="polite"

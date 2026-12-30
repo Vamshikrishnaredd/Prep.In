@@ -91,9 +91,11 @@ export default function Lesson() {
           ]}
         />
         <p>
-          The old text, the Brihat Samhita, asks for something a little different: raise the site evenly, and it counts a
-          higher north-east corner as a loss (verses 115–116). It also ties the direction of slope to a person&apos;s varna
-          (verse 91). That is history, not a rule to follow.
+          The old text, the Brihat Samhita, is firm on one point: ground that is raised at the north-east brings loss of
+          wealth and sons (verse 115). The 1884 translation reads the next two verses as “raise the house-ground equally
+          on all sides”. The Sanskrit words there speak of the house growing equally on all sides, so these lessons read
+          them as being about extending a house, not about levelling its ground. The text also ties the direction of
+          slope to a person&apos;s varna (verse 91). That is history, not a rule to follow.
         </p>
         <p>
           Against the road: one source says the road should be lower than your site. Another says that if the plot is lower
