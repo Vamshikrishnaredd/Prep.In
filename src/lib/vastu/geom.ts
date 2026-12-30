@@ -9,6 +9,8 @@ export const FLOOR_HEIGHT = 10.5;
 export const CAR_BAY: [number, number] = [9, 15.5];
 export const CAR_GATE = 10;
 export const WALK_GATE = 4;
+/** The way in for people beside a car that stands just inside the gate: that gate is the car bay plus this, 12 ft. */
+export const CAR_WALK = 3;
 /** Open space in front that a car on the ground needs: the bay just inside the gate, and a 3 ft walk between car and door. */
 export const CAR_FRONT = 19;
 /** Litres a person uses in a day (the usual design figure), people in a home, and days of storage in the sump. */

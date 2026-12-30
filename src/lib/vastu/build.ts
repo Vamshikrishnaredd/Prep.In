@@ -10,7 +10,7 @@
 
 import { runChecks } from "./check";
 import { buildStorey, FLIGHT_TREADS, inset, TREAD, type Storey } from "./floor";
-import { CAR_BAY, CAR_FRONT, CAR_GATE, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreShares, distance, KIND, LITRES_PER_PERSON, near, PEOPLE_PER_HOME, r3, SUMP_DAYS, WALK_GATE } from "./geom";
+import { CAR_BAY, CAR_FRONT, CAR_GATE, CAR_WALK, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreShares, distance, KIND, LITRES_PER_PERSON, near, PEOPLE_PER_HOME, r3, SUMP_DAYS, WALK_GATE } from "./geom";
 import { floorG } from "./layout";
 import { DOOR_CENTRE, FIT_RANK, ftIn, LITRES_PER_CUFT, readDoor, ROOM_RULE, SITE_RULE, SQFT_PER_SQM, zoneOfRect } from "./rules";
 import { BLOCK_D, BLOCK_L, candidates, type Template, type TplOpts } from "./templates";
@@ -306,14 +306,16 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey): SitePla
 
   /* The gate: its centre line sits in the same good band as a door, measured on the plot's own side. */
   const car = shape.parking === "car";
-  const gw = car ? CAR_GATE : WALK_GATE;
+  // A car that stands on the ground just inside the gate would block the way in, so that gate is the car and a 3 ft way
+  // in beside it: 12 ft. Under a stilt floor the car drives on, and a 10 ft gate is enough.
+  const gw = car ? (shape.stilt ? CAR_GATE : CAR_BAY[0] + CAR_WALK) : WALK_GATE;
   const [a, b] = DOOR_CENTRE[facing];
   const doorLine = (door.from + door.to) / 2;
   let c = car ? ((a + b) / 2) * side : Math.min(b * side, Math.max(a * side, doorLine));
   c = Math.min(side - gw / 2 - 0.5, Math.max(gw / 2 + 0.5, c));
   const gFrom = r3(c - gw / 2);
   const gTo = r3(c + gw / 2);
-  items.push(item("gate", car ? "Gate (10 ft)" : "Gate (4 ft)", front(gFrom, gTo, 0, 0.5), { side: facing }));
+  items.push(item("gate", `Gate (${ftIn(gw)})`, front(gFrom, gTo, 0, 0.5), { side: facing }));
   const read = readDoor(facing, side, gFrom, gTo);
   const gate: EntryInfo = { side: facing, from: gFrom, to: gTo, wallLength: side, padas: read.padas.map((p) => ({ n: p.n, share: r3(p.share) })), uccha: read.uccha };
 
@@ -343,7 +345,11 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey): SitePla
     for (const col of stiltColumns(house, bay, horizontal)) columns.push(item("column", "Column", col));
   } else if (car) {
     if (yard < CAR_FRONT - 1e-6) return null;
-    bay = front(c - CAR_BAY[0] / 2, c + CAR_BAY[0] / 2, 0.5, 0.5 + CAR_BAY[1]);
+    // The car takes one part of the gate and people walk in beside it. The car keeps to the side away from the outside
+    // staircase and out of the north-east: the east part on a north or south road, the south part on an east road, the
+    // north part on a west road.
+    const lo = facing === "W" ? gFrom : gTo - CAR_BAY[0];
+    bay = front(lo, lo + CAR_BAY[0], 0.5, 0.5 + CAR_BAY[1]);
     if (stair && near(bay, stair, 0.25)) return null;
   }
   if (bay) {
@@ -632,9 +638,9 @@ export function makePlan(raw: PlanInput): Plan {
     const aw = Math.max(0, ew - s.W - s.E);
     const ah = Math.max(0, ns - s.N - s.S);
     let reason = `After the open spaces the house can be at most ${ftIn(aw)} wide (east–west) and ${ftIn(ah)} deep (north–south), and no layout here keeps the rules in that space.`;
-    if (facing === "S") reason += " On a south-facing plot the door has to sit just east of the middle of the south wall, between the main bedroom in the south-west and the kitchen in the south-east: that needs a house about 21 ft wide.";
-    else if (facing === "W") reason += " On a west-facing plot the door has to sit just north of the middle of the west wall, with the main bedroom south of it: that needs a house about 21 ft deep (north–south).";
-    else reason += " The smallest home drawn here needs about 16 ft by 26 ft, or 22 ft by 19 ft.";
+    if (facing === "S") reason += " On a south-facing plot the door has to sit just east of the middle of the south wall, between the main bedroom in the south-west and the kitchen in the south-east. The smallest one-bedroom home drawn here is about 22 ft by 22 ft, or 24 ft east–west by 19 ft north–south.";
+    else if (facing === "W") reason += " On a west-facing plot the door has to sit just north of the middle of the west wall, with the main bedroom south of it. The smallest one-bedroom home drawn here is about 21 ft east–west by 22 ft north–south.";
+    else reason += " The smallest one-bedroom home drawn here is about 17 ft east–west by 21 ft north–south, or 22 ft by 19 ft.";
     return {
       ok: false, reason, input, plot, house: { x: 0, y: 0, w: 0, h: 0 }, setbacks: s, bhk: input.bhk, mode: duplex ? "duplex" : "separate", stilt: input.stilt, parking: input.parking,
       template: "", homes: 0, setbackMode: ctx.given ? "given" : "legal", relaxed: false, outsideStair: false, poojaShelf: false, floors: [], site: [], notes, checks: [],

@@ -1,6 +1,6 @@
 // One storey: lay the template out inside the house rectangle, then place the doors, the windows and the furniture.
 
-import { crosses, FLOOR_HEIGHT } from "./geom";
+import { CENTRE_SLIVER, centreRect, crosses, FLOOR_HEIGHT, overlap } from "./geom";
 import { solve, type Placed } from "./layout";
 import { doorSpan, readDoor, stairSteps, zoneOfRect } from "./rules";
 import { DOOR_W, EXT, HALF, JOINT, MAIN_DOOR, POOJA, type Template } from "./templates";
@@ -459,6 +459,17 @@ export const TREAD_MIN = 250 / 304.8;
 export const RISERS = stairSteps(FLOOR_HEIGHT).risers;
 export const FLIGHT_TREADS = Math.ceil(RISERS / 2) - 1;
 
+/** Places for a dining table in `area`: the middle first, then a foot at a time away from it. */
+function tableSpots(area: Rect, t: { w: number; h: number }): Rect[] {
+  const cx = area.x + (area.w - t.w) / 2;
+  const cy = area.y + (area.h - t.h) / 2;
+  const steps = [0, 1, -1, 2, -2, 3, -3, 4, -4];
+  return steps
+    .flatMap((dy) => steps.map((dx) => ({ dx, dy })))
+    .sort((a, b) => Math.abs(a.dx) + Math.abs(a.dy) - Math.abs(b.dx) - Math.abs(b.dy))
+    .map(({ dx, dy }) => ({ x: r3(cx + dx), y: r3(cy + dy), ...t }));
+}
+
 function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, poojaShelf: boolean): Fixture[] {
   const out: Fixture[] = [];
   for (const room of rooms) {
@@ -476,15 +487,24 @@ function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, pooja
         else blocked.push({ x: from, y: room.y + room.h / 2 > edge.at ? edge.at : edge.at - 2, w: to - from, h: 2 });
       }
     }
+    let keepOff: Rect | null = null;
     const put = (type: FixtureType, options: Rect[], extra: Partial<Fixture> = {}, area: Rect = box): Fixture | null => {
       for (const rect of options) {
         if (rect.w <= 0 || rect.h <= 0 || !inside(rect, area) || blocked.some((b) => hits(rect, b))) continue;
+        if (keepOff && overlap(rect, keepOff) > CENTRE_SLIVER * keepOff.w * keepOff.h) continue;
         const f: Fixture = { type, room: room.id, ...rect, ...extra };
         out.push(f);
         blocked.push(rect);
         return f;
       }
       return null;
+    };
+    /** Runs a placement with the central ninth of the house closed to it: a piece may touch a corner of it, no more. */
+    const offCentre = <T,>(place: () => T): T => {
+      keepOff = centreRect(house);
+      const done = place();
+      keepOff = null;
+      return done;
     };
     const tryWalls = (type: FixtureType, plan: [Side, Pos[]][], lens: number[], depth: number, extra: (side: Side) => Partial<Fixture>, area: Rect = box): { f: Fixture; side: Side } | null => {
       for (const len of lens) {
@@ -511,8 +531,11 @@ function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, pooja
       if (box.h >= long + 1.75) plan.push(["S", ["start", "mid", "end"]]);
       if (box.w >= long + 1.75) plan.push(["E", ["end", "mid", "start"]], ["W", ["end", "mid", "start"]]);
       if (!plan.length) plan.push(["S", ["start", "mid", "end"]], ["E", ["end", "mid", "start"]]);
-      tryWalls("bed", plan, [wide, wide - 0.5, wide - 1], long, (side) => ({ faces: side, label: "Bed" }));
-      tryWalls("wardrobe", [["W", ["start", "end", "mid"]], ["S", ["start", "end"]], ["N", ["start", "end"]], ["E", ["start", "end"]]], [6, 5, 4, 3], 2, () => ({ label: "Wardrobe" }));
+      // A bedroom that reaches the middle of the house keeps its bed and wardrobe off the central ninth where it can.
+      const bedAt = (sizes: number[]) => tryWalls("bed", plan, sizes, long, (side) => ({ faces: side, label: "Bed" }));
+      if (!offCentre(() => bedAt([wide, wide - 0.5]))) bedAt([wide, wide - 0.5, wide - 1]);
+      const robeAt = () => tryWalls("wardrobe", [["W", ["start", "end", "mid"]], ["S", ["start", "end"]], ["N", ["start", "end"]], ["E", ["start", "end"]]], [6, 5, 4, 3], 2, () => ({ label: "Wardrobe" }));
+      if (!offCentre(robeAt)) robeAt();
     } else if (room.type === "kitchen") {
       // Counter on the east wall: the stove at its south end (the south-east of the room), the sink at its north end.
       let top = box.y;
@@ -538,24 +561,40 @@ function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, pooja
         out.push({ type: "altar", room: room.id, ...shelf, faces: "E", label: "Pooja shelf" });
         blocked.push({ x: shelf.x - 2, y: box.y, w: 3.25, h: 3.5 });
       }
-      // A long hall is split: seating on the east, the dining table on the west.
+      // A long hall is split in two: one part for seating, the other for the dining table. Heavy seating stands against a
+      // real wall on the south or west, clear of the central ninth. The east part is tried first (it is nearer the main
+      // door on most plans); if it has no such wall, the family sits at the west end and eats on the east.
       const dines = room.name.includes("dining");
       const split = dines && box.w >= 15;
-      const seat: Rect = split ? { x: r3(box.x + box.w * 0.45), y: box.y, w: r3(box.w * 0.55), h: box.h } : box;
-      const sofa = tryWalls("sofa", [["W", ["mid", "end", "start"]], ["S", ["mid", "end", "start"]]], [7, 6, 5], 2.75, (side) => ({ faces: OPPOSITE[side], label: "Sofa" }), seat);
-      if (sofa) tryWalls("tv", [[OPPOSITE[sofa.side], ["mid", "end", "start"]]], [5, 4], 1.25, () => ({ label: "TV" }), seat);
+      const part = (from: number, share: number): Rect => ({ x: r3(box.x + box.w * from), y: box.y, w: r3(box.w * share), h: box.h });
+      const wallW: [Side, Pos[]] = ["W", ["mid", "end", "start"]];
+      const wallS: [Side, Pos[]] = ["S", ["mid", "end", "start"]];
+      const sofaAt = (walls: [Side, Pos[]][], area: Rect) => tryWalls("sofa", walls, [7, 6, 5], 2.75, (side) => ({ faces: OPPOSITE[side], label: "Sofa" }), area);
+      let seat = split ? part(0.45, 0.55) : box;
+      let eat = split ? part(0, 0.45) : box;
+      let sofa = offCentre(() => sofaAt(split ? [wallS] : [wallW, wallS], seat));
+      if (!sofa && split) {
+        sofa = offCentre(() => sofaAt([wallW, wallS], part(0, 0.55)));
+        if (sofa) {
+          seat = part(0, 0.55);
+          eat = part(0.55, 0.45);
+        }
+      }
+      if (!sofa) sofa = sofaAt(split ? [wallS, wallW] : [wallW, wallS], seat);
+      if (sofa) {
+        // The TV faces the sofa when that side of the seating part is a wall; otherwise it goes on a side wall.
+        const side = OPPOSITE[sofa.side];
+        const wall = side === "W" ? Math.abs(seat.x - box.x) < 0.01 : side === "E" ? Math.abs(seat.x + seat.w - box.x - box.w) < 0.01 : true;
+        const places: [Side, Pos[]][] = wall ? [[side, ["mid", "end", "start"]]] : [["N", ["mid", "end", "start"]], ["S", ["mid", "end", "start"]]];
+        tryWalls("tv", places, [5, 4], 1.25, () => ({ label: "TV" }), seat);
+      }
       if (dines) {
-        const eat: Rect = split ? { x: box.x, y: box.y, w: r3(box.w * 0.45), h: box.h } : box;
-        const t = { w: 5, h: 3.25 };
-        const cx = eat.x + (eat.w - t.w) / 2;
-        const cy = eat.y + (eat.h - t.h) / 2;
-        put("table", [0, 1, -1, 2, -2].flatMap((dy) => [0, 1, -1].map((dx) => ({ x: r3(cx + dx), y: r3(cy + dy), ...t }))), { label: "Dining table" }, eat);
+        const spots = tableSpots(eat, { w: 5, h: 3.25 });
+        if (!offCentre(() => put("table", spots, { label: "Dining table" }, eat))) put("table", spots, { label: "Dining table" }, eat);
       }
     } else if (room.type === "dining") {
-      const t = box.w >= box.h ? { w: 5, h: 3.25 } : { w: 3.25, h: 5 };
-      const cx = box.x + (box.w - t.w) / 2;
-      const cy = box.y + (box.h - t.h) / 2;
-      put("table", [0, 1, -1, 1.75, -1.75].flatMap((dy) => [0, 1, -1].map((dx) => ({ x: r3(cx + dx), y: r3(cy + dy), ...t }))), { label: "Dining table" });
+      const spots = tableSpots(box, box.w >= box.h ? { w: 5, h: 3.25 } : { w: 3.25, h: 5 });
+      if (!offCentre(() => put("table", spots, { label: "Dining table" }))) put("table", spots, { label: "Dining table" });
     } else if (room.type === "study") {
       // The reader faces east (or north).
       tryWalls("desk", [["E", ["mid", "start", "end"]], ["N", ["mid", "end", "start"]]], [4, 3.5], 2, (side) => ({ faces: side, label: "Desk" }));

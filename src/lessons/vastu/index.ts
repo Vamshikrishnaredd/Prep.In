@@ -13,4 +13,5 @@ export const lessons: LessonLoaders = {
   "ayadi-calculation": () => import("./ayadi-calculation"),
   "defects-and-remedies": () => import("./defects-and-remedies"),
   "construction-sequence": () => import("./construction-sequence"),
+  "house-plan-maker": () => import("./house-plan-maker"),
 };

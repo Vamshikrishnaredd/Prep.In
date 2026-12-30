@@ -71,6 +71,14 @@ export default async function TrackPage({ params }: PageProps<"/[track]">) {
               {reader.title}
             </Link>
           )}
+          {track.tool && isLive(track.slug, track.tool.slug) && (
+            <Link
+              href={`/${track.slug}/${track.tool.slug}`}
+              className="rounded-lg border border-zinc-200 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 shadow-xs hover:bg-zinc-50 max-sm:w-full max-sm:py-3 max-sm:text-center"
+            >
+              {track.tool.label} →
+            </Link>
+          )}
           <span className="text-sm text-zinc-500">
             {track.topics.length} lessons · basics to advanced · every lesson is interactive
           </span>

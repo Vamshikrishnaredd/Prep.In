@@ -2,7 +2,7 @@
 // from the drawing itself, and reported as kept, disputed or broken. Nothing here trusts what the builder meant to do.
 
 import { clearArea, countDoors, FLIGHT_TREADS, goodDoorCount, inset, shared, stoveSight } from "./floor";
-import { CAR_GATE, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreShares, crosses, distance, FLOOR_HEIGHT, KIND, LITRES_PER_PERSON, overlap, PEOPLE_PER_HOME, SUMP_DAYS } from "./geom";
+import { CAR_GATE, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreRect, centreShares, crosses, distance, FLOOR_HEIGHT, KIND, LITRES_PER_PERSON, overlap, PEOPLE_PER_HOME, SUMP_DAYS } from "./geom";
 import {
   areaAyadi,
   DOOR_CHOICE,
@@ -95,7 +95,7 @@ export function runChecks(plan: Plan): Check[] {
       isCar
         ? plan.stilt
           ? "The car drives in through the gate and stands under the house. Park it with the bonnet towards the north or east. The north-west is the tradition's first choice for vehicles and the north-east is never used."
-          : "The car stands just inside the gate. The tradition's first choice for a car is the north-west, but the car has to come in through the gate, and the gate belongs in the good half of the road side; so the car stands behind the gate, and never in the north-east. Park it with the bonnet towards the north or east."
+          : "The car stands just inside the gate. The gate is 12 ft wide: 9 ft for the car and a 3 ft way in beside it for people. The tradition's first choice for a car is the north-west, but the car has to come in through the gate, and the gate belongs in the good half of the road side; so the car stands behind the gate, and never in the north-east. Park it with the bonnet towards the north or east."
         : "Two-wheelers go in the north-west first, the south-east next, and never in the north-east.",
       "common",
     );
@@ -117,7 +117,7 @@ export function runChecks(plan: Plan): Check[] {
       "Entrance",
       good ? "ok" : choice.classical.includes(cp.n) || choice.modern.includes(cp.n) ? "info" : "warn",
       `Main door: ${SIDE[entry.side]} wall, pada ${cp.n} (${cp.deity})`,
-      `The centre of the door is ${ftIn(centre)} from the ${start} end of a ${ftIn(entry.wallLength)} wall (${pct(centre / entry.wallLength)} of the way). ` +
+      `The centre of the door is ${ftIn(centre)} from the ${start} end of the wall, which is ${ftIn(entry.wallLength)} long (${pct(centre / entry.wallLength)} of the way). ` +
         `The old text's result for this pada: ${cp.result.charAt(0).toLowerCase() + cp.result.slice(1)}. ` +
         `${read.uccha ? `It lies in the exalted half, ${UCCHA[entry.side].english}.` : `It lies outside the exalted half (${UCCHA[entry.side].english}).`} ` +
         `The opening covers ${shares}.`,
@@ -282,6 +282,15 @@ export function runChecks(plan: Plan): Check[] {
 
   /* ---------------------------------------------------------------- Centre */
   for (const f of distinct) {
+    // Furniture standing on the centre: heavy pieces are a fault, a dining table is disputed.
+    const centre = centreRect(house);
+    const onCentre = (types: Fixture["type"][]) => f.fixtures.filter((x) => types.includes(x.type) && overlap(x, centre) > CENTRE_SLIVER * centre.w * centre.h);
+    const heavy = onCentre(["bed", "wardrobe", "sofa"]);
+    const tables = onCentre(["table"]);
+    const names = (list: Fixture[]) => [...new Set(list.map((x) => (x.label ?? x.type).toLowerCase()))].join(", ");
+    if (heavy.length) add(`centre-heavy-${f.level}`, "Centre", "warn", `${tag(f)}Heavy furniture stands on the central ninth: ${names(heavy)}`, "The middle of the house is kept unloaded. This room is too tight to keep the piece clear of it: when you furnish, move it towards the south or west wall.", "common");
+    else if (f.fixtures.length) add(`centre-heavy-${f.level}`, "Centre", "ok", `${tag(f)}No heavy furniture stands on the central ninth`, "Beds, wardrobes and sofas are kept off the middle of the house; at most a corner of one touches it. Light furniture there is fine.", "common");
+    if (tables.length) add(`centre-table-${f.level}`, "Centre", "info", `${tag(f)}The dining table reaches the central ninth`, "Guides differ on a dining table in the middle of the house: one allows it and two avoid it. This hall has no other free place for it.", "common (three guides)");
     const shares = centreShares(f.rooms, house);
     const hall = shares.filter((s) => f.rooms.find((r) => r.id === s.id)?.group === "hall" || s.type === "terrace").reduce((a, s) => a + s.share, 0);
     const closed = shares.filter((s) => !(f.rooms.find((r) => r.id === s.id)?.group === "hall" || s.type === "terrace"));
@@ -357,7 +366,7 @@ export function runChecks(plan: Plan): Check[] {
       "Stairs and floors",
       outside.zone === "NE" || onHouse === "NE" ? "bad" : okCorner ? "ok" : "warn",
       `Outside staircase: ${ZONE[onHouse]} corner of the house front`,
-      `For a ${SIDE[facing]}-facing house the outside staircase goes at the ${rule.text}; it is never put in the north-east. On the plot it stands in the ${ZONE[outside.zone]}. ` +
+      `For ${facing === "E" ? "an" : "a"} ${SIDE[facing]}-facing house the outside staircase goes at the ${rule.text}; it is never put in the north-east. On the plot it stands in the ${ZONE[outside.zone]}. ` +
         `The first flight starts beside the main door and climbs towards the ${outside.climbs === "W" ? "west" : "south"}; at the half landing you turn right (clockwise seen from above).`,
       "common (three guides)",
     );
