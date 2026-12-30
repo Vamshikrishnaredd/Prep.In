@@ -2,7 +2,7 @@ import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Sec
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { AREA_AYADI, AYADI, GAJA_IN, HASTA_IN, YONIS, areaAyadi, areaAyadiOf, ayadi, ftIn, remainder } from "@/lib/vastu/rules";
+import { AREA_AYADI, AREA_AYADI_MORE, AYADI, GAJA_IN, HASTA_IN, WEEKDAYS, YONIS, areaAyadi, areaAyadiMoreOf, areaAyadiOf, ayadi, ftIn, remainder } from "@/lib/vastu/rules";
 import { AreaCalculator, NudgeTable, RemainderTrainer, SixFormulaCalculator } from "./widgets/ayadi-calculation";
 
 /** The manual's own example: 25 × 15 hastas. */
@@ -21,8 +21,16 @@ const inHastas = areaAyadi(houseL, houseB, HASTA_IN);
 /** A sample house for the six formulas. */
 const SIX_L = 30;
 const SIX_B = 22.5;
-const SIX_H = 10.5;
-const six = ayadi(SIX_L, SIX_B, SIX_H);
+const six = ayadi(SIX_L, SIX_B);
+
+/**
+ * The example the Vachaspatyam prints with the verse: an area of 203 square hastas. Its printed answers are aya 3, vara 7,
+ * amsha 3, dhana 4, rina 1, star 4, tithi 4, yoga 2, ayus 64. The e-text gives the sides as 27 and 7 hastas, which make 189,
+ * not 203; every printed step is worked on 203 (29 × 7), so the 27 is taken as a copying error.
+ */
+const PRINTED_AREA = 203;
+const printed = areaAyadiOf(PRINTED_AREA);
+const printedMore = areaAyadiMoreOf(PRINTED_AREA);
 
 /** A breadth-sum that leaves nothing over. */
 const ZERO_VALUE = 40;
@@ -70,8 +78,8 @@ export default function Lesson() {
           are read as a name, such as one of the eight <b>yonis</b> (the yoni is a type that goes with a direction and an animal or sign).
         </p>
         <p>
-          There is <b>no single agreed set</b>. Two families are in use: one works on length, breadth and height separately, and the other works on the
-          area. The results are the tradition&apos;s claims about a house, not facts of science. Ayadi says nothing about strength or safety: a licensed
+          There is <b>no single agreed set</b>. Two families are in use: one works on the length, the breadth and the distance all round the house separately, and the
+          other works on the area. The results are the tradition&apos;s claims about a house, not facts of science. Ayadi says nothing about strength or safety: a licensed
           engineer designs the structure, and the local building rules on setbacks and height come first.
         </p>
       </Section>
@@ -99,10 +107,16 @@ export default function Lesson() {
         />
       </Section>
 
-      <Section id="six" title="Six formulas on length, breadth and height" eyebrow="First method">
+      <Section id="six" title="Six formulas on length, breadth and perimeter" eyebrow="First method">
         <p>
-          This set is attributed to the Manasara, an old text on building. First turn each measurement into <b>hastas</b> (a hasta is a cubit of 24
-          angulas, or finger widths). Most guides take it as {HASTA_IN} inches. Other hasta sizes are also quoted.
+          This set is in the Manasara, an old South Indian text on building (chapter 9, lines 63 to 93, read in P. K. Acharya&apos;s English
+          translation). Aya and the star use the length. Vyaya and yoni use the breadth. Vara and tithi use the <b>perimeter</b>: the distance all
+          round the house, which is twice the length plus twice the breadth. Summary articles often give the height for these two; the text itself
+          does not, here or in its chapter on houses (35.396).
+        </p>
+        <p>
+          First turn each measurement into <b>hastas</b> (a hasta is a cubit of 24 angulas, or finger widths). Most guides take it as {HASTA_IN}{" "}
+          inches. Other hasta sizes are also quoted.
         </p>
         <CompareTable
           head={["Sum", "Uses", "Work", "How it is read"]}
@@ -114,9 +128,9 @@ export default function Lesson() {
           ])}
         />
         <p>
-          Example, worked by the page: a house {ftIn(SIX_L)} long, {ftIn(SIX_B)} broad and {ftIn(SIX_H)} high is {six.hastas.length} × {six.hastas.breadth} ×{" "}
-          {six.hastas.height} hastas. It gives Aya {six.aya}, Vyaya {six.vyaya}, Nakshatra {six.nakshatra}, Yoni {six.yoni.n} ({six.yoni.name}), Vara{" "}
-          {six.vara} and Tithi {six.tithi}. The yoni is {verdictWord(six.yoni.good)}, and Aya is {six.ayaBeatsVyaya ? "" : "not "}larger than Vyaya.
+          Example, worked by the page: a house {ftIn(SIX_L)} long and {ftIn(SIX_B)} broad is {six.hastas.length} × {six.hastas.breadth} hastas, and{" "}
+          {six.hastas.perimeter} hastas all round. It gives Aya {six.aya}, Vyaya {six.vyaya}, Nakshatra {six.nakshatra}, Yoni {six.yoni.n} ({six.yoni.name}),
+          Vara {six.vara} ({WEEKDAYS[six.vara - 1]}) and Tithi {six.tithi}. The yoni is {verdictWord(six.yoni.good)}, and Aya is {six.ayaBeatsVyaya ? "" : "not "}larger than Vyaya.
           {six.yoni.good && !six.ayaBeatsVyaya ? " So one size can pass one test and fail another." : ""}
         </p>
         <p className="text-sm">
@@ -132,14 +146,16 @@ export default function Lesson() {
         <SubHeading>The owner&apos;s star</SubHeading>
         <p>
           The Nakshatra number is read as one of the 27 stars, counted from Ashwini. Then there is one more step: the house star is compared with the
-          owner&apos;s birth star. Leave this to an astrologer.
+          owner&apos;s birth star. The verses of Vishvakarma say how: count from one star to the other and divide by nine. A remainder of 3, 5 or 7 is
+          bad, and so is the same star for the house and its owner. Leave the reading to an astrologer.
         </p>
       </Section>
 
       <Section id="area" title="Sums on the area, and the Telugu ఆయం" eyebrow="Second method">
         <p>
-          Later manuals multiply length by breadth first and work on the area. Sources differ on the full list. These six are quoted from a present-day
-          manual, the Bhavan Bhaskar. Other manuals add more sums (tithi, yoga, ayu), with multipliers and divisors that differ between printings.
+          The second family multiplies length by breadth first and works on the area. Its source is a Sanskrit verse of Vishvakarma. It was read as
+          the Vachaspatyam, a Sanskrit dictionary of 1873–84, quotes it from the Piyushadhara commentary on the Muhurta Chintamani. The verse has nine
+          sums. A present-day manual, the Bhavan Bhaskar, is quoted for the first six, shown here.
         </p>
         <CompareTable
           head={["Sum", "Work on the area", "How it is read"]}
@@ -150,6 +166,30 @@ export default function Lesson() {
           ])}
         />
 
+        <p>
+          The Narada Samhita names the same six in the same order and adds two readings: an odd aya is good and an even one is bad, and a house does
+          well when dhana is larger than rina.
+        </p>
+        <SubHeading>The last three sums of the verse</SubHeading>
+        <CompareTable
+          head={["Sum", "Work on the area", "How it is read"]}
+          rows={AREA_AYADI_MORE.map((f) => [
+            <span key="n"><b>{f.name}</b> ({f.meaning})</span>,
+            <span key="w" className="whitespace-nowrap">× {f.times} ÷ {f.mod}</span>,
+            f.good,
+          ])}
+        />
+        <p>
+          The dictionary prints a worked example on an area of {PRINTED_AREA} square hastas, and this page&apos;s sums give the same nine answers:
+          aya {printed.aya}, vara {printed.vara}, amsha {printed.amsha}, dhana {printed.dhana}, rina {printed.rina}, star {printed.nakshatra}, tithi{" "}
+          {printedMore.tithi}, yoga {printedMore.yoga} and ayus {printedMore.ayus}. (The copy that was read gives the sides as 27 and 7 hastas. Those
+          make 189, not {PRINTED_AREA}; 29 × 7 makes {PRINTED_AREA}, and every printed step is worked on {PRINTED_AREA}, so the 27 looks like a
+          copying error.)
+        </p>
+        <p>
+          The same passage says when the check applies: to a house of more than 11 and up to 32 hastas ({ftIn((11 * HASTA_IN) / 12)} to{" "}
+          {ftIn((32 * HASTA_IN) / 12)} at {HASTA_IN} inches a hasta). Beyond that it need not be made, and it is not made when an old house is repaired.
+        </p>
         <SubHeading>The manual&apos;s own example</SubHeading>
         <p>
           A house of {MANUAL_L} × {MANUAL_B} hastas has an area of {manual.area} square hastas. The sums give <b>dhana {manual.dhana}</b>,{" "}
@@ -201,12 +241,14 @@ export default function Lesson() {
               "One source uses the outer foundation size. The commentator Utpala uses the inside length and breadth. For the Telugu ఆయం, people count the outer wall thickness in full, in half or not at all.",
               "Inside, outside, or half the wall?",
             ],
-            ["The list of sums", "Texts and manuals differ. One guide uses length instead of height for tithi.", "Which sums must pass?"],
+            ["The list of sums", "Texts and manuals differ. The Manasara itself takes vyaya from the breadth in one chapter and from the length in another.", "Which sums must pass?"],
           ]}
         />
         <p>
-          The good weekdays (vara) could not be confirmed from the sources opened for this lesson. Lists of good shares (amsha) differ between sources.
-          So this lesson gives a verdict only on the yoni, on aya against vyaya, and on dhana against rina.
+          The good weekdays (vara) differ a little between the texts. The Manasara names Monday, Wednesday, Thursday and Friday. The verses of
+          Vishvakarma and the Narada Samhita rule out Sunday and Tuesday, for fear of fire. On Saturday the Vishvakarma passage is in two minds: some
+          praise it, it says, but it brings fear of thieves. The share (amsha) is read by an astrologer. So this lesson gives a verdict on the yoni, on
+          aya against vyaya, on dhana against rina, and on the Manasara&apos;s weekday.
         </p>
         <Trap
           title="a house size is simply lucky or unlucky"
@@ -247,7 +289,7 @@ export default function Lesson() {
         <KeyIdeas
           items={[
             { title: "Remainder", body: "Divide, drop the whole part, keep what is left. Zero counts as the divisor." },
-            { title: "Six formulas", body: "Length, breadth and height in hastas. Aya must be larger than Vyaya. Odd yoni is good." },
+            { title: "Six formulas", body: "Length, breadth and perimeter in hastas. Aya must be larger than Vyaya. Odd yoni is good." },
             { title: "Area sums", body: "Work on length × breadth. Dhana should be larger than Rina. × 9 ÷ 8 names the yoni." },
             { title: "Telugu ఆయం", body: "Gajas, × 9, ÷ 8. Good: Dhwaja (1), Simha (3), Vrishabha (5), Gaja (7)." },
             { title: "Limits", body: "Fix the unit and the measuring line first. Texts differ, and inches matter." },
@@ -284,9 +326,10 @@ export default function Lesson() {
       />
 
       <Callout kind="note" title="Where this comes from">
-        The six formulas are the set attributed to the Manasara. The area sums are from later manuals, as quoted for the Bhavan Bhaskar. The Telugu ఆయం
-        is from one Telugu-language web page. The rest comes from present-day web guides and essays on Ayadi. Good weekdays could not be confirmed, so
-        they are not listed.
+        The six formulas were checked in the Manasara (chapters 9 and 35, in P. K. Acharya&apos;s English translation). The area sums, the three
+        further sums, the worked example and the 11 to 32 hasta limit were read in Sanskrit, in verses of Vishvakarma that the Vachaspatyam quotes
+        under “griha”. The Narada Samhita (chapter 31) was read in Sanskrit for the names and the odd-and-even rule. The Telugu ఆయం is from one
+        Telugu-language web page. The rest comes from present-day web guides and essays on Ayadi.
       </Callout>
     </>
   );

@@ -1,9 +1,9 @@
-import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } from "@/components/lesson/blocks";
+import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { C } from "@/components/viz/colors";
-import { DOOR_CENTRE, PADAS, UCCHA, ftIn, padaAt, padaRange } from "@/lib/vastu/rules";
+import { DOOR_CENTRE, DOOR_CHOICE, DOOR_TEXTS, PADAS, UCCHA, ftIn, padaAt, padaRange } from "@/lib/vastu/rules";
 import type { Side } from "@/lib/vastu/types";
 import { DoorFinder, DoorStrip, EightOrNine, PadaRing } from "./widgets/main-door-and-gate";
 
@@ -91,8 +91,9 @@ export default function Lesson() {
           favoured half of a side. The other half is <strong>neecha</strong> (నీచ, debilitated).
         </p>
         <p>
-          The 32 positions come from the Brihat Samhita, a 6th century text. The halves come from Telugu practice. The two do
-          not always agree, so a careful builder checks both.
+          The 32 positions come from the Brihat Samhita, a 6th century text. Four more old texts use the same 32 positions and
+          name their own good ones. The halves come from Telugu practice; no old text that was read has them. The two do not
+          always agree, so a careful builder checks both.
         </p>
       </Section>
 
@@ -117,6 +118,32 @@ export default function Lesson() {
           ])}
           caption="The lists differ at south 3 and west 3 (bad in the old text) and at west 5 (good in the old text, left out today). East 2 is the text's lesser result."
         />
+        <SubHeading>The same wall in four more old texts</SubHeading>
+        <p>
+          The Brihat Samhita is not the only old text with a door list. Three more were read in Sanskrit, and the Manasara in
+          English. The numbers are the same positions, counted the same way.
+        </p>
+        <CompareTable
+          head={["Text", "North", "East", "South", "West"]}
+          rows={DOOR_TEXTS.map((t) => [
+            <span key="t">
+              {t.text} <span className="whitespace-nowrap text-zinc-500">({t.ref})</span>
+            </span>,
+            ...SIDES.map((side) => t.good[side].join(", ")),
+          ])}
+          caption="The Mayamata and the Manasara name one place for the door on each side, where the others list every good position."
+        />
+        <p>
+          Two things follow. First, the positions this lesson ends on (north {DOOR_CHOICE.N.both.join(", ")}, east{" "}
+          {DOOR_CHOICE.E.both.join(" and ")}, south {DOOR_CHOICE.S.both.join(", ")}, west {DOOR_CHOICE.W.both.join(", ")}) are each
+          counted good by at least three of these five texts. Second, present-day lists are not without old support where
+          they leave the Brihat Samhita: the Matsya Purana names south 3, and the Narada Samhita names west 3.
+        </p>
+        <p>
+          Two more texts were read and are left out of the table. The Agni Purana has two door lists that disagree with each
+          other, and one of them is damaged. The Garuda Purana (1.46.36–37) confirms how the positions are counted: eight to
+          a side, each side from its own corner.
+        </p>
         <Trap
           title="I can count the positions from either end of the wall"
           wrong={`South wall, ${EXAMPLE_WALL} ft: take position 4 from the south-west corner. That spot is really ${southWrongPada.deity}, and the text's result there is "${southWrongPada.result}".`}
@@ -194,9 +221,9 @@ export default function Lesson() {
       <Section id="rules" title="Rules for the door and the gate" eyebrow="Practical">
         <p>Most present-day guides give these rules for the main door:</p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>It is the largest door in the house.</li>
+          <li>It is the largest door in the house. The old text says the same: no other door should outdo it (Brihat Samhita 53.82).</li>
           <li>It opens inwards and clockwise (hinged on the right as you enter).</li>
-          <li>Its height is about twice its width. The old text gives this 2 : 1 proportion.</li>
+          <li>Its height is about twice its width. The old text gives this 2 : 1 proportion, and so do the Narada Samhita and the Garuda Purana.</li>
           <li>It is not at the exact corner of the house.</li>
           <li>
             Count doors in even numbers, and windows separately in even numbers. Avoid 10. Two guides also avoid multiples of 8.
@@ -211,7 +238,17 @@ export default function Lesson() {
         </p>
         <Callout kind="example" title="What stands in front (dwara vedha)">
           A road running at the door or gate, a tree, a corner, a well, a pillar or a drain in front is counted as an
-          obstruction. The old text says it does no harm if it is farther away than twice the height of the house.
+          obstruction. The old text says it does no harm if it is farther away than twice the height of the house. The Matsya
+          Purana (255.10–14) gives the same list and the same limit. Both name the road first: a road that runs straight at the
+          door brings ruin.
+        </Callout>
+        <Callout kind="pitfall" title="A door above a door">
+          The old texts have one door rule for a house with upper floors: a door above a door is not auspicious (Brihat Samhita
+          53.80). The Matsya Purana (255.16) is harsher and calls it the mouth of Death. Both verses stand in the passage on the
+          doors of a house, beside the rules for the main door. The texts do not say whether inside doors are meant as well, so
+          the plan maker checks the entrances only. Where every floor is a home entered at the same place, the entrance doors
+          do stand one above the other, and the plan maker marks that Look again. The present-day guides that were read do not
+          mention this rule.
         </Callout>
         <p>Vastu does not cover structure or safety. An engineer designs the structure, and local building rules come first.</p>
         <QuickCheck
@@ -232,6 +269,8 @@ export default function Lesson() {
             { front: "Why is the rule applied to the door's centre line?", back: "The door is often wider than one position, so its edges must fall in the neighbour." },
             { front: "Why can two Vastu experts name different good positions?", back: "Some cut a wall in eight, some in nine. Lists differ too, and Telugu practice adds the exalted half." },
             { front: "Are positions 3 and 4 good on all four sides?", back: "No. Present-day lists accept south 3 and west 3, but the old text calls both bad." },
+            { front: "Which old texts were read for the door positions?", back: "Brihat Samhita, Matsya Purana, Narada Samhita, Mayamata and Manasara. The agreed spots are good in at least three of the five." },
+            { front: "What do the old texts say about a door above a door?", back: "It is not auspicious (Brihat Samhita 53.80; Matsya Purana 255.16). Keep an upper-floor entrance off the line of the main door below." },
             { front: "Is the exact middle of the wall the safest spot?", back: "Most guides avoid the exact middle. One Telugu column allows it. Stay inside the agreed band, which stops short of the middle." },
             { front: `${EXAMPLE_WALL} ft north wall: where is position 5?`, back: `${north5} from the north-west corner, just east of the middle.` },
           ]}
@@ -253,6 +292,7 @@ export default function Lesson() {
             { title: "Agreed spots", body: `North: Soma (5). East: Jayanta and Indra (3, 4). South: ${PADAS.S[3].deity} (4). West: Varuna (5).` },
             { title: "Centre line", body: "Judge the door by its centre, not its edges." },
             { title: "Door rules", body: "Largest door, opens inwards and clockwise, about twice as high as wide, not at a corner." },
+            { title: "Other old texts", body: "Four more list good positions. The agreed spots are good in at least three of five. No door directly above the main door." },
           ]}
         />
       </Section>
@@ -273,6 +313,11 @@ export default function Lesson() {
             a: "Present-day lists count south 3 as good, but the old text calls it bad (loss of standing). Position 4 is accepted by both.",
           },
           {
+            level: "Medium",
+            q: "One consultant follows the Matsya Purana for a south door and another the Brihat Samhita. Which positions will each name?",
+            a: `The Matsya Purana names south 3 and 5 (${PADAS.S[2].deity} and ${PADAS.S[4].deity}). The Brihat Samhita names south 4 (${PADAS.S[3].deity}) and calls 3 bad; the Narada Samhita, the Mayamata and the Manasara also name 4. So ask which text a consultant follows.`,
+          },
+          {
             level: "Hard",
             q: "A 40 ft east wall. Where can the centre of the main door go so that all readings agree?",
             a: `Measure from the north-east corner: ${bandText("E")} of 40 ft, which is ${ftIn(DOOR_CENTRE.E[0] * 40)} to ${ftIn(DOOR_CENTRE.E[1] * 40)}.`,
@@ -288,8 +333,11 @@ export default function Lesson() {
       <Callout kind="note" title="Where this comes from">
         The 32 positions, the 2 : 1 door proportion and the twice-the-height rule are from the Brihat Samhita, chapter 53
         (Varahamihira), in N. C. Iyer&apos;s translation. The 32 door results were checked against the Sanskrit text, which
-        is followed where the two differ. The exalted halves come from Telugu-language practice, as taught in
-        Telugu Vastu columns. The door and gate rules are those repeated by present-day Vastu guides.
+        is followed where the two differ. The other door lists were read in Sanskrit: Matsya Purana 255, Narada Purana
+        1.56 (which carries the Narada Samhita&apos;s house rules) and Mayamata 27. The Manasara (chapters 36 and 38) was read
+        in P. K. Acharya&apos;s English translation. The exalted halves come from Telugu-language practice, as taught in
+        Telugu Vastu columns; they were found in no old text. The door and gate rules are those repeated by present-day
+        Vastu guides.
       </Callout>
     </>
   );

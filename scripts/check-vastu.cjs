@@ -311,6 +311,26 @@ function rules() {
   eq("areaAyadiOf(375)", [a.dhana, a.rina, a.aya, a.nakshatra, a.vara, a.amsha], [12, 5, 7, 3, 1, 9]);
   eq("areaYoni(33, 27, gaja)", R.areaYoni(33, 27, R.GAJA_IN).name.split(" ")[0], "Simha");
   eq("areaAyadi(14, 11, 12).yoni", R.areaAyadi(14, 11, 12).yoni.name.split(" ")[0], "Dhuma");
+  // Checked against the old texts (docs/vastu-facts.md, section 14).
+  {
+    // The worked example printed with the verse of Vishvakarma (Vachaspatyam, under "griha"): an area of 203 square hastas.
+    const v = R.areaAyadiOf(203);
+    const m = R.areaAyadiMoreOf(203);
+    eq("Vishvakarma verse, printed example on 203", [v.aya, v.vara, v.amsha, v.dhana, v.rina, v.nakshatra, m.tithi, m.yoga, m.ayus], [3, 7, 3, 4, 1, 4, 4, 2, 64]);
+    eq("printed example: vara 7 is Saturday", R.WEEKDAYS[v.vara - 1], "Saturday");
+    // Manasara 9.63-93: aya and star from the length, vyaya and yoni from the breadth, vara and tithi from the perimeter.
+    eq("six formulas: what each sum uses", R.AYADI.map((f) => f.of), ["length", "breadth", "length", "breadth", "perimeter", "perimeter"]);
+    const six = R.ayadi(30, 22.5);
+    eq("ayadi(30, 22.5) in hastas", [six.hastas.length, six.hastas.breadth, six.hastas.perimeter], [20, 15, 70]);
+    eq("ayadi(30, 22.5) six sums", [six.aya, six.vyaya, six.nakshatra, six.yoni.n, six.vara, six.tithi], [4, 5, 25, 5, 7, 30]);
+    // The plan maker's door positions against the five old door lists.
+    eq(
+      "door choice: old texts that count each position good",
+      ["N", "E", "S", "W"].map((s) => R.DOOR_CHOICE[s].both.map((n) => R.DOOR_TEXTS.filter((t) => t.good[s].includes(n)).length)),
+      [[3], [3, 5], [4], [3]],
+    );
+    eq("every room and site rule carries its old-text note", [...R.ROOM_RULES, ...R.SITE_RULES].filter((r) => !r.old || r.old.length < 20).map((r) => r.kind), []);
+  }
   eq("stairSteps(10.5).risers", R.stairSteps(10.5).risers, 21);
   eq("stairSteps(10.5).riserIn", R.stairSteps(10.5).riserIn, 6);
   eq("stairSteps(9.5).risers", R.stairSteps(9.5).risers, 19);

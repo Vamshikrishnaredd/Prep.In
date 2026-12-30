@@ -41,7 +41,9 @@ export default function Lesson() {
       <Section id="bed" title="The bed" eyebrow="Bedroom">
         <p>
           &quot;Head to the south&quot; means this: <strong>the head end of the bed is at the south wall, so the sleeper&apos;s feet
-          point north</strong>. That is the best position. East is the second choice. North is never used.
+          point north</strong>. That is the best position. East is the second choice. North is never used. A second old text
+          agrees on the first two: the Vishnu Purana (3.11.112) commends the head to the east or the south and says the reverse
+          brings illness.
         </p>
         <p>The bedroom ({ROOM_RULE.bed.telugu}) has a few more rules that present-day guides give:</p>
         <ul className="list-disc space-y-1 pl-5">
@@ -121,7 +123,10 @@ export default function Lesson() {
             Hall ({ROOM_RULE.living.telugu}): the sofa and heavy furniture go on the south and west walls, so people face north or
             east. The TV goes in the south-east or on the east wall.
           </li>
-          <li>Dining: people face east or north.</li>
+          <li>
+            Dining: people face east or north. The Manu Smriti (2.52) names a result for every side when eating and forbids none:
+            east long life, south fame, west wealth, north truth.
+          </li>
           <li>Study ({ROOM_RULE.study.telugu}): the reader faces east or north.</li>
         </ul>
         <SubHeading>Locker, mirrors and clocks</SubHeading>
@@ -199,6 +204,7 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         The bed-head ban on north and west is from the Brihat Samhita, chapter 53, verse 124, in N. C. Iyer&apos;s translation. The
+        Vishnu Purana (3.11.112) and the Manu Smriti (2.52) were read in Sanskrit. The
         other rules here come from present-day Vastu guides, and some rest on only one or two of them. They are a tradition&apos;s
         rules, not proven science. They do not cover structure or safety: an engineer designs the building, and local building
         rules come first.

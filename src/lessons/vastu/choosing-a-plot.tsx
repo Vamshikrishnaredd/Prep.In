@@ -2,7 +2,7 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, Sub
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { SQFT_PER_SQYD } from "@/lib/vastu/rules";
+import { SQFT_PER_SQYD, STREET_FOCUS_OLD } from "@/lib/vastu/rules";
 import { RoadSides, ShapeTester, SoilTests, StreetFocusBoard } from "./widgets/choosing-a-plot";
 
 const COMMON_PLOTS: [number, number][] = [
@@ -64,6 +64,12 @@ export default function Lesson() {
           north-east (ఈశాన్యం) is good. A bulge anywhere else is bad. Any cut corner is bad, and a cut north-east is the
           worst. One guide also has a finer list of half-corner bulges; other sources do not, so it is left out here.
         </p>
+        <p>
+          That rule is about the shape of the plot. Adding to a finished house is a different matter, and there the old texts
+          are stricter. The Brihat Samhita (53.116–117) and the Matsya Purana (256.28–33) want a house enlarged equally on all
+          sides. The Brihat Samhita allows the east or the north if only one side can grow, yet it names a bad result for
+          each of the four sides. The Matsya Purana names one for all eight directions, the north-east included: loss of food.
+        </p>
         <ShapeTester />
         <Trap
           title="A bulge is extra land, so it is always a bonus"
@@ -96,6 +102,11 @@ export default function Lesson() {
           on all sides”. The Sanskrit words there speak of the house growing equally on all sides, so these lessons read
           them as being about extending a house, not about levelling its ground. The text also ties the direction of
           slope to a person&apos;s varna (verse 91). That is history, not a rule to follow.
+        </p>
+        <p>
+          Four more old texts give the same direction. The Narada Samhita, the Matsya Purana, a verse of Vishvakarma and the
+          Samarangana Sutradhara count a fall to the north, the east or the north-east as good and a fall to the other sides
+          as bad. The first lesson has the table.
         </p>
         <p>
           Against the road: one source says the road should be lower than your site. Another says that if the plot is lower
@@ -150,6 +161,9 @@ export default function Lesson() {
           the north side, the north half of the east side, the east half of the south side and the north half of the west
           side. Turn on the shading to see it. A dead-end plot is avoided unless the road hits a good half.
         </p>
+        <Callout kind="note" title="What the old texts say">
+          {STREET_FOCUS_OLD}
+        </Callout>
       </Section>
 
       <Section id="surroundings" title="What stands around and in front" eyebrow="Neighbours">
@@ -183,6 +197,7 @@ export default function Lesson() {
             { front: "Refill test: earth is left over, just enough, or too little?", back: "Left over = good. Just enough = middling. Too little = bad (verse 92)." },
             { front: "Why do the four good street hits make sense together?", back: "They are the four exalted halves: east half of north and south sides, north half of east and west sides." },
             { front: "Is a south-facing plot forbidden?", back: "No. It is ranked last, but the old text gives a good door position on the south side too." },
+            { front: "Do the old texts have good and bad street hits?", back: "No. They speak only of a road that runs straight at the door, and count it as ruinous. The list of good hits is present-day and Telugu practice." },
             { front: "House 20 ft high. Beyond what distance is a tree in front harmless?", back: "More than 40 ft: twice the height of the house (verse 76)." },
           ]}
         />
@@ -222,7 +237,8 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         The Brihat Samhita of Varahamihira (6th century), chapter 53, in N. C. Iyer&apos;s 1884 translation; the Manasara in
-        English translation; Telugu newspaper columns on street focus and the exalted halves; and present-day Vastu guides
+        English translation; the Matsya Purana (255.10–14, on what stands in front of the door) and four old texts on the
+        slope of the ground, read in Sanskrit; Telugu newspaper columns on street focus and the exalted halves; and present-day Vastu guides
         from builders, property portals and consultants. These are a tradition&apos;s rules. Its results are its own claims,
         not proven science.
       </Callout>

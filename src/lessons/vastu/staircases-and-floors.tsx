@@ -83,6 +83,10 @@ export default function Lesson() {
           ]}
           caption="The middle of the west side or of the south side satisfies both views. That is why the map above rates the south and the west Best and the south-west corner only Good."
         />
+        <p>
+          The old texts do not settle this. None that was read says on which side of the house a staircase stands. The south and west sides come
+          from present-day guides and Telugu practice.
+        </p>
         <Callout kind="tip" title="Under the stairs">
           {STAIRS.under}
         </Callout>
@@ -91,6 +95,10 @@ export default function Lesson() {
       <Section id="climb-count" title="Climb, turn and step count" eyebrow="Stairs">
         <p>
           {STAIRS.climb} <em>Clockwise</em> here means as seen from above: you turn to your right as you go up. Spiral stairs are avoided.
+        </p>
+        <p>
+          Two stair rules have an old text behind them. The Mayamata, the main South Indian text on building, says the steps are odd in number
+          (21.94) and that the climb turns clockwise; the reverse, it says, brings ruin (21.95).
         </p>
         <ClimbAndTurn />
         <QuickCheck
@@ -103,7 +111,8 @@ export default function Lesson() {
         <p>
           The <strong>riser</strong> is the height of one step. The <strong>tread</strong> is the flat part your foot stands on. The Vastu rule is
           about the count. Make it an <strong>odd</strong> number. An odd number never ends in zero, which the guides also ask for. One tradition
-          adds: divided by three it should leave two, counting each floor on its own.
+          adds: divided by three it should leave two, counting each floor on its own. That extra rule is in no old text that was read: the Mayamata
+          asks only for an odd number.
         </p>
         <p>The sources do not fully agree. {STAIRS.conflict}</p>
         <p>
@@ -171,7 +180,11 @@ export default function Lesson() {
           <li>
             Do not place a toilet above or below the kitchen or pooja room.
           </li>
-          <li>No rule was found for where an upper floor&apos;s own entrance door should be.</li>
+          <li>
+            No rule was found for where an upper floor&apos;s own entrance door should be, with one exception. The old texts count a
+            door directly above a door as a fault (Brihat Samhita 53.80; Matsya Purana 255.16). So where each floor is a home
+            of its own, the upper entrance should not stand over the entrance below.
+          </li>
         </ul>
         <UpperFloorQuarters />
         <Callout kind="note" title="Flats">
@@ -221,6 +234,7 @@ export default function Lesson() {
             { front: "Which sides suit an inside staircase?", back: "South or west. Never the north-east or the centre. It should not touch the north or east outer walls." },
             { front: "Which way should the stairs climb and turn?", back: "Climb towards the south or west (start at the north or east end), and turn clockwise: to your right." },
             { front: "What is the step-count rule?", back: "An odd number, which also means it never ends in zero. One tradition also wants remainder 2 when divided by 3: 11, 17, 23." },
+            { front: "Which stair rules are in an old text?", back: "Two, both in the Mayamata (21.94–95): an odd number of steps and a clockwise climb. The side of the house and the divide-by-three rule are not." },
             { front: "How many 6 in steps does a floor of 10 ft 6 in need?", back: "10 ft 6 in = 126 in. 126 ÷ 6 = 21 steps: an odd count. A 6 in step is well within the code figure of 190 mm (about 7.48 in)." },
             { front: "Why not a floor of exactly 10 ft with 6 in steps?", back: "120 ÷ 6 = 20 steps: even, and it ends in zero. Use 9 ft 6 in (19 steps), 10 ft 6 in (21) or 11 ft 6 in (23)." },
             { front: "Is every odd count accepted by all traditions?", back: "No. 15 and 21 are odd and some guides suggest them, but they leave no remainder when divided by 3." },
@@ -233,7 +247,7 @@ export default function Lesson() {
           items={[
             { href: "/vastu/room-placement", title: "Rooms by zone", why: "The staircase is one row of the same fit table as every room." },
             { href: "/vastu/site-layout", title: "Placing the house on the plot", why: "The same idea, open on the north and east, heavy on the south and west." },
-            { href: "/vastu/construction-sequence", title: "Order of construction", why: "In present-day practice the south-west also rises first while you build. The old text starts at the north-east." },
+            { href: "/vastu/construction-sequence", title: "Order of construction", why: "In present-day practice the south-west also rises first while you build. The old text lays its first stone at the south-east." },
             { href: "/vastu/house-plan-maker", title: "House plan maker", why: "See the staircase rule applied to your own plot." },
           ]}
         />
@@ -281,8 +295,9 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         The stair, floor and balcony rules come from present-day Indian building and Vastu guides and a Telugu-language guide on stairs (TeluguOne).
-        Some roof points come from a single book, and the sizes from summaries of the National Building Code of India. No verse of the Brihat
-        Samhita, the oldest text these lessons use, is relied on for the stair rules. The 6 in step is the working size this site uses, not a Vastu
+        Some roof points come from a single book, and the sizes from summaries of the National Building Code of India. The Brihat Samhita, the
+        oldest text these lessons use, has no stair rule. The odd count and the clockwise climb are in the Mayamata (21.94–95), which was read in
+        Sanskrit; no old text that was read gives the side of the house or the divide-by-three rule. The 6 in step is the working size this site uses, not a Vastu
         rule. Results that the tradition promises are its own claims, not proven science.
       </Callout>
     </>

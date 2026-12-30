@@ -2,7 +2,7 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } fr
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { DIRECTION, MANDALA_INNER, mandalaCell, mandalaTextCell } from "@/lib/vastu/rules";
+import { CENTRE_OLD, DIRECTION, MANDALA_INNER, mandalaCell, mandalaTextCell } from "@/lib/vastu/rules";
 import { CentreSort, FoldBoard, GridChoice, MandalaBoard } from "./widgets/vastu-purusha-mandala";
 
 const IDX = Array.from({ length: 9 }, (_, i) => i);
@@ -88,6 +88,42 @@ export default function Lesson() {
         <p>The rest of this lesson uses the {TOTAL}-square plan.</p>
       </Section>
 
+      <Section id="deities" title={`The ${DEITIES} deities: who they are and how they split`} eyebrow="Who and where">
+        <p>
+          The {DEITIES} deities are the gods of the story: the ones who pressed the Vastu Purusha down and then stayed on him. Each one holds the
+          part of the ground he sits on. So every square of a plan belongs to one of them. The tradition reads a door, a room or a pillar in a
+          square by the god who holds that square.
+        </p>
+        <p>
+          They split into two groups by where they sit: <strong>{OUTER} on the edge</strong> and <strong>{INNER_NAMES} inside</strong>.
+        </p>
+        <CompareTable
+          head={["Group", "How many", "Where they sit", "What the group is used for"]}
+          rows={[
+            ["Outer ring", `${OUTER} = 4 sides × 8`, "On the edge squares, eight to each side", `The ${OUTER} door positions`],
+            [
+              "Inside",
+              `${INNER_NAMES} = 1 + ${SIDE_FOUR.length} + ${CORNER_PAIRS.length * 2}`,
+              "Brahma in the middle, one god on each of his four sides, and two at each inner corner",
+              "The open centre and the zones for rooms",
+            ],
+          ]}
+        />
+        <CompareTable
+          head={["Inside deity", "Place"]}
+          rows={[
+            ["Brahma", "The middle"],
+            ...SIDE_FOUR.map((m) => [m.names[0], m.where.charAt(0).toUpperCase() + m.where.slice(1)]),
+            ...CORNER_PAIRS.map((m) => [m.names.join(" and "), m.where.charAt(0).toUpperCase() + m.where.slice(1)]),
+          ]}
+          caption={`1 + ${SIDE_FOUR.length} + ${CORNER_PAIRS.length * 2} = ${INNER_NAMES} inside. With the ${OUTER} on the ring that makes ${DEITIES}.`}
+        />
+        <p>
+          Other old texts give the same count. The Garuda Purana (1.46) says it in so many words: thirty-two gods outside and thirteen inside.
+          The Agni Purana lists the same deities on both the {TOTAL}-square and the 64-square plan.
+        </p>
+      </Section>
+
       <Section id="outer-ring" title={`The outer ring: ${OUTER} squares`} eyebrow="The edge">
         <p>
           The text names {DEITIES} deities in all: {OUTER} on the outer ring and {INNER_NAMES} inside. On the ring there are eight names for each side.
@@ -149,6 +185,9 @@ export default function Lesson() {
           tank. Light furniture or a courtyard is fine. Guides disagree on a dining table and on pillars. Keeping both out of the middle satisfies every
           view.
         </p>
+        <Callout kind="note" title="What the old texts say about the centre">
+          {CENTRE_OLD}
+        </Callout>
         <CentreSort />
         <Trap
           title="An open centre means a completely empty, roofless courtyard"
@@ -197,6 +236,8 @@ export default function Lesson() {
             { front: "How many deities, and how are they split?", back: `${DEITIES} in all: ${OUTER} on the outer ring and ${INNER_NAMES} inside.` },
             { front: "Where does the head of the Vastu Purusha lie?", back: "In the north-east (ఈశాన్యం). He lies face down." },
             { front: "How big is the Brahmasthana?", back: `${BRAHMA} of the ${TOTAL} squares, or 4 of 64. It is the centre.` },
+            { front: "Who are the 45 deities?", back: "The gods who pressed the Vastu Purusha down and stayed on him. Each holds the part of the ground he sits on, so each square of a plan has its god." },
+            { front: "How do the 45 deities split?", back: "32 on the edge, eight to a side: the door positions. 13 inside: Brahma, one god on each of his four sides, and two at each inner corner (1 + 4 + 8)." },
             { front: "Why is the outer ring 32 squares and not 4 × 9 = 36?", back: "The four corners would be counted twice. Each side owns eight names; its ninth square starts the next side." },
             { front: "Why does the outer ring matter for the main door?", back: "Each outer position (pada) has a door result in the old text, so the ring is used to choose where the door goes." },
             { front: "Must the centre be completely empty?", back: "No. Light furniture or a courtyard is fine. Keep out toilet, stairs, kitchen, store, heavy furniture, pit and tank." },
@@ -239,7 +280,8 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer’s 1884 translation, checked against the Sanskrit text for the squares each deity
-        holds; and present-day Vastu guides and “32 entrance” lists for the rules about the centre and the door. Vastu does not cover structure, safety or the law: a licensed engineer designs the structure, and local building rules come first.
+        holds; the Garuda Purana (1.46), the Agni Purana (105 and 246) and the Narada Purana (1.56.554–556), read in Sanskrit, for the count of
+        deities and the centre; the Mayamata (27.96) for the open court; and present-day Vastu guides and “32 entrance” lists for the rules about the centre and the door. Vastu does not cover structure, safety or the law: a licensed engineer designs the structure, and local building rules come first.
       </Callout>
     </>
   );

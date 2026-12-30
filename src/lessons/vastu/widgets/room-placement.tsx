@@ -66,6 +66,9 @@ export function RoomFitExplorer() {
             <strong>Guides disagree:</strong> no disagreement is recorded for this room.
           </p>
         )}
+        <p>
+          <strong>Old texts:</strong> {room.old}
+        </p>
         <p className="text-zinc-500">
           <strong>Basis:</strong> {room.basis}. (BS = Brihat Samhita; common = most guides that were opened.)
         </p>
@@ -99,6 +102,10 @@ export function ConflictExplorer() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
           <div className="font-semibold text-zinc-900">The other view</div>
           <p className="mt-1">{room.conflict}</p>
+        </div>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 sm:col-span-2">
+          <div className="font-semibold text-zinc-900">What the old texts say</div>
+          <p className="mt-1">{room.old}</p>
         </div>
       </div>
       <div className="mt-4">

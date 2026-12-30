@@ -284,14 +284,21 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 ## 10. Ayadi (lesson `ayadi-calculation`)
 
 - Ayadi (ఆయాది) tests the size of a house with sums. Two families exist; there is no single agreed set.
-- **Six formulas on length, breadth and height** (attributed to the Manasara): `AYADI`. Measure in hastas (`HASTA_IN`: a
-  hasta of 24 angulas, taken as 18 in; other hasta sizes are quoted). A remainder of zero counts as the divisor. Aya
-  (income) must exceed Vyaya (expense). Yoni: odd is good (`YONIS`). One guide uses the length for tithi. Outer
-  foundation size is used [one]; the commentator Utpala uses the inside length × breadth [one].
-- **Sums on the area** (attributed to later manuals; sources differ): aya or yoni = area × 9 ÷ 8; dhana = × 8 ÷ 12;
-  rina = × 3 ÷ 8 (dhana should exceed rina); nakshatra = × 8 ÷ 27; vara = × 9 ÷ 7; amsha = × 6 ÷ 9; tithi = × 8 ÷ 30 or
-  ÷ 15; yoga = × 4 ÷ 27; ayu = × 8 ÷ 120 or × 9 ÷ 12. The first six are in code as `AREA_AYADI`, worked by `areaAyadi(lengthFt, breadthFt, unitIn)` and
-  `areaAyadiOf(area)`; `areaYoni` returns the yoni alone. A check that was worked by hand against the manual's own example:
+- **Six formulas on length, breadth and perimeter** (Manasara 9.63–93 and 35.396–398, read in Acharya's English
+  translation; see section 14): `AYADI`. Aya and the star use the length, vyaya and yoni the breadth, **vara and tithi
+  the perimeter** (twice the length plus twice the breadth). Summary articles give the height for the last two; the
+  text does not, and the site no longer does (corrected 30 December 2026). Measure in hastas (`HASTA_IN`: a hasta of 24
+  angulas, taken as 18 in; other hasta sizes are quoted). A remainder of zero counts as the divisor. Aya (income) must
+  exceed Vyaya (expense). Yoni: odd is good (`YONIS`). Good weekdays in the Manasara: Monday, Wednesday, Thursday,
+  Friday (`GOOD_VARA`). Outer foundation size is used [one]; the commentator Utpala uses the inside length × breadth
+  [one].
+- **Sums on the area** (a nine-sum verse of Vishvakarma, read in Sanskrit as the Vachaspatyam quotes it; see section
+  14): aya or yoni = area × 9 ÷ 8; dhana = × 8 ÷ 12; rina = × 3 ÷ 8 (dhana should exceed rina); nakshatra = × 8 ÷ 27;
+  vara = × 9 ÷ 7; amsha = × 6 ÷ 9; tithi = × 8 ÷ 15; yoga = × 4 ÷ 27; ayus = × 8 ÷ 120. (Present-day manuals print
+  other operators for the last three; the verse has these.) The first six are in code as `AREA_AYADI`, worked by
+  `areaAyadi(lengthFt, breadthFt, unitIn)` and `areaAyadiOf(area)`; the last three are `AREA_AYADI_MORE`, worked by
+  `areaAyadiMoreOf(area)`; `areaYoni` returns the yoni alone. The verse's own printed example (area 203) is a rule test.
+  The check applies to a house of more than 11 and up to 32 hastas, and not to repairs. A check that was worked by hand against the manual's own example:
   25 × 15 hastas = 375 gives dhana 12, rina 5, aya 7, nakshatra 3, vara 1, amsha 9 (`areaAyadiOf(375)`).
 - **Telugu practice (ఆయం)** [one opened page]: length × breadth in gajas (yards), × 9, ÷ 8; the remainder names the aayam:
   1 Dhwaja, 2 Dhuma, 3 Simha, 4 Shwana, 5 Vrishabha, 6 Khara, 7 Gaja, 8 (or 0) Kaka. Good: Dhwaja, Simha, Vrishabha,
@@ -350,6 +357,181 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 - The plan maker's own defaults: outer walls 9 in, inner walls 4.5 in, floor to floor 10 ft 6 in (a room 10 ft high and
   the slab over it), 21 steps of 6 in in two flights of 11 and 10, treads 10 in.
 
+## 14. The old texts, read in the Sanskrit (30 December 2026)
+
+Read directly, verse by verse, from the e-texts listed under "Sources" (GRETIL and Sanskrit Wikisource). Marks: **[AP]**
+Agni Purana (GRETIL, Bibliotheca Indica edition; chapter numbers are that edition's), **[GP]** Garuda Purana 1.46,
+**[MP]** Matsya Purana 252–257, **[NP]** Narada Purana 1.56 (its astrology chapter, which carries the Narada Samhita's
+house rules), **[MM]** Mayamata (the main South Indian text; Wikisource numbering), **[VK]** verses of "Vishvakarma" (the
+Vishvakarma Prakasha) as the Vachaspatyam, a Sanskrit dictionary of 1873–84, quotes them under "griha", partly through
+the Piyushadhara commentary on the Muhurta Chintamani, **[SS]** Samarangana Sutradhara of Bhoja (Wikisource; searched
+by keyword through all 83 chapters, not read end to end), **[MS]** Manasara, the one text read only in English
+(P. K. Acharya's translation on wisdomlib; chapter.line). Door positions are numbered as in
+`PADAS`: 1 to 8 on each side, clockwise, from the corner where the side starts. Several of these e-texts have copying
+errors; where a word is damaged this section says so, and nothing rests on a damaged word.
+
+### Rooms by direction
+
+- [BS 118] = [MP 256.33–35], the same four: shrine (and a room for propitiation rites) north-east; kitchen south-east,
+  with water kept beside it on its north; all household goods south-west; wealth and grain north-west. MP adds: the
+  bathing pavilion and the workshop are outside the house.
+- [AP 106.18–19], eight rooms: east the "room of Shri" (shrigriha); south-east kitchen; south the bed (shayana);
+  south-west weapons; west dining (bhojana); north-west grain store; north the store of valuables; north-east shrine.
+  [AP 105.28–30] gives the same round with washing (prakshala) in the east; some words there are damaged.
+- [NP 1.56.585–588] = Narada Samhita ch. 31: east bathing room (snanagara); south-east kitchen; south bedroom
+  (shayanagara); south-west weapons; west dining room; north-west grain. The next line is doubtful: the Purana e-text
+  prints "north the gods' room, north-east the milk room", the Narada Samhita has a different line there. **Do not
+  teach that reading.** Both then list rooms "in order from the north-east": milk, drinks, ghee, bed, urine, weapons,
+  study, dining, mourning, grain, conjugal room, wealth, adornment. Read beside the [VK] verse the list runs clockwise,
+  so **urine falls between the south and the south-west** and wealth in the north.
+- **[VK], the sixteen rooms:** north-east gods' room; east bath; south-east kitchen; south bed; south-west weapons;
+  west dining; north-west grain; north treasury (bhandara). Between them: E–SE curd churning; SE–S ghee; **S–SW the
+  privy (purisha-tyaga-mandira)**; SW–W study; W–NW the mourning room; NW–N the conjugal bedroom (rati-geha); N–NE
+  medicines; NE–E everything else. The lying-in room is in the south-west. **This is the only old placement of a
+  toilet found**, and present-day guides (north-west or west) do not follow it.
+- [GP 1.46.14–17]: kitchen south-east; hall for giving food east; room for scents and flowers north-east; storehouse
+  north; cowshed north-west; store for fuel, kusha grass and weapons south-west; **guest house south**, with bed, seat,
+  water, fire, lamp and servants. (v. 16 also names a place in the west, "udagashraya" with windows; the word is unclear.)
+- [MM 27.114–119], a rich merchant's house: lying-in room and utensils at the south-west corner; grain at Asura (west 6);
+  weapons at Indra (inner south-west); treasury at Bhudhara (inner north); ghee and medicine at Naga (north 2); the
+  **well at Parjanya (east 2) and the shrine at the north-east corner**; **kitchen from Savitra to Antariksha
+  (south-east)**; dining room at Vitatha and Pushan (south, next to the kitchen). [MM 27.105–108]: water store at
+  Apavatsa and pit at Apa (inner north-east).
+- **[MM 27.100]: "the cooking place in the north-east is good for all"** (with the hearth at Antariksha and the mortar
+  at Satya, on the east side). So one major text allows a north-east kitchen; present-day guides rule it out.
+- [MS 36.26–41, 70], by mandala square: **kitchen in the north, the north-east or at Parjanya (east 2)**; dining hall
+  south or south-west; bedrooms at Satyaka or Antariksha (east side, towards the south-east); treasury for gold and
+  jewels at Soma and Mriga (north); bathrooms at Aditi (north, near the north-east); granary at Naga or Mukhya (north,
+  near the north-west); wells at Antariksha, Agni and Pushan (south-east: against BS 119; one translation, treat with
+  care). So both South Indian texts (MM 27.100, MS 36.26) allow the north-east kitchen that Telugu practice and
+  present-day guides forbid. [SS 15.20, 15.44], a palace: kitchen in the fire quarter, shrine in the north-east.
+- Read across these texts: kitchen south-east (BS, MP, AP, GP, NP, VK, SS, and MM in its main layout); shrine north-east (BS, MP, AP, MM; flowers room in GP) or north
+  (NP); **sleeping in the south (AP twice, NP)**: no text read puts the bedroom in the south-west, which they keep for
+  weapons, utensils and household goods; dining west (AP, NP); grain north-west (BS, MP, AP, NP); valuables north
+  (AP, GP, MM); bathing in the east (NP, AP 105) or outside (MP). None of these texts places a privy inside the house.
+  One palace layout [MM 29.117] seems to put the privy by the north-east tank and well, but the word is damaged
+  (printed "vachorgeham", for varcho-geha): **[unconfirmed reading]**, do not teach it.
+
+### Main door: what each text counts as good
+
+- Counting rule confirmed [GP 1.46.36–37]: east from the north-east corner, south from the south-east, west from the
+  south-west, north from the north-west, each side in eight parts. [NP 1.56.548]: eight doors a side, clockwise.
+- Good positions by text. East: BS 3, 4; MP 255.8 Jayanta, Indra (3, 4); NP 3, 4, 5; GP list 3, 4; MM 27.45 Mahendra (4);
+  AP 246.14 Shakra, Surya (4, 5). South: BS 4; MM 27.48 Grihakshata (4); AP 246.15 Grihakshata (4); NP 4, 5, 6;
+  **MP 255.8 Yama and Vitatha (5, 3)**. West: BS 4, 5; MP 255.9 Pushpadanta, Varuna (4, 5); GP list 4, 5; NP 3, 4, 5;
+  MM 27.51 Pushpadanta (4); **AP 246.15 Sugriva and Pushpadanta (3, 4)**. North: BS 3, 4, 5; MP 255.9 Bhallata, Soma
+  (4, 5); NP 4, 5 (6); MM 27.54 Bhallata (4); AP 246.15 Bhallata (4); AP 106.3 (a town's north gate) Soma (5).
+- [MS 36.66–67; 38.15–30]: Mahendra (east 4), Grihakshata (south 4), Pushpadanta (west 4), Bhallata (north 4), with
+  Mukhya (north 3) as an alternative; "or to the left of the middle line".
+- So position 4 on every side (Indra, Grihakshata/Brihatkshata, Pushpadanta/Kusumadanta, Bhallata) is good in every text
+  read except MP on the south. The plan maker's positions (north 5, east 3–4, south 4, west 5) are each good in at least
+  three old texts and bad in none. Present-day lists' Vitatha (south 3) has MP behind it, and Sugriva (west 3) has AP and
+  NP behind it; BS counts both bad.
+- [AP 105.35–39] has a full list of 32 results that differs from BS in places (south 4 "loss of wealth", south 6
+  "wealth"); it contradicts AP 246.15 and its text is damaged. Recorded, not taught.
+- Door height twice the width [NP 1.56.553; GP 1.46.31].
+- Things in front of the door (vedha) [MP 255.10–14]: a road running straight at the door ruins the whole family; a
+  tree, mud, a well, a water outlet, a post, a temple, a pillar, another house, a rubbish heap each have a bad result.
+  No fault once the thing is farther off than twice the height [MP 255.14] (= BS 76). **The old texts know no "good"
+  street focus.**
+- **A door above a door is "the mouth of Death" [MP 255.16]**; a door too large brings fear of the king, too small
+  thieves. [BS 80] says the same more mildly: a door above a door is not for good, nor a narrow one; a gaping one
+  brings fear of hunger, a crooked one ruins the family (both verses re-read in Sanskrit, 30 December 2026). Neither
+  text says whether inside doors are meant. In code: the check `door-over-door` in `check.ts` compares the entrance of
+  every upper home with the entrances below it and marks a stacked entrance "Look again". With the outside staircase
+  every upper home is entered over the main door, so a house with a home on each floor always carries this mark; the
+  plan maker does not move the upper door (open work: put the upper door in another good position of the same wall).
+
+### Ground, centre, open space
+
+- [NP 1.56.542]: ground that falls to the north-east, east or north gives great growth; a fall to any other side gives
+  lasting loss. [MP 256.27]: make it fall to the north-east (prag-udak-pravana) and never off the cardinal directions
+  (ding-mudha). [MP 256.1] repeats BS 91 (slope "north and so on").
+- [NP 1.56.554–555]: the nine centre squares, the Brahma place, are "strongly condemned" for building. The **32 squares
+  next to the boundary are the pishacha share: a house begun there brings sorrow and fear**; the squares between are
+  good. This is the old-text ground for leaving open space on every side.
+- [VK], the ground falling towards each direction: east prosperity; south-east sorrow; south death ("Yama's door");
+  south-west great fear; west quarrels; north-west death; north growth of the family; north-east a store of jewels;
+  off the cardinal directions, ruin of the family. (The eight-direction table lesson one teaches.)
+- [SS 48.2–4]: ground falling to the south-east fear of fire; south death; south-west illness; west loss of grain and
+  wealth; north-west quarrels, exile, illness; falling to the middle, total ruin. [SS 8.65–66, 35.35]: a fall to the
+  north, east or north-east is good, not to the west or south. [MS 4.2–3]: ground raised towards the south and west.
+  [MM 2.10–14]: the fall is given by varna (north for Brahmins, then east).
+- [BS 115] in the Sanskrit (GRETIL 52.113): raised at the north-east, loss of wealth and sons. [BS 91] (52.89): the
+  fall "north and so on" goes by the four varnas, north for Brahmins, then east, south, west.
+- [MM 27.96]: the centre is an open court, lower than the house floor.
+- Extending a house [MP 256.28–33]: if you extend, extend on all sides. On one side only: east enmity, south death, west
+  loss of wealth, north distress, south-east fire, south-west loss of children, north-west wind diseases, **north-east
+  loss of food**. (Present-day guides call a north-east extension good.)
+
+### Staircase
+
+- [MM 21.94]: the steps are odd in number. [MM 21.95]: for everyone the climb goes clockwise (pradakshinya); the reverse
+  brings ruin (again at MM 30.72 and 30.92). [MM 21.89]: the first step is taken with the right foot. [MM 21.86]: a
+  stair on every floor. Tread 16 or 18 angulas [MM 21.92]; the word for the height of a step is damaged.
+- No text read fixes the side of the house for the staircase, and none has the "divide by three, leave two" count.
+
+### Water
+
+- Well in the north-east: [MM 23.86] at Apavatsa, [MM 27.117–118] at Parjanya, [MM 29.54, 29.117] at Apa and Apavatsa
+  with the drinking-water house and the flower garden. [MP 256.34]: water beside the kitchen on its north. A palace may
+  also have a tank in the north-west [MM 29.62, 29.115].
+
+### Ayadi
+
+- [NP 1.56.563–567]: breadth × length is the house's "pada"; from it come, in order, dhana, rina, aya, nakshatra, vara
+  and amsha: the six names of `AREA_AYADI`. More dhana than rina is good; **an odd aya is good, an even one brings
+  poverty**; **the weekday and share of the Sun and of Mars bring danger from fire**, the other planets' are good.
+  The nakshatra is counted from the owner's star: the third, fifth and seventh are bad. The verse does not give the
+  multipliers.
+- [NP 1.56.589–590]: the eight ayas from the east in order: dhvaja, dhumra, simha, shvan, bull, khara, gaja, dhvanksha
+  (crow) = `YONIS`.
+- **[MS 9.63–93], the six sums of `AYADI`, confirmed with one correction:** aya = length × 8 ÷ 12; star = length × 8
+  ÷ 27; vyaya = breadth × 9 ÷ 10; yoni = breadth × 3 ÷ 8; **vara = circumference × 9 ÷ 7; tithi = circumference × 9 ÷
+  30** (the site had the height for these two, from a summary article). Results there: aya greater than vyaya is
+  good, less is bad; good weekdays are Monday, Wednesday, Thursday and Friday.
+- **[VK], the nine sums:** the area multiplied by 9, 9, 6, 8, 3, 8, 8, 4, 8 and divided by 8, 7, 9, 12, 8, 27, 15,
+  27, 120 gives aya, vara, amsha, dhana (dravya), rina, nakshatra, tithi, yoga and ayus (years of life). **This is
+  `AREA_AYADI` exactly**, with three more. Worked example printed there on an area of 203 (the e-text prints the sides as
+  27 and 7 hastas, which make 189; every step is worked on 203 = 29 × 7, so the 27 is a copying error) → aya 3 (simha), vara 7
+  (Saturday: a remainder of 0 counts as the divisor), amsha 3, dhana 4, rina 1, nakshatra 4 (Rohini), tithi 4, yoga 2,
+  ayus 64.
+- [VK]: Ayadi is checked for a house above 11 and up to 32 hastas, not beyond, and not when an old house is repaired.
+  A second verse takes aya as area ÷ 8 with no multiplier (as GP). Odd aya good, even bad (also Vasishtha). Dhvaja
+  suits a door on any side. Sun's and Mars's vara and amsha: fear of fire. Star: count between the house's star and
+  the owner's, divide by 9; remainders 3, 5, 7 are bad (Kashyapa: counted from the owner's star); the same star for
+  house and owner is bad (Vasishtha).
+- [VK], results of the last sums, re-read 30 December 2026: tithi counted from pratipada, **avoid the new moon and
+  the rikta days** (4th, 9th, 14th): a rikta day poverty, the new moon miscarriage; a bad yoga loss of wealth and
+  grain, vyatipata death, vaidhriti total ruin; ayus is how long the house stands. "Some praise Saturday, but fear of
+  thieves arises"; a malefic's weekday poverty. The same passage gives two things the site does not use: another way
+  to the tithi (area × 14 ÷ 30) and a three-fold share (area + vyaya + the syllables of the house's name, ÷ 3: Indra
+  good, Yama death, Raja wealth), with vyaya = the star ÷ 8.
+- The multiplier differs by text: [GP 1.46.25–26] area ÷ 8 names the aya; [AP 105.30–31] area × 3 ÷ 8;
+  [GP 1.46.26–27] area × 8 ÷ 27 the star (as `AREA_AYADI`), star × 4 ÷ 9 the share; [GP 1.46.28–29] area × 8 ÷ 60
+  "life", and ÷ 5 "death".
+
+### Order of work, timing, trees, mandala
+
+- [MP 256.11]: the cord is first laid at the north-east; the first pillar is set at the south-east, and the rest follow
+  clockwise [MP 256.25–26]; anticlockwise is dangerous. Agrees with BS 112 in the Sanskrit.
+- Good months to build [NP 1.56.558–559]: Margashirsha, Phalguna, Vaishakha, Magha, Shravana, Kartika.
+- The "moving" Vastu Purusha [NP 1.56.568–570]: from Bhadrapada, three months at a time, he lies with his head east,
+  south, west, north; a house begun then should face the way he faces. [GP 1.46.30–31]: Sun in Leo, Virgo, Libra the
+  north door; the next three signs east, then south, then west. (Timing is the priest's work; lessons only name it.)
+- Trees [BS 85 (Sanskrit 52.83); MP 255.20–21; AP 246.24]: banyan east, udumbara south, pipal west, plaksha north are
+  good; the reverse is not.
+- Sleeping [BS 124 (52.122)]: not with the head to the north or west. [Vishnu Purana 3.11.112]: head to the east or
+  the south is commended; the reverse brings illness. Eating [Manu 2.52]: facing east long life, south fame, west
+  wealth, north truth: no direction is forbidden there.
+- Planets of the directions [Brihajjataka 2.5], from the east: Sun, Venus, Mars, Rahu, Saturn, Moon, Mercury, Jupiter
+  = `DIRECTIONS`.
+- A door above a door is not auspicious [BS 80 (52.78)]; the main door should outshine every other door [BS 82].
+  Enlarging a house [BS 116–117 (52.114–115)]: equally on all sides, or else on the east or north; one side alone:
+  east enmity, south fear of death, west loss of wealth, north distress.
+- [GP 1.46.2–3, 7–11]: head north-east, feet south-west; 32 gods outside, 13 inside (the e-text misprints "22" once).
+  [AP 105.5–12; 246.4–9] list the same deities on 81 and 64 squares.
+
 ## Lesson briefs
 
 Shape for every lesson is in the cheat sheet ("Vastu track"). Titles and blurbs are in `src/content/tracks.ts`.
@@ -389,7 +571,7 @@ Shape for every lesson is in the cheat sheet ("Vastu track"). Titles and blurbs 
   dial (S best, E good, W disputed, N never, with the verse); kitchen 3 × 3 where the reader places stove, sink and
   water; seat-direction picker; a "fix this room" spot-the-fault game.
 - `ayadi-calculation`: what the sums test → the six formulas → the area method → the Telugu ఆయం → limits. Figures: calculator
-  with length, breadth, height sliders and a hasta-size choice (`ayadi`); gajas calculator (`areaYoni(l, b, GAJA_IN)`); the six area sums from `areaAyadi`;
+  with length and breadth sliders (the perimeter is worked out from them) and a hasta-size choice (`ayadi`); gajas calculator (`areaYoni(l, b, GAJA_IN)`); the six area sums from `areaAyadi`;
   "nudge the size" table of nearby lengths and breadths with their results; a worked example computed in code.
 - `defects-and-remedies`: what a defect is → what the old text offers → fixes that change the building → symbolic fixes → how
   to decide. Figures: defect picker (choose a fault → both kinds of fix, labelled); sort-the-remedy game (physical or
@@ -418,3 +600,16 @@ Shape for every lesson is in the cheat sheet ("Vastu track"). Titles and blurbs 
 - Levels of ground, floors and terrace: "Site slope" on architectureideas.info (an architect's article, 2008);
   "Vaastu Principles" by Ankit Mishra (page text on jainqq.org); a NoBroker forum thread on terraces (user answers).
 - subhavaastu.com refuses automated reading and was not used.
+- Old texts read on 30 December 2026 (section 14). Sanskrit e-texts on GRETIL, plain-text base
+  https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/plaintext/ : `sa_agnipurANa.txt` (chapters 105,
+  106, 246), `sa_garuDapurANa.txt` (1.46), `sa_nAradapurANa.txt` (1.56.540–599), `sa_viSNupurANa-crit.txt` (3.11.112),
+  `sa_varAhamihira-bRhajjAtaka.txt` (2.5), `sa_manusmRti.txt` (2.52), `sa_varAhamihira-bRhatsaMhitA.txt` (chapter 52
+  there). Sanskrit Wikisource (https://sa.wikisource.org/wiki/…): मयमतम् (Mayamata, pages अध्याय ०१-०५ to ३१-३६),
+  मत्स्यपुराणम्/अध्यायः २५२ to २५७ (Matsya Purana), समराङ्गणसूत्रधार अध्याय 1 to 83 (searched by keyword),
+  वाचस्पत्यम्/गुहाचर (the dictionary entry "griha", with the Vishvakarma verses), नारदसंहिता (page scans, chapter 31).
+- Manasara, English translation by P. K. Acharya, chapter pages on wisdomlib:
+  https://www.wisdomlib.org/hinduism/book/manasara-english-translation/d/doc421056.html (chapter 9; chapters 4, 30, 35,
+  36, 38 and 64 are the neighbouring doc4210NN pages).
+- Not found as readable text online, so not read: the Vishvakarma Prakasha itself (only the quotations above), Raja
+  Vallabha, Brihad Vastu Mala, Vastu Ratnakara, the Vastu chapter of the Muhurta Chintamani, and Telugu Vastu books. The
+  Manushyalaya Chandrika exists only as page scans and was not read.

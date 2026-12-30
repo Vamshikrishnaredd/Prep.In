@@ -135,8 +135,10 @@ export interface RoomRule {
   fit: FitRow;
   /** The rule in one or two sentences. */
   rule: string;
-  /** Where the sources disagree. */
+  /** Where the present-day guides disagree with each other. */
   conflict?: string;
+  /** What the old texts say about this room, as read in the Sanskrit (docs/vastu-facts.md, section 14). */
+  old: string;
   basis: string;
 }
 
@@ -147,6 +149,7 @@ export const ROOM_RULES: RoomRule[] = [
     fit: fits("best best best ok  ok  avoid ok  good good"),
     rule: "North, east or north-east, so the hall takes the entrance and the morning light. Heavy seating goes on the south and west walls so people sit facing north or east.",
     conflict: "One guide prefers the north-west for north- and east-facing houses.",
+    old: "No old text that was read names a living room.",
     basis: "common",
   },
   {
@@ -154,25 +157,29 @@ export const ROOM_RULES: RoomRule[] = [
     fit: fits("ok   ok   good good ok avoid best good ok"),
     rule: "West is named most often, next to the kitchen. People eat facing east or north.",
     conflict: "Guides differ: west, north-west, east and south-east are all listed. Two guides say not in the centre of the house; one allows it.",
-    basis: "common",
+    old: "West in the Agni Purana (106.18–19), the Narada Samhita (chapter 31) and the sixteen-room verse of Vishvakarma. The Mayamata (27.114–119) puts it on the south side beside its south-east kitchen, and the Manasara (36.26–41) in the south or south-west. On which way to face, the Manu Smriti (2.52) gives a result for every side and forbids none: east long life, south fame, west wealth, north truth.",
+    basis: "Agni Purana 106.18–19 and others (west); common",
   },
   {
     kind: "kitchen", label: "Kitchen", telugu: "వంటగది",
     fit: fits("avoid never ok best ok avoid ok good never"),
     rule: "South-east, the fire corner. North-west is the usual second choice. Never the north-east.",
     conflict: "One guide calls an east kitchen very favourable; two tell you to avoid the north.",
+    old: "South-east in the Brihat Samhita (53.118), the Matsya Purana (256.33–35), the Agni Purana (106.18–19), the Garuda Purana (1.46.14–17), the Narada Samhita and the Vishvakarma verse. The two South Indian texts allow another place: the Mayamata has a south-east kitchen in one layout (27.114–119) but also calls a cooking place in the north-east good for all (27.100), and the Manasara (36.26) puts the kitchen in the north or north-east. Telugu practice and every present-day guide that was read rule the north-east out.",
     basis: "BS 53.118 (kitchen in the south-east); common",
   },
   {
     kind: "pooja", label: "Pooja room", telugu: "పూజ గది",
     fit: fits("good best good avoid avoid avoid ok ok ok"),
     rule: "North-east first, then north or east. West is a last resort. Not under a staircase and not beside, above or below a toilet. The ground floor is preferred.",
+    old: "North-east in the Brihat Samhita (53.118), the Matsya Purana (256.33–35), the Agni Purana (106.18–19), the Mayamata (27.114–119) and the Vishvakarma verse.",
     basis: "BS 53.118 (shrine in the north-east); common",
   },
   {
     kind: "master", label: "Master bedroom", telugu: "పడక గది (యజమాని)",
     fit: fits("ok   avoid ok avoid good best good ok avoid"),
     rule: "South-west, the heaviest corner, for the head of the family. South is the next choice. Not the north-east or south-east.",
+    old: "No old text that was read puts the bed in the south-west. The Agni Purana (106.18–19), the Narada Samhita and the Vishvakarma verse put sleeping in the south and give the south-west to weapons; the Brihat Samhita and the Matsya Purana give it to household goods. The Manasara (36.26–41) puts bedrooms on the east side. The south-west bedroom is present-day and Telugu practice.",
     basis: "common; Telugu",
   },
   {
@@ -180,25 +187,29 @@ export const ROOM_RULES: RoomRule[] = [
     fit: fits("ok   ok   ok avoid good ok best good avoid"),
     rule: "Children's and other bedrooms go in the west or north-west; south is fine. The south-east is avoided.",
     conflict: "For children, some guides also allow east and north; opinions on the north-east differ.",
+    old: "The Agni Purana, the Narada Samhita and the Vishvakarma verse name one sleeping place, the south. The Vishvakarma verse adds a couple's room between the north-west and the north, and the Manasara (36.26–41) puts bedrooms on the east side.",
     basis: "common",
   },
   {
     kind: "guest", label: "Guest room", telugu: "అతిథి గది",
     fit: fits("good ok  good ok ok avoid good best avoid"),
     rule: "North-west, the corner of movement. Not the south-west, which is kept for the owner.",
+    old: "The Garuda Purana (1.46.14–17) puts the guest house in the south, with a bed and a seat. No old text that was read names the north-west for guests.",
     basis: "common",
   },
   {
     kind: "toilet", label: "Toilet and bath", telugu: "మరుగుదొడ్డి, స్నానాల గది",
     fit: fits("avoid never avoid ok ok avoid good best never"),
     rule: "North-west first, then west. Never the north-east or the centre; not the south-west corner. No wall shared with the kitchen or the pooja room, and not above or below them.",
-    conflict: "The strip just south of the south-west corner is recommended by some present-day schools (and one classical citation) and avoided by others. South-east is 'acceptable' in one guide and 'avoid' in another. East is allowed by two charts and avoided by a third.",
+    conflict: "The strip just south of the south-west corner is recommended by some present-day schools and avoided by others. South-east is 'acceptable' in one guide and 'avoid' in another. East is allowed by two charts and avoided by a third.",
+    old: "The old texts keep the two apart. Bathing is in the east (Narada Samhita, chapter 31; Vishvakarma verse), in the north (Manasara 36.26–41) or outside the house (Matsya Purana 256.33–35). The privy is placed only in the Vishvakarma verse: between the south and the south-west. The Narada Samhita's list, read the same way round, has urine in the same place. No old text that was read puts a toilet in the north-west or west: that is present-day practice.",
     basis: "common; Telugu (north-west or west)",
   },
   {
     kind: "store", label: "Store room", telugu: "స్టోర్ రూమ్",
     fit: fits("avoid avoid avoid ok good best good good avoid"),
     rule: "South-west, south or west, where weight belongs. Grain and valuables were kept in the north-west in the old text.",
+    old: "Household goods in the south-west: Brihat Samhita (53.118), Matsya Purana (256.33–35). Weapons in the south-west: Agni Purana (106.18–19), Garuda Purana (1.46.14–17), Narada Samhita, Vishvakarma verse. Grain in the north-west: Brihat Samhita, Matsya Purana, Agni Purana, Narada Samhita, Vishvakarma verse. Valuables go with the grain in the north-west in the Brihat Samhita and the Matsya Purana, and in the north in the Agni Purana (106.18–19), the Mayamata (27.114–119), the Manasara (36.26–41) and the Vishvakarma verse. The Garuda Purana also puts its storehouse in the north.",
     basis: "BS 53.118 (household goods south-west; treasury and granary north-west); common",
   },
   {
@@ -206,19 +217,22 @@ export const ROOM_RULES: RoomRule[] = [
     fit: fits("avoid never avoid ok best good best ok never"),
     rule: "South or west side of the house. Never the north-east or the centre. Climb towards the south or the west and turn clockwise.",
     conflict: "Most guides name the south-west first; one Telugu guide counts the exact south-west corner as bad and prefers the middle of the west or south side. South and west satisfy both.",
-    basis: "common; Telugu",
+    old: "The Mayamata (21.94–95) gives two rules: the number of steps is odd, and the climb turns clockwise; it says the reverse brings ruin. No old text that was read says on which side of the house a staircase stands.",
+    basis: "Mayamata 21.94–95 (odd number of steps, clockwise climb); common; Telugu",
   },
   {
     kind: "study", label: "Study", telugu: "చదువుల గది",
     fit: fits("best best best ok ok ok good ok ok"),
     rule: "East, north or north-east, with the reader facing east or north.",
     conflict: "One guide prefers the west or south-west for a study.",
+    old: "The Vishvakarma verse puts the room for study between the south-west and the west. No old text that was read names the north or the east for it.",
     basis: "common",
   },
   {
     kind: "utility", label: "Utility and wash", telugu: "వాష్ ఏరియా",
     fit: fits("ok   avoid ok good ok ok good best avoid"),
     rule: "North-west, or south-east beside the kitchen. The washing machine is placed in one of these two.",
+    old: "No old text that was read names this room.",
     basis: "common (washing machine); no rule found for the room itself",
   },
 ];
@@ -236,6 +250,8 @@ export interface SiteRule {
   fit: FitRow;
   rule: string;
   conflict?: string;
+  /** What the old texts say about it, as read in the Sanskrit (docs/vastu-facts.md, section 14). */
+  old: string;
   basis: string;
 }
 
@@ -246,6 +262,7 @@ export const SITE_RULES: SiteRule[] = [
     fit: fits("good best good never never never avoid avoid never"),
     rule: "Water under the ground belongs in the north-east, then north or east. Keep the pit clear of the compound wall and of the house wall, and dig it before the house is built.",
     conflict: "The old text counts north and north-east as the only good directions and east as bad; present-day guides accept east. One guide accepts the fifth part of the west side. One opened source says not to dig on the exact corner point but a little to the north or east of it. Many consultants also keep the pit off the line joining the north-east and south-west corners: that advice was seen only in search summaries, not in an opened source.",
+    old: "Brihat Samhita 53.119 gives a result for water in each of the eight directions: north and north-east good, the other six bad. The Mayamata puts the well in the north-east (23.86, 27.117, 29.54). The Matsya Purana (256.33–35) keeps water beside the kitchen, on its north. One text differs: the Manasara (36.26–41), as translated, puts wells at the south-east.",
     basis: "BS 53.119; common; Telugu (sump east or north, no pit in the east part of the south-east)",
   },
   {
@@ -253,6 +270,7 @@ export const SITE_RULES: SiteRule[] = [
     fit: fits("avoid never avoid avoid good best best ok avoid"),
     rule: "On the roof over the south-west or the west, the heavy side; south is the second choice. Raise it a foot or two on a platform.",
     conflict: "North-west: one guide allows a small tank, another treats it as a defect.",
+    old: "Not in any old text that was read. An overhead tank is a modern thing.",
     basis: "common",
   },
   {
@@ -260,6 +278,7 @@ export const SITE_RULES: SiteRule[] = [
     fit: fits("good never ok avoid avoid never ok best never"),
     rule: "North-west, on the north side: divide the north side into nine parts and use the third part from the north-west corner. Long side east to west, a foot or two clear of the walls, never above plinth level.",
     conflict: "A Telugu newspaper column wants the middle of the north or the middle of the east side and rules out both the south-east and the north-west corner. The third-ninth position lies between the two views.",
+    old: "Not in any old text that was read. A septic tank is a modern thing.",
     basis: "common; Telugu",
   },
   {
@@ -267,6 +286,7 @@ export const SITE_RULES: SiteRule[] = [
     fit: fits("ok   never ok good ok ok ok best ok"),
     rule: "North-west first, south-east second. Never the north-east. Park with the car facing north or east.",
     conflict: "South-west: one guide accepts it, one avoids it.",
+    old: "Not in any old text that was read. The nearest thing is the cowshed, which the Garuda Purana (1.46.14–17) puts in the north-west.",
     basis: "common",
   },
 ];
@@ -550,6 +570,30 @@ export interface StreetFocus {
 }
 
 /** A road that runs straight at the plot (veedhi shoola, వీధి పోటు). The four good hits are the four exalted halves. */
+/**
+ * Door positions each old text counts as good, read in the Sanskrit (the Manasara in translation). Positions are numbered
+ * 1 to 8 as in PADAS. The plan maker's choice on every side (DOOR_CHOICE.both) is good in at least three of these.
+ */
+export const DOOR_TEXTS: { text: string; ref: string; good: Record<Side, number[]> }[] = [
+  { text: "Brihat Samhita", ref: "53.72–75", good: { N: [3, 4, 5], E: [3, 4], S: [4], W: [4, 5] } },
+  { text: "Matsya Purana", ref: "255.8–9", good: { N: [4, 5], E: [3, 4], S: [3, 5], W: [4, 5] } },
+  { text: "Narada Samhita", ref: "chapter 31", good: { N: [4, 5, 6], E: [3, 4, 5], S: [4, 5, 6], W: [3, 4, 5] } },
+  { text: "Mayamata", ref: "27.45–54", good: { N: [4], E: [4], S: [4], W: [4] } },
+  { text: "Manasara", ref: "36.66–67; 38.15–30", good: { N: [3, 4], E: [4], S: [4], W: [4] } },
+];
+
+/** The old-text ground for open space round the house: Narada Purana 1.56.554–556 (the Narada Samhita's house rules), read in Sanskrit. */
+export const OPEN_SPACE_OLD =
+  "The Narada Samhita divides the ground inside the compound wall into 81 squares, nine by nine. The 32 squares next to the wall are the pishacha share: a house begun there brings sorrow and fear. The nine in the middle are the Brahma place, strongly condemned for building. The 40 squares between give sons and wealth (Narada Purana 1.56.554–556).";
+
+/** The old texts on the centre. */
+export const CENTRE_OLD =
+  "The Narada Samhita calls building on the middle nine of 81 squares, the Brahma place, strongly condemned (Narada Purana 1.56.554). The Mayamata (27.96) makes the centre an open court, lower than the floors of the house.";
+
+/** What the old texts say about a road that runs straight at the house. */
+export const STREET_FOCUS_OLD =
+  "The old texts that were read have no list of good and bad street hits on a plot. They speak only of a road that runs straight at the door: the Brihat Samhita (53.76–78) says it brings ruin, and the Matsya Purana (255.10–14) says it ruins the whole family. Both add that there is no harm once the thing in front is farther away than twice the height of the house. The good hits in this lesson come from present-day lists and Telugu practice.";
+
 export const STREET_FOCUS: StreetFocus[] = [
   { side: "N", half: "east", name: "North of north-east", telugu: "ఉత్తర ఈశాన్యం", verdict: "good", note: "Counted as very good by every list that was opened." },
   { side: "E", half: "north", name: "East of north-east", telugu: "తూర్పు ఈశాన్యం", verdict: "good", note: "Counted as very good by every list that was opened." },
@@ -592,6 +636,8 @@ export const STAIRS = {
   listedCounts: [9, 15, 21],
   rule: "An odd number of steps, which also means a number that does not end in zero. One tradition adds: divided by three it should leave two (11, 17, 23), counting each floor on its own.",
   conflict: "Several guides suggest 9, 15 or 21 steps, which are odd but leave no remainder; one guide says the count should be even.",
+  /** The old-text basis, read in the Sanskrit. */
+  old: "The Mayamata (21.94–95) says the steps are odd in number and the climb turns clockwise; the reverse brings ruin. It has no rule of dividing by three, and no old text that was read gives the side of the house.",
   climb: "Climb towards the south or the west (start at the north or east end) and turn clockwise, to the right, at the landing.",
   under: "The space under a staircase is for ordinary storage only: no pooja, kitchen, toilet or locker there.",
   /** Building-code figures quoted by secondary summaries of the National Building Code (check the current code). */
@@ -739,12 +785,20 @@ export function mandalaTextCell(row: number, col: number): MandalaTextCell {
 
 /* ------------------------------------------------------------------ Ayadi */
 
+/*
+ * Checked against the texts on 30 December 2026 (docs/vastu-facts.md, section 14).
+ * Six formulas: Manasara 9.63–93 and 35.396–398, in P. K. Acharya's English translation. Aya and the star use the length,
+ * vyaya and yoni the breadth, vara and tithi the circumference of the house. Summary articles give the height for the last
+ * two; the text does not, so the height is no longer used here.
+ * Area sums: a verse of Vishvakarma, read in the Sanskrit as the Vachaspatyam quotes it under "griha".
+ */
+
 export interface AyadiFormula {
   key: "aya" | "vyaya" | "nakshatra" | "yoni" | "vara" | "tithi";
   name: string;
   meaning: string;
   /** Which measurement is used. */
-  of: "length" | "breadth" | "height";
+  of: "length" | "breadth" | "perimeter";
   times: number;
   mod: number;
   good: string;
@@ -756,9 +810,14 @@ export const AYADI: AyadiFormula[] = [
   { key: "vyaya", name: "Vyaya", meaning: "expense", of: "breadth", times: 9, mod: 10, good: "Must be smaller than Aya." },
   { key: "nakshatra", name: "Nakshatra (Rksha)", meaning: "star", of: "length", times: 8, mod: 27, good: "Read as one of the 27 stars, counted from Ashwini, and compared with the owner's birth star by an astrologer." },
   { key: "yoni", name: "Yoni", meaning: "source, direction", of: "breadth", times: 3, mod: 8, good: "Odd remainders are good: 1 Dhwaja (east), 3 Simha (south), 5 Vrishabha (west), 7 Gaja (north)." },
-  { key: "vara", name: "Vara", meaning: "weekday", of: "height", times: 9, mod: 7, good: "Read as a weekday counted from Sunday. Which days count as good was not confirmed in an opened source." },
-  { key: "tithi", name: "Tithi", meaning: "lunar day", of: "height", times: 9, mod: 30, good: "Read as a day of the lunar month. One guide uses the length instead of the height here." },
+  { key: "vara", name: "Vara", meaning: "weekday", of: "perimeter", times: 9, mod: 7, good: "Read as a weekday counted from Sunday. Good: Monday, Wednesday, Thursday and Friday (Manasara 9.75–85)." },
+  { key: "tithi", name: "Tithi", meaning: "lunar day", of: "perimeter", times: 9, mod: 30, good: "Read as a day of the lunar month. Summary articles often give the height here; the Manasara takes the distance all round the house." },
 ];
+
+/** Weekday names for the vara remainder: 1 is Sunday. */
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Vara remainders the Manasara (9.75–85) counts as good: Monday, Wednesday, Thursday, Friday. */
+export const GOOD_VARA = [2, 4, 5, 6];
 
 /** The eight yonis, from the remainder of (breadth × 3) ÷ 8, or of (area × 9) ÷ 8 in the area method. */
 export const YONIS: { n: number; name: string; meaning: string; good: boolean; note: string }[] = [
@@ -782,10 +841,10 @@ export function remainder(value: number, mod: number): number {
   return r === 0 ? mod : r;
 }
 
-/** The six Ayadi values for a building `length` × `breadth` × `height` in feet. */
-export function ayadi(lengthFt: number, breadthFt: number, heightFt: number, hastaIn = HASTA_IN) {
+/** The six Ayadi values for a building `length` × `breadth` in feet. The perimeter is the distance all round: twice the length plus twice the breadth. */
+export function ayadi(lengthFt: number, breadthFt: number, hastaIn = HASTA_IN) {
   const h = (ft: number) => (ft * 12) / hastaIn;
-  const dims = { length: h(lengthFt), breadth: h(breadthFt), height: h(heightFt) };
+  const dims = { length: h(lengthFt), breadth: h(breadthFt), perimeter: h(2 * (lengthFt + breadthFt)) };
   const out = Object.fromEntries(AYADI.map((f) => [f.key, remainder(dims[f.of] * f.times, f.mod)])) as Record<AyadiFormula["key"], number>;
   return { ...out, hastas: dims, ayaBeatsVyaya: out.aya > out.vyaya, yoni: YONIS[out.yoni - 1] };
 }
@@ -804,17 +863,31 @@ export interface AreaFormula {
 }
 
 /**
- * The sums worked on the area (length × breadth) instead of on each measurement. This six-fold set is the one a present-day
- * manual, the Bhavan Bhaskar, is quoted for; other manuals add tithi, yoga and ayu with operators that differ between printings.
+ * The sums worked on the area (length × breadth) instead of on each measurement. They are the first six of a nine-sum verse
+ * of Vishvakarma ("pinde navanka..."), read in the Sanskrit as the Vachaspatyam quotes it from the Piyushadhara commentary on
+ * the Muhurta Chintamani. A present-day manual, the Bhavan Bhaskar, is quoted for the same six. The last three sums of the
+ * verse are in AREA_AYADI_MORE.
  */
 export const AREA_AYADI: AreaFormula[] = [
   { key: "dhana", name: "Dhana", meaning: "wealth", times: 8, mod: 12, good: "Should be larger than Rina." },
   { key: "rina", name: "Rina", meaning: "debt", times: 3, mod: 8, good: "Should be smaller than Dhana." },
   { key: "aya", name: "Aya (names the yoni)", meaning: "income", times: 9, mod: 8, good: "Odd remainders are good: 1 Dhwaja, 3 Simha, 5 Vrishabha, 7 Gaja." },
   { key: "nakshatra", name: "Nakshatra", meaning: "star", times: 8, mod: 27, good: "Read as one of the 27 stars, counted from Ashwini, and compared with the owner's birth star by an astrologer." },
-  { key: "vara", name: "Vara", meaning: "weekday", times: 9, mod: 7, good: "Read as a weekday counted from Sunday. One forum post says to avoid Sunday and Tuesday; that was not confirmed elsewhere." },
-  { key: "amsha", name: "Amsha", meaning: "share", times: 6, mod: 9, good: "Lists of the good shares differ between sources." },
+  { key: "vara", name: "Vara", meaning: "weekday", times: 9, mod: 7, good: "Read as a weekday counted from Sunday. Sunday and Tuesday bring fear of fire; the other days are good (Vishvakarma verse; Narada Samhita). On Saturday the same passage is in two minds: some praise it, and it also warns of thieves." },
+  { key: "amsha", name: "Amsha", meaning: "share", times: 6, mod: 9, good: "A share from 1 to 9. An astrologer reads it with the star to find the sign of the house; a share ruled by the Sun or Mars is counted bad (Vishvakarma verse)." },
 ];
+
+/** The last three sums of the same verse. An astrologer reads them; this site only works them out. */
+export const AREA_AYADI_MORE: { key: "tithi" | "yoga" | "ayus"; name: string; meaning: string; times: number; mod: number; good: string }[] = [
+  { key: "tithi", name: "Tithi", meaning: "lunar day", times: 8, mod: 15, good: "The fourth, ninth and fourteenth days and the new moon are avoided." },
+  { key: "yoga", name: "Yoga", meaning: "one of the 27 yogas", times: 4, mod: 27, good: "A bad yoga is counted as loss of wealth and grain." },
+  { key: "ayus", name: "Ayus", meaning: "years the house stands", times: 8, mod: 120, good: "Read as a number of years." },
+];
+
+/** The three further sums for an area in square hastas. */
+export function areaAyadiMoreOf(area: number) {
+  return Object.fromEntries(AREA_AYADI_MORE.map((f) => [f.key, remainder(area * f.times, f.mod)])) as Record<"tithi" | "yoga" | "ayus", number>;
+}
 
 /** The six area sums for an area already measured in square units (square hastas, or square gajas in Telugu practice). */
 export function areaAyadiOf(area: number) {
@@ -839,7 +912,7 @@ export const BUILD_ORDER: { step: string; rule: string; note?: string }[] = [
   { step: "Water first", rule: "Sink the borewell or build the sump in the north-east (or north, east) before anything else: the site needs water anyway." },
   { step: "Compound wall", rule: "Build it before the house. South and west sides first; the north side is finished last.", note: "Guides differ on the starting corner (south-east or south-west)." },
   { step: "Digging", rule: "Start digging at the north-east and finish at the south-west, so the north-east is lowered first." },
-  { step: "Foundation", rule: "Start the concrete and masonry at the south-west and finish at the north-east, so the south-west rises first.", note: "The old text starts elsewhere: in the Sanskrit, Brihat Samhita 53.112 lays the first stone at the south-east corner and goes round clockwise. The 1884 translation prints north-east." },
+  { step: "Foundation", rule: "Start the concrete and masonry at the south-west and finish at the north-east, so the south-west rises first.", note: "The old text starts elsewhere: in the Sanskrit, Brihat Samhita 53.112 lays the first stone at the south-east corner and goes round clockwise. The 1884 translation prints north-east. The Matsya Purana (256.11, 256.25–26) agrees with the Sanskrit: the measuring cord is first laid at the north-east, the first pillar is set at the south-east, and the rest follow clockwise." },
   { step: "Walls and slab", rule: "Raise walls in the same order: south-west first, north-east last." },
   { step: "Materials", rule: "Stack bricks, sand and steel in the south-west, south or west, never in the north-east." },
   { step: "Upper floors", rule: "If only part of the upper floor is built, build it over the south-west and leave the north and east as open terrace." },
@@ -879,7 +952,13 @@ export function ftIn(feet: number): string {
 export const SOURCES: { key: string; label: string; url: string }[] = [
   { key: "BS", label: "Brihat Samhita ch. 53, tr. N. C. Iyer (1884)", url: "https://www.wisdomlib.org/hinduism/book/brihat-samhita/d/doc229297.html" },
   { key: "BS-Sanskrit", label: "Brihat Samhita, the Sanskrit text of the same chapter (numbered 52 there), GRETIL", url: "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_varAhamihira-bRhatsaMhitA.htm" },
-  { key: "Manasara", label: "Manasara, English translation (soil tests, Ayadi)", url: "https://www.wisdomlib.org/hinduism/book/manasara-english-translation/d/doc421048.html" },
+  { key: "Manasara", label: "Manasara, English translation by P. K. Acharya (soil tests; Ayadi, chapter 9; rooms, chapter 36; doors, chapter 38)", url: "https://www.wisdomlib.org/hinduism/book/manasara-english-translation/d/doc421056.html" },
+  { key: "Matsya", label: "Matsya Purana, chapters 255 and 256 in Sanskrit (doors, rooms, first stone), Sanskrit Wikisource", url: "https://sa.wikisource.org/wiki/मत्स्यपुराणम्/अध्यायः_२५६" },
+  { key: "Agni", label: "Agni Purana in Sanskrit (rooms, 106.18–19), GRETIL", url: "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_agnipurANa.htm" },
+  { key: "Garuda", label: "Garuda Purana in Sanskrit (rooms, door count, 1.46), GRETIL", url: "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_garuDapurANa.htm" },
+  { key: "Narada", label: "Narada Purana in Sanskrit (1.56.540–599: ground, doors, rooms, Ayadi), GRETIL", url: "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_nAradapurANa.htm" },
+  { key: "Mayamata", label: "Mayamata in Sanskrit (doors and rooms, chapter 27; staircase, chapter 21), Sanskrit Wikisource", url: "https://sa.wikisource.org/wiki/मयमतम्/अध्याय_२६-३०" },
+  { key: "Vishvakarma", label: "Verses of Vishvakarma quoted in the Vachaspatyam under “griha” (sixteen rooms, ground slope, Ayadi sums), Sanskrit Wikisource", url: "https://sa.wikisource.org/wiki/वाचस्पत्यम्/गुहाचर" },
   { key: "Telugu-uccha", label: "Oneindia Telugu: exalted and debilitated positions for doors and gates", url: "https://telugu.oneindia.com/jyotishyam/feature/vastu-tips-why-should-the-entrances-and-doors-be-placed-in-certain-places-what-are-the-high-low-p-332218.html" },
   { key: "Ayadi", label: "Boloji: Vastu and building formulae (Ayadi)", url: "https://www.boloji.com/articles/666/vastu-and-building-formulae" },
   { key: "IS2470", label: "IS 2470 Part 1 (1985): septic tank sizes", url: "https://archive.org/stream/gov.law.is.2470.1.1985/is.2470.1.1985_djvu.txt" },

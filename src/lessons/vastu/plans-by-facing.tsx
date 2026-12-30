@@ -356,8 +356,8 @@ export default function Lesson() {
 
         <SubHeading>2. The schools do not agree about the door</SubHeading>
         <p>
-          On the north and east walls every list names the same door positions. On the south and west walls the old text and the present-day lists
-          of 32 entrances differ:
+          On the north and east walls the Brihat Samhita and the present-day lists name the same door positions. On the south and west walls the
+          old text and the present-day lists of 32 entrances differ:
         </p>
         <ul className="list-disc pl-5">
           <li>
@@ -371,6 +371,10 @@ export default function Lesson() {
           On a south wall this site uses Brihatkshata, where the old text, the present-day lists and the exalted half all agree. On a west wall it
           uses Varuna, where the old text and the exalted half agree. No position on a west wall satisfies all three, and the check under the plan
           says so. If your own consultant follows the present-day lists, expect a different answer on a west wall.
+        </p>
+        <p>
+          Four more old texts list good door positions: the Matsya Purana, the Narada Samhita, the Mayamata and the Manasara. Each position this
+          site uses is counted good by at least three of the five old texts. The lesson on the main door has the table.
         </p>
 
         <SubHeading>3. The road is on the far side from the north-east</SubHeading>
@@ -529,7 +533,8 @@ export default function Lesson() {
       />
 
       <Callout kind="note" title="Where this comes from">
-        The Brihat Samhita, chapter 53 (Varahamihira, 6th century, in N. C. Iyer&apos;s 1884 translation), for the door positions on each side;
+        The Brihat Samhita, chapter 53 (Varahamihira, 6th century, in N. C. Iyer&apos;s 1884 translation), for the door positions on each side,
+        with the Matsya Purana, the Narada Purana and the Mayamata read in Sanskrit and the Manasara in English;
         present-day Vastu guides for the ranking of the four facings, the room zones, the open-space rule, the outside staircase and the lists of 32
         entrances; Telugu newspaper and web columns for the exalted and debilitated halves. The plans are drawn by this site&apos;s plan maker from
         those rules, and the door and staircase sizes are working sizes, not from a text. These are a tradition&apos;s rules, not proven science.

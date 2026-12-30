@@ -2,7 +2,7 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } fr
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { DIRECTION, FACING_NAME, OUTSIDE_STAIR, SITE_RULE } from "@/lib/vastu/rules";
+import { DIRECTION, FACING_NAME, OPEN_SPACE_OLD, OUTSIDE_STAIR, SITE_RULE, ftIn } from "@/lib/vastu/rules";
 import type { Side } from "@/lib/vastu/types";
 import { GatePicker, ParkingPicker, SetbackPlanner, WallHeights } from "./widgets/site-layout";
 
@@ -49,6 +49,14 @@ export default function Lesson() {
           So the house sits towards the south-west. No fixed ratio was found in the sources, so do not believe that there is one magic number. Some
           guides allow the house to touch the compound wall on the south and west. Keep a gap on the north and east.
         </p>
+        <Callout kind="note" title="What the old text says">
+          <p>{OPEN_SPACE_OLD}</p>
+          <p>
+            So the old rule keeps a strip open on every side, the south and west included. On a 30 × 40 ft plot one square is{" "}
+            {ftIn(30 / 9)} wide and {ftIn(40 / 9)} deep. Present-day guides do not ask for this ring; they ask only for more space on the
+            north and east than on the south and west.
+          </p>
+        </Callout>
         <Callout kind="definition" title="The law comes first">
           The local authority fixes <strong>minimum setbacks</strong>, and they change. Meet those first, then apply Vastu to the space that is
           left. A licensed engineer designs the structure. As an example only, the Telangana building rules of 2012 (an uploaded copy, amended
@@ -142,7 +150,8 @@ export default function Lesson() {
       <Section id="trees-stairs" title="Trees and the outside staircase" eyebrow="Finishing the plot">
         <p>
           Plant tall trees on the south, west and south-west, away from the house. Keep tulsi in the north, north-east or east. The old text names
-          good trees by side and warns against thorny and milky-sap trees near the house (Brihat Samhita 53.85–87).
+          good trees by side and warns against thorny and milky-sap trees near the house (Brihat Samhita 53.85–87). The Matsya Purana
+          (255.20–21) and the Agni Purana (246.24) name the same four trees on the same sides.
         </p>
         <CompareTable
           head={["Side of the house", "Tree the old text calls good"]}
@@ -234,6 +243,8 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         The Brihat Samhita, chapter 53 (Varahamihira, 6th century, in N. C. Iyer&apos;s 1884 translation), for ground level and trees;
+        the Narada Purana (1.56.554–556), the Matsya Purana (255.20–21) and the Agni Purana (246.24), read in Sanskrit, for the open ring
+        and the trees;
         present-day Vastu guides for open space, walls, gates, parking and stairs; Telugu newspaper and web columns for the exalted
         and debilitated halves and the level-wall view; the Telangana rules of 2012 for the setback example. The parking and gate sizes are practical sizes, not from a code.
         These are a tradition&apos;s rules, not proven science.

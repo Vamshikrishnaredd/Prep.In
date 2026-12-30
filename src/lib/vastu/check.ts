@@ -7,6 +7,7 @@ import { clearArea, countDoors, FLIGHT_TREADS, goodDoorCount, inset, shared, sto
 import { CAR_GATE, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreRect, centreShares, crosses, distance, FLOOR_HEIGHT, KIND, LITRES_PER_PERSON, overlap, PEOPLE_PER_HOME, SUMP_DAYS } from "./geom";
 import {
   areaAyadi,
+  CENTRE_OLD,
   DOOR_CHOICE,
   FACING_NAME,
   FACING_RANK,
@@ -14,6 +15,7 @@ import {
   ftIn,
   GAJA_IN,
   NBC_MIN,
+  OPEN_SPACE_OLD,
   OUTSIDE_STAIR,
   PADAS,
   readDoor,
@@ -27,7 +29,7 @@ import {
   UCCHA,
   zoneOfRect,
 } from "./rules";
-import type { Check, CheckLevel, Fixture, Floor, Plan, Rect, Side, Zone } from "./types";
+import type { Check, CheckLevel, Door, Fixture, Floor, Plan, Rect, Side, Zone } from "./types";
 
 const ZONE: Record<Zone, string> = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west", C: "centre" };
 const SIDE: Record<Side, string> = { N: "north", E: "east", S: "south", W: "west" };
@@ -38,7 +40,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function runChecks(plan: Plan): Check[] {
   const out: Check[] = [];
-  const add = (id: string, group: Check["group"], level: CheckLevel, title: string, detail: string, basis?: string) => out.push({ id, group, level, title, detail, basis });
+  const add = (id: string, group: Check["group"], level: CheckLevel, title: string, detail: string, basis?: string, old?: string) => out.push({ id, group, level, title, detail, basis, old });
   if (!plan.ok) return out;
   const { plot, house, input } = plan;
   const open = plan.setbacks;
@@ -77,6 +79,7 @@ export function runChecks(plan: Plan): Check[] {
     `Open space: north ${ftIn(open.N)}, south ${ftIn(open.S)}`,
     open.N >= open.S + 0.25 - 1e-9 ? "More open ground is left on the north than on the south, and the house sits towards the south." : "The north is not more open than the south. The rule asks for more open ground on the north; this plot could not spare it.",
     "common, Telugu",
+    `${OPEN_SPACE_OLD} On this plot one square is ${ftIn(plot.h / 9)} from north to south, so that rule keeps ${ftIn(plot.h / 9)} open on the north and on the south. Present-day guides do not ask for this.`,
   );
   add(
     "open-ew",
@@ -85,6 +88,7 @@ export function runChecks(plan: Plan): Check[] {
     `Open space: east ${ftIn(open.E)}, west ${ftIn(open.W)}`,
     open.E >= open.W + 0.25 - 1e-9 ? "More open ground is left on the east than on the west, and the house sits towards the west." : "The east is not more open than the west. The rule asks for more open ground on the east; this plot could not spare it.",
     "common, Telugu",
+    `${OPEN_SPACE_OLD} On this plot one square is ${ftIn(plot.w / 9)} from east to west, so that rule keeps ${ftIn(plot.w / 9)} open on the east and on the west. Present-day guides do not ask for this.`,
   );
   const bayRoom = first?.rooms.find((r) => r.type === "parking");
   if (bayRoom && plan.bay) {
@@ -96,6 +100,7 @@ export function runChecks(plan: Plan): Check[] {
       `Car bay inside the house: ${ZONE[bayRoom.zone]} (${FIT_LABEL[fit].toLowerCase()})`,
       `The car stands in a covered bay in the ${ZONE[bayRoom.zone]} of the ground floor, with rooms of the floor above over it. The tradition's first choice for vehicles is the north-west, the south-east comes next, and the north-east is never used. Park with the bonnet towards the road, which here is the ${SIDE[facing]}. No guide that was read speaks of a car bay inside the house with rooms above it, so the rules for a car porch are applied to it.`,
       "common",
+      SITE_RULE.parking.old,
     );
   }
   if (bayRoom && plan.bay) {
@@ -128,6 +133,7 @@ export function runChecks(plan: Plan): Check[] {
           : "The car stands just inside the gate. The gate is 12 ft wide: 9 ft for the car and a 3 ft way in beside it for people. The tradition's first choice for a car is the north-west, but the car has to come in through the gate, and the gate belongs in the good half of the road side; so the car stands behind the gate, and never in the north-east. Park it with the bonnet towards the north or east."
         : "Two-wheelers go in the north-west first, the south-east next, and never in the north-east.",
       "common",
+      SITE_RULE.parking.old,
     );
   }
 
@@ -309,6 +315,29 @@ export function runChecks(plan: Plan): Check[] {
     );
   }
 
+  // The one old door rule that reaches upstairs: a door directly above a door (Brihat Samhita 53.80; Matsya Purana 255.16).
+  const doorOver = (a: Door, b: Door) => a.vertical === b.vertical && Math.abs(a.at - b.at) < 0.5 && a.from < b.to - 0.25 && a.to > b.from + 0.25;
+  const entrances = plan.mode === "separate" ? homes.map((f) => ({ f, d: f.doors.find((x) => x.kind === "main") })) : [];
+  const stackedDoors = entrances.filter((e, i) => e.d && entrances.slice(0, i).some((p) => p.d && doorOver(e.d as Door, p.d)));
+  if (entrances.length > 1) {
+    const short = stackedDoors.map((e) => e.f.label.toLowerCase().replace(/ floor$/, ""));
+    const many = stackedDoors.length > 1;
+    const width = stackedDoors[0]?.d ? ftIn(stackedDoors[0].d.to - stackedDoors[0].d.from) : "";
+    const old =
+      "A door above a door is not auspicious (Brihat Samhita 53.80). The Matsya Purana (255.16) is harsher and calls it the mouth of Death. Both verses stand in the passage on the doors of a house, beside the rules for the main door. The texts do not say whether inside doors are meant as well, so only the entrances are checked here.";
+    if (stackedDoors.length)
+      add(
+        "door-over-door",
+        "Entrance",
+        "warn",
+        many ? `The entrances of the ${short.slice(0, -1).join(", ")} and ${short[short.length - 1]} floors stand above the doors below them` : `The entrance of the ${short[0]} floor stands above the door below it`,
+        `${many ? "These homes are" : "This home is"} entered at the same place on the wall as the home below, so one entrance door stands directly over another. Two old texts count a door above a door as a fault. The present-day guides that were read do not mention it. The old rule is kept only if the upper door is moved along the wall until no part of it stands over the door below: the door is ${width} wide, so it has to move at least that far. This plan maker does not draw that.`,
+        "BS 53.80; Matsya Purana 255.16",
+        old,
+      );
+    else add("door-over-door", "Entrance", "ok", "No entrance stands above another", "No entrance door of an upper home stands over the entrance door of a floor below it.", "BS 53.80; Matsya Purana 255.16", old);
+  }
+
   /* ---------------------------------------------------------------- Rooms */
   for (const f of distinct) {
     for (const r of f.rooms) {
@@ -323,6 +352,7 @@ export function runChecks(plan: Plan): Check[] {
         `${tag(f)}${r.name}: ${ZONE[r.zone]} (${FIT_LABEL[fit].toLowerCase()})`,
         `${ftIn(r.clearW)} × ${ftIn(r.clearH)} inside${r.id === "pooja" ? "" : `, ${Math.round(clearArea(r))} sq ft`}. ${rule.rule}${rule.conflict && fit !== "best" ? ` ${rule.conflict}` : ""}`,
         rule.basis,
+        rule.old,
       );
     }
     if (f.kind !== "duplex-upper" && plan.poojaShelf) {
@@ -384,10 +414,10 @@ export function runChecks(plan: Plan): Check[] {
     const closed = shares.filter((s) => !(f.rooms.find((r) => r.id === s.id)?.group === "hall" || s.type === "terrace"));
     const worst = closed.filter((s) => s.share > 0.002);
     if (!worst.length) {
-      add(`centre-${f.level}`, "Centre", "ok", `${tag(f)}The central ninth is open floor`, `The middle of the house (the Brahmasthan) is ${f.kind === "duplex-upper" ? "lounge and passage" : "hall"}: ${pct(hall)} of it. No wall-enclosed room reaches it.`, "common");
+      add(`centre-${f.level}`, "Centre", "ok", `${tag(f)}The central ninth is open floor`, `The middle of the house (the Brahmasthan) is ${f.kind === "duplex-upper" ? "lounge and passage" : "hall"}: ${pct(hall)} of it. No wall-enclosed room reaches it.`, "common", CENTRE_OLD);
       continue;
     }
-    add(`centre-${f.level}`, "Centre", "info", `${tag(f)}Open hall covers ${pct(hall)} of the central ninth`, "The middle of the house (the Brahmasthan) is best left as open floor. The rooms that reach into it are listed below.", "common");
+    add(`centre-${f.level}`, "Centre", "info", `${tag(f)}Open hall covers ${pct(hall)} of the central ninth`, "The middle of the house (the Brahmasthan) is best left as open floor. The rooms that reach into it are listed below.", "common", CENTRE_OLD);
     for (const s of worst) {
       let level: CheckLevel;
       let why: string;
@@ -434,7 +464,8 @@ export function runChecks(plan: Plan): Check[] {
       clockwise ? "ok" : "warn",
       `${tag(f)}Inside staircase: climbs south, turns to the right`,
       `You start at the north end and climb towards the south on the east side; at the landing you turn right (clockwise seen from above) and come back up on the west side. ${STAIRS.climb}`,
-      "common",
+      "Mayamata 21.95 (clockwise climb); common",
+      STAIRS.old,
     );
     const widthM = (Math.min(firstFlight.w, second.w) * 0.3048).toFixed(2);
     const treadMm = Math.round((firstFlight.h / FLIGHT_TREADS) * 304.8);
@@ -497,12 +528,13 @@ export function runChecks(plan: Plan): Check[] {
       "Stairs and floors",
       steps.ok ? "ok" : "warn",
       `${steps.risers} steps of ${stepText} to each floor`,
-      `Each step is ${stepText} high and the floor is ${ftIn(FLOOR_HEIGHT)} from floor to floor (a room 10 ft high and the slab over it), which gives ${steps.risers} steps: an odd count. ` +
+      `Each step is ${stepText} high and the floor is ${ftIn(FLOOR_HEIGHT)} from floor to floor (a room 10 ft high and the slab over it), which gives ${steps.risers} steps: an odd count, which is what the old text asks for. ` +
         (steps.strict
-          ? "It also leaves 2 when divided by 3, so the stricter tradition accepts it as well. "
-          : `One tradition also wants the count to leave 2 when divided by 3; ${steps.risers} leaves ${steps.risers % 3}${steps.listed ? ", though several guides name this very count" : ""}. To satisfy that tradition too with 6 in steps, make the floor 11 ft 6 in high: 23 steps. `) +
+          ? "It also leaves 2 when divided by 3, so the stricter present-day tradition accepts it as well. "
+          : `One present-day tradition also wants the count to leave 2 when divided by 3; ${steps.risers} leaves ${steps.risers % 3}${steps.listed ? ", though several guides name this very count" : ""}. To satisfy that tradition too with 6 in steps, make the floor 11 ft 6 in high: 23 steps. `) +
         "Count the steps of each floor on its own. A floor of exactly 10 ft would need 20 steps of 6 in, an even number that ends in zero, so it is not used.",
-      "common; one tradition for the remainder rule",
+      "Mayamata 21.94 (odd number of steps); common; one tradition for the remainder rule",
+      STAIRS.old,
     );
     add("stair-under", "Stairs and floors", "info", "Under the staircase: storage only", STAIRS.under, "common");
   } else {
@@ -534,17 +566,17 @@ export function runChecks(plan: Plan): Check[] {
         "Stairs and floors",
         "ok",
         `${homes.length} floors: ${plan.floorBhk.map((b, i) => `${homes[i].label.toLowerCase()} ${b}BHK`).join(", ")}`,
-        `The floors are not one home repeated. The outer walls and the staircase keep their places on every floor, and so do the kitchen and the toilets that stand one over the other; every room is checked on its own floor above. ${plan.bay ? "The upper homes are entered from the stair lobby." : "The upper homes are entered from the stair landing, through a door that stands over the main door of the ground floor."}`,
+        `The floors are not one home repeated. The outer walls and the staircase keep their places on every floor, and so do the kitchen and the toilets that stand one over the other; every room is checked on its own floor above. ${plan.bay ? "The upper homes are entered from the stair lobby." : "The upper homes are entered from the stair landing."}${stackedDoors.length ? " One entrance door stands over another: see the check on a door above a door, under Entrance." : ""}`,
         undefined,
       );
-    else add("floors-same", "Stairs and floors", "ok", `${homes.length} floors with the same plan`, "Each floor is its own home with the same rooms in the same places, so every room keeps its zone on every floor. The upper homes are entered from the stair landing.", undefined);
+    else add("floors-same", "Stairs and floors", "ok", `${homes.length} floors with the same plan`, "Each floor is its own home with the same rooms in the same places, so every room keeps its zone on every floor. The upper homes are entered from the stair landing." + (stackedDoors.length ? " One entrance door stands over another: see the check on a door above a door, under Entrance." : ""), undefined);
   }
   if (terrace) {
     const tank = terrace.items.find((i) => i.type === "tank");
     const head = terrace.items.find((i) => i.type === "headroom");
     if (tank) {
       const fit = SITE_RULE.tank.fit[tank.zone];
-      add("tank", "Water", FIT_LEVEL[fit], `Overhead tank: ${ZONE[tank.zone]} of the roof (${FIT_LABEL[fit].toLowerCase()})`, `${tank.litres} litres, ${tank.note?.toLowerCase() ?? ""} ${SITE_RULE.tank.rule}`, SITE_RULE.tank.basis);
+      add("tank", "Water", FIT_LEVEL[fit], `Overhead tank: ${ZONE[tank.zone]} of the roof (${FIT_LABEL[fit].toLowerCase()})`, `${tank.litres} litres, ${tank.note?.toLowerCase() ?? ""} ${SITE_RULE.tank.rule}`, SITE_RULE.tank.basis, SITE_RULE.tank.old);
     }
     if (head) {
       const z = head.zone;
@@ -584,12 +616,13 @@ export function runChecks(plan: Plan): Check[] {
           ? "It lies on the line from the north-east corner to the south-west corner. Many consultants keep water off that line (this advice could not be confirmed in an opened source); there was no room to move it off."
           : "It is kept off the corner point itself (one source asks for that) and off the line that joins the north-east and south-west corners (advice that could not be confirmed in an opened source)."),
       SITE_RULE.water.basis,
+      SITE_RULE.water.old,
     );
   } else add("sump", "Water", "warn", "No sump could be placed", "An underground sump belongs in the north-east, north or east and should stand clear of the walls. This plot has no open strip wide enough there.", SITE_RULE.water.basis);
   const bore = plan.site.find((i) => i.type === "borewell");
   if (bore) {
     const fit = SITE_RULE.water.fit[bore.zone];
-    add("borewell", "Water", FIT_LEVEL[fit], `Borewell: ${ZONE[bore.zone]} of the plot (${FIT_LABEL[fit].toLowerCase()})`, `${SITE_RULE.water.rule} ${onDiagonal(bore) ? "It lies on the line from the north-east corner to the south-west corner, which many consultants avoid (advice that could not be confirmed in an opened source)." : "It is kept off the line that joins the north-east and south-west corners."}`, SITE_RULE.water.basis);
+    add("borewell", "Water", FIT_LEVEL[fit], `Borewell: ${ZONE[bore.zone]} of the plot (${FIT_LABEL[fit].toLowerCase()})`, `${SITE_RULE.water.rule} ${onDiagonal(bore) ? "It lies on the line from the north-east corner to the south-west corner, which many consultants avoid (advice that could not be confirmed in an opened source)." : "It is kept off the line that joins the north-east and south-west corners."}`, SITE_RULE.water.basis, SITE_RULE.water.old);
   } else if (input.borewell) add("borewell", "Water", "warn", "No place for a borewell", "A borewell belongs in the north-east, north or east of the plot. There is no free place there on this plot.", SITE_RULE.water.basis);
   const septic = plan.site.find((i) => i.type === "septic");
   if (septic) {
@@ -603,6 +636,7 @@ export function runChecks(plan: Plan): Check[] {
       `Septic tank: ${ZONE[septic.zone]} of the plot (${FIT_LABEL[fit].toLowerCase()})`,
       `${ftIn(septic.w)} × ${ftIn(septic.h)} outside, long side ${septic.w >= septic.h ? "east–west" : "north–south (east–west is preferred)"}, ${ftIn(clearOf(septic))} clear of the walls. ${SITE_RULE.septic.rule}`,
       SITE_RULE.septic.basis,
+      SITE_RULE.septic.old,
     );
     if (d !== null) {
       add(
@@ -753,6 +787,7 @@ export function runChecks(plan: Plan): Check[] {
     `Ayam of the outer size: ${sums.yoni.name} (${sums.yoni.good ? "a good yoni" : "a yoni to avoid"})`,
     `By the Telugu sum on the area in square gajas (${sums.area.toFixed(1)} × 9 ÷ 8), the remainder ${sums.aya} names ${sums.yoni.name}: ${sums.yoni.meaning}. Schools differ on which measurements go into this sum, and a pandit also matches it to the owner's star. A few inches on the length or breadth change the result.`,
     "Telugu practice; see the Ayadi lesson",
+    "The sum × 9 ÷ 8 is the first of nine sums in a verse of Vishvakarma, which measures in hastas. An odd remainder is good and an even one bad; the Narada Samhita says the same. The passage asks for this check only for a house of more than 11 and up to 32 hastas, about 16 ft 6 in to 48 ft, and not when an old house is repaired.",
   );
   return out;
 }

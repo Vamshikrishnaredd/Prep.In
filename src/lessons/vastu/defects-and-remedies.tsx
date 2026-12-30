@@ -64,12 +64,13 @@ export default function Lesson() {
             ["Worship before building", "verse 99"],
             ["Worship when entering the house", "verse 125"],
             ["If a bad tree cannot be removed, plant good trees between it and the house", "verse 87"],
-            ["Something standing in front does no harm if it is farther than twice the height of the house", "verse 76"],
+            ["Something standing in front does no harm if it is farther than twice the height of the house", "verse 76; also Matsya Purana 255.14"],
           ]}
         />
         <p>
           A study summary also says that the Matsya Purana, chapter 268, has a rite for easing Vastu faults, often called Vastu shanti. None of these “repairs” a room in the wrong zone. The
-          many room-by-room cures you see today are not in these passages.
+          many room-by-room cures you see today are not in these passages, and they were not found in the chapters of the other old texts
+          read for these lessons: the Matsya, Agni, Garuda and Narada Puranas, the Mayamata and the Manasara.
         </p>
       </Section>
 

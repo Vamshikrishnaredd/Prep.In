@@ -88,6 +88,12 @@ export default function Lesson() {
         <Callout kind="tip" title="Which choice satisfies both?">
           Choose the north-east or the north. The old text and present-day guides both count them as good.
         </Callout>
+        <p>
+          Two more old texts were read in Sanskrit, and they point the same way. The Mayamata puts the well in the north-east
+          part of the plan in three places (23.86, 27.117, 29.54). The Matsya Purana (256.33–35) keeps water beside the
+          kitchen, on its north. One text differs: the Manasara, read in English, puts wells at the south-east. That rests on
+          one translation, so treat it with care. No old text that was read speaks of an overhead tank or a septic tank.
+        </p>
       </Section>
 
       <Section id="overhead-tank" title="The overhead tank: the heavy side" eyebrow="Above the roof">
@@ -231,7 +237,8 @@ export default function Lesson() {
       />
 
       <Callout kind="note" title="Where this comes from">
-        The Brihat Samhita, chapter 53 (N. C. Iyer&apos;s 1884 translation); present-day Vastu guides from building-material
+        The Brihat Samhita, chapter 53 (N. C. Iyer&apos;s 1884 translation, checked against the Sanskrit); the Mayamata and
+        the Matsya Purana, read in Sanskrit; the Manasara in English translation; present-day Vastu guides from building-material
         makers, property sites and consultants; Telugu newspaper Vastu columns; and IS 2470 for septic tank sizes. Vastu
         results are the tradition&apos;s claims. Vastu does not cover safety or law: your local building rules come first.
       </Callout>

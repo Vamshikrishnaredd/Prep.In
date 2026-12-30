@@ -192,6 +192,12 @@ function CheckGroup({ name, checks }: { name: Check["group"]; checks: Check[] })
             </div>
             <p className="mt-1 text-[13.5px] leading-relaxed text-zinc-600">{c.detail}</p>
             {c.basis && <p className="mt-1 text-xs text-zinc-500">Basis: {c.basis}</p>}
+            {c.old && (
+              <details className="mt-1 text-xs leading-relaxed text-zinc-500">
+                <summary className="cursor-pointer font-medium text-zinc-600 marker:text-zinc-400">What the old texts say</summary>
+                <p className="mt-1">{c.old}</p>
+              </details>
+            )}
           </li>
         ))}
       </ul>
@@ -226,7 +232,8 @@ function Checks({ checks }: { checks: Check[] }) {
       </div>
       <p className="mt-3 text-xs leading-relaxed text-zinc-500">
         How to read “Basis”: <strong>BS 53</strong> is chapter 53 of the Brihat Samhita, the old text (the numbers are its verses). <strong>common</strong> means the present-day guides agree.{" "}
-        <strong>Telugu</strong> is the practice of Telugu vastu writers. The National Building Code figures are from summaries of the Code, so check them against the current Code and your local rules.
+        <strong>Telugu</strong> is the practice of Telugu vastu writers. <strong>What the old texts say</strong> gives what the old texts that were read say on the same point. They were read in Sanskrit, except the
+        Manasara, which was read in English. The plan follows today&apos;s practice where the two differ, and says so. The National Building Code figures are from summaries of the Code, so check them against the current Code and your local rules.
       </p>
     </div>
   );
@@ -262,6 +269,9 @@ function RoomCard({ room }: { room: Room }) {
               <span className="font-semibold text-zinc-700">Where the guides differ:</span> {rule.conflict}
             </p>
           )}
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">
+            <span className="font-semibold text-zinc-700">What the old texts say:</span> {rule.old}
+          </p>
           <p className="mt-1.5 text-xs text-zinc-500">Basis: {rule.basis}</p>
         </>
       ) : (
@@ -291,6 +301,9 @@ function SiteCard({ item, plan, floor }: { item: SiteItem; plan: Plan; floor: Fl
               <span className="font-semibold text-zinc-700">Where the guides differ:</span> {rule.conflict}
             </p>
           )}
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">
+            <span className="font-semibold text-zinc-700">What the old texts say:</span> {rule.old}
+          </p>
           <p className="mt-1.5 text-xs text-zinc-500">Basis: {rule.basis}</p>
         </>
       )}

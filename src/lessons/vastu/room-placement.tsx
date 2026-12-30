@@ -68,10 +68,11 @@ export default function Lesson() {
         <IdeaPicture />
       </BigIdea>
 
-      <Section id="old-text" title="The four rooms of the old text" eyebrow="Basics">
+      <Section id="old-text" title="What the old texts place" eyebrow="Basics">
         <p>
           A <strong>zone</strong> is one of the nine parts of a 3 × 3 grid drawn over the house. The oldest text used here,
-          the Brihat Samhita (chapter 53, verse 118), names only four places.
+          the Brihat Samhita (chapter 53, verse 118), names only four places. The Matsya Purana (256.33–35) gives the same
+          four.
         </p>
         <CompareTable
           head={["Use", "Zone in the old text"]}
@@ -83,8 +84,47 @@ export default function Lesson() {
           ]}
         />
         <p>
-          Everything else, such as bedrooms, toilets and dining, comes from later practice and present-day guides. So some
-          rules are firm and others change from guide to guide.
+          Other old texts name more rooms. Four were read in Sanskrit for this lesson: the Agni Purana (106.18–19), the
+          Garuda Purana (1.46.14–17), the Narada Samhita (chapter 31) and a verse of Vishvakarma that names sixteen rooms.
+        </p>
+        <CompareTable
+          head={["Direction", "What these four texts put there"]}
+          rows={[
+            ["East", "Bathing (Narada Samhita, Vishvakarma); the room of Shri (Agni Purana); a hall for giving food (Garuda Purana)"],
+            ["South-east", "Kitchen (all four)"],
+            ["South", "The bed (Agni Purana, Narada Samhita, Vishvakarma); the guest house (Garuda Purana)"],
+            ["South-west", "Weapons (all four)"],
+            ["West", "Dining (Agni Purana, Narada Samhita, Vishvakarma)"],
+            ["North-west", "Grain (Agni Purana, Narada Samhita, Vishvakarma); the cowshed (Garuda Purana)"],
+            ["North", "Valuables (Agni Purana, Vishvakarma); the storehouse (Garuda Purana)"],
+            ["North-east", "Shrine (Agni Purana, Vishvakarma); a room for scents and flowers (Garuda Purana)"],
+          ]}
+        />
+        <p>
+          On four rooms these texts say something different from the guides of today. No old text that was read names a
+          living room, an overhead tank, a septic tank or a place for vehicles.
+        </p>
+        <CompareTable
+          head={["Room", "Old texts", "Guides today"]}
+          rows={[
+            ["Bedroom of the head of the family", "South. The south-west is kept for weapons and household goods.", "South-west first, then south"],
+            [
+              "Toilet",
+              "Only the Vishvakarma verse places a privy: between the south and the south-west. Bathing is in the east, or outside the house (Matsya Purana).",
+              "North-west first, then west",
+            ],
+            [
+              "Kitchen",
+              "South-east in most. Two South Indian texts, the Mayamata (27.100) and the Manasara (36.26), also allow the north-east or the north.",
+              "South-east; never the north-east",
+            ],
+            ["Guest room", "South (Garuda Purana)", "North-west"],
+          ]}
+        />
+        <p>
+          This lesson and the plan maker keep to the present-day table, which is what the guides and Telugu practice follow.
+          So some rules are firm and others change from guide to guide. When someone says “the shastra says”, ask which
+          text.
         </p>
       </Section>
 
@@ -194,6 +234,8 @@ export default function Lesson() {
             { front: "Toilet: best and never?", back: "Best: north-west, then west. Never: north-east and the centre. Not the south-west corner." },
             { front: "Why does the head of the family sleep in the south-west?", back: "It is the heaviest, highest and most closed corner. South is the next choice." },
             { front: "Why is the guest room in the north-west?", back: "It is the corner of movement: things that come and go. The south-west is kept for the owner." },
+            { front: "Where do the old texts put the bed?", back: "In the south: Agni Purana, Narada Samhita and the Vishvakarma verse. The south-west bedroom is present-day and Telugu practice." },
+            { front: "Which old text places a toilet, and where?", back: "Only a verse of Vishvakarma: between the south and the south-west. North-west and west come from present-day guides." },
             { front: "Is a room right if only its zone is right?", back: "No. Check neighbours too: no toilet beside, above or below the kitchen or pooja room, and no pooja under a staircase." },
             { front: "Guides differ on the staircase’s exact spot. What satisfies both?", back: "The south side or the west side. Never the north-east or the centre." },
           ]}
@@ -216,6 +258,7 @@ export default function Lesson() {
             { title: "Centre open", body: "No toilet, kitchen, staircase, store or heavy load in the Brahmasthana." },
             { title: "Check neighbours", body: "Toilet away from kitchen and pooja: not beside, above or below." },
             { title: "When guides differ", body: "Choose the zone that both sides accept." },
+            { title: "Old texts", body: "Bed in the south, guests in the south, privy between south and south-west. Today's guides place these three elsewhere." },
           ]}
         />
       </Section>
@@ -228,13 +271,21 @@ export default function Lesson() {
           { level: "Medium", q: "A plan has the master bedroom in the north-east and the pooja room in the south-west. What would you do?", a: "Swap them. The south-west is best for the master bedroom and the north-east is best for worship. As drawn, both are in zones the table says to avoid." },
           { level: "Medium", q: "Where should dining go, and how sure is that?", a: "West is named most often, next to the kitchen, with people facing east or north. Guides differ: north-west, east and south-east are also listed." },
           { level: "Hard", q: "A toilet is in the north-west but shares a wall with the pooja room. Is the plan acceptable?", a: "No. The zone is good for the toilet, but a toilet must not share a wall with the pooja room. Move one of them or put another space between them." },
+          {
+            level: "Hard",
+            q: "A consultant says the shastra puts the master bedroom in the south-west. Is that so?",
+            a: "Not in the old texts read for this lesson. The Agni Purana, the Narada Samhita and the Vishvakarma verse put the bed in the south and give the south-west to weapons; the Brihat Samhita gives it to household goods. The south-west bedroom is present-day and Telugu practice. A bedroom in the south is accepted by both.",
+          },
           { level: "Hard", q: "Two guides give different zones for a study. How do you decide?", a: "Most say east, north or north-east, with the reader facing east or north. One prefers west or south-west. The table puts east, north and north-east first and still rates west as good, so west is a fair choice if the first three are taken." },
         ]}
       />
 
       <Callout kind="note" title="Where this comes from">
-        The Brihat Samhita, chapter 53 (Varahamihira, 6th century, in N. C. Iyer’s 1884 translation), present-day Vastu
-        guides and Telugu-language practice. These are the rules of a tradition, not proven science, and schools differ.
+        The Brihat Samhita, chapter 53 (Varahamihira, 6th century, in N. C. Iyer’s 1884 translation and in Sanskrit),
+        present-day Vastu guides and Telugu-language practice. The other old texts were read in Sanskrit: the Matsya
+        Purana (chapter 256), the Agni Purana (106), the Garuda Purana (1.46), the Narada Samhita (chapter 31), the
+        Mayamata (chapter 27) and a verse of Vishvakarma quoted in the Vachaspatyam dictionary. The Manasara (chapter 36)
+        was read in P. K. Acharya’s English translation. These are the rules of a tradition, not proven science, and schools differ.
         Before you build, a licensed engineer designs the structure, and the local authority’s setback and height rules
         come first.
       </Callout>

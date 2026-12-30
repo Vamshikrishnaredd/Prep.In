@@ -290,6 +290,30 @@ export default function Lesson() {
             throughout.
           </p>
         </Callout>
+        <SubHeading>The slope in four more old texts</SubHeading>
+        <p>
+          Four more old texts were read on the slope of the ground: the Narada Samhita, the Matsya Purana, a verse of
+          Vishvakarma and the Samarangana Sutradhara. They agree with present-day practice. A fall to the north, the east or
+          the north-east is good (the Matsya Purana names the north-east), and a fall to any other side is bad.
+        </p>
+        <CompareTable
+          head={["Ground falls towards", "Verse of Vishvakarma", "Samarangana Sutradhara"]}
+          rows={[
+            ["East", "Prosperity", "Good"],
+            ["South-east", "Sorrow", "Fear of fire"],
+            ["South", "Death", "Death"],
+            ["South-west", "Great fear", "Illness"],
+            ["West", "Quarrels", "Loss of grain and wealth"],
+            ["North-west", "Death", "Quarrels, exile, illness"],
+            ["North", "Growth of the family", "Good"],
+            ["North-east", "A store of jewels", "Good"],
+          ]}
+          caption="These are the tradition's own claims, in the words of its time. Samarangana Sutradhara 8.65–66, 35.35 and 48.2–4."
+        />
+        <p>
+          The Samarangana adds that ground which falls towards its own middle brings total ruin. The Manasara (4.2–3, read in
+          English) says the same thing from the other side: the ground should stand higher towards the south and the west.
+        </p>
         <LevelsBoard />
         <Trap
           title="The north-east is the best corner, so the big things should go there"
@@ -342,6 +366,7 @@ export default function Lesson() {
             { front: "What is the one idea behind most Vastu rules?", back: "North-east light, low and open. South-west heavy, high and closed." },
             { front: "What does it mean to raise or lower the ground?", back: "To add soil to a part of the plot, or to cut soil away, so that the top of the soil stands higher or lower. The north-east should be the lowest part and the south-west the highest." },
             { front: "Is the level of the ground the same thing as the slope of the roof slab?", back: "No. The ground is the soil of the plot. The terrace on the slab gets its own fall, in the same direction: from the south-west down to the north-east." },
+            { front: "Do other old texts agree that the ground should fall to the north-east?", back: "Yes. The Narada Samhita, the Matsya Purana, a verse of Vishvakarma and the Samarangana Sutradhara all count a fall to the north, east or north-east as good, and the other sides as bad." },
             { front: "Which five elements sit where?", back: "Water: north-east. Fire: south-east. Earth: south-west. Air: north-west. Space: centre." },
             { front: "Guardians of north, east, south and west?", back: "North: Kubera. East: Indra. South: Yama. West: Varuna." },
             { front: "Guardians of the four corners and the centre?", back: "North-east: Ishana. South-east: Agni. South-west: Nirriti. North-west: Vayu. Centre: Brahma." },
@@ -418,7 +443,9 @@ export default function Lesson() {
       <Callout kind="note" title="Where this comes from">
         The Brihat Samhita, chapter 53, by Varahamihira (6th century), in N. C. Iyer&apos;s 1884 translation, checked
         against the Sanskrit text; present-day Vastu guides from builders, housing sites, architects and consultants; and
-        Telugu-language practice. Schools differ, and Vastu does not
+        Telugu-language practice. The slope of the ground was also read in Sanskrit in the Narada Purana (1.56.542), the
+        Matsya Purana (256.27), a verse of Vishvakarma quoted in the Vachaspatyam dictionary and the Samarangana
+        Sutradhara, and in English in the Manasara. Schools differ, and Vastu does not
         replace an engineer or local building rules.
       </Callout>
     </>

@@ -63,7 +63,8 @@ export default function Lesson() {
         </p>
         <p>
           About days: the guides found avoid Tuesday, Saturday and Sunday, and favour Monday and Thursday. This rests on very little, a single source
-          for each, so treat it lightly. The month is a priest&apos;s matter.
+          for each, so treat it lightly. The month is a priest&apos;s matter. For the record, the Narada Samhita names six months as
+          good for starting a house: Margashirsha, Phalguna, Vaishakha, Magha, Shravana and Kartika.
         </p>
         <p>
           <strong>Water comes next.</strong> The borewell or sump (an underground water tank) goes in the north-east, or else north or east (present-day guides; the old text counts east as bad). A building
@@ -119,6 +120,10 @@ export default function Lesson() {
           </li>
         </ul>
         <p>These lessons follow the Sanskrit. Either way, the old text does not start at the south-west.</p>
+        <p>
+          A second old text agrees with the Sanskrit. The Matsya Purana lays the measuring cord first at the north-east, sets the first pillar
+          at the south-east and sets the rest clockwise (256.11, 256.25–26). Going round the other way, it says, is dangerous.
+        </p>
         <CompareTable
           head={["", "Old text (BS 53.112)", "Present-day and Telugu practice"]}
           rows={[
@@ -210,7 +215,8 @@ export default function Lesson() {
       </Section>
 
       <Callout kind="note" title="Where this comes from">
-        The old text is the Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer&apos;s 1884 translation, checked against the Sanskrit text. The rest comes from present-day Vastu
+        The old text is the Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer&apos;s 1884 translation, checked against the Sanskrit text. The Matsya Purana (chapter 256) and
+        the Narada Purana (1.56.558–559) were read in Sanskrit. The rest comes from present-day Vastu
         guides and a Telugu newspaper column. These are a tradition&apos;s rules, not proven science. A licensed engineer designs the structure, and the
         local authority&apos;s rules come first.
       </Callout>

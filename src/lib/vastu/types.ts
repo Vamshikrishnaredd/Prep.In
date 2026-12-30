@@ -226,6 +226,8 @@ export interface Check {
   detail: string;
   /** Where the rule comes from. */
   basis?: string;
+  /** What the old texts say on the same point, where they were read. */
+  old?: string;
 }
 
 export interface Plan {

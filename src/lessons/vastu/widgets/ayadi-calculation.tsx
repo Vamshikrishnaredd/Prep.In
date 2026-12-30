@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { Figure, Readout, Readouts } from "@/components/viz/figure";
-import { AREA_AYADI, AYADI, FIT_COLOR, GAJA_IN, HASTA_IN, YONIS, areaAyadi, ayadi, ftIn, remainder } from "@/lib/vastu/rules";
+import { AREA_AYADI, AYADI, FIT_COLOR, GAJA_IN, GOOD_VARA, HASTA_IN, WEEKDAYS, YONIS, areaAyadi, ayadi, ftIn, remainder } from "@/lib/vastu/rules";
 
 const GOOD = FIT_COLOR.best;
 const BAD = FIT_COLOR.never;
@@ -56,26 +56,24 @@ function SumCard({ name, meaning, from, value, times, mod, result }: {
 export function SixFormulaCalculator() {
   const [length, setLength] = useState(30);
   const [breadth, setBreadth] = useState(22.5);
-  const [height, setHeight] = useState(10.5);
   const [hasta, setHasta] = useState(HASTA_IN);
-  const r = ayadi(length, breadth, height, hasta);
+  const r = ayadi(length, breadth, hasta);
 
   return (
     <Figure
       title="The six-formula calculator"
-      caption="Slide the size in steps of 3 inches. Then change only the hasta and watch the results move. The 18 inch hasta is the one most guides use. Other sizes on this slider are only for testing the effect."
+      caption="Slide the size in steps of 3 inches. The distance all round is worked out from the length and the breadth. Then change only the hasta and watch the results move. The 18 inch hasta is the one most guides use. Other sizes on this slider are only for testing the effect."
     >
       <ControlGrid cols={2}>
         <Slider label="Length" value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
         <Slider label="Breadth" value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
-        <Slider label="Height" value={height} onChange={setHeight} min={8} max={14} step={STEP_FT} format={ftIn} />
         <Slider label="One hasta" value={hasta} onChange={setHasta} min={16} max={22} step={0.5} format={(v) => `${v} in`} />
       </ControlGrid>
 
       <Readouts cols={3}>
         <Readout label="Length in hastas" value={short(r.hastas.length)} />
         <Readout label="Breadth in hastas" value={short(r.hastas.breadth)} />
-        <Readout label="Height in hastas" value={short(r.hastas.height)} />
+        <Readout label="All round, in hastas" value={short(r.hastas.perimeter)} />
       </Readouts>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -90,6 +88,9 @@ export function SixFormulaCalculator() {
         </Verdict>
         <Verdict good={r.yoni.good}>
           Yoni {r.yoni.n}: {r.yoni.name} ({r.yoni.meaning}). {r.yoni.note}
+        </Verdict>
+        <Verdict good={GOOD_VARA.includes(r.vara)}>
+          Vara {r.vara}: {WEEKDAYS[r.vara - 1]}. The Manasara counts Monday, Wednesday, Thursday and Friday as good.
         </Verdict>
       </div>
     </Figure>

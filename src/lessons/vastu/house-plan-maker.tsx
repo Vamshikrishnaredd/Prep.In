@@ -119,7 +119,7 @@ export default function Lesson() {
           title="What stays the same on every floor"
           items={[
             { title: "One outline", body: "The largest home sets the size of the house. A smaller home on another floor gets larger rooms, not a smaller floor." },
-            { title: "One door line", body: "With the staircase outside, each upper home is entered from the stair landing, through a door that stands over the main door of the ground floor. So every home keeps the good door position." },
+            { title: "One door line", body: "With the staircase outside, each upper home is entered from the stair landing, through a door that stands over the main door of the ground floor. That keeps the good door position on every floor, but it also puts a door above a door, which two old texts count as a fault. The list of checks marks it Look again and says how far the upper door would have to move." },
             { title: "No toilet over a kitchen or a pooja", body: "Each floor is checked against the floor above it. A mix of homes that would put a toilet over a kitchen or a pooja is not drawn; the nearest mix that keeps the rule is drawn, and the amber box says what changed." },
           ]}
         />
@@ -189,6 +189,14 @@ export default function Lesson() {
             {
               title: "Guides that disagree",
               body: "Where the schools differ, the check says so in its text. The plan follows the position most guides share and does not hide the others.",
+            },
+            {
+              title: "Old texts that say something else",
+              body: "Each room card and many checks carry a line, What the old texts say. Where the old texts differ from today's guides, as with the bed in the south and not the south-west, the plan follows today's practice and shows the old reading beside it.",
+            },
+            {
+              title: "A door above a door",
+              body: "Where every floor is a home of its own, the plan maker keeps each entrance at the same place, so the doors stand one above the other. Two old texts count that as a fault. The check says so, but the plan maker does not move the upper door.",
             },
             {
               title: "What the tradition promises",
