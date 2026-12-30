@@ -262,6 +262,30 @@ function rules() {
   eq("shortestFront, door and staircase", sides.map((s) => FR.shortestFront(s, true)), [25.5, 21.25, 22.75, 25.5]);
   eq("shortestFront, staircase slid 3'3\"", sides.map((s) => FR.shortestFront(s, true, 3.25)), [20.25, 17, 17.5, 20.25]);
   eq("doorBesideStair on a 23 ft wall", sides.map((s) => Boolean(FR.doorBesideStair(s, 23, true))), [false, true, true, false]);
+
+  // The old text's own share of the 81 squares (Brihat Samhita 53.46-50).
+  {
+    const idx = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const cells = idx.flatMap((r) => idx.map((c) => ({ r, c, t: R.mandalaTextCell(r, c) })));
+    const held = new Map();
+    for (const { t } of cells) {
+      const key = `${t.pada ? "edge" : "inner"}:${t.name}`;
+      held.set(key, { n: (held.get(key)?.n ?? 0) + 1, t });
+    }
+    eq("old text: 45 deities share 81 squares", [held.size, cells.length], [45, 81]);
+    eq("old text: every deity holds the number of squares it is given", [...held.values()].filter((h) => h.n !== h.t.squares).map((h) => h.t.name), []);
+    const byHold = (hold) => [...held.values()].filter((h) => h.t.hold === hold).length;
+    eq("old text: one Brahma, four of three squares, twenty of two, twenty of one", ["brahma", "three", "two", "one"].map(byHold), [1, 4, 20, 20]);
+    // The translation numbers the squares 1 to 81: down the east column from the north-east corner, then column by column westwards.
+    const at = (sq) => R.mandalaTextCell((sq - 1) % 9, 8 - Math.floor((sq - 1) / 9)).name;
+    eq(
+      "old text: the square numbers the translation gives",
+      [23, 25, 43, 61, 59, 57, 39, 21, 11, 17, 71, 65, 41, 1, 9, 81, 73].map(at),
+      ["Aryaman", "Savita", "Vivasvan", "Indra", "Mitra", "Rajayakshma", "Prithvidhara", "Apavatsa", "Apa", "Savitra", "Jaya", "Rudra", "Brahma", "Shikhi", "Anila", "Pitri", "Roga"],
+    );
+    eq("old text: the five one-square deities of the north-east corner", [1, 2, 10, 11, 21].map(at), ["Shikhi", "Parjanya", "Diti", "Apa", "Apavatsa"]);
+    eq("north 1 follows the Sanskrit", [R.PADAS.N[0].result, R.PADAS.N[0].bs, Boolean(R.PADAS.N[0].note)], ["Death or imprisonment", "bad", true]);
+  }
 }
 
 function sweep() {

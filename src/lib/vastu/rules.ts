@@ -277,7 +277,7 @@ export const SITE_RULE: Record<SiteKind, SiteRule> = Object.fromEntries(SITE_RUL
 export const WATER_BY_DIRECTION: { zone: Zone; result: string; good: boolean }[] = [
   { zone: "N", result: "More wealth", good: true },
   { zone: "NE", result: "More sons", good: true },
-  { zone: "E", result: "Harm to the sons", good: false },
+  { zone: "E", result: "Loss of sons", good: false },
   { zone: "SE", result: "Danger from fire", good: false },
   { zone: "S", result: "Enemies", good: false },
   { zone: "SW", result: "Quarrels among the women", good: false },
@@ -295,8 +295,10 @@ export interface Pada {
   n: number;
   deity: string;
   alt?: string;
-  /** Result of a door here in Brihat Samhita 53.72–75, in plain words. */
+  /** Result of a door here in Brihat Samhita 53.72–75, in plain words. Where the 1884 translation and the Sanskrit differ, the Sanskrit is followed. */
   result: string;
+  /** Set where the Sanskrit and N. C. Iyer's 1884 translation word the result differently. */
+  note?: string;
   bs: Verdict;
   /** Whether present-day "32 entrance" lists count it as favourable. */
   modern: boolean;
@@ -316,9 +318,9 @@ const MODERN_GOOD: Record<Side, number[]> = { N: [3, 4, 5], E: [3, 4], S: [3, 4]
 /** Padas that lie in the exalted half: the last four on the north and west sides, the first four on the east and south. */
 const UCCHA_PADAS: Record<Side, number[]> = { N: [5, 6, 7, 8], E: [1, 2, 3, 4], S: [1, 2, 3, 4], W: [5, 6, 7, 8] };
 
-function padaRow(side: Side, rows: [string, string, Verdict, string?][]): Pada[] {
-  return rows.map(([deity, result, bs, alt], i) => ({
-    side, n: i + 1, deity, alt, result, bs,
+function padaRow(side: Side, rows: [string, string, Verdict, string?, string?][]): Pada[] {
+  return rows.map(([deity, result, bs, alt, note], i) => ({
+    side, n: i + 1, deity, alt, result, bs, note,
     modern: MODERN_GOOD[side].includes(i + 1),
     uccha: UCCHA_PADAS[side].includes(i + 1),
   }));
@@ -336,7 +338,7 @@ export const PADAS: Record<Side, Pada[]> = {
     ["Antariksha", "Theft", "bad", "Akasha"],
   ]),
   S: padaRow("S", [
-    ["Anila", "Few sons", "bad"],
+    ["Anila", "Few sons", "bad", "Vayu"],
     ["Pusha", "Servitude", "bad"],
     ["Vitatha", "Loss of standing", "bad"],
     ["Brihatkshata", "Plenty of food and drink, and more sons", "good", "Grihakshata"],
@@ -356,7 +358,7 @@ export const PADAS: Record<Side, Pada[]> = {
     ["Papayakshma", "Disease", "bad"],
   ]),
   N: padaRow("N", [
-    ["Roga", "More cruelty", "bad"],
+    ["Roga", "Death or imprisonment", "bad", undefined, "The Sanskrit reads vadha-bandha, death and imprisonment. N. C. Iyer’s 1884 translation words it as “increase of cruelty”."],
     ["Ahi", "More enemies", "bad", "Naga"],
     ["Mukhya", "Gain of wealth and sons", "good"],
     ["Bhallata", "All virtues", "good"],
@@ -637,9 +639,10 @@ export function stairSteps(floorHeightFt: number, stepIn = STEP_IN): StepCount {
 
 /**
  * The inner part of the 81-square plan (Brihat Samhita 53.42–50), drawn north-up: rows 0–8 from north to south,
- * columns 0–8 from west to east. Brahma holds the nine central squares. The text names thirteen inner deities and gives
- * one square for each of the other twelve; the usual drawing lets the four on the sides fill six squares each and
- * each inner corner block of four squares be shared by a pair.
+ * columns 0–8 from west to east. Brahma holds the nine central squares and twelve more deities sit round him.
+ * MANDALA_INNER is the drawing in common use: every deity of the outer ring keeps to one square, the four on the sides
+ * of Brahma fill six squares each, and each inner corner block of four squares is shared by a pair.
+ * The Brihat Samhita itself shares the squares out differently (53.49–50): see mandalaTextCell below.
  */
 export interface MandalaRegion {
   names: string[];
@@ -678,6 +681,60 @@ export function mandalaCell(row: number, col: number): { ring: "outer" | "inner"
   const region = MANDALA_INNER.find((m) => row >= m.r0 && row <= m.r1 && col >= m.c0 && col <= m.c1);
   if (!region) return { ring: "inner", names: [], where: "" };
   return { ring: region.ring, names: region.names, where: region.where };
+}
+
+/**
+ * The same 81 squares as the Brihat Samhita itself shares them out (53.46–50, checked against the Sanskrit):
+ * Brahma nine squares; Aryaman, Vivasvan, Mitra and Prithvidhara three squares each, along the four sides of Brahma's
+ * block ("tripada"); five deities at each corner one square each ("padika": the corner of the outer ring, its two
+ * neighbours on the edge, and the two inner corner deities); the other twenty deities of the outer ring two squares each
+ * ("dvipada": their own square on the edge and the one behind it). 9 + 12 + 20 + 40 = 81.
+ */
+export type MandalaHold = "brahma" | "three" | "two" | "one";
+
+export interface MandalaTextCell {
+  /** The deity that holds this square in the old text. */
+  name: string;
+  /** How many squares that deity holds in the old text. */
+  squares: number;
+  hold: MandalaHold;
+  /** 0 on the outer ring, 1 on the ring behind it, 2 on the ring round Brahma, 3 inside Brahma's block. */
+  depth: number;
+  where: string;
+  /** The door position, when the holder is a deity of the outer ring (also set on the second square of a two-square deity). */
+  pada?: Pada;
+}
+
+export function mandalaTextCell(row: number, col: number): MandalaTextCell {
+  const depth = Math.min(row, col, 8 - row, 8 - col, 3);
+  if (depth === 3) return { name: "Brahma", squares: 9, hold: "brahma", depth, where: "the nine central squares: the Brahmasthana" };
+  const corner = (row === depth || row === 8 - depth) && (col === depth || col === 8 - depth);
+  const cornerName = `${row < 4 ? "north" : "south"}-${col > 4 ? "east" : "west"}`;
+  if (depth === 2) {
+    if (corner) {
+      const name = row < 4 ? (col > 4 ? "Apavatsa" : "Rajayakshma") : col > 4 ? "Savita" : "Indra";
+      return { name, squares: 1, hold: "one", depth, where: `ring round Brahma, ${cornerName} corner` };
+    }
+    const [name, side] = row === 2 ? ["Prithvidhara", "north"] : row === 6 ? ["Vivasvan", "south"] : col === 2 ? ["Mitra", "west"] : ["Aryaman", "east"];
+    return { name, squares: 3, hold: "three", depth, where: `ring round Brahma, ${side} side` };
+  }
+  if (depth === 1 && corner) {
+    const name = row < 4 ? (col > 4 ? "Apa" : "Rudra") : col > 4 ? "Savitra" : "Jaya";
+    return { name, squares: 1, hold: "one", depth, where: `second ring, ${cornerName} corner` };
+  }
+  // An edge square, or the square just behind one: both belong to the deity of the edge square.
+  const [r, c] = depth === 0 ? [row, col] : row === 1 ? [0, col] : row === 7 ? [8, col] : col === 1 ? [row, 0] : [row, 8];
+  const pada = mandalaCell(r, c).pada as Pada;
+  const two = pada.n >= 3 && pada.n <= 7;
+  const side = FACING_NAME[pada.side].toLowerCase();
+  return {
+    name: pada.deity,
+    squares: two ? 2 : 1,
+    hold: two ? "two" : "one",
+    depth,
+    where: depth === 0 ? `outer ring, ${side} side, position ${pada.n}` : `second ring, behind ${side} position ${pada.n}`,
+    pada,
+  };
 }
 
 /* ------------------------------------------------------------------ Ayadi */
@@ -821,6 +878,7 @@ export function ftIn(feet: number): string {
 
 export const SOURCES: { key: string; label: string; url: string }[] = [
   { key: "BS", label: "Brihat Samhita ch. 53, tr. N. C. Iyer (1884)", url: "https://www.wisdomlib.org/hinduism/book/brihat-samhita/d/doc229297.html" },
+  { key: "BS-Sanskrit", label: "Brihat Samhita, the Sanskrit text of the same chapter (numbered 52 there), GRETIL", url: "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_varAhamihira-bRhatsaMhitA.htm" },
   { key: "Manasara", label: "Manasara, English translation (soil tests, Ayadi)", url: "https://www.wisdomlib.org/hinduism/book/manasara-english-translation/d/doc421048.html" },
   { key: "Telugu-uccha", label: "Oneindia Telugu: exalted and debilitated positions for doors and gates", url: "https://telugu.oneindia.com/jyotishyam/feature/vastu-tips-why-should-the-entrances-and-doors-be-placed-in-certain-places-what-are-the-high-low-p-332218.html" },
   { key: "Ayadi", label: "Boloji: Vastu and building formulae (Ayadi)", url: "https://www.boloji.com/articles/666/vastu-and-building-formulae" },

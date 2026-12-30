@@ -287,7 +287,8 @@ export default function Lesson() {
 
       <Callout kind="note" title="Where this comes from">
         The 32 positions, the 2 : 1 door proportion and the twice-the-height rule are from the Brihat Samhita, chapter 53
-        (Varahamihira), in N. C. Iyer&apos;s translation. The exalted halves come from Telugu-language practice, as taught in
+        (Varahamihira), in N. C. Iyer&apos;s translation. The 32 door results were checked against the Sanskrit text, which
+        is followed where the two differ. The exalted halves come from Telugu-language practice, as taught in
         Telugu Vastu columns. The door and gate rules are those repeated by present-day Vastu guides.
       </Callout>
     </>

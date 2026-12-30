@@ -66,8 +66,12 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
   side (`mandalaCell(row, col)` gives the holder of any square, north-up).
 - Inside: Brahma holds the nine central squares [BS 46]. Round him: Aryaman (east), Vivasvan (south), Mitra (west),
   Prithvidhara (north), with Savita, Indra, Rajayakshma and Apavatsa between them, and Apa, Savitra, Jaya, Rudra at the
-  inner corners [BS 46–50]. The text gives one square for each; the usual drawing gives the four side deities six squares
-  each and lets each inner corner block of four be shared by a pair (`MANDALA_INNER`). Spellings vary between texts.
+  inner corners [BS 46–50]. Squares held, in the text itself [BS 49–50, checked against the Sanskrit]: Aryaman, Vivasvan,
+  Mitra and Prithvidhara three each; the eight inner corner deities one each; the edge deities at positions 3 to 7 of each
+  side two each (their own square and the one behind it: twenty names); the other twelve edge deities, three at each
+  corner, one each (`mandalaTextCell(row, col)`). The usual drawing keeps every edge deity to one square, gives the four
+  side deities six squares each and lets each inner corner block of four be shared by a pair (`MANDALA_INNER`).
+  Spellings vary between texts.
 - Brahmasthana (బ్రహ్మస్థానం): the centre, 9 of 81 squares (or 4 of 64). Kept open, clean and unloaded: no toilet,
   staircase, kitchen, store, heavy furniture, pit or tank. Light furniture or a courtyard is fine. Disputed: a dining table
   there (one guide allows, two avoid), pillars (one allows if the middle stays clear).
@@ -115,7 +119,9 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
   in every one (`PADAS`). Good in the old text: east 3 and 4; south 4; west 4 and 5; north 3, 4 and 5 (east 2, "birth of
   daughters", is the text's lesser result). Present-day "32 entrance" lists count as good: north 3, 4, 5; east 3, 4;
   south 3, 4; west 3, 4. They differ from the old text at south 3 and west 3 (bad in the text) and leave out west 5
-  (good in the text).
+  (good in the text). The results were checked word by word against the Sanskrit. One differs from the 1884
+  translation: north 1 (Roga) reads vadha-bandha, "death and imprisonment"; Iyer words it "increase of cruelty".
+  `PADAS` follows the Sanskrit and carries the difference in `note`.
 - **Eight parts or nine?** With the 64-square plan and in present-day lists the wall is cut in eight. With the 81-square
   plan it is cut in nine, the ninth square being the next side's corner. The good positions shift slightly.
 - **Where everything agrees** (`DOOR_CHOICE`, `DOOR_CENTRE`): put the *centre line* of the door at
@@ -158,7 +164,7 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 - Water under the ground (borewell, well, sump): north-east first, then north or east. Avoid south, south-east,
   south-west, the centre, and (most guides) west and north-west. `SITE_RULES.water`.
 - The old text, direction by direction [BS 119]: `WATER_BY_DIRECTION`. Only north and north-east are good there; east is
-  bad in the text but accepted today.
+  bad in the text ("loss of sons", suta-hani) but accepted today.
 - Keep the pit clear of the compound wall and the house wall. Dig it before construction. [common] Telugu column: sump on
   the east or north; no pit in the east part of the south-east.
 - "Not on the exact corner point; shift a little north or east" appears in one opened source [one]; the wider claim "not on

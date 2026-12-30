@@ -255,6 +255,7 @@ export function PadaRing() {
         </p>
         <p className="mt-1">
           The old text&apos;s result for a door here: <strong>{pada.result}</strong> ({VERDICT_WORD[pada.bs]}).
+          {pada.note ? ` ${pada.note}` : ""}
         </p>
         <p className="mt-1">Present-day lists: {pada.modern ? "counted as good" : "not counted as good"}.</p>
         <p className="mt-1">Telugu halves: {pada.uccha ? "exalted half" : "the other half"}.</p>

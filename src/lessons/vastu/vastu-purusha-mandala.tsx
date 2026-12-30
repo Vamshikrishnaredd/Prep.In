@@ -2,7 +2,7 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section } fr
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { DIRECTION, MANDALA_INNER, mandalaCell } from "@/lib/vastu/rules";
+import { DIRECTION, MANDALA_INNER, mandalaCell, mandalaTextCell } from "@/lib/vastu/rules";
 import { CentreSort, FoldBoard, GridChoice, MandalaBoard } from "./widgets/vastu-purusha-mandala";
 
 const IDX = Array.from({ length: 9 }, (_, i) => i);
@@ -12,6 +12,21 @@ const OUTER = CELLS.filter((x) => x.ring === "outer").length;
 const BRAHMA = CELLS.filter((x) => x.ring === "brahma").length;
 const INNER_NAMES = MANDALA_INNER.reduce((n, m) => n + m.names.length, 0);
 const DEITIES = OUTER + INNER_NAMES;
+
+// The same 81 squares as the old text itself shares them out.
+const TEXT_CELLS = IDX.flatMap((r) => IDX.map((c) => mandalaTextCell(r, c)));
+/** Squares an inner deity holds in the old text. */
+const textSquares = (name: string) => TEXT_CELLS.filter((t) => !t.pada && t.name === name).length;
+/** Edge deities that hold two squares in the old text, and those that hold one. */
+const EDGE_TWO = TEXT_CELLS.filter((t) => t.pada && t.depth === 0 && t.squares === 2).length;
+const EDGE_ONE = OUTER - EDGE_TWO;
+const ROUND = MANDALA_INNER.filter((m) => m.ring === "inner");
+const SIDE_FOUR = ROUND.filter((m) => m.names.length === 1);
+const CORNER_PAIRS = ROUND.filter((m) => m.names.length > 1);
+const blockSize = (m: (typeof MANDALA_INNER)[number]) => (m.r1 - m.r0 + 1) * (m.c1 - m.c0 + 1);
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const TEXT_SUM = [BRAHMA, sum(SIDE_FOUR.map((m) => textSquares(m.names[0]))), sum(CORNER_PAIRS.flatMap((m) => m.names.map(textSquares))), EDGE_TWO * 2, EDGE_ONE];
+const USUAL_SUM = [BRAHMA, sum(SIDE_FOUR.map(blockSize)), sum(CORNER_PAIRS.map(blockSize)), OUTER];
 
 function MandalaPicture() {
   return (
@@ -108,11 +123,27 @@ export default function Lesson() {
           Brahma holds the {BRAHMA} central squares. Round him are Aryaman in the east, Vivasvan in the south, Mitra in the west and Prithvidhara in the
           north. Eight more names fill the four inner corners. That makes {INNER_NAMES} inner deities. Spellings differ between texts.
         </p>
+        <p>
+          How many squares each of them holds depends on the drawing. The old text shares the {TOTAL} squares out one way. The drawing you will usually
+          see shares them out another way.
+        </p>
         <CompareTable
-          head={["Name", "Where", "Squares in the usual drawing"]}
-          rows={MANDALA_INNER.map((m) => [m.names.join(" and "), m.where, (m.r1 - m.r0 + 1) * (m.c1 - m.c0 + 1)])}
-          caption="The text itself gives one square to each of the twelve deities round Brahma. The usual drawing gives each side deity six squares and lets each corner pair share four."
+          head={["Name", "Where", "Old text", "Usual drawing"]}
+          rows={MANDALA_INNER.map((m) => {
+            const each = m.names.length > 1 ? " each" : "";
+            return [m.names.join(" and "), m.where, `${textSquares(m.names[0])}${each}`, `${blockSize(m) / m.names.length}${each}`];
+          })}
+          caption={`Squares held by each inner deity. Both ways fill the board: ${TEXT_SUM.join(" + ")} = ${sum(TEXT_SUM)} in the old text, ${USUAL_SUM.join(" + ")} = ${sum(USUAL_SUM)} in the usual drawing.`}
         />
+        <p>
+          The edge deities make up the difference. In the old text the names at positions 3 to 7 of each side hold two squares: their own on the edge
+          and the one behind it. That is {EDGE_TWO} names. The other {EDGE_ONE}, three at each corner, hold one square. In the usual drawing every
+          edge deity keeps to one square, so the inner deities get more room.
+        </p>
+        <p>
+          The door rules do not change: both drawings put the same name on the same edge square. Switch the figure above to <em>Old text</em> to see
+          the old text’s share.
+        </p>
         <p>
           The <strong>Brahmasthana</strong> is kept open, clean and unloaded. That means no toilet, staircase, kitchen, store, heavy furniture, pit or
           tank. Light furniture or a courtyard is fine. Guides disagree on a dining table and on pillars. Keeping both out of the middle satisfies every
@@ -202,13 +233,13 @@ export default function Lesson() {
           { level: "Medium", q: "How are the names on the outer ring counted?", a: "Eight to a side, clockwise. East starts at the north-east corner, south at the south-east, west at the south-west, north at the north-west." },
           { level: "Medium", q: "A friend wants a small dining table in the middle of the hall. What do you say?", a: "Guides disagree: one allows it, two say to avoid it. Moving the table out of the centre satisfies every view." },
           { level: "Hard", q: "Why can the good door positions differ between the 64-square and 81-square plans?", a: "The wall is cut in eight in one and in nine in the other. On the 81-square plan the ninth square is the next side’s corner, so each position falls at a slightly different place on the wall." },
-          { level: "Hard", q: "How does the usual 81-square drawing differ from the old text for the inner deities?", a: "The text gives one square to each of the twelve deities round Brahma. The usual drawing gives the four side deities six squares each and lets each inner corner block of four be shared by a pair." },
+          { level: "Hard", q: "How does the usual 81-square drawing differ from the old text for the inner deities?", a: `In the old text the four deities on the sides of Brahma hold three squares each, the eight at the inner corners hold one each, and ${EDGE_TWO} of the edge deities hold two: their own square and the one behind it. The usual drawing keeps every edge deity to one square, gives the four side deities six each and lets each inner corner pair share a block of four. The edge squares, and so the door positions, are the same in both.` },
         ]}
       />
 
       <Callout kind="note" title="Where this comes from">
-        Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer’s 1884 translation, and present-day Vastu guides and “32 entrance” lists for the rules about the centre and
-        the door. Vastu does not cover structure, safety or the law: a licensed engineer designs the structure, and local building rules come first.
+        Brihat Samhita, chapter 53, by Varahamihira, in N. C. Iyer’s 1884 translation, checked against the Sanskrit text for the squares each deity
+        holds; and present-day Vastu guides and “32 entrance” lists for the rules about the centre and the door. Vastu does not cover structure, safety or the law: a licensed engineer designs the structure, and local building rules come first.
       </Callout>
     </>
   );

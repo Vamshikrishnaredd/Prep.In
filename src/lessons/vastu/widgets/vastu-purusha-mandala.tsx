@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { ZoneMap } from "@/components/vastu/zone-map";
-import { C, textOn } from "@/components/viz/colors";
+import { C, mix, textOn } from "@/components/viz/colors";
 import { Button, Segmented, Toggle } from "@/components/viz/controls";
 import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
-import { DIRECTION, FIT_COLOR, MANDALA_INNER, ZONE_GRID, mandalaCell, type Verdict } from "@/lib/vastu/rules";
+import { DIRECTION, FIT_COLOR, MANDALA_INNER, ZONE_GRID, mandalaCell, mandalaTextCell, type Verdict } from "@/lib/vastu/rules";
 import type { Side, Zone } from "@/lib/vastu/types";
 
 const IDX = Array.from({ length: 9 }, (_, i) => i);
@@ -23,17 +23,31 @@ const CELL = 40;
 const PAD = 22;
 const SIZE = PAD * 2 + CELL * 9;
 
+/** Which share of the 81 squares is drawn: the drawing in common use, or the Brihat Samhita's own. */
+type Share = "usual" | "text";
+
+/** Names written on the board for the old text's share: Brahma and the four deities that hold three squares. */
+const TEXT_LABELS: { name: string; r: number; c: number; turn?: boolean }[] = [
+  { name: "Brahma", r: 4, c: 4 },
+  { name: "Prithvidhara", r: 2, c: 4 },
+  { name: "Vivasvan", r: 6, c: 4 },
+  { name: "Aryaman", r: 4, c: 6, turn: true },
+  { name: "Mitra", r: 4, c: 2, turn: true },
+];
+
 /** A north-up 9 × 9 board. Outer squares show their position number, inner blocks their names. */
 function Grid9({
   fill,
   selected,
   onPick,
   dim,
+  share = "usual",
 }: {
   fill: (r: number, c: number) => string;
   selected: (r: number, c: number) => boolean;
   onPick: (r: number, c: number) => void;
   dim?: (r: number, c: number) => boolean;
+  share?: Share;
 }) {
   return (
     <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="mx-auto block h-auto w-full" style={{ maxWidth: 440 }} role="group" aria-label="The 81-square mandala, north at the top">
@@ -43,12 +57,13 @@ function Grid9({
       <text x={SIZE - 10} y={SIZE / 2 + 4} textAnchor="middle" fontSize={13} fill={C.muted}>E</text>
       {CELLS.map(({ r, c, cell }) => {
         const color = fill(r, c);
+        const old = share === "text" ? mandalaTextCell(r, c) : null;
         return (
           <g
             key={`${r}-${c}`}
             role="button"
             tabIndex={0}
-            aria-label={`Row ${r + 1}, column ${c + 1}: ${cell.names.join(" and ")}`}
+            aria-label={`Row ${r + 1}, column ${c + 1}: ${old ? old.name : cell.names.join(" and ")}`}
             onClick={() => onPick(r, c)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -64,20 +79,34 @@ function Grid9({
               <text x={PAD + c * CELL + CELL / 2} y={PAD + r * CELL + CELL / 2 + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={textOn(color)}>
                 {cell.pada.n}
               </text>
+            ) : old?.pada ? (
+              <text x={PAD + c * CELL + CELL / 2} y={PAD + r * CELL + CELL / 2 + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill={textOn(color)} opacity={0.7}>
+                {old.pada.n}
+              </text>
             ) : null}
           </g>
         );
       })}
       <g style={{ pointerEvents: "none" }}>
-        {MANDALA_INNER.map((m) => {
-          const x = PAD + ((m.c0 + m.c1 + 1) / 2) * CELL;
-          const y = PAD + ((m.r0 + m.r1 + 1) / 2) * CELL;
-          return m.names.map((name, i) => (
-            <text key={name} x={x} y={y + 4 + (i - (m.names.length - 1) / 2) * 15} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
-              {name}
-            </text>
-          ));
-        })}
+        {share === "text"
+          ? TEXT_LABELS.map(({ name, r, c, turn }) => {
+              const x = PAD + (c + 0.5) * CELL;
+              const y = PAD + (r + 0.5) * CELL;
+              return (
+                <text key={name} x={x} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink} transform={turn ? `rotate(-90 ${x} ${y})` : undefined}>
+                  {name}
+                </text>
+              );
+            })
+          : MANDALA_INNER.map((m) => {
+              const x = PAD + ((m.c0 + m.c1 + 1) / 2) * CELL;
+              const y = PAD + ((m.r0 + m.r1 + 1) / 2) * CELL;
+              return m.names.map((name, i) => (
+                <text key={name} x={x} y={y + 4 + (i - (m.names.length - 1) / 2) * 15} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
+                  {name}
+                </text>
+              ));
+            })}
         {CELLS.filter((x) => selected(x.r, x.c)).map(({ r, c }) => (
           <rect key={`s${r}-${c}`} x={PAD + c * CELL + 2} y={PAD + r * CELL + 2} width={CELL - 4} height={CELL - 4} rx={3} fill="none" stroke={C.ink} strokeWidth={3} />
         ))}
@@ -156,18 +185,27 @@ const SIDE_CELLS: Record<Side, [number, number][]> = {
 };
 const SIDE_NAME: Record<Side, string> = { N: "north", E: "east", S: "south", W: "west" };
 
+/** Paler shade of a door colour: the second square of an edge deity in the old text. */
+const pale = (v: Verdict) => mix(VERDICT_COLOR[v], "#ffffff", 0.72);
+
 export function MandalaBoard() {
   const [side, setSide] = useState<"all" | Side>("all");
+  const [share, setShare] = useState<Share>("usual");
   const [pick, setPick] = useState<[number, number]>([0, 8]);
   const [r, c] = pick;
   const cell = mandalaCell(r, c);
   const pada = cell.pada;
+  const old = mandalaTextCell(r, c);
+  const text = share === "text";
   const inSide = (row: number, col: number) => side === "all" || SIDE_CELLS[side].some(([a, b]) => a === row && b === col);
   const sideList = side === "all" ? [] : SIDE_CELLS[side].map(([a, b]) => mandalaCell(a, b).names[0]);
 
   return (
-    <Figure title="Who holds each square?" caption="Tap any square. Green, amber and red show what the old text says about a door at an outer square.">
-      <div className="flex justify-center">
+    <Figure
+      title="Who holds each square?"
+      caption="Tap any square. Green, amber and red show what the old text says about a door at an outer square. The switch shows the two ways the 81 squares are shared out: the drawing in common use, and the old text’s own."
+    >
+      <div className="flex flex-col items-center gap-2">
         <Segmented
           size="sm"
           options={[
@@ -180,12 +218,26 @@ export function MandalaBoard() {
           value={side}
           onChange={setSide}
         />
+        <Segmented
+          size="sm"
+          options={[
+            { value: "usual", label: "Usual drawing" },
+            { value: "text", label: "Old text" },
+          ]}
+          value={share}
+          onChange={setShare}
+        />
       </div>
       <div className="mt-3">
         <Grid9
+          share={share}
           fill={(row, col) => {
             const x = mandalaCell(row, col);
-            return x.pada ? VERDICT_COLOR[x.pada.bs] : x.ring === "brahma" ? CENTRE : PLAIN;
+            if (x.pada) return VERDICT_COLOR[x.pada.bs];
+            if (x.ring === "brahma") return CENTRE;
+            if (!text) return PLAIN;
+            const o = mandalaTextCell(row, col);
+            return o.pada ? pale(o.pada.bs) : o.hold === "three" ? MARK : PLAIN;
           }}
           selected={(row, col) => row === r && col === c}
           dim={(row, col) => !inSide(row, col)}
@@ -199,10 +251,24 @@ export function MandalaBoard() {
             {VERDICT_WORD[v]} door (old text)
           </span>
         ))}
+        {text ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: pale("bad") }} />
+            Paler square: the edge deity in front holds it too
+          </span>
+        ) : null}
       </div>
       <Readouts cols={3}>
-        <Readout label="Held by" value={cell.names.join(" / ")} sub={pada?.alt ? `also written ${pada.alt}` : undefined} />
-        <Readout label="Ring" value={cell.ring === "outer" ? "Outer" : cell.ring === "inner" ? "Inner" : "Brahma"} sub={cell.where} />
+        <Readout
+          label="Held by"
+          value={text ? old.name : cell.names.join(" / ")}
+          sub={(text ? old.pada : pada)?.alt ? `also written ${(text ? old.pada : pada)?.alt}` : undefined}
+        />
+        {text ? (
+          <Readout label="Squares held" value={String(old.squares)} sub={old.where} />
+        ) : (
+          <Readout label="Ring" value={cell.ring === "outer" ? "Outer" : cell.ring === "inner" ? "Inner" : "Brahma"} sub={cell.where} />
+        )}
         <Readout
           label="Door here"
           value={pada ? VERDICT_WORD[pada.bs] : "No result"}
@@ -212,10 +278,18 @@ export function MandalaBoard() {
       </Readouts>
       <Narration>
         {pada
-          ? `Old text: ${pada.result.toLowerCase()}. Present-day “32 entrance” lists ${pada.modern ? "count this position as favourable" : "do not count this position as favourable"}.`
+          ? `Old text: ${pada.result.toLowerCase()}.${pada.note ? ` ${pada.note}` : ""} Present-day “32 entrance” lists ${pada.modern ? "count this position as favourable" : "do not count this position as favourable"}.${
+              text ? (old.squares === 2 ? ` In the old text ${old.name} also holds the square behind this one.` : ` In the old text ${old.name} holds this one square.`) : ""
+            }`
           : cell.ring === "brahma"
             ? `One of Brahma’s ${BRAHMA} squares. This is the Brahmasthana, kept open.`
-            : "An inner square. The door results are given only for the outer ring."}
+            : !text
+              ? "An inner square. The door results are given only for the outer ring."
+              : old.pada
+                ? `In the old text this square belongs to ${old.name}, the deity of the edge square in front of it. The names at positions 3 to 7 of each side hold two squares each. The door results are given only for the outer ring.`
+                : old.hold === "three"
+                  ? `In the old text ${old.name} holds three squares, along one side of Brahma’s block.`
+                  : `In the old text ${old.name} holds this one square. Five deities at each corner hold one square each: three on the edge and two inside.`}
         {side === "all"
           ? ` The outer ring has ${OUTER} squares.`
           : ` The ${SIDE_NAME[side]} side, nine squares in order: ${sideList.join(", ")}. The ninth, ${sideList[8]}, is the corner that starts the next side.`}
