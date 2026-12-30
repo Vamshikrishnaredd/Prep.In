@@ -461,6 +461,31 @@ export const tracks: Track[] = [
       { slug: "house-plan-maker", title: "House plan maker", blurb: "Enter your plot size and facing: get a drawn plan with rooms, doors, stairs, sump, septic tank and gate, checked against every rule. Choose a different home for each floor, or keep the car inside the ground floor.", level: "Advanced" },
     ],
   },
+  {
+    slug: "house-construction",
+    title: "Building the House, Step by Step",
+    short: "Building",
+    blurb: "From the empty plot to the house-warming: every stage of building a house on a Vastu plan. What Vastu says, what the engineer's rule book says, and what you can check yourself.",
+    color: "#475569",
+    group: "House & Vastu",
+    topics: [
+      { slug: "build-overview", title: "The whole build at a glance", blurb: "Twelve stages from the plan to the house-warming: who does what, which drawing answers which question, and where the five Vastu rites fall.", level: "Basics" },
+      { slug: "materials", title: "Cement, steel, sand, bricks and water", blurb: "How to choose, check and store what the house is made of, and what the old texts ask of timber.", level: "Basics" },
+      { slug: "concrete-and-steel", title: "Concrete and steel", blurb: "Why concrete needs steel, and the rules for grade, water, cover, laps, curing and taking the supports away.", level: "Basics" },
+      { slug: "marking-out", title: "Bhoomi puja and marking out", blurb: "The first rite and the first lines: marking the house square, in the right place and true to the directions.", level: "Core" },
+      { slug: "water-and-boundary-first", title: "Water, site yard and compound wall", blurb: "What is set up before the house: borewell and sump, a dry store for cement, the compound wall and the gate.", level: "Core" },
+      { slug: "foundation", title: "Digging and the foundation", blurb: "Pits, termite treatment, footings and filling back: how deep, in what order, and what to check before concrete covers the steel.", level: "Core" },
+      { slug: "columns-and-plinth", title: "Columns, plinth beam and floor level", blurb: "Raising the first pillar: where columns may stand by Vastu, their steel, the plinth beam and the height of the floor.", level: "Core" },
+      { slug: "slab-and-beams", title: "Beams and the roof slab", blurb: "The mould, the steel, the walk before the pour and the curing after it, with beams kept away from beds and the centre.", level: "Core" },
+      { slug: "staircase-building", title: "Building the staircase", blurb: "Counting the steps, the clockwise turn, and how a flight is tied, cast and checked.", level: "Core" },
+      { slug: "upper-floors-and-terrace", title: "Upper floors, terrace and water tank", blurb: "The same cycle one floor up, then the parapet, waterproofing with a fall, and the tank in the south-west.", level: "Core" },
+      { slug: "walls-and-doors", title: "Walls, door frames and windows", blurb: "Brickwork that stays straight and dry, sills and lintels, and the rite and rules of the main door.", level: "Advanced" },
+      { slug: "plumbing-and-drainage", title: "Plumbing and drainage", blurb: "Water in and water out: pipes, slopes, traps, tests, the septic tank and rainwater.", level: "Advanced" },
+      { slug: "electrical-work", title: "Electrical work", blurb: "Conduits before concrete and plaster, circuits and breakers, earthing, and where the points go.", level: "Advanced" },
+      { slug: "finishes", title: "Plaster, floors, woodwork and paint", blurb: "The order of the finishing trades, and the waits that cannot be skipped.", level: "Advanced" },
+      { slug: "griha-pravesha", title: "Final checks and griha pravesha", blurb: "When a house is ready, by the old texts and by today's practice, and what the rite of entry contains.", level: "Advanced" },
+    ],
+  },
 ];
 
 export function getTrack(slug: string): Track | undefined {

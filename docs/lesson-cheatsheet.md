@@ -338,6 +338,72 @@ give the Telugu word once in Telugu script where the facts file has it (ఈశ�
   or curl a dev server and run no background commands.** Checks: the tsc and eslint lines below with track `vastu`.
   Other files in the repo are being written at the same time, so ignore errors outside your two files.
 
+## Building the house track (`house-construction`)
+
+Readers are about to build their own house on a Vastu plan (many in Telangana and Andhra Pradesh). They will deal with
+a mason, an engineer and a priest. The lesson lets them follow one stage of the build, ask the right questions and
+check the work; it does not make them an engineer. Many read English as a second language: short sentences, plain
+words, define every term the first time, and give the Telugu word once in Telugu script, only from the list in the
+facts file (పునాది, the foundation).
+
+- **Facts come only from `docs/build-facts.md`, `src/lib/build/rules.ts` and `src/lib/build/sample.ts`.** Read sections
+  0 and 1 of the facts file and your own lesson brief in section 2, then the two modules. Import tables and calculators
+  in the widget file instead of retyping numbers; print values computed from them. Never add a claim from memory; never
+  invent a verse number, a clause number, a percentage, a price or a "scientific reason". If something you need is
+  missing, leave it out and say so in your final reply.
+- **Three voices in every lesson, kept apart.** (1) *What Vastu says at this stage:* `<VastuRules lesson="your-slug" />`
+  once, as its own section, then explain the rules in prose with their source kind ("the old text says", "most guides
+  agree", "Telugu practice holds"). (2) *The engineer's rule:* at least one `<EngRules … />` list from the rule tables,
+  with the standard's clause. (3) *What you can check yourself:* the owner's checks from the brief, as a `StepsList` or
+  `KeyIdeas`. Vastu outcomes are the tradition's claims: reported exactly, never mocked, never called proved. Where
+  the brief marks a disagreement, show both sides and the choice that keeps both.
+- **Say once** in a `Callout kind="note"`: the structural engineer designs the structure; sizes, steel and depths come
+  from the drawings, not from this lesson; local building rules come first. The sample house's columns, beams and
+  footings are an illustration: say so wherever they are drawn (`STRUCT_NOTE`).
+- **Shape:** `<Lead>` → `<BigIdea>` with a "where we are" picture (`<HouseSection upTo={n} highlight={[…]} />`, or
+  `<HousePlan … />` when the lesson is about positions) → 4–6 sections in the brief's order → **3–4 interactive
+  figures** (the brief lists ideas; every one makes the reader tap, drag or slide and shows a verdict at once) → 1–2
+  `QuickCheck` (one `kind="predict"` placed before the figure that answers it) → 1–2 `<Trap>` → "Lock it in" (8
+  `RecallCards`, each `{ front: string; back: string }`, + `Connections`) → cheat sheet `KeyIdeas` →
+  `<InterviewQuestions title="Check yourself" items={6}>` (Easy/Medium/Hard) → last,
+  `<Callout kind="note" title="Where this comes from">` naming the old texts and the standards used (names and
+  editions, no URLs) and saying that no pandit or engineer has reviewed the lesson. No `PracticeDrill`, no code blocks.
+- **Shared parts (plain components without hooks: usable in the lesson file and in widgets):**
+  - `VastuRules{lesson?, only?: VSrc[], rules?: VRule[], title?, foot?}`, `EngRules{rules: {rule, cite?, src?}[],
+    title?, src?, standard?, foot?}` (`standard="IS 2212:1991"` is put before bare "cl. …" cites; `src` is the default
+    mark), `SourceKey{kind?: "vastu" | "eng" | "both"}`, `VSrcChip{src}`, `SrcChip{src}` from
+    `@/components/build/sources`. Types `VSrc`, `Src`, `VRule`, `LessonSlug` from `@/lib/build/rules`.
+  - `HousePlan{width?=340, plot?, rooms?=true, walls?=true, columns?, columnSet?, footings?, beams?, brahma?, mandala?,
+    lines?, site?: boolean | string[], mark?: Record<columnId, colour>, onColumn?, children?, ariaLabel?}` and
+    `PlanKey{items: ("column" | "footing" | "beam" | "brahma" | "line" | "door")[]}` from
+    `@/components/build/house-plan`. The sample house from above, north up. It is **drawn in feet**: children are SVG
+    marks in feet, in house coordinates (origin at the north-west outer corner of the house, x east, y south; with
+    `plot` the plot's corner is at `(-HOUSE.x, -HOUSE.y)`). Keep stroke widths small (0.1 to 0.3) and font sizes about
+    0.9 to 1.3, because one unit is one foot. `onColumn` needs a client widget.
+  - `HouseSection{width?=340, upTo?, highlight?: SectionPart[], ghost?, labels?=true, children?, ariaLabel?}`,
+    `SECTION_STAGES` (12 stages, index 0 "plot" to 11 "done"), `SECTION_LAST`, `sectionY(level)` from
+    `@/components/build/house-section`. The house cut from west to east, built up to stage `upTo`. Parts for
+    `highlight`: "pit", "pcc", "footing", "stub", "plinthBeam", "fill", "floor", "gcol", "gslab", "fcol", "roof",
+    "walls", "parapet", "tank". Children are in feet: x from the west face, y = `sectionY(level in feet above ground)`.
+  - Your own drawings: north up and labelled when seen from above; x west to east, y north to south.
+- **A rule is stated with the condition its standard gives it.** "As a general guide", "in hot, dry weather", "where
+  the earthquake code applies" (`SEISMIC_NOTE`: IS 13920 must be followed in seismic zones III, IV and V) are part of
+  the rule: keep them in recall cards, traps and questions too. Internal links in prose are
+  `<Link className="font-medium text-indigo-700 underline" href="/…">` from `next/link`, never a plain `<a>`.
+- **Units:** feet and inches for the house, with `ftIn` from `@/lib/vastu/rules` (`ftIn(10.5)` → 10'6"). Millimetres
+  for steel, cover and thin layers. Concrete in cubic metres with cubic feet beside. Cement in 50 kg bags. No rupee
+  prices. Marks in the facts file ([IS …], [guides], [one], [old: …], [common], [Telugu]) become words or chips in the
+  lesson, never bare brackets.
+- **Connections slugs (this track, `/house-construction/…`):** build-overview, materials, concrete-and-steel,
+  marking-out, water-and-boundary-first, foundation, columns-and-plinth, slab-and-beams, staircase-building,
+  upper-floors-and-terrace, walls-and-doors, plumbing-and-drainage, electrical-work, finishes, griha-pravesha. Vastu
+  track (`/vastu/…`): the slugs in the Vastu section above. Link the stage before and the stage after, and at least one
+  Vastu lesson.
+- **Do not register the lesson** (the main session does it) and do not edit any file except your two. **Never start, stop
+  or curl a dev server and run no background commands.** Checks: the tsc and eslint lines below with track
+  `house-construction`. Other files in the repo are being written at the same time, so ignore errors outside your two
+  files.
+
 ## Save usage
 
 Don't read other lessons, the reference lesson or toolkit sources; this page is the API (grep one source file only if a

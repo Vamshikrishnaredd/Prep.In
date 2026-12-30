@@ -5,7 +5,7 @@ through the algorithm, run the simulation, and watch the result change. No walls
 
 ## What's inside
 
-18 tracks, each ordered from **Basics** to **Core** to **Advanced**:
+19 tracks, each ordered from **Basics** to **Core** to **Advanced**:
 
 | Group | Tracks |
 | --- | --- |
@@ -16,7 +16,7 @@ through the algorithm, run the simulation, and watch the result change. No walls
 | Interview edge | Puzzles & Brainteasers |
 | Aptitude for exams | Quantitative Aptitude · Reasoning |
 | Finance certifications | NISM Research Analyst |
-| House & Vastu | Vastu |
+| House & Vastu | Vastu · Building the House |
 
 Every lesson follows the same shape: a short lead, sections that climb from the basic picture to senior-level depth, at least
 three interactive figures, quick checks aimed at real misconceptions, formulas explained in words, code where an interviewer

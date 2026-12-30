@@ -128,6 +128,13 @@ const GLYPHS: Record<string, ReactNode> = {
       <path d="M12 11.5v6M9 14.5h6" />
     </>
   ),
+  "house-construction": (
+    <>
+      <path d="M3 6h18v12H3z" />
+      <path d="M3 10h18M3 14h18" />
+      <path d="M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4" />
+    </>
+  ),
   reasoning: (
     <>
       <path d="M9 18h6M10 21h4" />

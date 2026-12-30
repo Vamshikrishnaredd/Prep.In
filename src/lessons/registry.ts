@@ -20,6 +20,7 @@ import { lessons as quantitativeAptitude } from "./quantitative-aptitude";
 import { lessons as reasoning } from "./reasoning";
 import { lessons as nismResearchAnalyst } from "./nism-research-analyst";
 import { lessons as vastu } from "./vastu";
+import { lessons as houseConstruction } from "./house-construction";
 
 const registry: Record<string, LessonLoaders> = {
   python,
@@ -40,6 +41,7 @@ const registry: Record<string, LessonLoaders> = {
   reasoning,
   "nism-research-analyst": nismResearchAnalyst,
   vastu,
+  "house-construction": houseConstruction,
 };
 
 export function getLessonLoader(track: string, topic: string) {

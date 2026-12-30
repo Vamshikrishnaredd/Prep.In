@@ -215,7 +215,7 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 - Drains: kitchen waste water leaves to the north or east; toilet pipes run west or north-west; nothing drains south;
   rain water from the roof and the yard leaves by the north, east or north-east. [common]
 - Sizes (engineering, not Vastu): a septic tank for 5 users is 1.5 m × 0.75 m with 1.0 m liquid depth, for 10 users
-  2.0 m × 0.9 m [IS 2470]. Water needed is often taken as 135 litres a person a day [unconfirmed figure]. A tank's
+  2.0 m × 0.9 m [IS 2470]. Water needed: IS 1172:1993 cl. 4.1 (read in its text) gives 150 to 200 litres a person a day for towns of over 100,000 people with full flushing, and allows 135 litres for lower-income housing. A tank's
   volume in litres = length × breadth × depth in feet × 28.3.
 
 ## 7. Rooms by zone (lesson `room-placement`)

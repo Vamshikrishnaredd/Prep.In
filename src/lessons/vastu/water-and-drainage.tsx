@@ -177,8 +177,9 @@ export default function Lesson() {
           breadth × water depth in feet by {LITRES_PER_CUFT}. A tank 6 ft × 5 ft × 5 ft holds about {WORKED} litres.
         </p>
         <p>
-          A figure of 135 litres a person a day is often used, but it could not be confirmed here. So set your own number
-          below.
+          How much water does one person need in a day? The Indian standard IS 1172:1993 (cl. 4.1) gives 150 to 200 litres for
+          a town of over 100,000 people with flush toilets, and lets it come down to 135 litres for lower-income housing. Set
+          your own number below.
         </p>
         <TankCalculator />
         <p>
@@ -239,7 +240,7 @@ export default function Lesson() {
       <Callout kind="note" title="Where this comes from">
         The Brihat Samhita, chapter 53 (N. C. Iyer&apos;s 1884 translation, checked against the Sanskrit); the Mayamata and
         the Matsya Purana, read in Sanskrit; the Manasara in English translation; present-day Vastu guides from building-material
-        makers, property sites and consultants; Telugu newspaper Vastu columns; and IS 2470 for septic tank sizes. Vastu
+        makers, property sites and consultants; Telugu newspaper Vastu columns; IS 2470 for septic tank sizes and IS 1172:1993 for the water need. Vastu
         results are the tradition&apos;s claims. Vastu does not cover safety or law: your local building rules come first.
       </Callout>
     </>

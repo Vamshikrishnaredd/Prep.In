@@ -183,6 +183,7 @@ export default function Lesson() {
         />
         <Connections
           items={[
+            { href: "/house-construction/build-overview", title: "Building the house, step by step", why: "Fifteen lessons that follow this order on the site, from marking out to the house-warming, with the engineer's rules beside the Vastu rules." },
             { href: "/vastu/water-and-drainage", title: "Water and drainage", why: "Where the borewell and sump go, the first job on the site." },
             { href: "/vastu/site-layout", title: "Placing the house", why: "Why most guides make the south and west walls higher, and why the north-east stays open." },
             { href: "/vastu/staircases-and-floors", title: "Stairs and floors", why: "Which part of an upper floor to build." },
