@@ -437,7 +437,7 @@ export const tracks: Track[] = [
       { slug: "plans-by-facing", title: "Plans for north, east, south and west facing plots", blurb: "The same house on four plots: what moves, what stays, and why south and west need more care.", level: "Advanced" },
       { slug: "defects-and-remedies", title: "Defects and what can be done", blurb: "The common faults, the fixes that change the building, and an honest look at pyramids, mirrors and yantras.", level: "Advanced" },
       { slug: "construction-sequence", title: "From bhoomi puja to house-warming", blurb: "What is built first and last, where digging starts and where materials are stacked.", level: "Advanced" },
-      { slug: "house-plan-maker", title: "House plan maker", blurb: "Enter your plot size and facing: get a drawn plan with rooms, doors, stairs, sump, septic tank and gate, checked against every rule.", level: "Advanced" },
+      { slug: "house-plan-maker", title: "House plan maker", blurb: "Enter your plot size and facing: get a drawn plan with rooms, doors, stairs, sump, septic tank and gate, checked against every rule. Choose a different home for each floor, or keep the car inside the ground floor.", level: "Advanced" },
     ],
   },
 ];

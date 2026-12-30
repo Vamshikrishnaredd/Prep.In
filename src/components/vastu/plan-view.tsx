@@ -6,7 +6,7 @@
 import type { ReactNode } from "react";
 import { inset, shared } from "@/lib/vastu/floor";
 import { KIND, centreRect } from "@/lib/vastu/geom";
-import { FIT_COLOR, FIT_LABEL, ROOM_RULE, ZONE_GRID, ftIn, type Fit } from "@/lib/vastu/rules";
+import { FIT_COLOR, FIT_LABEL, ROOM_RULE, SITE_RULE, ZONE_GRID, ftIn, type Fit } from "@/lib/vastu/rules";
 import { EXT, HALF } from "@/lib/vastu/templates";
 import type { Door, Fixture, Floor, Plan, Rect, Room, RoomType, Side, SiteItem, WindowOpening } from "@/lib/vastu/types";
 
@@ -39,12 +39,15 @@ const FLOOR_COLOR: Record<RoomType, string> = {
   dress: "#f1f5f9",
   study: "#dcfce7",
   terrace: "#f5f5f4",
+  parking: "#f4f4f5",
 };
 
 const OPPOSITE: Record<Side, Side> = { N: "S", S: "N", E: "W", W: "E" };
 
 /** How well a room's zone suits it, from the rule table. Passages, foyers and terraces have no rule. */
 export function roomFit(room: Room): Fit | null {
+  // A car bay inside the house is judged by the parking rule.
+  if (room.type === "parking") return SITE_RULE.parking.fit[room.zone];
   const kind = KIND[room.type];
   return kind ? ROOM_RULE[kind].fit[room.zone] : null;
 }
@@ -417,6 +420,20 @@ function fixtureMarks(f: Fixture, i: number, v: View): ReactNode {
         </g>
       );
     }
+    case "car": {
+      // The bonnet end carries the windscreen.
+      const tall = f.faces === "N" || f.faces === "S";
+      const head = f.faces === "N" || f.faces === "W";
+      const glass = tall
+        ? { x: p(b.x + b.width * 0.12), y: p(b.y + b.height * (head ? 0.26 : 0.6)), width: p(b.width * 0.76), height: p(b.height * 0.14) }
+        : { x: p(b.x + b.width * (head ? 0.26 : 0.6)), y: p(b.y + b.height * 0.12), width: p(b.width * 0.14), height: p(b.height * 0.76) };
+      return (
+        <g key={key}>
+          <rect {...b} rx={p(small * 0.22)} fill="#d4d4d8" stroke={MUTED} strokeWidth={0.9} />
+          <rect {...glass} rx={1.5} fill="#f4f4f5" stroke={MUTED} strokeWidth={0.6} />
+        </g>
+      );
+    }
     case "washer":
       return (
         <g key={key}>
@@ -699,21 +716,22 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
           ? { x: left - road - 3, y: top, width: road, height: bottom - top }
           : { x: right + 3, y: top, width: road, height: bottom - top };
   const flat = facing === "N" || facing === "S";
-  const gate = ground ? plan.site.find((i) => i.type === "gate") : undefined;
-  const gateMid = gate ? (flat ? gate.x + gate.w / 2 : gate.y + gate.h / 2) / (flat ? plot.w : plot.h) : 0.5;
-  const roadAt = gateMid < 0.4 ? 0.82 : 0.14;
+  const gates = ground ? plan.site.filter((i) => i.type === "gate") : [];
+  const gateMids = gates.map((g) => (flat ? g.x + g.w / 2 : g.y + g.h / 2) / (flat ? plot.w : plot.h));
+  // The word ROAD goes at the end of the road that is farther from every gate.
+  const far = (at: number) => Math.min(1, ...gateMids.map((m) => Math.abs(m - at)));
+  const roadAt = far(0.14) >= far(0.86) ? 0.14 : 0.86;
   const roadLabel = flat
     ? tag("road", "ROAD", band.x + band.width * roadAt, band.y + band.height / 2, { size: 9, fill: MUTED, weight: 700 })
     : tag("road", "ROAD", band.x + band.width / 2, band.y + band.height * roadAt, { size: 9, fill: MUTED, weight: 700, rotate: true });
-  let gateMarks: ReactNode = null;
-  if (gate) {
+  const gateMarks = gates.map((gate, gi) => {
     const g = box(v, gate);
     const from = flat ? g.x : g.y;
     const to = flat ? g.x + g.width : g.y + g.height;
     const line = facing === "N" ? top : facing === "S" ? bottom : facing === "W" ? left : right;
-    const text = `Gate ${ftIn(flat ? gate.w : gate.h)}`;
-    gateMarks = (
-      <g key="gate">
+    const text = `${gate.label.startsWith("Car") ? "Car gate" : "Gate"} ${ftIn(flat ? gate.w : gate.h)}`;
+    return (
+      <g key={`gate-${gi}`}>
         {flat ? (
           <>
             <line x1={p(from)} x2={p(to)} y1={line} y2={line} stroke={GROUND} strokeWidth={5} />
@@ -733,7 +751,7 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         )}
       </g>
     );
-  }
+  });
 
   /* The house: walls, then the open hall as one floor, then every closed room inside its own walls. */
   const hb = box(v, house);
@@ -852,7 +870,7 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         width={W}
         height={H}
         role="img"
-        aria-label={`${floor.label}: plan of a ${plan.bhk} bedroom house on a plot ${ftIn(plot.w)} wide and ${ftIn(plot.h)} deep, north at the top`}
+        aria-label={`${floor.label}: plan of a house on a plot ${ftIn(plot.w)} wide and ${ftIn(plot.h)} deep, north at the top`}
         className="mx-auto block select-none"
         style={{ maxWidth: "none", fontFamily: "inherit" }}
       >

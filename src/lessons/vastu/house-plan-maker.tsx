@@ -1,11 +1,23 @@
 import { Callout, InterviewQuestions, KeyIdeas, Lead, Section, StepsList } from "@/components/lesson/blocks";
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
+import { DEFAULT_INPUT, makePlan } from "@/lib/vastu";
 import { FLOOR_HEIGHT } from "@/lib/vastu/geom";
 import { DOOR_CHOICE, SOURCES, STEP_IN, ftIn, stairSteps } from "@/lib/vastu/rules";
 import { PlanMaker } from "./widgets/house-plan-maker";
 
 export default function Lesson() {
   const steps = stairSteps(FLOOR_HEIGHT);
+  // The worked example for the car inside the ground floor: its figures come from the plan maker itself.
+  const sample = makePlan({ ...DEFAULT_INPUT, frontage: 30, depth: 40, facing: "N", upper: 1, parking: "car", carInside: true, bayWidth: 11, floorBhk: [1, 2] });
+  const bayText = sample.bay
+    ? `On a 30 × 40 north-facing plot the house is ${ftIn(sample.house.w)} wide, and the bay comes to ${ftIn(sample.bay.width)} wide and ${ftIn(sample.bay.depth)} long inside its walls when you ask for 11 ft.`
+    : "On a small plot the bay comes out narrower than the width you ask for.";
+  // The same plot with smaller open spaces on the two sides, where a town allows them.
+  const wide = makePlan({ ...DEFAULT_INPUT, frontage: 30, depth: 40, facing: "N", upper: 1, parking: "car", carInside: true, bayWidth: 11, floorBhk: [1, 2], setbacks: { N: 5, E: 2.75, S: 3.25, W: 2 } });
+  const wideText =
+    wide.bay && wide.bay.width >= 11
+      ? ` With open spaces of ${ftIn(wide.setbacks.W)} on the west and ${ftIn(wide.setbacks.E)} on the east, where a town allows them, the house is ${ftIn(wide.house.w)} wide and the bay comes to ${ftIn(wide.bay.width)}.`
+      : "";
   return (
     <>
       <Lead>
@@ -75,7 +87,7 @@ export default function Lesson() {
             },
             {
               title: "The staircase",
-              body: `Inside the house for a duplex, outside for a home on each floor, and never in the north-east. It is drawn with ${steps.risers} steps of ${STEP_IN} in for a floor ${ftIn(FLOOR_HEIGHT)} high.`,
+              body: `Inside the house for a duplex, outside for a home on each floor, behind the car bay when the car stands inside the ground floor, and never in the north-east. It is drawn with ${steps.risers} steps of ${STEP_IN} in for a floor ${ftIn(FLOOR_HEIGHT)} high.`,
             },
             {
               title: "The plot outside the house",
@@ -96,6 +108,56 @@ export default function Lesson() {
           for it. The plan maker then draws the nearest house that does fit and lists what it changed in an amber box above the drawing. It never
           breaks a rule quietly to give you what you typed.
         </Callout>
+      </Section>
+
+      <Section id="floors-and-car" title="A different home on each floor, and the car inside">
+        <p>
+          People often want the floors to differ: a one-bedroom home on the ground floor, say, and two bedrooms on each floor above. For a house of
+          two floors or more, switch on <strong>A different home on each floor</strong> and choose the bedrooms floor by floor.
+        </p>
+        <KeyIdeas
+          title="What stays the same on every floor"
+          items={[
+            { title: "One outline", body: "The largest home sets the size of the house. A smaller home on another floor gets larger rooms, not a smaller floor." },
+            { title: "One door line", body: "With the staircase outside, each upper home is entered from the stair landing, through a door that stands over the main door of the ground floor. So every home keeps the good door position." },
+            { title: "No toilet over a kitchen or a pooja", body: "Each floor is checked against the floor above it. A mix of homes that would put a toilet over a kitchen or a pooja is not drawn; the nearest mix that keeps the rule is drawn, and the amber box says what changed." },
+          ]}
+        />
+        <p>
+          Many families also keep the car inside the building, in a covered bay on the ground floor, with a small home beside it and the larger homes
+          above. Choose <strong>Car</strong>, then <strong>Inside the ground floor</strong>, and type the width you want for the bay. The plan maker
+          puts the bay in the north-west corner, which is the first choice for vehicles, the common staircase behind it in the south-west, and a
+          one-bedroom home on the east side with its main door in the good part of the north wall. The homes above are entered from the stair lobby.
+        </p>
+        <KeyIdeas
+          title="What the car inside costs, said plainly"
+          items={[
+            {
+              title: "The bay can be narrower than you asked",
+              body: `The main door must stay in the good part of the north wall, just east of the middle, and the bay cannot cross it. ${bayText}${wideText} The amber box tells you how wide the house must be for the full width.`,
+            },
+            {
+              title: "A second gate, in the weaker half",
+              body: "The car needs a gate straight in front of its bay, and that falls in the north-west part of the road side. The gate rule wants every gate in the exalted half and a second gate smaller than the main one. No guide that was read allows this, so the check marks it Look again. The walking gate stays in the good part as the main gate.",
+            },
+            {
+              title: "A strip of the bay on the centre",
+              body: "On a house of ordinary width the walkway beside the car reaches the central ninth. The car itself stands against the outer wall, clear of the centre. The check shows how much.",
+            },
+            {
+              title: "One bedroom on the ground floor",
+              body: "The bay and the staircase take the west side, so the home beside them has one bedroom. Its kitchen is on the east and its toilet in the south-east: both are allowed places, not the best ones.",
+            },
+            {
+              title: "North-facing plots only, so far",
+              body: "On east, south and west facing plots the bay would take the south-east or the south-west, the first places for the kitchen and for the owner's bedroom. No layout that keeps every room rule beside it has been worked out yet, so the plan maker says so and places the car outside. A stilt floor keeps the car under the house on those plots.",
+            },
+            {
+              title: "No guide speaks of it",
+              body: "The pages on car porches that were read agree on avoiding the north-east and disagree on the south-west. None of them covers a bay inside the house with rooms above it. The plan maker applies the porch rule to the bay and says that in the check.",
+            },
+          ]}
+        />
       </Section>
 
       <Section id="limits" title="What it cannot do for you">

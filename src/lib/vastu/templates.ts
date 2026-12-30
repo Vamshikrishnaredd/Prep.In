@@ -63,7 +63,8 @@ export interface Link {
   a: string;
   /** One room, or several separated by "|": the first that shares a wall with `a` is used. */
   b: string;
-  kind?: "door" | "opening";
+  /** "main": the entrance of a home that is reached from a stair lobby inside the building. */
+  kind?: "door" | "opening" | "main";
   w?: number;
   at?: "start" | "end" | "mid";
   /** The room the leaf swings into (default: `a`). */
@@ -71,7 +72,8 @@ export interface Link {
 }
 
 export interface Template {
-  family: "A" | "B" | "WB" | "D";
+  /** "P": a car bay inside the ground floor with the common staircase behind it (bay.ts). */
+  family: "A" | "B" | "WB" | "D" | "P";
   /** Short description for the page, e.g. "Deep plan, two toilets". */
   label: string;
   tree: LNode;
@@ -82,6 +84,8 @@ export interface Template {
   pooja: string | null;
   /** The inside staircase: `long` when it is entered from the side and has a landing at both ends. */
   stair: { id: string; long: boolean } | null;
+  /** The covered car bay on the road side, when the plan has one. */
+  bay?: string;
   beds: number;
   toilets: number;
 }

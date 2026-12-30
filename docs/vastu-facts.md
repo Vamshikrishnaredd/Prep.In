@@ -178,6 +178,18 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
   about 12 in lower. A Telugu column disagrees and wants the wall level all round. Build it before the house.
 - Parking: `SITE_RULES` (north-west first, south-east second, never the north-east; the car faces north or east; keep a
   garage clear of the compound wall; slope the floor north or east).
+- Car porch and garage, four pages read (December 2026): a GaneshaSpeaks page on the portico, a Bangalore architect's
+  two 2009 posts (House Construction in India blog; architectureideas.info) and a Kerala Kaumudi column of 26 Feb 2026.
+  Agreed: avoid the north-east; the porch does not rest on the compound wall; the car faces north or east. They
+  disagree on four points. South-west: the architect avoids it, the Kerala column calls it the most suitable.
+  Touching the house: one page wants the porch apart on its own pillars, the architect says its roof may touch the
+  house. North and east: one page puts the porch there for north and east facing plots, three want the north-east
+  left empty. Sizes from the architect: two small cars need 16 × 15 ft, a large car 17 ft of length.
+  None of the four speaks of a car bay inside the ground floor with rooms above it; the architect allows a bedroom
+  over a south-west garage on a west-facing plot.
+- Second gate for the car: no page found allows a gate in the weaker half of the road side. The rule stays as
+  written above: two gates are fine, the second smaller and in the same half. Where the plan maker puts a car gate in
+  front of a bay inside the house, it shows that gate as a fault ("Look again"), never as met.
 - Trees and garden: tall trees on the south, west and south-west, away from the house; tulsi in the north, north-east or
   east. The old text names trees by side (banyan good on the east, peepal on the west, udumbara on the south, another
   fig on the north) and warns against thorny and milky trees near the house [BS 85–87]. Lawn and fountain in the
@@ -238,7 +250,8 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
   north and east open as terrace. Upper rooms are not taller than the ground floor rooms. Bedrooms and study go upstairs;
   living, dining and kitchen stay on the ground; in a duplex the owner's bedroom is the upper south-west; the pooja
   room stays on the ground floor. No toilet above a kitchen or pooja room [unconfirmed beyond section 7's rule].
-  No rule was found for the position of an upper floor's own entrance door.
+  No rule was found for the position of an upper floor's own entrance door (searched again in December 2026: pages on
+  flats only say an entrance in a north or east wall is preferred and that the staircase should not face it).
 - Balconies and open terraces: north, east, north-east. Avoid the south-west. South and west are disputed (some allow them
   shaded). Rectangular, no cut corners.
 - Roof: a sloping roof falls to the north or east and is highest at the south-west; a flat terrace drains from the

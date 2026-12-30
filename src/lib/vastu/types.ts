@@ -28,7 +28,8 @@ export type RoomType =
   | "study"
   | "lounge"
   | "dress"
-  | "terrace";
+  | "terrace"
+  | "parking";
 
 /** Room types that are part of the open hall: no wall is drawn between two of them in the same group. */
 export const OPEN_TYPES: RoomType[] = ["living", "dining", "foyer", "passage", "lounge"];
@@ -98,7 +99,8 @@ export type FixtureType =
   | "steps"
   | "landing"
   | "washer"
-  | "desk";
+  | "desk"
+  | "car";
 
 export interface Fixture extends Rect {
   type: FixtureType;
@@ -204,6 +206,12 @@ export interface PlanInput {
   borewell: boolean;
   /** Ground floor only: also draw an outside staircase to the terrace. */
   terraceStair?: boolean;
+  /** Bedrooms of the home on each floor, ground floor first. Floors left out use `bhk`. */
+  floorBhk?: number[];
+  /** The car stands inside the ground floor of the building, in a covered bay, with the staircase behind it. */
+  carInside?: boolean;
+  /** Clear width asked for that bay, in feet. */
+  bayWidth?: number;
   /** Open space kept on each side, in feet. Sides left out use the defaults. */
   setbacks?: Partial<Record<Side, number>>;
 }
@@ -237,6 +245,12 @@ export interface Plan {
   template: string;
   /** Homes in the building. */
   homes: number;
+  /** Bedrooms of the home on each floor that has one, lowest first. */
+  floorBhk: number[];
+  /** The car bay inside the ground floor, when there is one: clear size, and the clear width that was asked for. */
+  bay?: { width: number; depth: number; asked: number; zone: Zone };
+  /** The second gate, in front of that bay. */
+  carGate?: EntryInfo;
   /**
    * How the open spaces were chosen: with the Vastu margins (more on the north and east), with only one of the two
    * ("north": more on the north than the south; "east": more on the east than the west), the bare legal sizes, or as typed in.

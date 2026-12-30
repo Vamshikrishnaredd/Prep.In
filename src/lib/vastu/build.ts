@@ -8,9 +8,10 @@
 //   4. place what stands outside: gate, staircase, parking, sump, borewell, septic tank, tulsi;
 //   5. stack the floors, add the terrace, and run every rule over the result (check.ts).
 
+import { BAY_ASK, BAY_CAP, bayPlan, bayRefusal, type BayFit } from "./bay";
 import { runChecks } from "./check";
 import { buildStorey, FLIGHT_TREADS, inset, TREAD, type Storey } from "./floor";
-import { CAR_BAY, CAR_FRONT, CAR_GATE, CAR_WALK, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreShares, distance, KIND, LITRES_PER_PERSON, near, PEOPLE_PER_HOME, r3, SUMP_DAYS, WALK_GATE } from "./geom";
+import { CAR_BAY, CAR_FRONT, CAR_GATE, CAR_WALK, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreShares, distance, KIND, LITRES_PER_PERSON, near, overlap, PEOPLE_PER_HOME, r3, SUMP_DAYS, WALK_GATE } from "./geom";
 import { floorG } from "./layout";
 import { DOOR_CENTRE, FIT_RANK, ftIn, LITRES_PER_CUFT, readDoor, ROOM_RULE, SITE_RULE, SQFT_PER_SQM, zoneOfRect } from "./rules";
 import { BLOCK_D, BLOCK_L, candidates, type Template, type TplOpts } from "./templates";
@@ -50,6 +51,10 @@ interface Shape {
   parking: Parking;
   /** A staircase outside the house, in the front yard. */
   outside: boolean;
+  /** Bedrooms of each home, lowest home first. */
+  floors: number[];
+  /** The car stands in a covered bay inside the ground floor, with the staircase behind it. */
+  inside?: boolean;
 }
 
 interface Trial {
@@ -64,6 +69,7 @@ interface Trial {
 interface SitePlan {
   items: SiteItem[];
   gate: EntryInfo;
+  carGate?: EntryInfo;
   stair?: SiteItem;
   landing?: SiteItem;
   columns: SiteItem[];
@@ -78,6 +84,10 @@ interface Draft {
   storey: Storey;
   upperTpl?: Template;
   upperStorey?: Storey;
+  /** One storey for each home, lowest first, when the homes are not all the same. */
+  storeys?: Storey[];
+  /** The car bay plan, when the car stands inside. */
+  fit?: BayFit;
   site: SitePlan;
   frontRaised?: [number, number];
 }
@@ -105,6 +115,9 @@ function normalise(raw: PlanInput): PlanInput {
     septic: Boolean(raw.septic),
     borewell: Boolean(raw.borewell),
     terraceStair: Boolean(raw.terraceStair),
+    floorBhk: Array.isArray(raw.floorBhk) ? raw.floorBhk.slice(0, 4).map((b) => Math.min(3, Math.max(1, Math.round(b) || 1))) : undefined,
+    carInside: Boolean(raw.carInside) && parking === "car",
+    bayWidth: half(raw.bayWidth ?? BAY_ASK, 9, 14),
     setbacks: Object.keys(setbacks).length ? setbacks : undefined,
   };
 }
@@ -318,22 +331,52 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey, lead = 0
   const side = horizontal ? ew : ns;
 
   /* The gate: its centre line sits in the same good band as a door, measured on the plot's own side. */
-  const car = shape.parking === "car";
+  // A car in a bay inside the building has a gate of its own in front of the bay; the gate here is then for people.
+  const car = shape.parking === "car" && !shape.inside;
   // A car that stands on the ground just inside the gate would block the way in, so that gate is the car and a 3 ft way
   // in beside it: 12 ft. Under a stilt floor the car drives on, and a 10 ft gate is enough.
-  const gw = car ? (shape.stilt ? CAR_GATE : CAR_BAY[0] + CAR_WALK) : WALK_GATE;
+  let gw = car ? (shape.stilt ? CAR_GATE : CAR_BAY[0] + CAR_WALK) : WALK_GATE;
   const [a, b] = DOOR_CENTRE[facing];
   const doorLine = (door.from + door.to) / 2;
   let c = car ? ((a + b) / 2) * side : Math.min(b * side, Math.max(a * side, doorLine));
   c = Math.min(side - gw / 2 - 0.5, Math.max(gw / 2 + 0.5, c));
+  let carSpan: [number, number] | null = null;
+  if (shape.inside) {
+    const mouth = storey.doors.find((d) => d.a === "out" && d.kind === "opening");
+    if (!mouth) return null;
+    const cw = Math.min(CAR_GATE, r3(mouth.to - mouth.from + 0.5));
+    const from = r3(Math.min(side - cw - 0.5, Math.max(0.5, (mouth.from + mouth.to) / 2 - cw / 2)));
+    carSpan = [from, r3(from + cw)];
+    // The walking gate keeps its place in the good band, a gate pier clear of the car gate.
+    const PIER = 0.75;
+    const want = c;
+    let found: [number, number] | null = null;
+    for (const w of [WALK_GATE, 3.5, 3]) {
+      const places = [want, carSpan[1] + PIER + w / 2, carSpan[0] - PIER - w / 2].filter(
+        (v) => v >= a * side - 1e-6 && v <= b * side + 1e-6 && v - w / 2 >= 0.5 && v + w / 2 <= side - 0.5 && (v - w / 2 >= carSpan![1] + PIER - 1e-6 || v + w / 2 <= carSpan![0] - PIER + 1e-6),
+      );
+      if (!places.length) continue;
+      found = [places.sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0], w];
+      break;
+    }
+    if (!found) return null;
+    [c, gw] = found;
+  }
   const gFrom = r3(c - gw / 2);
   const gTo = r3(c + gw / 2);
-  items.push(item("gate", `Gate (${ftIn(gw)})`, front(gFrom, gTo, 0, 0.5), { side: facing }));
+  items.push(item("gate", `${carSpan ? "Walking gate, the main gate" : "Gate"} (${ftIn(gw)})`, front(gFrom, gTo, 0, 0.5), { side: facing }));
   const read = readDoor(facing, side, gFrom, gTo);
   const gate: EntryInfo = { side: facing, from: gFrom, to: gTo, wallLength: side, padas: read.padas.map((p) => ({ n: p.n, share: r3(p.share) })), uccha: read.uccha };
 
   // What later items must keep off: the walk from gate to door, the staircase, the car.
   const taken: Rect[] = [front(Math.min(gFrom, door.from), Math.max(gTo, door.to), 0, yard)];
+  let carGate: EntryInfo | undefined;
+  if (carSpan) {
+    items.push(item("gate", `Car gate (${ftIn(carSpan[1] - carSpan[0])})`, front(carSpan[0], carSpan[1], 0, 0.5), { side: facing, note: "In front of the car bay." }));
+    const cr = readDoor(facing, side, carSpan[0], carSpan[1]);
+    carGate = { side: facing, from: carSpan[0], to: carSpan[1], wallLength: side, padas: cr.padas.map((p) => ({ n: p.n, share: r3(p.share) })), uccha: cr.uccha };
+    taken.push(front(carSpan[0], carSpan[1], 0, yard));
+  }
 
   /* The outside staircase. */
   let stair: SiteItem | undefined;
@@ -427,7 +470,7 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey, lead = 0
 
   /* The septic tank: north-west first, on the north side, long side east–west, as far from the water as the plot allows. */
   if (input.septic) {
-    const users = homes * (shape.bhk + 2);
+    const users = shape.floors.reduce((sum, beds) => sum + beds + 2, 0);
     const size = users <= 5 ? SEPTIC_SMALL : SEPTIC_LARGE;
     let tank: Spot | null = null;
     for (const clear of [1, 0.75, 0.5]) {
@@ -490,7 +533,70 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey, lead = 0
   });
   if (tulsi) items.push(item("tulsi", "Tulsi", tulsi.rect));
 
-  return { items, gate, stair, landing, columns, notes };
+  return { items, gate, carGate, stair, landing, columns, notes };
+}
+
+/* ------------------------------------------------------------------ floors that differ */
+
+/** True when no toilet of one floor stands over or under a kitchen or a pooja of the other. */
+function stacksClean(lower: Storey, upper: Storey): boolean {
+  if (lower === upper) return true;
+  for (const [wet, other] of [
+    [upper, lower],
+    [lower, upper],
+  ]) {
+    for (const t of wet.rooms) {
+      if (t.type !== "toilet") continue;
+      for (const k of other.rooms) if ((k.type === "kitchen" || k.type === "pooja") && overlap(t, k) > 1) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The car inside the ground floor: a covered bay in a front corner, the common staircase behind it, a home beside
+ * them, and a home on every upper floor that is entered from the stair lobby.
+ */
+function attemptInside(ctx: Ctx, shape: Shape, trial: Trial, seen?: Set<string>): Draft | null {
+  const { ew, ns, facing } = ctx;
+  const cap = BAY_CAP[facing];
+  if (!cap) return null;
+  const s = setbacksFor(ctx, trial.mode, 0);
+  const key = `in|${trial.strict}|${s.N}|${s.E}|${s.S}|${s.W}`;
+  if (seen?.has(key)) return null;
+  seen?.add(key);
+  const w0 = Math.min(floorG(ew - s.W - s.E), cap[0]);
+  const h0 = Math.min(floorG(ns - s.N - s.S), cap[1]);
+  for (const [dw, dh] of SHRINK) {
+    const W = w0 - dw;
+    const H = h0 - dh;
+    const fit = bayPlan(facing, W, H, ctx.input.bayWidth ?? BAY_ASK);
+    if (typeof fit === "string") continue;
+    const house: Rect = { x: s.W, y: r3(ns - s.S - H), w: W, h: H };
+    const storey = buildStorey(fit.ground, house, facing, { mainDoor: true });
+    if (typeof storey === "string" || !roomsPass(storey.rooms, house, trial.strict)) continue;
+    const bay = storey.rooms.find((r) => r.type === "parking");
+    const bayFit = bay ? SITE_RULE.parking.fit[bay.zone] : "never";
+    if (bayFit === "never" || bayFit === "avoid") continue;
+    const storeys: Storey[] = [storey];
+    const made = new Map<number, Storey | null>();
+    for (let i = 1; i < shape.floors.length; i++) {
+      const bhk = shape.floors[i];
+      if (!made.has(bhk)) {
+        const t = fit.upper(bhk);
+        const u = t ? buildStorey(t, house, facing, { mainDoor: false }) : null;
+        made.set(bhk, u && typeof u !== "string" && roomsPass(u.rooms, house, trial.strict) ? u : null);
+      }
+      const u = made.get(bhk);
+      if (!u || !stacksClean(storeys[i - 1], u)) break;
+      storeys.push(u);
+    }
+    if (storeys.length !== shape.floors.length) continue;
+    const site = placeSite(ctx, shape, house, storey, 0);
+    if (!site) continue;
+    return { shape, trial, house, tpl: fit.ground, storey, storeys, fit, site };
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------------ one attempt */
@@ -526,10 +632,19 @@ function attempt(ctx: Ctx, shape: Shape, trial: Trial, seen?: Set<string>): Draf
         clearEnd: shape.outside && !horizontal ? cover : undefined,
       };
       let siteFailed = false;
-      for (const cand of candidates(opts, aw, ah)) {
+      // Homes that differ from floor to floor share one outline, and the largest home sets its size: a smaller home
+      // on another floor simply has larger rooms. `opts.bhk` is the lowest home's.
+      const mixed = !shape.duplex && shape.floors.some((b) => b !== shape.floors[0]);
+      const most = Math.max(...shape.floors);
+      const grown = mixed && most > shape.floors[0];
+      const caps: [number, number][] = [];
+      if (grown) {
+        for (const c of candidates({ ...opts, bhk: most }, aw, ah)) if (!caps.some((k) => k[0] === c.maxW && k[1] === c.maxH)) caps.push([c.maxW, c.maxH]);
+      } else caps.push([Infinity, Infinity]);
+      for (const cand of candidates(opts, aw, ah)) for (const limit of caps) {
         if (siteFailed) break;
-        const w0 = Math.min(aw, cand.maxW);
-        const h0 = Math.min(ah, cand.maxH);
+        const w0 = Math.min(aw, grown ? limit[0] : cand.maxW);
+        const h0 = Math.min(ah, grown ? limit[1] : cand.maxH);
         for (const [dw, dh] of SHRINK) {
           const W = w0 - dw;
           const H = h0 - dh;
@@ -549,6 +664,37 @@ function attempt(ctx: Ctx, shape: Shape, trial: Trial, seen?: Set<string>): Draf
             upperTpl = t;
             upperStorey = u;
           }
+          // The other homes: each on the same outline, with its main door in the same place (the stair landing
+          // reaches it there), and no toilet over or under a kitchen or pooja of the floor next to it.
+          let storeys: Storey[] | undefined;
+          if (mixed) {
+            const made = new Map<number, Storey[]>();
+            const options = (bhk: number): Storey[] => {
+              if (bhk === shape.floors[0]) return [storey];
+              let list = made.get(bhk);
+              if (!list) {
+                list = [];
+                for (const c2 of candidates({ ...opts, bhk }, aw, ah)) {
+                  const t = c2.make(W, H);
+                  const u = t ? buildStorey(t, house, facing, { mainDoor: true, clearStart: opts.clearStart, clearEnd: opts.clearEnd }) : null;
+                  if (!u || typeof u === "string" || !roomsPass(u.rooms, house, trial.strict)) continue;
+                  if (!u.entry || !storey.entry || Math.abs(u.entry.from - storey.entry.from) > 0.02) continue;
+                  list.push(u);
+                  if (list.length >= 4) break;
+                }
+                made.set(bhk, list);
+              }
+              return list;
+            };
+            const list: Storey[] = [storey];
+            for (let i = 1; i < shape.floors.length; i++) {
+              const next = options(shape.floors[i]).find((u) => stacksClean(list[i - 1], u));
+              if (!next) break;
+              list.push(next);
+            }
+            if (list.length !== shape.floors.length) continue;
+            storeys = list;
+          }
           const site = placeSite(ctx, shape, house, storey, lead);
           if (!site) {
             // The car or the staircase does not fit in front: a different house size will not change that.
@@ -557,7 +703,7 @@ function attempt(ctx: Ctx, shape: Shape, trial: Trial, seen?: Set<string>): Draf
           }
           const asked = ctx.given?.[facing];
           const frontRaised: [number, number] | undefined = asked !== undefined && s[facing] > asked + 1e-6 ? [asked, s[facing]] : undefined;
-          return { shape, trial, house, tpl, storey, upperTpl, upperStorey, site, frontRaised };
+          return { shape, trial, house, tpl, storey, upperTpl, upperStorey, storeys, site, frontRaised };
         }
       }
     }
@@ -586,7 +732,7 @@ function terraceFloor(level: number, house: Rect, homes: number, head: Rect | nu
 }
 
 function stackFloors(draft: Draft): Floor[] {
-  const { shape, storey, upperStorey, site, house } = draft;
+  const { shape, storey, upperStorey, storeys, site, house } = draft;
   const floors: Floor[] = [];
   let level = 0;
   const outsideItems = () => (site.stair && site.landing ? [site.stair, site.landing] : []);
@@ -598,12 +744,12 @@ function stackFloors(draft: Draft): Floor[] {
     level++;
   } else {
     for (let i = 0; i < homesOf(shape); i++) {
-      floors.push({ level, label: FLOOR_NAMES[level], kind: "home", ...storey, items: level > 0 ? outsideItems() : [] });
+      floors.push({ level, label: FLOOR_NAMES[level], kind: "home", ...(storeys?.[i] ?? storey), items: level > 0 ? outsideItems() : [] });
       level++;
     }
   }
   // What rises above the roof: the cover of the inside staircase, or of the outside one when it climbs to the terrace.
-  const inner = upperStorey?.rooms.find((r) => r.type === "stair");
+  const inner = (upperStorey ?? (shape.inside ? (storeys?.[storeys.length - 1] ?? storey) : undefined))?.rooms.find((r) => r.type === "stair");
   const head: Rect | null = inner ? { x: inner.x, y: inner.y, w: inner.w, h: inner.h } : site.stair && !shape.duplex ? { x: site.stair.x, y: site.stair.y, w: site.stair.w, h: site.stair.h } : null;
   floors.push(terraceFloor(level, house, homesOf(shape), head, Boolean(head)));
   return floors;
@@ -642,16 +788,40 @@ export function makePlan(raw: PlanInput): Plan {
   /* 2. What to try, in order. */
   const parkings: Parking[] = input.parking === "car" ? ["car", "bike"] : [input.parking];
   const shapes: Shape[] = [];
-  if (duplex) for (let bhk = input.bhk; bhk >= 2; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: true, upper, stilt: input.stilt, parking, outside: input.stilt });
+  // What was asked for the home on each level, and the same list with no home larger than `cap`.
+  const wish = (level: number) => input.floorBhk?.[level] ?? input.bhk;
+  const levelsOf = (up: number, stilt: boolean) => Array.from({ length: up + (stilt ? 0 : 1) }, (_, i) => i + (stilt ? 1 : 0));
+  const capped = (levels: number[], cap: number) => levels.map((l) => Math.min(wish(l), cap));
+  const steps = (levels: number[]) => {
+    // Each smaller version of the request, largest first, without repeats.
+    const out: number[][] = [];
+    for (let cap = Math.max(...levels.map(wish)); cap >= 1; cap--) {
+      const list = capped(levels, cap);
+      if (!out.some((o) => o.join() === list.join())) out.push(list);
+    }
+    return out;
+  };
+  // The car inside the ground floor: a one-bedroom home beside the bay, and homes of one or two bedrooms above.
+  const wantInside = Boolean(input.carInside) && input.parking === "car";
+  const tryInside = wantInside && !duplex && !input.stilt;
+  if (wantInside && !tryInside) notes.push(input.stilt ? "With a stilt floor the car already stands under the house, so no car bay is drawn inside a home's floor." : "A car bay inside the ground floor is drawn for separate homes on each floor, not for a duplex, so the car is placed outside.");
+  if (tryInside) {
+    const levels = levelsOf(upper, false);
+    for (let cap = Math.min(2, Math.max(1, ...levels.slice(1).map(wish))); cap >= 1; cap--) {
+      const floors = [1, ...levels.slice(1).map((l) => Math.min(wish(l), cap))];
+      if (!shapes.some((o) => o.floors.join() === floors.join())) shapes.push({ bhk: 1, duplex: false, upper, stilt: false, parking: "car", outside: false, floors, inside: true });
+    }
+  }
+  if (duplex) for (let bhk = input.bhk; bhk >= 2; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: true, upper, stilt: input.stilt, parking, outside: input.stilt, floors: [bhk] });
   const needsStair = upper > 0 || input.stilt;
   if (needsStair) {
-    for (let bhk = input.bhk; bhk >= 1; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: false, upper, stilt: input.stilt, parking, outside: true });
+    for (const floors of steps(levelsOf(upper, input.stilt))) for (const parking of parkings) shapes.push({ bhk: floors[0], duplex: false, upper, stilt: input.stilt, parking, outside: true, floors });
     // Last: the ground floor alone, with no staircase outside.
-    for (let bhk = input.bhk; bhk >= 1; bhk--) shapes.push({ bhk, duplex: false, upper: 0, stilt: false, parking: input.parking === "none" ? "none" : "bike", outside: false });
+    for (const floors of steps([0])) for (const parking of parkings) shapes.push({ bhk: floors[0], duplex: false, upper: 0, stilt: false, parking, outside: false, floors });
   } else {
     // A staircase to the terrace is an extra: the bedrooms and the parking asked for come first, then the staircase.
     const stairs = input.terraceStair ? [true, false] : [false];
-    for (let bhk = input.bhk; bhk >= 1; bhk--) for (const parking of parkings) for (const outside of stairs) shapes.push({ bhk, duplex: false, upper: 0, stilt: false, parking, outside });
+    for (const floors of steps([0])) for (const parking of parkings) for (const outside of stairs) shapes.push({ bhk: floors[0], duplex: false, upper: 0, stilt: false, parking, outside, floors });
   }
   const trials: Trial[] = ctx.given
     ? [{ strict: true, mode: "given" }, { strict: false, mode: "given" }]
@@ -661,7 +831,7 @@ export function makePlan(raw: PlanInput): Plan {
   for (const shape of shapes) {
     const seen = new Set<string>();
     for (const trial of trials) {
-      draft = attempt(ctx, shape, trial, seen);
+      draft = shape.inside ? attemptInside(ctx, shape, trial, seen) : attempt(ctx, shape, trial, seen);
       if (draft) break;
     }
     if (draft) break;
@@ -677,13 +847,57 @@ export function makePlan(raw: PlanInput): Plan {
     else reason += " The smallest one-bedroom home drawn here is about 17 ft east–west by 21 ft north–south, or 22 ft by 19 ft.";
     return {
       ok: false, reason, input, plot, house: { x: 0, y: 0, w: 0, h: 0 }, setbacks: s, bhk: input.bhk, mode: duplex ? "duplex" : "separate", stilt: input.stilt, parking: input.parking,
-      template: "", homes: 0, setbackMode: ctx.given ? "given" : "legal", relaxed: false, outsideStair: false, poojaShelf: false, floors: [], site: [], notes, checks: [],
+      template: "", homes: 0, floorBhk: [], setbackMode: ctx.given ? "given" : "legal", relaxed: false, outsideStair: false, poojaShelf: false, floors: [], site: [], notes, checks: [],
     };
   }
 
   /* 3. Say what changed from the request. */
   const { shape, trial, house, tpl } = draft;
-  if (shape.bhk < input.bhk) notes.push(`A ${input.bhk}BHK does not fit this plot with the rules kept, so a ${shape.bhk}BHK is drawn.`);
+  const drawnLevels = shape.duplex ? [] : levelsOf(shape.upper, shape.stilt);
+  const asked = drawnLevels.map(wish);
+  const uniform = (list: number[]) => list.every((b) => b === list[0]);
+  const floorName = (level: number) => FLOOR_NAMES[level].toLowerCase();
+  if (shape.duplex) {
+    if (shape.bhk < input.bhk) notes.push(`A ${input.bhk}BHK does not fit this plot with the rules kept, so a ${shape.bhk}BHK is drawn.`);
+  } else if (shape.inside) {
+    if (asked[0] > 1) notes.push(`With the car bay inside, the bay and the staircase take the west side of the ground floor, and the home beside them is drawn with one bedroom, not the ${asked[0]}BHK asked for.`);
+    const cap = BAY_CAP[facing];
+    const sl = setbacksFor(ctx, ctx.given ? "given" : "legal", 0);
+    if (cap && (floorG(ew - sl.W - sl.E) > cap[0] + 2 || floorG(ns - sl.N - sl.S) > cap[1] + 2))
+      notes.push(`This layout is drawn up to a house ${ftIn(cap[0])} wide and ${ftIn(cap[1])} deep, so on this plot it leaves more open space than the rules ask for. A larger house with the car inside needs its own design.`);
+    const less = drawnLevels.filter((l, i) => i > 0 && shape.floors[i] < asked[i]);
+    if (less.length) notes.push(`A ${Math.max(...less.map(wish))}BHK does not fit over this plan with the rules kept: the ${less.map(floorName).join(" and the ")} ${less.length > 1 ? "are" : "is"} drawn as a ${shape.floors[drawnLevels.indexOf(less[0])]}BHK.`);
+  } else if (uniform(asked) && uniform(shape.floors)) {
+    if (shape.floors[0] < asked[0]) notes.push(`A ${asked[0]}BHK does not fit this plot with the rules kept, so a ${shape.floors[0]}BHK is drawn.`);
+  } else {
+    const less = drawnLevels.filter((_, i) => shape.floors[i] < asked[i]);
+    if (less.length)
+      notes.push(`Not every floor fits what was asked with the rules kept: ${less.map((l) => `the ${floorName(l)} is drawn as a ${shape.floors[drawnLevels.indexOf(l)]}BHK (${wish(l)}BHK asked)`).join(", ")}. Homes of different sizes share one outline, the main door stays in the same place on every floor, and no toilet may stand over a kitchen or a pooja.`);
+  }
+  if (tryInside && !shape.inside) {
+    // Say why the bay inside was not drawn: the facing, the size of the house, or the rules.
+    const why = bayRefusal(facing);
+    const sl = setbacksFor(ctx, ctx.given ? "given" : "legal", 0);
+    const tried = why ? why : bayPlan(facing, floorG(ew - sl.W - sl.E), floorG(ns - sl.N - sl.S), input.bayWidth ?? BAY_ASK);
+    notes.push(typeof tried === "string" ? `${tried} The car is placed outside the house instead, where the plot allows it.` : "A car bay inside the ground floor does not fit this plot with every rule kept, so the car is placed outside the house instead, where the plot allows it.");
+  }
+  if (shape.inside && draft.fit) {
+    const want = input.bayWidth ?? BAY_ASK;
+    if (draft.fit.clear < want - 0.01) {
+      let need = 0;
+      for (let w = house.w + 0.25; w <= house.w + 14; w += 0.25) {
+        const f = bayPlan(facing, w, house.h, want);
+        if (typeof f !== "string" && f.clear >= want - 0.01) {
+          need = w;
+          break;
+        }
+      }
+      notes.push(
+        `You asked for a car bay ${ftIn(want)} wide. The main door has to stay in the good part of the north wall, east of the bay, so on this plot the bay is ${ftIn(draft.fit.clear)} wide inside its walls.${need ? ` The full ${ftIn(want)} needs a house ${ftIn(need)} wide; this one is ${ftIn(house.w)}. On this plot that means open spaces on the east and west sides adding up to ${ftIn(ew - need)} or less; they add up to ${ftIn(ew - house.w)} here. If your town allows that, type your own open spaces and the bay widens.` : ""}`,
+      );
+    }
+    notes.push("The car needs a gate straight in front of its bay, and that falls in the north-west part of the road side. The walking gate, which is the main gate, keeps its place in the good part in line with the main door. See the car gate in the checks.");
+  }
   if (duplex && !shape.duplex) notes.push("A duplex with the staircase inside does not fit this plot, so each floor is drawn as its own home. If your local rules allow smaller open spaces at the sides, type them in: a house a foot or two wider often has room for the staircase inside.");
   if (shape.upper < upper || (input.stilt && !shape.stilt)) {
     const why =
@@ -722,13 +936,13 @@ export function makePlan(raw: PlanInput): Plan {
     const kept = keptNorth && !keptEast ? " The north is still kept more open than the south." : keptEast && !keptNorth ? " The east is still kept more open than the west." : "";
     if (lost.length) notes.push(`This plot is too small to keep ${lost.join(" and ")} and still fit the home, so the smallest open ${lost.length === 2 ? "spaces are" : "space is"} used there.${kept}`);
   }
-  if (trial.mode !== "legal" && trial.mode !== "given") {
+  if (trial.mode !== "legal" && trial.mode !== "given" && !shape.inside) {
     // What the bare legal open spaces would have allowed: say so if it is more than what is drawn.
     const alt = attempt(ctx, shape, { strict: trial.strict, mode: "legal" });
     const sides = keptNorth && keptEast ? "the north and east stay more open than the south and west" : keptNorth ? "the north stays more open than the south" : "the east stays more open than the west";
     if (alt && alt.tpl.toilets > tpl.toilets) notes.push(`With the smallest legal open spaces there would be room for an attached toilet as well. It is left out so that ${sides}.`);
   }
-  if (shape.parking === "car" && !shape.stilt) {
+  if (shape.parking === "car" && !shape.stilt && !shape.inside) {
     // What the same home would keep with two-wheelers in place of the car: say so, so that the stricter plan is not hidden.
     const bikes: Shape = { ...shape, parking: "bike" };
     let alt: Draft | null = null;
@@ -768,6 +982,7 @@ export function makePlan(raw: PlanInput): Plan {
     parking: shape.parking,
     template: tpl.label,
     homes: homesOf(shape),
+    floorBhk: shape.floors,
     setbackMode: trial.mode,
     relaxed: !trial.strict,
     outsideStair: shape.outside,
@@ -775,9 +990,12 @@ export function makePlan(raw: PlanInput): Plan {
     floors: stackFloors(draft),
     site: draft.site.items,
     gate: draft.site.gate,
+    carGate: draft.site.carGate,
     notes,
     checks: [],
   };
+  const bayRoom = shape.inside ? draft.storey.rooms.find((r) => r.type === "parking") : undefined;
+  if (bayRoom) plan.bay = { width: bayRoom.clearW, depth: bayRoom.clearH, asked: input.bayWidth ?? BAY_ASK, zone: bayRoom.zone };
   plan.checks = runChecks(plan);
   return plan;
 }

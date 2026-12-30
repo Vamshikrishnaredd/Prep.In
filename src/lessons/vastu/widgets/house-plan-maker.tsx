@@ -34,7 +34,12 @@ const SITE_KIND: Partial<Record<SiteItem["type"], SiteKind>> = { sump: "water", 
 
 /** Where something outside the rooms stands, in words a mason can set out. */
 function whereText(item: SiteItem, plan: Plan, floor: Floor): string {
-  if (item.type === "gate" && plan.gate) return along(plan.gate, "plot");
+  if (item.type === "gate") {
+    // A plan with the car inside has two gates: tell them apart by where they start.
+    const from = item.side === "E" || item.side === "W" ? item.y - plan.plot.y : item.x - plan.plot.x;
+    const info = plan.carGate && Math.abs(plan.carGate.from - from) < 0.01 ? plan.carGate : plan.gate;
+    if (info) return along(info, "plot");
+  }
   if (floor.kind === "terrace") return `Over the ${zoneName(item.zone)} of the house`;
   const { plot } = plan;
   const n = item.y - plot.y;
@@ -231,7 +236,8 @@ function Checks({ checks }: { checks: Check[] }) {
 
 function RoomCard({ room }: { room: Room }) {
   const kind = KIND[room.type];
-  const rule = kind ? ROOM_RULE[kind] : null;
+  const bay = room.type === "parking";
+  const rule = bay ? SITE_RULE.parking : kind ? ROOM_RULE[kind] : null;
   const fit = roomFit(room);
   return (
     <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 px-4 py-3" aria-live="polite">
@@ -245,6 +251,12 @@ function RoomCard({ room }: { room: Room }) {
       {rule ? (
         <>
           <p className="mt-2 text-[14px] leading-relaxed text-zinc-800">{rule.rule}</p>
+          {bay && (
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">
+              The car stands against the outer wall with its bonnet to the road. The way beside it and the 3 ft behind it lead to the staircase. No guide that was read speaks of a car bay inside the house, so the rule for a car
+              porch is used.
+            </p>
+          )}
           {rule.conflict && (
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-zinc-600">
               <span className="font-semibold text-zinc-700">Where the guides differ:</span> {rule.conflict}
@@ -397,6 +409,11 @@ const PARKINGS: { value: Parking; label: string }[] = [
   { value: "bike", label: "Two-wheelers" },
   { value: "car", label: "Car" },
 ];
+const CAR_PLACES: { value: "outside" | "inside"; label: string }[] = [
+  { value: "outside", label: "In the open" },
+  { value: "inside", label: "Inside the ground floor" },
+];
+const LEVEL_NAMES = ["Ground floor", "First floor", "Second floor", "Third floor"];
 const COLOURS: { value: "type" | "verdict"; label: string }[] = [
   { value: "type", label: "Kind of room" },
   { value: "verdict", label: "Vastu fit" },
@@ -436,6 +453,12 @@ export function PlanMaker() {
     setSelected(null);
   };
   const flat = input.facing === "N" || input.facing === "S";
+  // A home of its own size on each floor: for separate homes on two floors or more.
+  const canDiffer = input.mode === "separate" && input.upper + (input.stilt ? 0 : 1) > 1;
+  const perFloor = canDiffer && input.floorBhk !== undefined;
+  const homeLevels = Array.from({ length: input.upper + 1 }, (_, i) => i).filter((l) => !(input.stilt && l === 0));
+  // The car inside the ground floor: for separate homes without a stilt floor.
+  const canInside = input.parking === "car" && !input.stilt && input.mode === "separate";
   const typed = input.setbacks !== undefined;
   const quarter = (v: number) => Math.round(v * 4) / 4;
 
@@ -445,6 +468,10 @@ export function PlanMaker() {
   const room = floor && selected && !selected.startsWith("site:") ? floor.rooms.find((r) => r.id === selected) : undefined;
   const item = selected && selected.startsWith("site:") ? outside[Number(selected.slice(5))] : undefined;
   const built = plan.floors.filter((f) => f.rooms.length > 0 && f.kind !== "terrace").length;
+  // Bedrooms of the home on the floor shown: a stilt floor and the terrace have none.
+  const homeFloors = plan.floors.filter((f) => f.kind === "home");
+  const floorBeds = !floor ? 0 : plan.mode === "duplex" ? (floor.kind === "duplex-ground" || floor.kind === "duplex-upper" ? plan.bhk : 0) : (plan.floorBhk[homeFloors.indexOf(floor)] ?? 0);
+  const sameHomes = plan.floorBhk.every((b) => b === plan.floorBhk[0]);
   const plotArea = plan.plot.w * plan.plot.h;
   const houseArea = plan.house.w * plan.house.h;
 
@@ -487,10 +514,27 @@ export function PlanMaker() {
         </Block>
 
         <Block title="The house">
-          <Segmented label="Each home has" value={input.bhk} onChange={(v) => change({ bhk: v })} options={BHKS} />
-          <Segmented label="Floors" value={input.upper} onChange={(v) => change(v === 0 ? { upper: v, mode: "separate" } : { upper: v, terraceStair: false })} options={UPPERS} />
-          {input.upper > 0 && <Segmented label="The floors are" value={input.mode} onChange={(v) => change({ mode: v })} options={MODES} />}
+          {!perFloor && <Segmented label="Each home has" value={input.bhk} onChange={(v) => change({ bhk: v })} options={BHKS} />}
+          <Segmented label="Floors" value={input.upper} onChange={(v) => change(v === 0 ? { upper: v, mode: "separate", floorBhk: undefined } : { upper: v, terraceStair: false })} options={UPPERS} />
+          {input.upper > 0 && <Segmented label="The floors are" value={input.mode} onChange={(v) => change(v === "duplex" ? { mode: v, floorBhk: undefined } : { mode: v })} options={MODES} />}
+          {canDiffer && (
+            <div className="w-full">
+              <Toggle label="A different home on each floor" checked={perFloor} onChange={(v) => change({ floorBhk: v ? Array.from({ length: input.upper + 1 }, () => input.bhk) : undefined })} />
+            </div>
+          )}
+          {perFloor &&
+            homeLevels.map((level) => (
+              <Segmented
+                key={level}
+                label={LEVEL_NAMES[level]}
+                value={(input.floorBhk?.[level] ?? input.bhk) as 1 | 2 | 3}
+                onChange={(v) => change({ floorBhk: Array.from({ length: input.upper + 1 }, (_, i) => (i === level ? v : (input.floorBhk?.[i] ?? input.bhk))) })}
+                options={BHKS}
+              />
+            ))}
           <Segmented label="Parking" value={input.parking} onChange={(v) => change({ parking: v })} options={PARKINGS} />
+          {canInside && <Segmented label="The car stands" value={input.carInside ? "inside" : "outside"} onChange={(v) => change({ carInside: v === "inside" })} options={CAR_PLACES} />}
+          {canInside && input.carInside && <Feet label="Width of the car bay" value={input.bayWidth ?? 11} min={9} max={14} step={0.5} onChange={(v) => change({ bayWidth: v })} />}
           <div className="flex w-full flex-wrap gap-x-6 gap-y-2">
             <Toggle label="Stilt floor: parking below, homes above" checked={input.stilt} onChange={(v) => change({ stilt: v, terraceStair: v ? false : input.terraceStair })} />
             {input.upper === 0 && !input.stilt && <Toggle label="Staircase to the terrace" checked={Boolean(input.terraceStair)} onChange={(v) => change({ terraceStair: v })} />}
@@ -546,7 +590,7 @@ export function PlanMaker() {
           )}
 
           <Figure
-            title={`${floor.label}: ${plan.bhk} BHK, ${FACING_NAME[plan.input.facing].toLowerCase()}-facing plot ${ftIn(plan.plot.w)} × ${ftIn(plan.plot.h)}`}
+            title={`${floor.label}: ${floorBeds ? `${floorBeds} BHK, ` : ""}${FACING_NAME[plan.input.facing].toLowerCase()}-facing plot ${ftIn(plan.plot.w)} × ${ftIn(plan.plot.h)}`}
             tag={busy ? "Drawing…" : "Live"}
             caption="North is at the top. The size written in a room is its inside size, wall to wall, east–west first. Tap a room, or anything outside the house, to read its rule."
             controls={
@@ -589,7 +633,11 @@ export function PlanMaker() {
               <Readout label="Plot" value={`${ftIn(plan.plot.w)} × ${ftIn(plan.plot.h)}`} sub={`${sqft(plotArea)} · ${(plotArea / SQFT_PER_SQYD).toFixed(1)} sq yd`} />
               <Readout label="House, outside" value={`${ftIn(plan.house.w)} × ${ftIn(plan.house.h)}`} sub={`${sqft(houseArea)} on a floor`} />
               <Readout label="Built-up area" value={sqft(houseArea * built)} sub={`${built} ${built === 1 ? "floor" : "floors"} of rooms`} />
-              <Readout label="Homes" value={`${plan.homes} × ${plan.bhk} BHK`} sub={plan.mode === "duplex" ? "A duplex on two floors" : plan.homes === 1 ? "One home" : "One on each floor"} />
+              <Readout
+                label="Homes"
+                value={sameHomes ? `${plan.homes} × ${plan.bhk} BHK` : `${plan.floorBhk.join(" + ")} BHK`}
+                sub={plan.mode === "duplex" ? "A duplex on two floors" : plan.homes === 1 ? "One home" : sameHomes ? "One on each floor" : "A different home on each floor, lowest first"}
+              />
             </Readouts>
             <p className="mt-2.5 text-[13.5px] leading-relaxed text-zinc-600">
               Open space kept around the house: north {len(plan.setbacks.N)}, east {len(plan.setbacks.E)}, south {len(plan.setbacks.S)}, west {len(plan.setbacks.W)}. {OPEN_MODE[plan.setbackMode]}

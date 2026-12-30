@@ -155,6 +155,17 @@ export function buildStorey(tpl: Template, house: Rect, facing: Facing, opts: St
     }
     if (seen.size !== hall.length || hall.some((r) => (open.get(r.id) ?? 0) < 3.2)) return "the hall is cut into separate parts";
   }
+  // A covered car bay is open to the road across its whole clear width (a shutter or a grille gate, not a door leaf).
+  if (tpl.bay) {
+    const bay = byId.get(tpl.bay);
+    if (!bay) return "no car bay";
+    if (!outerSides(bay, house).includes(facing)) return "the car bay is not on the road side";
+    const c = inset(bay, house);
+    const lo = (horizontal ? c.x : c.y) + 0.25;
+    const hi = (horizontal ? c.x + c.w : c.y + c.h) - 0.25;
+    const at = facing === "N" ? house.y : facing === "S" ? house.y + house.h : facing === "W" ? house.x : house.x + house.w;
+    doors.push({ vertical: !horizontal, at: r3(at), from: r3(lo), to: r3(hi), kind: "opening", a: "out", b: bay.id, into: bay.id, hingeAtFrom: true });
+  }
   // Every closed room needs a door.
   for (const r of rooms) {
     if (r.group === "hall") continue;
@@ -600,6 +611,18 @@ function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, pooja
       tryWalls("desk", [["E", ["mid", "start", "end"]], ["N", ["mid", "end", "start"]]], [4, 3.5], 2, (side) => ({ faces: side, label: "Desk" }));
     } else if (room.type === "utility") {
       tryWalls("washer", [["N", ["start", "end"]], ["W", ["start", "end"]], ["S", ["start"]]], [2.25], 2.25, () => ({ label: "Washer" }));
+    } else if (room.type === "parking") {
+      // The car stands against the outer side wall with its bonnet to the road, which leaves a way along its other
+      // side and 3 ft behind it to reach the staircase.
+      const tall = outerSides(room, house).some((s) => s === "N" || s === "S");
+      const cw = 5.75;
+      const cl = r3(Math.min(14.5, (tall ? box.h : box.w) - 0.75 - 3));
+      const north = outerSides(room, house).includes("N");
+      const east = outerSides(room, house).includes("E");
+      const car: Rect = tall
+        ? { x: r3(box.x + 0.5), y: r3(north ? box.y + 0.75 : box.y + box.h - 0.75 - cl), w: cw, h: cl }
+        : { x: r3(east ? box.x + box.w - 0.75 - cl : box.x + 0.75), y: r3(box.y + box.h - 0.5 - cw), w: cl, h: cw };
+      out.push({ type: "car", room: room.id, ...car, faces: tall ? (north ? "N" : "S") : east ? "E" : "W", label: "Car" });
     } else if (room.type === "stair" && tpl.stair) {
       // Two flights side by side: the first climbs south on the east side, the turn at the south landing is to the
       // right (clockwise seen from above), and the second flight comes back north on the west side.

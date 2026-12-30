@@ -3,6 +3,9 @@
 //   node scripts/check-vastu.cjs                      every preset plot, facing, size and floor arrangement: invariants + a summary
 //   node scripts/check-vastu.cjs show 30 40 N 2 0     one plan in words: frontage depth facing bhk upper [separate|duplex] [stilt] [car|bike|none] [stair]
 //   node scripts/check-vastu.cjs rules                the hand-checked values of the rule functions
+//   node scripts/check-vastu.cjs floors               the plans with a different home on each floor, and with the car inside the ground floor
+//   show also takes: inside (car bay inside the ground floor)  bay=11 (its clear width)  floors=1,2,2 (bedrooms floor by floor, ground first)
+//                    open=5,2.75,3,2 (your own open spaces: north, east, south, west)
 
 const fs = require("fs");
 const path = require("path");
@@ -52,7 +55,9 @@ function audit(plan) {
     for (const r of f.rooms) {
       if (!inside(r, house)) say(at + `room ${r.id} outside the house`);
       area += r.w * r.h - (r.notch ? r.notch.w * r.notch.h : 0);
-      if (r.clearW < 2.4 || r.clearH < 2.4) say(at + `room ${r.id} is a sliver: ${ft(r.clearW)} x ${ft(r.clearH)}`);
+      // A strip of the open hall may be shallow: it is floor of the hall, not a room of its own.
+      const least = r.group === "hall" && r.type === "passage" ? 1.5 : 2.4;
+      if (r.clearW < least || r.clearH < least) say(at + `room ${r.id} is a sliver: ${ft(r.clearW)} x ${ft(r.clearH)}`);
     }
     if (Math.abs(area - house.w * house.h) > 0.05) say(at + `rooms cover ${area.toFixed(2)} of ${(house.w * house.h).toFixed(2)} sq ft`);
     for (let i = 0; i < f.rooms.length; i++) {
@@ -124,12 +129,13 @@ function audit(plan) {
       if (r.type === "toilet" && !f.windows.some((w) => w.room === r.id)) say(at + `toilet ${r.id} has no ventilator`);
     }
     // Furniture.
-    const need = { master: ["bed"], bed: ["bed"], kitchen: ["stove", "sink", "counter"], toilet: ["wc"], living: ["sofa"], stair: ["steps", "landing"] };
+    const need = { master: ["bed"], bed: ["bed"], kitchen: ["stove", "sink", "counter"], toilet: ["wc"], living: ["sofa"], stair: ["steps", "landing"], parking: ["car"] };
     for (const r of f.rooms) {
       const mine = f.fixtures.filter((x) => x.room === r.id);
       for (const t of need[r.type] ?? []) if (!mine.some((x) => x.type === t)) say(at + `${r.id} (${r.type}) has no ${t}`);
       const box = F.inset(r, house);
-      const zones = f.doors.filter((d) => d.a === r.id || d.b === r.id).map((d) => F.doorZone(d, r));
+      // The car drives in through the mouth of its bay, so that opening is not a door it can block.
+      const zones = f.doors.filter((d) => (d.a === r.id || d.b === r.id) && !(r.type === "parking" && d.a === "out")).map((d) => F.doorZone(d, r));
       for (const x of mine) {
         if (!inside(x, r.type === "stair" ? r : box, 2e-3)) say(at + `${x.type} sticks out of ${r.id}`);
         if (r.notch && hit(x, r.notch)) say(at + `${x.type} in ${r.id} stands in the pooja cell`);
@@ -182,6 +188,62 @@ function audit(plan) {
     if (it.type === "septic") if (["NE", "SW", "S", "SE", "C"].includes(it.zone)) say(`septic in ${it.zone}`);
     if ((it.type === "parking" || it.type === "bike") && it.zone === "NE") say(`${it.type} in NE`);
   }
+  // Floors that differ: the bedrooms asked for, no toilet over a kitchen or pooja, one door line, one staircase.
+  const own = plan.floors.filter((f) => f.kind === "home");
+  if (plan.mode === "separate") {
+    if (plan.floorBhk.length !== own.length) say(`floorBhk lists ${plan.floorBhk.length} homes, ${own.length} drawn`);
+    own.forEach((f, i) => {
+      const beds = f.rooms.filter((r) => r.type === "master" || r.type === "bed").length;
+      if (beds !== plan.floorBhk[i]) say(`[${f.label}] ${beds} bedrooms drawn, ${plan.floorBhk[i]} listed`);
+    });
+    for (let i = 0; i + 1 < own.length; i++) {
+      const [a, b] = [own[i], own[i + 1]];
+      if (a.rooms === b.rooms) continue;
+      for (const [wet, other] of [[a, b], [b, a]]) {
+        for (const t of wet.rooms.filter((r) => r.type === "toilet")) {
+          for (const k of other.rooms.filter((r) => r.type === "kitchen" || r.type === "pooja")) if (G.overlap(t, k) > 1) say(`[${wet.label}] toilet ${t.id} stands over or under ${k.id} of the ${other.label.toLowerCase()}`);
+        }
+      }
+      if (!plan.bay && a.entry && b.entry && Math.abs(a.entry.from - b.entry.from) > 0.02) say(`[${b.label}] main door is not over the door of the floor below`);
+      const [sa, sb] = [a, b].map((f) => f.rooms.find((r) => r.type === "stair"));
+      if (sa && sb && (Math.abs(sa.x - sb.x) > 1e-3 || Math.abs(sa.y - sb.y) > 1e-3 || Math.abs(sa.w - sb.w) > 1e-3 || Math.abs(sa.h - sb.h) > 1e-3)) say(`[${b.label}] the staircase moves between floors`);
+    }
+  }
+  // The car bay inside the ground floor.
+  if (plan.bay) {
+    const g = own[0];
+    const bay = g && g.rooms.find((r) => r.type === "parking");
+    const car = g && g.fixtures.find((x) => x.type === "car");
+    if (!bay || !car) say("bay plan without a bay or a car");
+    else {
+      if (["NE", "C"].includes(bay.zone)) say(`car bay in ${bay.zone}`);
+      if (plan.bay.width < 9 - 1e-6) say(`car bay only ${ft(plan.bay.width)} wide`);
+      const c = G.centreRect(house);
+      if (G.overlap(car, c) > 0.01) say("the car stands on the central ninth");
+      if (!g.doors.some((d) => d.a === "out" && d.b === bay.id && d.kind === "opening")) say("car bay has no opening to the road");
+      const up = g.doors.find((d) => (d.a === "stair" || d.b === "stair") && (d.a === bay.id || d.b === bay.id));
+      if (!up) say("no way from the car bay to the staircase");
+      else {
+        const gap = up.vertical ? Math.min(Math.abs(car.x - up.at), Math.abs(car.x + car.w - up.at)) : Math.min(Math.abs(car.y - up.at), Math.abs(car.y + car.h - up.at));
+        if (gap < 2.9) say(`only ${ft(gap)} behind the car to the staircase`);
+      }
+      if (car.h < 13.2 && car.w < 13.2) say(`the bay takes a car only ${ft(Math.max(car.w, car.h))} long`);
+    }
+    for (const f of own.slice(1)) {
+      const d = f.doors.find((x) => x.kind === "main");
+      if (!d || d.a === "out") say(`[${f.label}] upper home is not entered from the stair lobby`);
+      if (!f.rooms.some((r) => r.type === "stair")) say(`[${f.label}] no staircase`);
+    }
+    const gates = ground.filter((i) => i.type === "gate");
+    if (gates.length !== 2) say(`${gates.length} gates on a plan with the car inside`);
+    else {
+      const flat = plan.input.facing === "N" || plan.input.facing === "S";
+      const span = (i) => (flat ? [i.x, i.x + i.w] : [i.y, i.y + i.h]);
+      const [p1, p2] = gates.map(span);
+      if (Math.min(p1[1], p2[1]) - Math.max(p1[0], p2[0]) > -0.7) say("the two gates touch or overlap");
+      if (!plan.carGate) say("no car gate recorded");
+    }
+  }
   const terrace = plan.floors.find((f) => f.kind === "terrace");
   const tank = terrace && terrace.items.find((i) => i.type === "tank");
   if (!tank) say("no overhead tank");
@@ -196,6 +258,14 @@ function parse(list) {
     mode: rest.includes("duplex") ? "duplex" : "separate", stilt: rest.includes("stilt"),
     parking: rest.includes("car") ? "car" : rest.includes("none") ? "none" : "bike",
     septic: !rest.includes("nosep"), borewell: !rest.includes("nobore"), terraceStair: rest.includes("stair"),
+    // "inside": the car in a bay inside the ground floor; "bay=11": its clear width; "floors=1,2,2": bedrooms floor by floor.
+    carInside: rest.includes("inside"),
+    bayWidth: Number((rest.find((r) => String(r).startsWith("bay=")) || "bay=11").slice(4)),
+    floorBhk: (rest.find((r) => String(r).startsWith("floors=")) || "").slice(7).split(",").filter(Boolean).map(Number),
+    // "open=5,2.75,3,2": your own open spaces, north east south west.
+    ...(rest.some((r) => String(r).startsWith("open="))
+      ? { setbacks: Object.fromEntries(rest.find((r) => String(r).startsWith("open=")).slice(5).split(",").map((v, i) => [["N", "E", "S", "W"][i], Number(v)])) }
+      : {}),
   };
 }
 
@@ -206,6 +276,7 @@ function show(input) {
   if (!plan.ok) return console.log("NO PLAN:", plan.reason, "\nnotes:", plan.notes);
   const h = plan.house;
   console.log(`plot ${plan.plot.w} x ${plan.plot.h} (EW x NS)  house ${ft(h.w)} x ${ft(h.h)} at (${h.x}, ${h.y})  open N ${plan.setbacks.N} E ${plan.setbacks.E} S ${plan.setbacks.S} W ${plan.setbacks.W}`);
+  console.log(`floors=[${plan.floorBhk.join(",")}]${plan.bay ? `  bay ${ft(plan.bay.width)} x ${ft(plan.bay.depth)} clear (asked ${ft(plan.bay.asked)}), zone ${plan.bay.zone}` : ""}`);
   console.log(`${plan.bhk}BHK  ${plan.mode}  stilt=${plan.stilt}  parking=${plan.parking}  template="${plan.template}"  homes=${plan.homes}  setbacks=${plan.setbackMode}  relaxed=${plan.relaxed}  ${ms.toFixed(1)} ms`);
   for (const n of plan.notes) console.log("  NOTE:", n);
   const seen = new Set();
@@ -360,6 +431,57 @@ function sweep() {
   process.exitCode = problems.size ? 1 : 0;
 }
 
+/** The plans with a different home on each floor, and with the car in a bay inside the ground floor. */
+function floorsSweep() {
+  const mixes = [[1, 2], [2, 1], [1, 3], [3, 1], [2, 3], [3, 2], [1, 2, 2], [2, 1, 2], [2, 3, 3], [3, 2, 1], [1, 1, 2, 2]];
+  const cases = [];
+  for (const list of mixes) for (const parking of ["bike", "car"]) cases.push([`mix ${list.join("")} ${parking}`, { bhk: list[0], upper: list.length - 1, floorBhk: list, parking }]);
+  for (const list of [[1], [1, 1], [1, 2], [2, 2], [1, 2, 2], [2, 3, 3], [1, 2, 2, 2]]) for (const bayWidth of [9, 11, 13]) cases.push([`bay ${list.join("")} w${bayWidth}`, { bhk: 2, upper: list.length - 1, floorBhk: list, parking: "car", carInside: true, bayWidth }]);
+  const problems = new Map();
+  const checkTitles = new Map();
+  const tally = new Map();
+  let n = 0, fails = 0, worst = 0, total = 0;
+  for (const p of V.PLOT_PRESETS) {
+    for (const facing of ["N", "E", "S", "W"]) {
+      for (const [name, extra] of cases) {
+        const input = { ...V.DEFAULT_INPUT, frontage: p.frontage, depth: p.depth, facing, ...extra };
+        const id = `${p.label} ${facing} ${name}`;
+        const t0 = process.hrtime.bigint();
+        let plan;
+        try { plan = V.makePlan(input); } catch (e) {
+          const key = "THROWS: " + String(e.message).slice(0, 90);
+          problems.set(key, [...(problems.get(key) ?? []), id]);
+          continue;
+        }
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        worst = Math.max(worst, ms); total += ms; n++;
+        const kind = name.split(" ")[0];
+        const bump = (k) => tally.set(`${kind} ${facing}: ${k}`, (tally.get(`${kind} ${facing}: ${k}`) ?? 0) + 1);
+        if (!plan.ok) { fails++; bump("no plan"); continue; }
+        if (kind === "bay") bump(plan.bay ? (plan.bay.width >= extra.bayWidth - 0.01 ? "bay at the width asked" : "bay, narrower than asked") : "car outside or bikes");
+        else bump(plan.floorBhk.join() === extra.floorBhk.join() ? "as asked" : plan.floorBhk.length === extra.floorBhk.length ? "fewer bedrooms on some floor" : "fewer floors");
+        for (const m of audit(plan)) {
+          const key = m.replace(/[0-9.]+/g, "#");
+          problems.set(key, [...(problems.get(key) ?? []), id + " :: " + m]);
+        }
+        for (const c of plan.checks) {
+          if (c.level !== "warn" && c.level !== "bad") continue;
+          const key = `[${c.level}] ${c.group}: ${c.title.replace(/[0-9.'"]+/g, "#")}`;
+          checkTitles.set(key, [...(checkTitles.get(key) ?? []), id]);
+        }
+      }
+    }
+  }
+  console.log(`${n} plans, ${fails} with no plan, average ${(total / n).toFixed(1)} ms, slowest ${worst.toFixed(1)} ms\n`);
+  for (const [k, v] of [...tally.entries()].sort()) console.log(`${String(v).padStart(5)}  ${k}`);
+  console.log(`\n=== invariant problems: ${problems.size} kinds`);
+  for (const [k, v] of [...problems.entries()].sort((a, b) => b[1].length - a[1].length)) console.log(`${String(v.length).padStart(5)}  ${k}\n         e.g. ${v[0]}`);
+  console.log(`\n=== warn/bad checks: ${checkTitles.size} kinds`);
+  for (const [k, v] of [...checkTitles.entries()].sort((a, b) => b[1].length - a[1].length)) console.log(`${String(v.length).padStart(5)}  ${k}\n         e.g. ${v[0]}`);
+  process.exitCode = problems.size ? 1 : 0;
+}
+
 if (args[0] === "show") show(parse(args.slice(1).filter((a) => !a.startsWith("--"))));
 else if (args[0] === "rules") rules();
+else if (args[0] === "floors") floorsSweep();
 else sweep();

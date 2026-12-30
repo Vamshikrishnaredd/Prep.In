@@ -1,6 +1,8 @@
 // The rule checker. It reads a finished plan the way a consultant would: every rule in the tables is looked at again,
 // from the drawing itself, and reported as kept, disputed or broken. Nothing here trusts what the builder meant to do.
 
+import { bayPlan, CAR_BEHIND, CAR_LONG, CAR_NOSE } from "./bay";
+import { EXT } from "./templates";
 import { clearArea, countDoors, FLIGHT_TREADS, goodDoorCount, inset, shared, stoveSight } from "./floor";
 import { CAR_GATE, CENTRE_AVOID, CENTRE_NEVER, CENTRE_SLIVER, centreRect, centreShares, crosses, distance, FLOOR_HEIGHT, KIND, LITRES_PER_PERSON, overlap, PEOPLE_PER_HOME, SUMP_DAYS } from "./geom";
 import {
@@ -84,6 +86,33 @@ export function runChecks(plan: Plan): Check[] {
     open.E >= open.W + 0.25 - 1e-9 ? "More open ground is left on the east than on the west, and the house sits towards the west." : "The east is not more open than the west. The rule asks for more open ground on the east; this plot could not spare it.",
     "common, Telugu",
   );
+  const bayRoom = first?.rooms.find((r) => r.type === "parking");
+  if (bayRoom && plan.bay) {
+    const fit = SITE_RULE.parking.fit[bayRoom.zone];
+    add(
+      "parking-bay",
+      "Plot",
+      FIT_LEVEL[fit],
+      `Car bay inside the house: ${ZONE[bayRoom.zone]} (${FIT_LABEL[fit].toLowerCase()})`,
+      `The car stands in a covered bay in the ${ZONE[bayRoom.zone]} of the ground floor, with rooms of the floor above over it. The tradition's first choice for vehicles is the north-west, the south-east comes next, and the north-east is never used. Park with the bonnet towards the road, which here is the ${SIDE[facing]}. No guide that was read speaks of a car bay inside the house with rooms above it, so the rules for a car porch are applied to it.`,
+      "common",
+    );
+  }
+  if (bayRoom && plan.bay) {
+    const b = plan.bay;
+    const carFits = b.depth - CAR_NOSE - CAR_BEHIND;
+    const beside = b.width - 5.75 - 0.5;
+    add(
+      "bay-size",
+      "Sizes and law",
+      carFits >= CAR_LONG - 1e-6 ? "ok" : "info",
+      `Car bay ${ftIn(b.width)} × ${ftIn(b.depth)} inside its walls: a car up to ${ftIn(Math.floor(carFits * 4) / 4)} long`,
+      `A car bay is 9 ft wide at the least. With the car against the outer wall there is a way ${ftIn(Math.floor(beside * 4) / 4)} wide beside it, and 3 ft is kept behind it to reach the staircase. ` +
+        (carFits >= CAR_LONG - 1e-6 ? "A mid-size sedan (about 14 ft 6 in) fits." : "A car under 4 m long (most hatchbacks and compact sedans, about 13 ft) fits. A longer car would stand in the way to the staircase.") +
+        (b.width < b.asked - 0.01 ? ` You asked for ${ftIn(b.asked)}: the main door has to stay in the good part of the road-side wall, and that limits the bay on this plot.` : ""),
+      "practice",
+    );
+  }
   for (const item of plan.site) {
     if (item.type !== "parking" && item.type !== "bike") continue;
     const fit = SITE_RULE.parking.fit[item.zone];
@@ -206,9 +235,45 @@ export function runChecks(plan: Plan): Check[] {
       `Gate ${ftIn(width)} wide: pada ${cp.n} (${cp.deity}) of the ${SIDE[g.side]} side of the plot`,
       `The centre of the gate is ${ftIn((g.from + g.to) / 2)} along the ${ftIn(g.wallLength)} road side, ${read.uccha ? "in" : "outside"} the exalted half (${UCCHA[g.side].english}). ` +
         (width >= CAR_GATE - 1e-6 ? "Gates open inwards: use a sliding gate, or keep 5 ft clear behind a pair of swing leaves. " : "Hang the gate to open inwards. ") +
-        "If you add a second gate, keep it smaller than this one and in the same half.",
+        (plan.carGate ? "This is the walking gate and the main gate of the house; the car has a gate of its own in front of its bay." : "If you add a second gate, keep it smaller than this one and in the same half."),
       "Telugu; common",
     );
+    if (plan.carGate) {
+      const c = plan.carGate;
+      const cr = readDoor(c.side, c.wallLength, c.from, c.to);
+      const pada = cr.centrePada;
+      const cw = c.to - c.from;
+      const goodPada = choice.both.includes(pada.n) || choice.classical.includes(pada.n);
+      // A wider bay moves the middle of its gate: say so when that would reach a pada the old text counts as good.
+      let widerBay = 0;
+      if (!goodPada && plan.bay) {
+        for (let w = Math.ceil(plan.bay.width * 2) / 2 + 0.5; w <= 14; w += 0.5) {
+          const fit = bayPlan(c.side, house.w, house.h, w);
+          if (typeof fit === "string" || fit.clear < w - 0.01) break;
+          const from = house.x + EXT + 0.25;
+          const mid = from + (fit.clear - 0.5) / 2;
+          const at = readDoor(c.side, c.wallLength, mid - cw / 2, mid + cw / 2).centrePada.n;
+          if (choice.both.includes(at) || choice.classical.includes(at)) {
+            widerBay = w;
+            break;
+          }
+        }
+      }
+      add(
+        "car-gate",
+        "Entrance",
+        cr.uccha ? (goodPada ? "ok" : "info") : "warn",
+        `Car gate ${ftIn(cw)} wide: pada ${pada.n} (${pada.deity}), ${cr.uccha ? "in" : "outside"} the exalted half of the ${SIDE[c.side]} side`,
+        cr.uccha
+          ? `The car drives straight into its bay, so its gate stands in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} along the ${ftIn(c.wallLength)} road side, in the exalted half (${UCCHA[c.side].english}). The walking gate in line with the main door is the main gate. Keep the car gate no taller than it.`
+          : `The car drives straight into its bay, so its gate has to stand in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} along the ${ftIn(c.wallLength)} road side, outside the exalted half (${UCCHA[c.side].english}). The gate rule keeps every gate in the exalted half and wants a second gate smaller than the main one; this one is in the other half and wider than the walking gate. No guide that was read allows that, so it is shown here as a cost of keeping the car inside the house. ` +
+            (goodPada
+              ? `By the old text's own table this stretch of the side is pada ${pada.n} (${pada.deity}), which it counts as a good position for an entrance. `
+              : `By the old text's table this stretch of the side is pada ${pada.n} (${pada.deity}), which it does not count as a good position either.${widerBay ? ` A bay ${ftIn(widerBay)} wide would bring the centre of the car gate into a pada the old text counts as good.` : ""} `) +
+            "What reduces it: the walking gate, in the good part and in line with the main door, is the main gate and the one used every day and for every ceremony. Keep the car gate shut except when the car moves, and no taller than the walking gate.",
+        "Telugu; common",
+      );
+    }
     if (mainDoor && first?.entry) {
       const offset = (g.from + g.to) / 2 - (mainDoor.from + mainDoor.to) / 2;
       const horizontal = g.side === "N" || g.side === "S";
@@ -225,6 +290,23 @@ export function runChecks(plan: Plan): Check[] {
         "common",
       );
     }
+  }
+
+  for (const f of distinct) {
+    const d = f.level > 0 ? f.doors.find((x) => x.kind === "main" && x.a !== "out") : undefined;
+    const into = d ? f.rooms.find((r) => r.id === d.into) : undefined;
+    if (!d || !into) continue;
+    const wall = d.vertical ? (into.x + into.w / 2 > d.at ? "west" : "east") : into.y + into.h / 2 > d.at ? "north" : "south";
+    const sight = stoveSight(f.rooms, f.doors, house);
+    const stove = sight === "open" ? "The stove is seen from this door: hang a door or a screen at the kitchen." : sight === "door" ? "The stove is seen from this door only while the kitchen door stands open." : "The stove is not seen from this door.";
+    add(
+      `upper-door-${f.level}`,
+      "Entrance",
+      sight === "open" ? "warn" : "info",
+      `${tag(f)}The home is entered from the stair lobby, through a door in its ${wall} wall`,
+      "No rule was found for where the entrance of an upper-floor home should be: the door rules that were read are about the main door of the house on the ground. Guides that mention flats prefer an entrance in a north or east wall. The staircase stands in the south-west, where it belongs, so its lobby is on the west side of the floor and the home is entered through its west wall. " + stove,
+      undefined,
+    );
   }
 
   /* ---------------------------------------------------------------- Rooms */
@@ -280,7 +362,7 @@ export function runChecks(plan: Plan): Check[] {
       "Rooms",
       stacked.length ? "bad" : "ok",
       stacked.length ? `A toilet is over or under a kitchen or pooja: ${[...new Set(stacked)].join("; ")}` : "No toilet is above or below a kitchen or a pooja",
-      plan.mode === "duplex" ? "Checked between the two floors of the duplex." : "Every floor repeats the same plan, so toilets stand over toilets and kitchens over kitchens.",
+      plan.mode === "duplex" ? "Checked between the two floors of the duplex." : distinct.length > 1 ? "The floors do not all have the same plan, so each floor is checked against the floor above it." : "Every floor repeats the same plan, so toilets stand over toilets and kitchens over kitchens.",
       "common",
     );
   }
@@ -291,7 +373,7 @@ export function runChecks(plan: Plan): Check[] {
     // Furniture standing on the centre: heavy pieces are a fault, a dining table is disputed.
     const centre = centreRect(house);
     const onCentre = (types: Fixture["type"][]) => f.fixtures.filter((x) => types.includes(x.type) && overlap(x, centre) > CENTRE_SLIVER * centre.w * centre.h);
-    const heavy = onCentre(["bed", "wardrobe", "sofa"]);
+    const heavy = onCentre(["bed", "wardrobe", "sofa", "car"]);
     const tables = onCentre(["table"]);
     const names = (list: Fixture[]) => [...new Set(list.map((x) => (x.label ?? x.type).toLowerCase()))].join(", ");
     if (heavy.length) add(`centre-heavy-${f.level}`, "Centre", "warn", `${tag(f)}Heavy furniture stands on the central ninth: ${names(heavy)}`, "The middle of the house is kept unloaded. This room is too tight to keep the piece clear of it: when you furnish, move it towards the south or west wall.", "common");
@@ -315,6 +397,15 @@ export function runChecks(plan: Plan): Check[] {
       } else if (CENTRE_AVOID.includes(s.type)) {
         level = s.centred || s.share > 0.25 ? "bad" : s.share > CENTRE_SLIVER ? "warn" : "info";
         why = s.share > CENTRE_SLIVER ? "A kitchen, a store or a wash area should stay out of the centre. On this plot no layout kept it out." : "Only a corner of it touches the centre.";
+      } else if (s.type === "parking") {
+        level = s.share > CENTRE_SLIVER ? "warn" : "info";
+        why =
+          s.share > CENTRE_SLIVER
+            ? "The middle of the house is best left as open floor of the home. Here a strip of the car bay reaches it: the walkway beside the car, not the car, which stands against the outer wall clear of the centre. A bay wide enough for a car cannot stay out of the middle third of a house this size."
+            : "Only a corner of it touches the centre.";
+      } else if (s.type === "passage" || s.type === "foyer") {
+        level = "info";
+        why = "A lobby is open floor, which is what the centre should be. Only its walls stand there.";
       } else {
         level = s.share >= 0.05 ? "warn" : "info";
         why = s.share >= 0.05 ? "A bedroom over part of the centre is a mild fault: keep heavy furniture on its south and west walls, away from the middle of the house." : "Only a corner of it touches the centre.";
@@ -437,7 +528,16 @@ export function runChecks(plan: Plan): Check[] {
     add("stilt", "Stairs and floors", "info", "Stilt floor: no rule of its own was found", "The texts and guides that were read say nothing about a stilt floor, so the parking rules are applied to it: vehicles in the north-west first, never in the north-east. The column positions drawn are only a guide for the structural engineer.", undefined);
   }
   if (homes.length > 1 && plan.mode === "separate") {
-    add("floors-same", "Stairs and floors", "ok", `${homes.length} floors with the same plan`, "Each floor is its own home with the same rooms in the same places, so every room keeps its zone on every floor. The upper homes are entered from the stair landing.", undefined);
+    if (distinct.length > 1)
+      add(
+        "floors-own",
+        "Stairs and floors",
+        "ok",
+        `${homes.length} floors: ${plan.floorBhk.map((b, i) => `${homes[i].label.toLowerCase()} ${b}BHK`).join(", ")}`,
+        `The floors are not one home repeated. The outer walls and the staircase keep their places on every floor, and so do the kitchen and the toilets that stand one over the other; every room is checked on its own floor above. ${plan.bay ? "The upper homes are entered from the stair lobby." : "The upper homes are entered from the stair landing, through a door that stands over the main door of the ground floor."}`,
+        undefined,
+      );
+    else add("floors-same", "Stairs and floors", "ok", `${homes.length} floors with the same plan`, "Each floor is its own home with the same rooms in the same places, so every room keeps its zone on every floor. The upper homes are entered from the stair landing.", undefined);
   }
   if (terrace) {
     const tank = terrace.items.find((i) => i.type === "tank");
