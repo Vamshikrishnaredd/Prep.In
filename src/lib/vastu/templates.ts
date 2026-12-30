@@ -285,8 +285,14 @@ function tplA(W: number, H: number, o: TplOpts, toilets: 1 | 2, deep3 = false, s
   let bandKids: (LNode | null)[];
   let bandStore: Leaf | null = null;
   if (stairAt === "W") {
+    // The toilet above the staircase is 6'6" square. In a house too shallow for that it is as wide as the staircase
+    // and only as deep as its area needs, and the space beside it is a wash place.
+    const wideT = Math.min(STAIR_OUT, floorG(W / 3));
+    const tight = H - STAIR_LONG - masterD < 6.5 - 1e-6 && wideT > 6.5 && wb - wideT >= 3.25 - 1e-6;
+    const tcW = tight ? wideT : 6.5;
+    const tcD = tight ? need(AREA.toilet, tcW) : 6.5;
     bandKids = [
-      row([leaf("tc", "toilet", "Toilet", 6.5, 6.5, { fix: 6.5 }), leaf("nw", "utility", "Wash and utility", wb - 6.5, 6.5)], { max: [Infinity, 9] }),
+      row([leaf("tc", "toilet", "Toilet", tcW, tcD, { fix: tcW }), leaf("nw", "utility", tight ? "Wash" : "Wash and utility", wb - tcW, tcD)], { max: [Infinity, 9] }),
       row([leaf("stair", "stair", "Staircase", STAIR_OUT, STAIR_LONG, { fix: STAIR_OUT }), lobbyLeaf("lobby", wb - STAIR_OUT, STAIR_LONG)], { fix: STAIR_LONG }),
       master,
     ];

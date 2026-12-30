@@ -13,6 +13,7 @@ import {
   GAJA_IN,
   NBC_MIN,
   OUTSIDE_STAIR,
+  PADAS,
   readDoor,
   ROOM_RULE,
   SITE_RULE,
@@ -20,9 +21,9 @@ import {
   SQFT_PER_SQYD,
   STAIRS,
   stairSteps,
+  type Fit,
   UCCHA,
   zoneOfRect,
-  type Fit,
 } from "./rules";
 import type { Check, CheckLevel, Fixture, Floor, Plan, Rect, Side, Zone } from "./types";
 
@@ -112,6 +113,11 @@ export function runChecks(plan: Plan): Check[] {
     const centre = (entry.from + entry.to) / 2;
     const good = choice.both.includes(cp.n) && read.uccha;
     const shares = read.padas.map((p) => `pada ${p.n} ${p.pada.deity} (${pct(p.share)})`).join(" and ");
+    // Present-day 32-entrance lists: they agree with the old text on this pada, or name other padas of the same wall.
+    const listed = PADAS[entry.side].filter((p) => p.modern).map((p) => `${p.deity} (${p.n})`);
+    const today = cp.modern
+      ? "Present-day 32-entrance lists count this pada as good too."
+      : `Guides differ here: present-day 32-entrance lists do not name this pada. On this wall they name ${listed.join(" and ")}. ${choice.note}`;
     add(
       "door-pada",
       "Entrance",
@@ -120,7 +126,7 @@ export function runChecks(plan: Plan): Check[] {
       `The centre of the door is ${ftIn(centre)} from the ${start} end of the wall, which is ${ftIn(entry.wallLength)} long (${pct(centre / entry.wallLength)} of the way). ` +
         `The old text's result for this pada: ${cp.result.charAt(0).toLowerCase() + cp.result.slice(1)}. ` +
         `${read.uccha ? `It lies in the exalted half, ${UCCHA[entry.side].english}.` : `It lies outside the exalted half (${UCCHA[entry.side].english}).`} ` +
-        `The opening covers ${shares}.`,
+        `The opening covers ${shares}. ${today}`,
       "BS 53.72–75; Telugu",
     );
     add(
@@ -361,13 +367,22 @@ export function runChecks(plan: Plan): Check[] {
     // Where the staircase stands on the front of the house itself.
     const onHouse = zoneOfRect(outside, house);
     const okCorner = onHouse === rule.corner || onHouse === rule.second;
+    // On a narrow front the staircase stands in the corner of the plot, its far end out past the corner of the house.
+    const flat = facing === "N" || facing === "S";
+    const past = flat ? house.x - outside.x : outside.y + outside.h - (house.y + house.h);
+    const pastText =
+      past > 0.1
+        ? ` Its far end stands ${ftIn(past)} out past the ${flat ? "west" : "south"} end of the front wall, in the corner of the plot: that keeps the good part of the front wall free for the main door. ` +
+          `The open space on the ${flat ? "west" : "south"} side is closed at the front by it, so the way to the back of the house is along the ${flat ? "east" : "north"} side.`
+        : "";
     add(
       "stair-out",
       "Stairs and floors",
       outside.zone === "NE" || onHouse === "NE" ? "bad" : okCorner ? "ok" : "warn",
       `Outside staircase: ${ZONE[onHouse]} corner of the house front`,
       `For ${facing === "E" ? "an" : "a"} ${SIDE[facing]}-facing house the outside staircase goes at the ${rule.text}; it is never put in the north-east. On the plot it stands in the ${ZONE[outside.zone]}. ` +
-        `The first flight starts beside the main door and climbs towards the ${outside.climbs === "W" ? "west" : "south"}; at the half landing you turn right (clockwise seen from above).`,
+        `The first flight starts beside the main door and climbs towards the ${outside.climbs === "W" ? "west" : "south"}; at the half landing you turn right (clockwise seen from above).` +
+        pastText,
       "common (three guides)",
     );
     const flight = outside.parts?.find((p) => p.kind === "flight");

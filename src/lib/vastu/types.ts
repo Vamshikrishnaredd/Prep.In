@@ -237,8 +237,11 @@ export interface Plan {
   template: string;
   /** Homes in the building. */
   homes: number;
-  /** How the open spaces were chosen: with the Vastu margins (more on the north and east), the bare legal sizes, or as typed in. */
-  setbackMode: "vastu" | "legal" | "given";
+  /**
+   * How the open spaces were chosen: with the Vastu margins (more on the north and east), with only one of the two
+   * ("north": more on the north than the south; "east": more on the east than the west), the bare legal sizes, or as typed in.
+   */
+  setbackMode: "vastu" | "north" | "east" | "legal" | "given";
   /** True when no plan kept the kitchen and stores wholly out of the central ninth and that rule had to be relaxed. */
   relaxed: boolean;
   /** The outside staircase, when there is one. */

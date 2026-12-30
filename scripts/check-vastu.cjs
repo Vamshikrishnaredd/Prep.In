@@ -309,6 +309,8 @@ function sweep() {
             if (plan.parking !== parking) code += "p";
             if (plan.relaxed) code += "r";
             if (plan.setbackMode === "legal") code += "L";
+            if (plan.setbackMode === "north") code += "N";
+            if (plan.setbackMode === "east") code += "E";
             if (plan.poojaShelf) code += "s";
             cells.push(code);
           }
@@ -317,7 +319,7 @@ function sweep() {
       }
     }
   }
-  console.log("code: <bedrooms>b<toilets>t  ! fewer bedrooms than asked  m mode changed  F floors changed  p parking changed  r centre rule relaxed  L legal open spaces  s pooja shelf  -- no plan\n");
+  console.log("code: <bedrooms>b<toilets>t  ! fewer bedrooms than asked  m mode changed  F floors changed  p parking changed  r centre rule relaxed  L legal open spaces  N only the north kept more open  E only the east kept more open  s pooja shelf  -- no plan\n");
   console.log(rows.join("\n"));
   console.log(`\n${n} plans, ${fails} with no plan, average ${(total / n).toFixed(1)} ms, slowest ${worst.toFixed(1)} ms`);
   console.log(`\n=== invariant problems: ${problems.size} kinds`);

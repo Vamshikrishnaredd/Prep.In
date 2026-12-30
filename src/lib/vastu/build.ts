@@ -54,7 +54,11 @@ interface Shape {
 
 interface Trial {
   strict: boolean;
-  mode: "vastu" | "legal" | "given";
+  /**
+   * How the open spaces are set: "vastu" keeps the north more open than the south and the east more open than the west,
+   * "north" and "east" keep one of the two when the plot is too small for both, "legal" keeps neither.
+   */
+  mode: Plan["setbackMode"];
 }
 
 interface SitePlan {
@@ -120,10 +124,8 @@ export function defaultSetbacks(ew: number, ns: number, facing: Facing): Record<
 function setbacksFor(ctx: Ctx, mode: Trial["mode"], front: number): Record<Side, number> {
   const s: Record<Side, number> = { ...ctx.base, ...(ctx.given ?? {}) };
   s[ctx.facing] = Math.max(s[ctx.facing], front);
-  if (mode === "vastu") {
-    s.N = Math.max(s.N, s.S + 0.5);
-    s.E = Math.max(s.E, s.W + 0.5);
-  }
+  if (mode === "vastu" || mode === "north") s.N = Math.max(s.N, s.S + 0.5);
+  if (mode === "vastu" || mode === "east") s.E = Math.max(s.E, s.W + 0.5);
   return s;
 }
 
@@ -204,17 +206,28 @@ function scan(plot: Rect, house: Rect, o: ScanOpts): Spot | null {
 
 const bothWays = (sizes: [number, number][]): [number, number][] => sizes.flatMap(([w, h]) => (w === h ? [[w, h]] : [[w, h], [h, w]])) as [number, number][];
 
+/** The ways of setting the open spaces, most complete first. */
+const OPEN_MODES: Trial["mode"][] = ["vastu", "north", "east", "legal"];
+
 /* ------------------------------------------------------------------ the outside staircase */
+
+/** How close the outside staircase may come to the plot line when it stands in the corner of the plot. */
+const STAIR_GAP = 0.25;
 
 /**
  * A dog-leg staircase against the front wall, at the end of the wall the tradition gives for each facing:
  * north-west for a north front, south-east for an east front, south-west for a south or west front.
  * The first flight starts beside the main door and climbs west or south; the turn at the half landing is to the right.
+ * `lead` is how far the far end of the staircase stands out past the corner of the house, into the side open space:
+ * on a narrow front that keeps the good part of the wall free for the main door.
  */
-function stairBlock(facing: Facing, house: Rect, door: Door): { block: Rect; parts: StairPart[]; landing: Rect; climbs: Side } {
+function stairBlock(facing: Facing, house: Rect, door: Door, lead: number): { block: Rect; parts: StairPart[]; landing: Rect; climbs: Side } {
   const run = FLIGHT_TREADS * TREAD;
   const lane = BLOCK_D / 2;
-  const { x: hx, y: hy, w: W, h: H } = house;
+  const { w: W, h: H } = house;
+  // The corner the staircase is measured from: the west end of a north or south front, the south end of an east or west front.
+  const hx = house.x - (facing === "N" || facing === "S" ? lead : 0);
+  const hy = house.y + (facing === "E" || facing === "W" ? lead : 0);
   // u runs along the wall from the foot of the staircase (the end next to the door) away from the door; v runs outwards from the wall.
   const map = (u0: number, u1: number, v0: number, v1: number): Rect => {
     if (facing === "N") return { x: r3(hx + BLOCK_L - u1), y: r3(hy - v1), w: r3(u1 - u0), h: r3(v1 - v0) };
@@ -286,7 +299,7 @@ function stiltColumns(house: Rect, bay: Rect | null, horizontal: boolean): Rect[
 
 /* ------------------------------------------------------------------ everything outside the house */
 
-function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey): SitePlan | null {
+function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey, lead = 0): SitePlan | null {
   const { ew, ns, plot, facing, horizontal, input } = ctx;
   const items: SiteItem[] = [];
   const notes: string[] = [];
@@ -326,7 +339,7 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey): SitePla
   let stair: SiteItem | undefined;
   let landing: SiteItem | undefined;
   if (shape.outside) {
-    const s = stairBlock(facing, house, door);
+    const s = stairBlock(facing, house, door, lead);
     if (s.block.x < 0.25 - 1e-6 || s.block.y < 0.25 - 1e-6 || s.block.x + s.block.w > ew - 0.25 + 1e-6 || s.block.y + s.block.h > ns - 0.25 + 1e-6) return null;
     stair = item("stair", "Outside staircase", s.block, { climbs: s.climbs, parts: s.parts });
     landing = item("balcony", "Stair landing", s.landing);
@@ -482,56 +495,70 @@ function placeSite(ctx: Ctx, shape: Shape, house: Rect, storey: Storey): SitePla
 
 /* ------------------------------------------------------------------ one attempt */
 
-function attempt(ctx: Ctx, shape: Shape, trial: Trial): Draft | null {
+/**
+ * One try at a shape. `seen` remembers the open spaces already tried for this shape, so that a mode which comes to the
+ * same open spaces as an earlier one is not worked through twice.
+ */
+function attempt(ctx: Ctx, shape: Shape, trial: Trial, seen?: Set<string>): Draft | null {
   const { ew, ns, facing, horizontal } = ctx;
   const stairFront = shape.outside ? BLOCK_D + 0.5 : 0;
   const fronts = shape.parking === "car" && !shape.stilt ? (shape.outside ? [CAR_FRONT, 0.5 + CAR_BAY[1] + 0.25 + BLOCK_D] : [CAR_FRONT]) : [stairFront];
   for (const front of fronts) {
     const s = setbacksFor(ctx, trial.mode, front);
+    const key = `${trial.strict}|${front}|${s.N}|${s.E}|${s.S}|${s.W}`;
+    if (seen?.has(key)) continue;
+    seen?.add(key);
     const aw = floorG(ew - s.W - s.E);
     const ah = floorG(ns - s.N - s.S);
     if (aw < 12 || ah < 12) continue;
-    const opts: TplOpts = {
-      bhk: shape.bhk,
-      door: facing,
-      duplex: shape.duplex,
-      relaxed: !trial.strict,
-      clearStart: shape.outside && horizontal ? BLOCK_L : undefined,
-      clearEnd: shape.outside && !horizontal ? BLOCK_L : undefined,
-    };
-    let siteFailed = false;
-    for (const cand of candidates(opts, aw, ah)) {
-      if (siteFailed) break;
-      const w0 = Math.min(aw, cand.maxW);
-      const h0 = Math.min(ah, cand.maxH);
-      for (const [dw, dh] of SHRINK) {
-        const W = w0 - dw;
-        const H = h0 - dh;
-        if (W < 12 || H < 12) continue;
-        const tpl = cand.make(W, H);
-        if (!tpl) continue;
-        const house: Rect = { x: s.W, y: r3(ns - s.S - H), w: W, h: H };
-        const storey = buildStorey(tpl, house, facing, { mainDoor: true, clearStart: opts.clearStart, clearEnd: opts.clearEnd });
-        if (typeof storey === "string" || !roomsPass(storey.rooms, house, trial.strict)) continue;
-        let upperTpl: Template | undefined;
-        let upperStorey: Storey | undefined;
-        if (shape.duplex) {
-          const t = cand.make(W, H, true);
-          if (!t) continue;
-          const u = buildStorey(t, house, facing, { mainDoor: false });
-          if (typeof u === "string" || !roomsPass(u.rooms, house, trial.strict)) continue;
-          upperTpl = t;
-          upperStorey = u;
+    // The outside staircase stands against the house first. Where that leaves no good place for the main door, it is
+    // moved into the corner of the plot: its far end then stands out past the house, 3 in short of the plot line.
+    const corner = r3((horizontal ? s.W : s.S) - STAIR_GAP);
+    const leads = shape.outside && corner >= 1 ? [0, corner] : [0];
+    for (const lead of leads) {
+      const cover = BLOCK_L - lead;
+      const opts: TplOpts = {
+        bhk: shape.bhk,
+        door: facing,
+        duplex: shape.duplex,
+        relaxed: !trial.strict,
+        clearStart: shape.outside && horizontal ? cover : undefined,
+        clearEnd: shape.outside && !horizontal ? cover : undefined,
+      };
+      let siteFailed = false;
+      for (const cand of candidates(opts, aw, ah)) {
+        if (siteFailed) break;
+        const w0 = Math.min(aw, cand.maxW);
+        const h0 = Math.min(ah, cand.maxH);
+        for (const [dw, dh] of SHRINK) {
+          const W = w0 - dw;
+          const H = h0 - dh;
+          if (W < 12 || H < 12) continue;
+          const tpl = cand.make(W, H);
+          if (!tpl) continue;
+          const house: Rect = { x: s.W, y: r3(ns - s.S - H), w: W, h: H };
+          const storey = buildStorey(tpl, house, facing, { mainDoor: true, clearStart: opts.clearStart, clearEnd: opts.clearEnd });
+          if (typeof storey === "string" || !roomsPass(storey.rooms, house, trial.strict)) continue;
+          let upperTpl: Template | undefined;
+          let upperStorey: Storey | undefined;
+          if (shape.duplex) {
+            const t = cand.make(W, H, true);
+            if (!t) continue;
+            const u = buildStorey(t, house, facing, { mainDoor: false });
+            if (typeof u === "string" || !roomsPass(u.rooms, house, trial.strict)) continue;
+            upperTpl = t;
+            upperStorey = u;
+          }
+          const site = placeSite(ctx, shape, house, storey, lead);
+          if (!site) {
+            // The car or the staircase does not fit in front: a different house size will not change that.
+            siteFailed = true;
+            break;
+          }
+          const asked = ctx.given?.[facing];
+          const frontRaised: [number, number] | undefined = asked !== undefined && s[facing] > asked + 1e-6 ? [asked, s[facing]] : undefined;
+          return { shape, trial, house, tpl, storey, upperTpl, upperStorey, site, frontRaised };
         }
-        const site = placeSite(ctx, shape, house, storey);
-        if (!site) {
-          // The car or the staircase does not fit in front: a different house size will not change that.
-          siteFailed = true;
-          break;
-        }
-        const asked = ctx.given?.[facing];
-        const frontRaised: [number, number] | undefined = asked !== undefined && s[facing] > asked + 1e-6 ? [asked, s[facing]] : undefined;
-        return { shape, trial, house, tpl, storey, upperTpl, upperStorey, site, frontRaised };
       }
     }
   }
@@ -617,17 +644,24 @@ export function makePlan(raw: PlanInput): Plan {
   const shapes: Shape[] = [];
   if (duplex) for (let bhk = input.bhk; bhk >= 2; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: true, upper, stilt: input.stilt, parking, outside: input.stilt });
   const needsStair = upper > 0 || input.stilt;
-  for (let bhk = input.bhk; bhk >= 1; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: false, upper, stilt: input.stilt, parking, outside: needsStair || Boolean(input.terraceStair) });
-  // Last: the ground floor alone, with no staircase outside.
-  if (needsStair || input.terraceStair) for (let bhk = input.bhk; bhk >= 1; bhk--) shapes.push({ bhk, duplex: false, upper: 0, stilt: false, parking: input.parking === "none" ? "none" : "bike", outside: false });
+  if (needsStair) {
+    for (let bhk = input.bhk; bhk >= 1; bhk--) for (const parking of parkings) shapes.push({ bhk, duplex: false, upper, stilt: input.stilt, parking, outside: true });
+    // Last: the ground floor alone, with no staircase outside.
+    for (let bhk = input.bhk; bhk >= 1; bhk--) shapes.push({ bhk, duplex: false, upper: 0, stilt: false, parking: input.parking === "none" ? "none" : "bike", outside: false });
+  } else {
+    // A staircase to the terrace is an extra: the bedrooms and the parking asked for come first, then the staircase.
+    const stairs = input.terraceStair ? [true, false] : [false];
+    for (let bhk = input.bhk; bhk >= 1; bhk--) for (const parking of parkings) for (const outside of stairs) shapes.push({ bhk, duplex: false, upper: 0, stilt: false, parking, outside });
+  }
   const trials: Trial[] = ctx.given
     ? [{ strict: true, mode: "given" }, { strict: false, mode: "given" }]
-    : [{ strict: true, mode: "vastu" }, { strict: true, mode: "legal" }, { strict: false, mode: "vastu" }, { strict: false, mode: "legal" }];
+    : [true, false].flatMap((strict) => OPEN_MODES.map((mode): Trial => ({ strict, mode })));
 
   let draft: Draft | null = null;
   for (const shape of shapes) {
+    const seen = new Set<string>();
     for (const trial of trials) {
-      draft = attempt(ctx, shape, trial);
+      draft = attempt(ctx, shape, trial, seen);
       if (draft) break;
     }
     if (draft) break;
@@ -650,7 +684,7 @@ export function makePlan(raw: PlanInput): Plan {
   /* 3. Say what changed from the request. */
   const { shape, trial, house, tpl } = draft;
   if (shape.bhk < input.bhk) notes.push(`A ${input.bhk}BHK does not fit this plot with the rules kept, so a ${shape.bhk}BHK is drawn.`);
-  if (duplex && !shape.duplex) notes.push("A duplex with the staircase inside does not fit this plot, so each floor is drawn as its own home.");
+  if (duplex && !shape.duplex) notes.push("A duplex with the staircase inside does not fit this plot, so each floor is drawn as its own home. If your local rules allow smaller open spaces at the sides, type them in: a house a foot or two wider often has room for the staircase inside.");
   if (shape.upper < upper || (input.stilt && !shape.stilt)) {
     const why =
       facing === "N" || facing === "E"
@@ -658,7 +692,18 @@ export function makePlan(raw: PlanInput): Plan {
         : "On a house this small the staircase at the south-west end of the front wall would cover the place where the main door must be.";
     notes.push(`Only the ground floor is drawn. ${why} A wider plot, or smaller open spaces, would make room for it.`);
   }
-  if (input.terraceStair && !shape.outside && shape.upper === 0 && !shape.stilt && input.upper === 0 && !input.stilt) notes.push("The staircase to the terrace does not fit in front of this house without covering the place of the main door, so it is left out.");
+  if (input.terraceStair && !shape.outside && shape.upper === 0 && !shape.stilt && input.upper === 0 && !input.stilt)
+    notes.push("The staircase to the terrace is left out: in front of this house it would cover the place of the main door, or take the depth the rooms need. A smaller home, a wider plot or smaller open spaces would make room for it.");
+  if (input.terraceStair && shape.outside && shape.upper === 0 && !shape.stilt) {
+    // What the same home would have without the staircase: say so if the staircase costs a toilet.
+    const bare: Shape = { ...shape, outside: false };
+    let alt: Draft | null = null;
+    for (const t of trials) {
+      alt = attempt(ctx, bare, t);
+      if (alt) break;
+    }
+    if (alt && alt.tpl.toilets > tpl.toilets) notes.push("The staircase to the terrace takes 2 ft of depth from the house. Without it there would be room for an attached toilet as well: switch the staircase off to see that plan.");
+  }
   if (input.parking === "car" && shape.parking !== "car") {
     notes.push(
       shape.stilt
@@ -668,16 +713,43 @@ export function makePlan(raw: PlanInput): Plan {
   }
   if (!trial.strict) notes.push("No layout on this plot keeps the kitchen, store and utility wholly out of the central ninth. The closest one is drawn, and what reaches the centre is listed in the checks.");
   const open: Record<Side, number> = { N: r3(house.y), S: r3(ns - house.y - house.h), W: r3(house.x), E: r3(ew - house.x - house.w) };
-  if (trial.mode === "legal") {
+  const keptNorth = open.N >= open.S + 0.25;
+  const keptEast = open.E >= open.W + 0.25;
+  if (trial.mode !== "vastu" && trial.mode !== "given") {
     const lost: string[] = [];
-    if (open.N < open.S + 0.25) lost.push("more open space on the north than on the south");
-    if (open.E < open.W + 0.25) lost.push("more open space on the east than on the west");
-    if (lost.length) notes.push(`This plot is too small to keep ${lost.join(" and ")} and still fit the home, so the smallest open spaces are used.`);
+    if (!keptNorth) lost.push("more open space on the north than on the south");
+    if (!keptEast) lost.push("more open space on the east than on the west");
+    const kept = keptNorth && !keptEast ? " The north is still kept more open than the south." : keptEast && !keptNorth ? " The east is still kept more open than the west." : "";
+    if (lost.length) notes.push(`This plot is too small to keep ${lost.join(" and ")} and still fit the home, so the smallest open ${lost.length === 2 ? "spaces are" : "space is"} used there.${kept}`);
   }
-  if (trial.mode === "vastu") {
+  if (trial.mode !== "legal" && trial.mode !== "given") {
     // What the bare legal open spaces would have allowed: say so if it is more than what is drawn.
     const alt = attempt(ctx, shape, { strict: trial.strict, mode: "legal" });
-    if (alt && alt.tpl.toilets > tpl.toilets) notes.push("With the smallest legal open spaces there would be room for an attached toilet as well. It is left out so that the north and east stay more open than the south and west.");
+    const sides = keptNorth && keptEast ? "the north and east stay more open than the south and west" : keptNorth ? "the north stays more open than the south" : "the east stays more open than the west";
+    if (alt && alt.tpl.toilets > tpl.toilets) notes.push(`With the smallest legal open spaces there would be room for an attached toilet as well. It is left out so that ${sides}.`);
+  }
+  if (shape.parking === "car" && !shape.stilt) {
+    // What the same home would keep with two-wheelers in place of the car: say so, so that the stricter plan is not hidden.
+    const bikes: Shape = { ...shape, parking: "bike" };
+    let alt: Draft | null = null;
+    for (const t of trials) {
+      alt = attempt(ctx, bikes, t);
+      if (alt) break;
+    }
+    if (alt) {
+      const gains: string[] = [];
+      if (alt.trial.strict && !trial.strict) gains.push("the kitchen and the stores stay out of the centre of the house");
+      const altNorth = alt.house.y >= ns - alt.house.y - alt.house.h + 0.25;
+      const altEast = ew - alt.house.x - alt.house.w >= alt.house.x + 0.25;
+      if (altNorth && !keptNorth) gains.push("the north stays more open than the south");
+      if (altEast && !keptEast) gains.push("the east stays more open than the west");
+      if (alt.tpl.toilets > tpl.toilets) gains.push("there is room for an attached toilet");
+      if (!alt.storey.poojaShelf && draft.storey.poojaShelf) gains.push("the pooja gets a room of its own");
+      if (gains.length) {
+        const list = gains.length === 1 ? gains[0] : `${gains.slice(0, -1).join(", ")} and ${gains[gains.length - 1]}`;
+        notes.push(`The car on the ground costs this plan something. With two-wheelers in its place, ${list}. Switch the parking to two-wheelers to see that plan, or choose a stilt floor to keep the car under the house.`);
+      }
+    }
   }
   if (draft.frontRaised) notes.push(`The open space in front was raised from ${ftIn(draft.frontRaised[0])} to ${ftIn(draft.frontRaised[1])} to make room for ${shape.parking === "car" && !shape.stilt ? "the car" : "the staircase"}.`);
   if (draft.storey.poojaShelf) notes.push("The hall is small, so the pooja is a shelf on the east wall at the north-east corner of the hall, not a separate room.");

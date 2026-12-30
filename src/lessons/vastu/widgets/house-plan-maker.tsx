@@ -404,6 +404,8 @@ const COLOURS: { value: "type" | "verdict"; label: string }[] = [
 const SIDES: Side[] = ["N", "E", "S", "W"];
 const OPEN_MODE: Record<Plan["setbackMode"], string> = {
   vastu: "The north is kept more open than the south, and the east more open than the west.",
+  north: "The north is kept more open than the south. The plot is too narrow to keep the east more open than the west as well.",
+  east: "The east is kept more open than the west. The plot is too short to keep the north more open than the south as well.",
   legal: "The plot is too small to keep the north and east more open, so the smallest sizes are used.",
   given: "These are the sizes you typed.",
 };

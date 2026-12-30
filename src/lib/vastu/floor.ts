@@ -569,7 +569,7 @@ function furnish(rooms: Room[], house: Rect, doors: Door[], tpl: Template, pooja
       const part = (from: number, share: number): Rect => ({ x: r3(box.x + box.w * from), y: box.y, w: r3(box.w * share), h: box.h });
       const wallW: [Side, Pos[]] = ["W", ["mid", "end", "start"]];
       const wallS: [Side, Pos[]] = ["S", ["mid", "end", "start"]];
-      const sofaAt = (walls: [Side, Pos[]][], area: Rect) => tryWalls("sofa", walls, [7, 6, 5], 2.75, (side) => ({ faces: OPPOSITE[side], label: "Sofa" }), area);
+      const sofaAt = (walls: [Side, Pos[]][], area: Rect) => tryWalls("sofa", walls, [7, 6, 5, 4], 2.75, (side) => ({ faces: OPPOSITE[side], label: "Sofa" }), area);
       let seat = split ? part(0.45, 0.55) : box;
       let eat = split ? part(0, 0.45) : box;
       let sofa = offCentre(() => sofaAt(split ? [wallS] : [wallW, wallS], seat));
