@@ -67,20 +67,20 @@ export function FitByHand() {
 
   const verdict =
     ratio > 0.995
-      ? "That is the least-squares line. No other line has a smaller total area of squares."
+      ? "That is the best line. No other straight line has a smaller total area of squares."
       : ratio > 0.95
-        ? "Within 5% of optimal. Can you squeeze out the last bit?"
+        ? "Within 5% of the best possible score. Can you squeeze out the last bit?"
         : ratio > 0.75
-          ? "Getting close. Shrink the biggest squares first: they dominate the total."
-          : "Drag the two handles to move the line. Your goal: make the orange squares as small as possible in total.";
+          ? "Getting close. Shrink the biggest squares first: they make up most of the total."
+          : "Drag the two round handles to move the line. Your goal: make the orange squares as small as possible in total.";
 
   return (
     <Figure
-      title="Game: beat least squares"
+      title="Game: find the best line yourself"
       caption={
         <>
-          Each orange square has side = the vertical error of one point, so its <strong>area is the squared error</strong>. MSE is the average area.
-          Big misses are punished quadratically, which is why one far point pulls the line so hard.
+          Each orange square sits on one miss, so its <strong>area is the squared miss</strong>. The MSE is the average area. A miss twice as long
+          makes a square four times as big, which is why one far point pulls the line so hard.
         </>
       }
       controls={
@@ -88,7 +88,7 @@ export function FitByHand() {
           <Readouts cols={3}>
             <Readout label="Your MSE" value={fmt(yours, 3)} color={C.orange} />
             <Readout label="Best possible" value={fmt(optimal, 3)} color={C.blue} />
-            <Readout label="Your score" value={`${Math.round(ratio * 100)} / 100`} sub="100 = optimal" />
+            <Readout label="Your score" value={`${Math.round(ratio * 100)} / 100`} sub="100 = best possible" />
           </Readouts>
           <div className="h-2 overflow-hidden rounded-full bg-zinc-200">
             <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-emerald-500 transition-[width] duration-150" style={{ width: `${ratio * 100}%` }} />
@@ -181,8 +181,8 @@ export function DragTheData() {
       title="Drag the data, watch the fit"
       caption={
         <>
-          Drag any point, or <strong>click empty space to add one</strong>. Notice two things: the least-squares line always passes through the
-          mean point (x̄, ȳ), and a single point far out on the x-axis (high <em>leverage</em>) can swing the whole line.
+          Drag any point, or <strong>click empty space to add one</strong>. Notice two things. The best line always passes through the point
+          of averages (x̄, ȳ). And one point far out to the side (high <em>leverage</em>) can swing the whole line.
         </>
       }
       controls={
@@ -190,7 +190,7 @@ export function DragTheData() {
           <Readouts cols={4}>
             <Readout label="Slope w" value={fmt(fit.slope, 3)} />
             <Readout label="Intercept b" value={fmt(fit.intercept, 3)} />
-            <Readout label="R²" value={fmt(fit.r2, 3)} sub="variance explained" />
+            <Readout label="R²" value={fmt(fit.r2, 3)} sub="share of the spread explained" />
             <Readout label="Points" value={pts.length} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -319,31 +319,31 @@ export function GradientDescentLab() {
   }, []);
 
   const status = diverged
-    ? `Diverged! With learning rate ${fmt(lr, 3)} each step overshoots the valley by more than it gains, so the loss explodes. Lower it below ≈ ${fmt(LR_LIMIT, 3)}.`
+    ? `It blew up (it “diverged”). With a learning rate of ${fmt(lr, 3)}, each step jumps right across the valley and lands higher than before, so the error explodes. Lower it below ≈ ${fmt(LR_LIMIT, 3)}.`
     : converged
-      ? `Converged in ${path.length - 1} steps to w = ${fmt(cur[0], 3)}, b = ${fmt(cur[1], 3)}: the same answer as the closed-form formula.`
+      ? `Arrived in ${path.length - 1} steps at w = ${fmt(cur[0], 3)}, b = ${fmt(cur[1], 3)}: the same line that the direct recipe gives.`
       : path.length === 1
-        ? "Press Play. Each step moves (w, b) a little way against the gradient, i.e. straight downhill across the contour lines. Click anywhere on the map to start from there."
-        : `Step ${path.length - 1}: loss ${fmt(loss, 4)}. The valley is long and narrow, so steps zig-zag across it while creeping along the floor.`;
+        ? "Press Play. Each step moves (w, b) a little way downhill, straight across the rings. Click anywhere on the map to start from there."
+        : `Step ${path.length - 1}: error ${fmt(loss, 4)}. The valley is long and narrow, so the path drops in fast and then creeps along the floor.`;
 
   return (
     <Figure
-      title="Gradient descent on the loss surface"
+      title="Walk downhill on the error map"
       caption={
         <>
-          Left: every point is a candidate line (w, b), colored by its MSE (darker = worse), with contour rings of equal loss. Right: the line for the
-          current point. Try a tiny learning rate (slow crawl), a medium one (smooth), one just under {fmt(LR_LIMIT, 3)} (zig-zag) and anything above
-          it (divergence).
+          Left: a map where every spot is one line, that is, one pair (w, b). Darker means a worse score, and each ring joins lines with the same
+          score. Right: the line for the spot you are standing on. Try a tiny learning rate (a slow crawl), a medium one (smooth), one just under{" "}
+          {fmt(LR_LIMIT, 3)} (zig-zag), and anything above it (it blows up).
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Learning rate η" value={lr} min={0.005} max={0.2} step={0.005} onChange={setLr} format={(v) => fmt(v, 3)} hint={`Diverges above ≈ ${fmt(LR_LIMIT, 3)}`} />
+            <Slider label="Learning rate η" value={lr} min={0.005} max={0.2} step={0.005} onChange={setLr} format={(v) => fmt(v, 3)} hint={`Blows up above ≈ ${fmt(LR_LIMIT, 3)}`} />
             <Readouts cols={3}>
               <Readout label="Step" value={path.length - 1} />
-              <Readout label="Loss" value={diverged ? "∞" : fmt(loss, 3)} />
-              <Readout label="Optimum" value={fmt(GD_MIN, 3)} />
+              <Readout label="Error (MSE)" value={diverged ? "∞" : fmt(loss, 3)} />
+              <Readout label="Best possible" value={fmt(GD_MIN, 3)} />
             </Readouts>
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
@@ -464,10 +464,10 @@ function scenarioData(sc: Scenario): Pt[] {
 }
 
 const SCENARIO_TEXT: Record<Scenario, string> = {
-  linear: "Healthy: residuals are a structureless cloud around zero with constant spread. The linear model has captured the signal.",
-  curved: "A U-shape in the residuals means the relationship is not linear. Fix: add a feature like x² (polynomial regression) or transform a variable.",
-  funnel: "Spread grows with the fitted value: heteroscedasticity. Coefficients stay unbiased, but standard errors and p-values are wrong. Fix: transform y (e.g. log) or use robust standard errors / weighted least squares.",
-  outlier: "One point with a huge residual (and high leverage, far out in x) drags the line. Check it, then consider a robust loss (Huber, MAE) if it is real but unusual.",
+  linear: "Healthy. The misses look like random dust around zero, with the same spread everywhere. The line has captured the pattern.",
+  curved: "The misses form a U. The true pattern is curved, so the straight line is wrong in the same places every time. Fix: add an input such as x² (polynomial regression), or transform a variable.",
+  funnel: "The misses grow as the prediction grows. The formal name is heteroscedasticity. The line is still right on average, but its p-values and intervals are wrong. Fix: predict log y, use robust standard errors, or use weighted least squares.",
+  outlier: "One point with a huge miss, far out to the right (high leverage), drags the line toward itself. Check the data first. If the point is real, use a loss that cares less about big misses (Huber or MAE).",
 };
 
 export function ResidualDiagnostics() {
@@ -483,7 +483,7 @@ export function ResidualDiagnostics() {
   return (
     <Figure
       title="Read the residual plot"
-      caption="The residual plot (right) shows what the model missed. Any visible pattern there is signal the model failed to capture."
+      caption="Left: the data and the line. Right: only the misses. If you can see any pattern on the right, there is something the line has not learned."
       controls={
         <Segmented
           label="Dataset"

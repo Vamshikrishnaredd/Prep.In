@@ -159,6 +159,76 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`)
+
+Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
+term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
+
+**Order inside a lesson**
+
+1. `<Lead>`: two short paragraphs. An everyday situation with a question in it, then what the method does about it. No term
+   that has not been explained, no "interviewers expect…".
+2. `<BigIdea>` with a small SVG picture (memory layer, above). Make the picture big enough that the point is visible.
+3. `<Section id="by-hand" title="…" eyebrow="Start here">`: one tiny case worked out by hand with small whole numbers (3–8
+   rows, 2–5 steps). A guess-first `<QuickCheck kind="predict">` with a surprising answer, then the numbers in a
+   `CompareTable` or `StepsList`. Only after that `<SubHeading>Now give the parts their names</SubHeading>` and a
+   `CompareTable head={["What you just used", "Its name", "Symbol"]}` (drop the third column if there are no symbols). The
+   reader has met each thing before its name.
+4. The other sections. Each one goes: everyday picture → the idea in one plain sentence → the proper term in **bold** →
+   the formula → "In words".
+5. "Lock it in" → cheat sheet → interview questions.
+
+**Wording**
+
+- Say what a thing does before what it is called. Explain every term, symbol and abbreviation in a few words the first time
+  it appears, in place (gradient, epoch, logit, i.i.d., convex, variance, Σ, E[·], ∂, ᵀ, hats, stars …).
+- A formula never comes first. Its children start with `<strong>In words:</strong>` and then put the by-hand numbers in.
+  `where` explains every symbol in it.
+- Short sentences (about 10–15 words, never above 25), one idea each, everyday verbs, "you". No idioms, and none of
+  "simply", "just", "obviously", "trivially", "it is easy to see". One word for one thing: don't switch between error, loss
+  and miss without saying they are the same.
+- Facts a first-time reader can skip go into `<Callout kind="note" title="Going deeper: …">` at the end of their section.
+- Before each figure, one line: what to do and what to look for. Rewrite the figure's own title, caption, hints and
+  narration in the same words (text only: don't change logic, state or ids).
+- Interview answers open with the answer in plain words (`<strong>In short:</strong> …` if the rest is technical), then give
+  the precise version.
+- Everyday settings the reader knows (marks, cricket, chai, rent, trains, ₹) need no explaining. Use “ ” for quotes in text.
+
+**Keep** every correct fact, formula, figure, code sample, section id and interview question of the old lesson. If a fact is
+wrong, correct it and report it.
+**Numbers**: compute every by-hand number, card and example with a script before you write it (`python - <<'PY'`; NumPy and
+scikit-learn are installed). Code samples must run as printed; use the by-hand data in them, so that the reader meets the
+same numbers again.
+**Length**: at most about 1.7× the old lesson. Cut repetition rather than facts.
+**Phones**: a `CompareTable` with 3+ columns becomes a stack of cards when any cell is longer than 14 characters. For a table
+of numbers keep every cell at 14 characters or fewer and it stays a table (see `TWO_LINES` in the reference).
+
+## Model interpretability track (`interpretability`)
+
+New lessons: the plain-language order above, 3–4 interactive figures, the full memory layer, a runnable `CodeBlock`
+(scikit-learn, `shap`, `lime`, PyTorch or Captum, as an interviewer would expect), a cheat sheet and 6–7 interview questions.
+
+- **One running example**: a small bank's loan model in `src/lessons/interpretability/loan-model.ts`. Import from it, don't
+  copy or edit it: `FEATURES`, `FEATURE`, `KEYS`, `chance(a)`, `score(a)`, `approved(a)`, `APPROVE_AT`, `PEOPLE` / `ASHA` /
+  `RAVI` / `MEENA`, `APPLICANTS` (240 rows), `REPAID`, `accuracy`, `logLoss`, `averageChance`, `partialDependence(key,
+  value)`, `teamValue(a, known)`, `shapley(a)`. Compute every number in a figure from it; never type a result by hand. Show
+  chances as percentages with one decimal. Each feature keeps its own colour (`FEATURE.debt.color`).
+- Facts you can quote (checked): average answer 55.7%, 62.1% approved, accuracy 77.5%. Asha 38.6% (refused) = 55.7 + 1.3
+  income − 20.0 debt + 3.3 history − 1.7 late. Ravi 94.1%. Meena 16.2% = 55.7 − 8.4 + 11.2 − 22.7 − 19.5. Asha is approved if
+  her debt load falls from 44% to 39%, or her income rises from ₹42k to ₹65k, or she had no late payment; a longer history
+  alone is never enough (47.5% at best).
+- Say once per lesson that the model, the data and the people are made up. Explanations describe the model, not the world:
+  "the model lowers her chance because…", never "her debt causes default".
+- Name real studies only when you are sure of them, with authors and year, and in your own words.
+- Slugs in this track: why-explain, readable-models, feature-importance, pdp-ice-ale, lime, shapley-values, shap,
+  counterfactuals, saliency-gradcam, inside-llms, explanation-traps.
+
+**Connections slugs for these three tracks.** machine-learning: ml-foundations, linear-regression, knn, logistic-regression,
+bias-variance, regularization, cross-validation, classification-metrics, feature-engineering, naive-bayes, decision-trees,
+random-forests, k-means, gradient-boosting, svm, clustering-beyond-kmeans, recommender-systems. deep-learning and gen-ai: see
+the next section. Link to an interpretability lesson where it fits (weights → readable-models, forests → feature-importance,
+boosting → shap, CNNs → saliency-gradcam, attention → inside-llms).
+
 ## Gen AI track (`gen-ai`) and the new deep-learning lessons
 
 These lessons also get the **full memory layer** above (BigIdea + picture, 1–2 guess-first predicts, 1–2 Traps,
