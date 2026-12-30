@@ -446,6 +446,7 @@ np.linalg.lstsq(X, marks, rcond=None)[0] # QR/SVD, numerically safer: 39, 7`}
             { href: "/machine-learning/regularization", title: "Regularization", why: "The same squared error plus a fee on large weights, which calms shaky weights." },
             { href: "/machine-learning/gradient-boosting", title: "Gradient boosting", why: "Each new tree is trained on the misses (residuals) of the model so far." },
             { href: "/deep-learning/neuron-perceptron", title: "The neuron", why: "A neuron computes wx + b too, then passes it through one more function." },
+            { href: "/interpretability/readable-models", title: "Models you can read", why: "What a weight tells you about one decision, and how its units can fool you." },
           ]}
         />
       </Section>

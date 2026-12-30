@@ -499,6 +499,7 @@ print(best.get_n_leaves(), round(best.score(X_train, y_train), 2), round(best.sc
             { href: "/machine-learning/gradient-boosting", title: "Gradient boosting", why: "Small trees added one by one, each fixing the misses so far." },
             { href: "/machine-learning/bias-variance", title: "Bias and variance", why: "Tree depth is a clear dial between the two." },
             { href: "/machine-learning/cross-validation", title: "Cross-validation", why: "How you choose depth, leaf size or ccp_alpha fairly." },
+            { href: "/interpretability/readable-models", title: "Models you can read", why: "When a small tree is its own explanation, and when it is not." },
           ]}
         />
       </Section>

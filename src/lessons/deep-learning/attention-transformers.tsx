@@ -533,6 +533,7 @@ print(sum(p.numel() for p in block.parameters()))`}
             { href: "/deep-learning/transformer-end-to-end", title: "Transformer end to end", why: "One prompt goes through the whole machine, out to next-word probabilities." },
             { href: "/deep-learning/rnns-lstms", title: "RNNs and LSTMs", why: "The word-by-word rival, whose long-range memory problem attention solved." },
             { href: "/gen-ai/llm-serving", title: "LLM serving", why: "The n² cost and the KV cache are why long texts are expensive to serve." },
+            { href: "/interpretability/inside-llms", title: "Looking inside language models", why: "What attention maps do, and do not, tell you about an answer." },
           ]}
         />
       </Section>
