@@ -126,18 +126,18 @@ export function TastingPlanGame() {
 
   const msg = impossible ? (
     <>
-      <strong>Impossible, whatever you click.</strong> {k} testers can only produce 2<sup>{k}</sup> = {2 ** k} different death patterns, but there are {nB}{" "}
-      bottles, so at least two bottles must share a pattern (the pigeonhole principle). Add a tester or remove a bottle.
+      <strong>Impossible, whatever you click.</strong> {k} testers give only 2<sup>{k}</sup> = {2 ** k} patterns of who dies, but there are {nB}{" "}
+      bottles. So at least two bottles must share a pattern (the pigeonhole principle). Add a tester or remove a bottle.
     </>
   ) : solved ? (
     <>
-      <strong>Solved.</strong> Every bottle has its own column, so whichever testers die point to exactly one bottle. Read each column top to bottom as a
-      binary number: your plan is just a way of giving each bottle a different {k}-bit label.
+      <strong>Solved.</strong> Every bottle has its own column, so the dead testers point to one bottle. Read a column from top to bottom as a
+      binary number. Your plan gives each bottle a different number of {k} binary digits.
     </>
   ) : (
     <>
-      Bottles <strong>{firstClash?.map((b) => LETTERS[b]).join(" and ")}</strong> have the same column. If either is poisoned exactly the same testers die,
-      so you could not tell them apart. Click cells until every column is different.
+      Bottles <strong>{firstClash?.map((b) => LETTERS[b]).join(" and ")}</strong> have the same column. If one of them is poisoned, the same testers die.
+      You cannot tell them apart. Click cells until every column is different.
     </>
   );
 
@@ -146,20 +146,20 @@ export function TastingPlanGame() {
       title="Game: design the tasting plan"
       caption={
         <>
-          Rows are testers, columns are bottles. Click a cell to make that tester sip that bottle. The column under a bottle is the set of testers who die
-          if <em>that</em> bottle is poisoned. Win by making every column unique. Then try 9 bottles with 3 testers.
+          Rows are testers, columns are bottles. Click a cell to make that tester sip that bottle. The column under a bottle shows who dies
+          if <em>that</em> bottle is poisoned. Win by making every column different. Then try 9 bottles with 3 testers.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider label="Bottles" value={nB} min={2} max={10} step={1} onChange={setNB} />
-            <Slider label="Testers" value={k} min={1} max={4} step={1} onChange={setK} hint={`${k} testers → at most ${2 ** k} distinct patterns`} />
+            <Slider label="Testers" value={k} min={1} max={4} step={1} onChange={setK} hint={`${k} testers → at most ${2 ** k} patterns`} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Distinct columns" value={`${distinct} / ${nB}`} color={solved ? C.aqua : C.red} />
+            <Readout label="Different columns" value={`${distinct} / ${nB}`} color={solved ? C.aqua : C.red} />
             <Readout label="Patterns possible" value={2 ** k} sub={`2^${k}`} />
-            <Readout label="Clashing bottles" value={clash.filter(Boolean).length} />
+            <Readout label="Sharing a column" value={clash.filter(Boolean).length} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => setCodes(codes.map(() => 0))}>
@@ -215,7 +215,7 @@ export function TastingPlanGame() {
               </tr>
             ))}
             <tr>
-              <th className="pr-1 text-right text-[11px] font-medium text-zinc-500">code</th>
+              <th className="pr-1 text-right text-[11px] font-medium text-zinc-500">number</th>
               {col.map((c, b) => (
                 <td key={b} className={`text-center font-mono text-[11.5px] font-semibold ${clash[b] ? "text-rose-600" : "text-zinc-600"}`}>
                   {toBin(c, k)}
@@ -311,7 +311,7 @@ export function BottleLab() {
     narration = (
       <>
         Click any bottle to poison it, or hide one in secret. Tap a tester to light up their list: tester <strong>T{"t"}</strong> sips from every bottle
-        whose label has a <strong>1 in bit t</strong>.
+        whose binary number has a <strong>1 in column t</strong> (counted from 0 on the right).
       </>
     );
   else if (phase === 0 && poison !== null)
@@ -322,18 +322,18 @@ export function BottleLab() {
         Bottle <strong>#{poison}</strong> = <span className="font-mono">{toBin(poison, k)}₂</span>.{" "}
         {deadList.length ? (
           <>
-            Its 1-bits are at positions {deadList.join(", ")}, so testers {deadList.map((t) => `T${t}`).join(", ")} will sip it (outlined in red).
+            It has a 1 in columns {deadList.join(", ")}, so testers {deadList.map((t) => `T${t}`).join(", ")} will sip it (outlined in red).
           </>
         ) : (
-          <>It has no 1-bits, so nobody sips it at all.</>
+          <>It has no 1s, so nobody sips it at all.</>
         )}
       </>
     );
   else if (phase === 1)
     narration = (
       <>
-        Every tester has sipped from their whole list at the same moment (T0 drinks all {sipsOf(0)} odd-numbered bottles, T{k - 1} drinks the top{" "}
-        {sipsOf(k - 1)}). One shared 24-hour wait is all it takes.
+        Every tester has sipped their whole list at the same moment. T0 sips all {sipsOf(0)} odd-numbered bottles, and T{k - 1} sips the last{" "}
+        {sipsOf(k - 1)}. Now one wait of 24 hours is enough.
       </>
     );
   else if (phase === 2) narration = <>Waiting for the poison to act… hour {Math.floor(clock * 24)} of 24.</>;
@@ -346,7 +346,7 @@ export function BottleLab() {
       </>
     ) : (
       <>
-        Nobody died. The pattern is all zeros, which is bottle <strong>#0</strong>: the one bottle nobody tasted. Silence is information too.
+        Nobody died. The pattern is all zeros, which is bottle <strong>#0</strong>: the one bottle nobody tasted. No death is also an answer.
       </>
     );
 
@@ -387,8 +387,8 @@ export function BottleLab() {
       title="The tasting lab"
       caption={
         <>
-          Start with 8 bottles to see every label, then jump to 1000. Tap testers to see their lists: T0 takes every other bottle, T1 takes pairs, T2 takes
-          blocks of four, and so on. The lists overlap in exactly the way that gives every bottle a unique set of tasters.
+          Start with 8 bottles to see every number, then jump to 1000. Tap testers to see their lists. T0 takes every other bottle, T1 takes pairs, T2 takes
+          blocks of four, and so on. Every bottle gets its own group of tasters.
         </>
       }
       controls={
@@ -627,8 +627,8 @@ export function DecodeChallenge() {
       tag="Game"
       caption={
         <>
-          Decode: the testers below drank the plan, a bottle was poisoned, and you see who died. Name the bottle. Encode: you are told the bottle; mark who
-          will die. Keep the streak going: after a few rounds binary stops feeling like a trick.
+          First mode: you see who died, and you name the bottle. Second mode: you are told the bottle, and you mark who will die. Try a few rounds in a row
+          until binary feels normal.
         </>
       }
       controls={
@@ -686,7 +686,7 @@ export function DecodeChallenge() {
       <Narration>
         {result === null ? (
           mode === "decode" ? (
-            <>Who died tells you the bottle. Add up the weights of the dead testers.</>
+            <>Who died tells you the bottle. Add up the numbers of the dead testers.</>
           ) : (
             <>
               Bottle <strong className="font-mono">#{target}</strong> was poisoned. Click every tester who will die.
@@ -698,7 +698,7 @@ export function DecodeChallenge() {
           </>
         ) : (
           <>
-            <strong className="text-rose-700">Not this time.</strong> {explain} {mode === "encode" ? "Exactly the testers at those weights die." : ""}
+            <strong className="text-rose-700">Not this time.</strong> {explain} {mode === "encode" ? "Exactly the testers with those numbers die." : ""}
           </>
         )}
       </Narration>
@@ -771,7 +771,7 @@ export function TwoRoundsTernary() {
 
   const NARR = [
     poison === null ? (
-      <>Pick the poisoned bottle. Each label is written in base 3: one digit per tester, from T{k - 1} on the left to T0 on the right.</>
+      <>Pick the poisoned bottle. Each bottle number is written in base 3: one digit per tester, from T{k - 1} on the left to T0 on the right.</>
     ) : (
       <>
         Bottle <strong>#{poison}</strong> = <span className="font-mono">{toTern(poison, k)}₃</span>. Press Next to run day 1.
@@ -799,7 +799,7 @@ export function TwoRoundsTernary() {
       title="Two days, three outcomes per tester"
       caption={
         <>
-          With two rounds each tester can end in three distinguishable states, so k testers name 3<sup>k</sup> bottles instead of 2<sup>k</sup>. For 1000
+          With two rounds each tester can end in three ways, so k testers can name 3<sup>k</sup> bottles instead of 2<sup>k</sup>. For 1000
           bottles that is 7 testers (3⁷ = 2187) instead of 10.
         </>
       }
@@ -851,7 +851,7 @@ export function TwoRoundsTernary() {
           );
         })}
       </div>
-      <svg viewBox={`0 0 640 ${rows * rowH + 4}`} className="mt-4 block h-auto w-full select-none" role="img" aria-label={`${size} bottles with base-3 labels`}>
+      <svg viewBox={`0 0 640 ${rows * rowH + 4}`} className="mt-4 block h-auto w-full select-none" role="img" aria-label={`${size} bottles with base-3 numbers`}>
         {Array.from({ length: size }, (_, b) => {
           const x = (b % cols) * cw;
           const y = Math.floor(b / cols) * rowH;
@@ -949,9 +949,9 @@ export function TwoPoisons() {
       title="Two poisoned bottles break the binary plan"
       caption={
         <>
-          Click two bottles to poison them. With plain binary the deaths are the bitwise OR of the two labels, and many pairs share the same OR. Adding a
-          &quot;complement&quot; tester for every bit (one sips the 1s, one sips the 0s) helps, but still leaves 2<sup>m−1</sup> pairs when the labels differ in
-          m bits.
+          Click two bottles to poison them. With plain binary you see the OR of their numbers: a 1 wherever either has a 1. Many pairs share the same OR.
+          The second plan adds, for every column, a tester who sips the 0s. It helps, but 2<sup>m−1</sup> pairs still match when the numbers differ in m
+          columns.
         </>
       }
       controls={
@@ -962,14 +962,14 @@ export function TwoPoisons() {
             onChange={setScheme}
             options={[
               { value: "binary", label: "Binary (4 testers)" },
-              { value: "complement", label: "Bit + complement (8 testers)" },
+              { value: "complement", label: "1s and 0s (8 testers)" },
             ]}
           />
           <Readouts cols={4}>
             <Readout label="Possible pairs" value="120" sub="C(16, 2)" />
             <Readout label="Death patterns" value={scheme === "binary" ? "16" : "256"} sub={scheme === "binary" ? "2⁴" : "2⁸"} />
             <Readout label="Pairs matching" value={ready ? matches.length : "—"} color={ready && matches.length === 1 ? C.aqua : C.red} />
-            <Readout label="Labels differ in" value={ready ? `${differ} bits` : "—"} />
+            <Readout label="Numbers differ in" value={ready ? `${differ} bits` : "—"} />
           </Readouts>
         </div>
       }
@@ -979,16 +979,16 @@ export function TwoPoisons() {
           <>Pick two bottles.</>
         ) : matches.length === 1 ? (
           <>
-            <strong>Identified.</strong> Only the pair {`{${matches[0][0]}, ${matches[0][1]}}`} produces these deaths. Lucky: the labels differ in a single bit,
+            <strong>Identified.</strong> Only the pair {`{${matches[0][0]}, ${matches[0][1]}}`} gives these deaths. You were lucky: the two numbers differ in only one column,
             so there is nothing to swap.
           </>
         ) : (
           <>
-            <strong>{matches.length} different pairs</strong> kill exactly the same testers. Even knowing there are exactly two poisoned bottles, you
-            can&apos;t say which pair it was.
+            <strong>{matches.length} different pairs</strong> kill exactly the same testers. You know there are two bad bottles, but you
+            cannot say which pair.
             {scheme === "binary"
-              ? " The OR of two labels throws away which bottle each 1 came from."
-              : ` You learn which bits agree, but not which bottle owns which side of the ${differ} disagreeing bits: 2^${differ - 1} = ${2 ** (differ - 1)} pairs.`}
+              ? " The OR of two numbers forgets which bottle each 1 came from."
+              : ` You learn the columns where the two agree. In the other ${differ} columns you cannot tell whose 1 is whose: 2^${differ - 1} = ${2 ** (differ - 1)} pairs.`}
           </>
         )}
       </Narration>

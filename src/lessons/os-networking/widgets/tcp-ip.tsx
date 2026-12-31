@@ -68,53 +68,53 @@ type EncStep = { title: string; layers: LayerId[]; link: 0 | 1; hop?: boolean; t
 
 const ENC_STEPS: EncStep[] = [
   {
-    title: "1. Application: an HTTP request",
+    title: "1. Application: a web request (HTTP)",
     layers: ["http"],
     link: 0,
-    text: "The browser writes a plain HTTP request into a socket. At this level it is just 47 bytes of text. It knows nothing about ports, IPs or MACs.",
+    text: "The browser writes a plain HTTP request into a socket. Here it is only 47 bytes of text. It says nothing about ports, IP addresses or MAC addresses.",
   },
   {
     title: "2. Transport: wrap in a TCP segment",
     layers: ["tcp", "http"],
     link: 0,
-    text: "TCP prepends 20 bytes: source and destination ports pick the right sockets, seq/ack give ordering and reliability, flags (SYN, ACK, FIN, PSH, RST) drive the state machine.",
+    text: "TCP adds 20 bytes in front. The two ports pick the right sockets. Seq and Ack numbers keep the order and catch losses. Flags (SYN, ACK, FIN, PSH, RST) say what kind of segment it is.",
   },
   {
     title: "3. Network: wrap in an IP packet",
     layers: ["ip", "tcp", "http"],
     link: 0,
-    text: "IP adds source and destination addresses plus a TTL. Its job is host-to-host delivery across many networks. The protocol field (6) tells the receiver this carries TCP.",
+    text: "IP adds the two addresses and a TTL. Its job is to carry the packet from computer to computer across many networks. Protocol 6 means: TCP is inside.",
   },
   {
     title: "4. Link: wrap in an Ethernet frame",
     layers: ["eth", "ip", "tcp", "http", "fcs"],
     link: 0,
-    text: "The frame is addressed to the next hop, not the final server: dst MAC is the router's. ARP found it. A CRC trailer lets the receiver detect corruption on the wire.",
+    text: "The frame goes to the next hop, not the final server: the destination MAC is the router's. ARP (a 'who has this IP?' question) found it. A check number at the end (CRC) shows damage on the way.",
   },
   {
     title: "5. A router forwards it",
     layers: ["eth", "ip", "tcp", "http", "fcs"],
     link: 0,
     hop: true,
-    text: "The router strips the old frame, looks up the dst IP, decrements TTL (recomputing the IP checksum), and builds a brand-new frame for the next link with new MACs and a new CRC. IP addresses and the whole TCP segment are untouched (a NAT box would also rewrite IPs and ports, but that is a separate job).",
+    text: "The router removes the old frame and reads the destination IP. It lowers TTL by 1 and redoes the IP check number. Then it builds a new frame with new MAC addresses and a new CRC. IP addresses and the TCP segment stay the same. (A NAT box would also change them, but that is a separate job.)",
   },
   {
-    title: "6. Server NIC: check and strip Ethernet",
+    title: "6. Server network card: check and remove Ethernet",
     layers: ["ip", "tcp", "http"],
     link: 1,
-    text: "The NIC accepts the frame because the dst MAC is its own and the CRC checks out, then hands the payload up as an IP packet. TTL is now 63.",
+    text: "The network card takes the frame: the destination MAC is its own and the CRC matches. It passes the IP packet up. TTL is now 63.",
   },
   {
-    title: "7. IP layer: strip the IP header",
+    title: "7. IP layer: remove the IP header",
     layers: ["tcp", "http"],
     link: 1,
-    text: "Dst IP matches this host and the protocol field says 6, so the kernel passes the segment to TCP.",
+    text: "The destination IP is this computer and the protocol is 6. So the kernel (the core of the operating system) passes the segment to TCP.",
   },
   {
-    title: "8. TCP: demultiplex and deliver",
+    title: "8. TCP: find the socket and deliver",
     layers: ["http"],
     link: 1,
-    text: "TCP uses (src IP, src port, dst IP, dst port) to find the right socket, verifies the checksum and sequence number, ACKs, and queues the bytes. The web server's recv() returns the original HTTP request.",
+    text: "TCP uses both IP addresses and both ports to find the right socket. It checks the check number and the sequence number, sends an ACK and queues the bytes. The web server reads the HTTP request with recv().",
   },
 ];
 
@@ -125,8 +125,8 @@ export function EncapsulationFigure() {
 
   return (
     <Figure
-      title="Encapsulation and decapsulation"
-      caption="Step through: each layer adds its header on the way down, a router rewrites only the frame, and the receiver peels the layers off in reverse."
+      title="Wrapping and unwrapping (encapsulation)"
+      caption="Step through. Each layer adds its header on the way out. A router builds a new frame and lowers TTL. The receiver removes the headers in the opposite order."
       controls={<StepControls stepper={st} />}
     >
       <div className="space-y-3">
@@ -179,8 +179,8 @@ export function EncapsulationFigure() {
         </div>
         <Readouts cols={3}>
           <Readout label="Layers present" value={String(step.layers.length)} />
-          <Readout label="Bytes on this link" value={`${total} B`} sub={`${total - 47} B of overhead`} />
-          <Readout label="Changed at the hop" value={step.hop ? "MACs, TTL, checksums, FCS" : "—"} sub={step.hop ? "TCP and IP addresses unchanged" : undefined} />
+          <Readout label="Bytes on this link" value={`${total} B`} sub={`${total - 47} B of headers`} />
+          <Readout label="Changed at the hop" value={step.hop ? "MACs, TTL, checksums, FCS" : "—"} sub={step.hop ? "TCP and IP addresses stay" : undefined} />
         </Readouts>
         <Narration>{step.text}</Narration>
       </div>
@@ -214,9 +214,9 @@ function buildSession(mode: LossMode): Ev[] {
     color: rtx ? C.magenta : C.green,
     lost,
     text: lost
-      ? `Segment ${k} (seq ${seqOf(k)}) is dropped by a congested router. Neither side knows yet.`
+      ? `A full router drops segment ${k} (seq ${seqOf(k)}). Neither side knows yet.`
       : rtx
-        ? `The sender retransmits segment ${k} (seq ${seqOf(k)}). The receiver already holds the later segments, so this fills the hole.`
+        ? `The sender sends segment ${k} (seq ${seqOf(k)}) again. This fills the gap.`
         : `Segment ${k} carries bytes ${seqOf(k)}..${seqOf(k) + 99}.`,
   });
   const ack = (n: number, dup = 0): Ev => ({
@@ -225,13 +225,13 @@ function buildSession(mode: LossMode): Ev[] {
     label: dup ? `ACK ${n} (dup #${dup})` : `ACK ${n}`,
     color: dup ? C.orange : C.muted,
     text: dup
-      ? `Out-of-order segment arrived, so the receiver repeats ACK ${n}: "I still need byte ${n}". This is duplicate ACK number ${dup}.`
-      : `Cumulative ACK ${n}: everything before byte ${n} has been received in order.`,
+      ? `A later segment arrived, so the receiver repeats ACK ${n}: "I still need byte ${n}". This is duplicate ACK number ${dup}.`
+      : `ACK ${n}: everything before byte ${n} has arrived, in order.`,
   });
 
-  ev.push({ kind: "msg", from: "C", label: "SYN seq=1000", color: C.blue, cs: "SYN_SENT", ss: "SYN_RCVD", text: "Client picks a random initial sequence number (1000 here) and sends SYN. The SYN consumes one sequence number." });
-  ev.push({ kind: "msg", from: "S", label: "SYN-ACK seq=5000 ack=1001", color: C.blue, cs: "ESTABLISHED", text: "Server picks its own ISN (5000), acknowledges the client's SYN (ack = 1000 + 1) and sends its own SYN. The client now knows the server is reachable and listening." });
-  ev.push({ kind: "msg", from: "C", label: "ACK seq=1001 ack=5001", color: C.blue, ss: "ESTABLISHED", text: "Client acknowledges the server's SYN (ack = 5000 + 1). Both sides are ESTABLISHED after 1.5 round trips; the first data can ride on this third packet." });
+  ev.push({ kind: "msg", from: "C", label: "SYN seq=1000", color: C.blue, cs: "SYN_SENT", ss: "SYN_RCVD", text: "The client picks a random starting number (1000 here) and sends SYN. The SYN uses up one number." });
+  ev.push({ kind: "msg", from: "S", label: "SYN-ACK seq=5000 ack=1001", color: C.blue, cs: "ESTABLISHED", text: "The server picks its own starting number (5000). It confirms the client's SYN (ack = 1000 + 1) and sends its own SYN. The client now knows the server is there and listening." });
+  ev.push({ kind: "msg", from: "C", label: "ACK seq=1001 ack=5001", color: C.blue, ss: "ESTABLISHED", text: "The client confirms the server's SYN (ack = 5000 + 1). After 1.5 round trips both sides are ESTABLISHED (connected). This third packet may already carry data." });
 
   if (mode === "none") {
     for (let k = 1; k <= 5; k++) {
@@ -243,12 +243,12 @@ function buildSession(mode: LossMode): Ev[] {
     ev.push(data(3), ack(1101, 1), data(4), ack(1101, 2), data(5), ack(1101, 3));
     ev.push({
       kind: "note",
-      label: "3 duplicate ACKs: fast retransmit (no timer needed)",
+      label: "3 duplicate ACKs: resend now (fast retransmit)",
       color: C.red,
-      text: "Three duplicate ACKs strongly suggest one segment was lost while later ones got through. The sender retransmits immediately instead of waiting for the retransmission timeout, then halves cwnd (fast recovery).",
+      text: "Three duplicate ACKs suggest one segment was lost while later ones got through. The sender resends it at once, without waiting for the timer. Then it halves cwnd (fast recovery).",
     });
     ev.push(data(2, true), ack(1501));
-    ev[ev.length - 1].text = "The receiver had 1201..1500 buffered, so one retransmit lets it jump the cumulative ACK straight to 1501.";
+    ev[ev.length - 1].text = "The receiver had kept bytes 1201..1500. So one resend lets its ACK jump straight to 1501.";
   } else {
     for (let k = 1; k <= 4; k++) {
       ev.push(data(k), ack(seqOf(k) + 100));
@@ -258,21 +258,21 @@ function buildSession(mode: LossMode): Ev[] {
       kind: "note",
       label: "RTO expires: no ACK ever came",
       color: C.red,
-      text: "The lost segment was the last one in flight, so no later segment could trigger duplicate ACKs. Only the retransmission timer can detect this. On expiry TCP retransmits, doubles the RTO (exponential backoff) and drops cwnd to 1 MSS.",
+      text: "The lost segment was the last one on the way, so nothing after it could cause duplicate ACKs. Only the timer (RTO) can notice. When it runs out, TCP resends, doubles the RTO and drops cwnd to 1 MSS.",
     });
     ev.push(data(5, true), ack(1501));
   }
 
-  ev.push({ kind: "msg", from: "C", label: "FIN,ACK seq=1501 ack=5001", color: C.violet, cs: "FIN_WAIT_1", ss: "CLOSE_WAIT", text: "The client has no more data and sends FIN (active close). Each direction of a TCP connection is closed independently, hence four segments." });
-  ev.push({ kind: "msg", from: "S", label: "ACK ack=1502", color: C.muted, cs: "FIN_WAIT_2", text: "Server ACKs the FIN (1501 + 1). The connection is now half-closed: the client can still receive, the server can still send." });
-  ev.push({ kind: "msg", from: "S", label: "FIN,ACK seq=5001 ack=1502", color: C.violet, cs: "TIME_WAIT", ss: "LAST_ACK", text: "When the server application calls close(), the server sends its own FIN." });
-  ev.push({ kind: "msg", from: "C", label: "ACK seq=1502 ack=5002", color: C.muted, ss: "CLOSED", text: "Client ACKs the final FIN and enters TIME_WAIT. The server closes immediately." });
+  ev.push({ kind: "msg", from: "C", label: "FIN,ACK seq=1501 ack=5001", color: C.violet, cs: "FIN_WAIT_1", ss: "CLOSE_WAIT", text: "The client has no more data and sends FIN. It closes first. Each direction closes on its own, so there are four segments." });
+  ev.push({ kind: "msg", from: "S", label: "ACK ack=1502", color: C.muted, cs: "FIN_WAIT_2", text: "The server confirms the FIN (1501 + 1). The connection is half closed: the client can still receive, the server can still send." });
+  ev.push({ kind: "msg", from: "S", label: "FIN,ACK seq=5001 ack=1502", color: C.violet, cs: "TIME_WAIT", ss: "LAST_ACK", text: "When the server program calls close(), the server sends its own FIN." });
+  ev.push({ kind: "msg", from: "C", label: "ACK seq=1502 ack=5002", color: C.muted, ss: "CLOSED", text: "The client confirms the last FIN and waits in TIME_WAIT. The server closes when this ACK arrives." });
   ev.push({
     kind: "note",
     label: "TIME_WAIT: wait 2×MSL, then CLOSED",
     color: C.violet,
     cs: "CLOSED",
-    text: "The side that closed first lingers (about 60 s on Linux). Why: if that last ACK was lost, the server resends FIN and the client must still answer; and stray delayed packets from this connection must die out before the same 4-tuple is reused.",
+    text: "The side that closed first waits (about 60 s on Linux). If the last ACK was lost, the server sends FIN again and needs an answer. Also, late packets must die out before the same 4-tuple (both IPs and ports) is used again.",
   });
   return ev;
 }
@@ -297,21 +297,21 @@ export function HandshakeFigure() {
 
   return (
     <Figure
-      title="TCP lifecycle: connect, send, lose a packet, close"
-      caption="Step through a whole connection. Pick a loss scenario to see the two ways TCP notices a drop."
+      title="A TCP connection: start, send, lose a piece, close"
+      caption="Step through a whole connection. Pick what gets lost to see the two ways TCP notices a loss."
       controls={
         <>
           <Segmented
-            label="Loss scenario"
+            label="What gets lost?"
             value={mode}
             onChange={(v) => {
               setMode(v as LossMode);
               st.reset();
             }}
             options={[
-              { value: "none", label: "No loss" },
-              { value: "dup", label: "Drop segment 2 (3 dup ACKs)" },
-              { value: "rto", label: "Drop last segment (timeout)" },
+              { value: "none", label: "Nothing" },
+              { value: "dup", label: "Segment 2 (3 dup ACKs)" },
+              { value: "rto", label: "Last segment (timeout)" },
             ]}
           />
           <StepControls stepper={st} />
@@ -325,7 +325,7 @@ export function HandshakeFigure() {
           <Readout label="Step" value={`${st.i + 1} / ${events.length}`} />
         </Readouts>
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 640 ${height}`} className="w-full min-w-[520px]" role="img" aria-label="TCP sequence diagram">
+          <svg viewBox={`0 0 640 ${height}`} className="w-full min-w-[520px]" role="img" aria-label="Messages between client and server over time">
             <text x={X_C} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.blue}>
               Client
             </text>
@@ -404,17 +404,17 @@ function simulate(losses: Loss[], upto: number): CwndPt[] {
       ssthresh = Math.max(Math.floor(cwnd / 2), 2);
       if (loss.kind === "rto") {
         cwnd = 1;
-        note = `Timeout: ssthresh = cwnd/2 = ${ssthresh}, cwnd back to 1, slow start again`;
+        note = `Timeout: ssthresh = half of cwnd = ${ssthresh}. cwnd goes back to 1. Slow start again.`;
       } else {
         cwnd = ssthresh;
-        note = `3 dup ACKs: ssthresh = cwnd/2 = ${ssthresh}, cwnd = ssthresh (fast recovery), then linear growth`;
+        note = `3 duplicate ACKs: ssthresh = half of cwnd = ${ssthresh}. cwnd drops to ssthresh (fast recovery), then grows slowly.`;
       }
     } else if (cwnd < ssthresh) {
       cwnd = Math.min(cwnd * 2, ssthresh);
-      note = "Slow start: cwnd doubles each RTT (+1 MSS per ACK)";
+      note = "Slow start: cwnd doubles each round trip (+1 MSS per ACK)";
     } else {
       cwnd = cwnd + 1;
-      note = "Congestion avoidance: cwnd grows +1 MSS per RTT";
+      note = "Congestion avoidance: cwnd grows by 1 MSS each round trip";
     }
   }
   return pts;
@@ -434,21 +434,21 @@ export function CongestionFigure() {
 
   return (
     <Figure
-      title="Congestion window over RTTs (TCP Reno)"
-      caption="Press play, then inject losses. Time is in round-trip times; cwnd is in MSS units. A timeout is punished much harder than three duplicate ACKs."
+      title="How much is sent each round trip (TCP Reno)"
+      caption="Press Play, then add losses. Time is counted in round trips and cwnd in segments of size MSS. A timeout cuts much deeper than three duplicate ACKs."
       controls={
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setPlaying((p) => !p)} variant="primary" size="sm">
             {running ? "Pause" : "Play"}
           </Button>
           <Button onClick={() => setRound((r) => Math.min(r + 1, MAX_ROUND))} variant="secondary" size="sm" disabled={round >= MAX_ROUND}>
-            Step 1 RTT
+            Step 1 round
           </Button>
           <Button onClick={() => inject("dup")} variant="secondary" size="sm" disabled={round >= MAX_ROUND}>
-            Inject 3 dup ACKs
+            Add 3 dup ACKs
           </Button>
           <Button onClick={() => inject("rto")} variant="secondary" size="sm" disabled={round >= MAX_ROUND}>
-            Inject timeout
+            Add timeout
           </Button>
           <Button
             onClick={() => {
@@ -466,12 +466,12 @@ export function CongestionFigure() {
     >
       <div className="space-y-3">
         <Readouts cols={4}>
-          <Readout label="RTT round" value={String(last.t)} />
+          <Readout label="Round trip" value={String(last.t)} />
           <Readout label="cwnd" value={`${last.cwnd} MSS`} color={last.phase === "ss" ? C.orange : C.blue} />
           <Readout label="ssthresh" value={`${last.ssthresh} MSS`} />
           <Readout label="Phase" value={last.phase === "ss" ? "Slow start" : "Cong. avoidance"} />
         </Readouts>
-        <Plot x={[0, MAX_ROUND]} y={[0, 70]} ariaLabel="TCP congestion window versus RTT round" xLabel="RTT round" yLabel="cwnd (MSS)" grid>
+        <Plot x={[0, MAX_ROUND]} y={[0, 70]} ariaLabel="Congestion window after each round trip" xLabel="Round trip" yLabel="cwnd (MSS)" grid>
           {(s) => (
             <>
               <Polyline s={s} points={pts.map((p) => [p.t, p.ssthresh] as [number, number])} color={C.muted} />
@@ -495,9 +495,9 @@ export function CongestionFigure() {
         </Plot>
         <Legend
           items={[
-            { label: "cwnd (slow start dots orange, avoidance blue)", color: C.blue },
+            { label: "cwnd (orange dots: slow start, blue: avoidance)", color: C.blue },
             { label: "ssthresh", color: C.muted },
-            { label: "loss event", color: C.red },
+            { label: "a loss", color: C.red },
           ]}
         />
         <Narration>{last.note}</Narration>
@@ -540,10 +540,10 @@ const PROTO_INFO: Record<Proto, { name: string; rows: [string, string][] }> = {
   tcp: {
     name: "TCP",
     rows: [
-      ["Reliability", "Yes: ACKs, retransmission, checksums"],
-      ["Ordering", "Strict byte order, one stream"],
-      ["Head-of-line blocking", "Yes: one hole stalls everything behind it"],
-      ["Setup", "1 RTT handshake (+1 RTT for TLS 1.2, 0–1 for 1.3)"],
+      ["Reliability", "Yes: ACKs, resending, damage checks"],
+      ["Ordering", "Bytes come out in order, one stream"],
+      ["Head-of-line blocking", "Yes: one gap holds back everything behind it"],
+      ["Setup", "1 round trip; a new TLS setup adds 2 more (TLS 1.2) or 1 (TLS 1.3)"],
       ["Control", "Flow control (rwnd) and congestion control (cwnd)"],
       ["Use for", "Web, email, SSH, database connections, file transfer"],
     ],
@@ -551,22 +551,22 @@ const PROTO_INFO: Record<Proto, { name: string; rows: [string, string][] }> = {
   udp: {
     name: "UDP",
     rows: [
-      ["Reliability", "None: datagrams may be lost, duplicated or reordered"],
+      ["Reliability", "None: datagrams may be lost, doubled or mixed up"],
       ["Ordering", "None"],
       ["Head-of-line blocking", "No: each datagram stands alone"],
       ["Setup", "None (no connection, 8-byte header)"],
-      ["Control", "None built in; the application must be a good citizen"],
-      ["Use for", "DNS lookups, live video/voice, games, QUIC's substrate"],
+      ["Control", "None built in; the program must not flood the network"],
+      ["Use for", "DNS lookups, live video and voice, games, carrying QUIC"],
     ],
   },
   quic: {
     name: "QUIC (over UDP)",
     rows: [
-      ["Reliability", "Yes: implemented in user space on top of UDP"],
+      ["Reliability", "Yes: done by the application, on top of UDP"],
       ["Ordering", "Per stream, not per connection"],
       ["Head-of-line blocking", "Only within the stream that lost a packet"],
-      ["Setup", "1 RTT including TLS 1.3, 0-RTT on resumption"],
-      ["Control", "Per-stream and connection flow control, congestion control"],
+      ["Setup", "1 round trip with TLS 1.3 included; 0 possible on a return visit"],
+      ["Control", "Flow control per stream and per connection, plus congestion control"],
       ["Use for", "HTTP/3: many parallel requests on one connection"],
     ],
   },
@@ -586,8 +586,8 @@ export function ProtocolFigure() {
 
   return (
     <Figure
-      title="Packet loss: who waits for whom?"
-      caption="Eight packets are sent one per tick. One is lost. Rows show when each packet is in flight (blue), held back by the transport (orange), and handed to the application (green)."
+      title="A lost packet: who has to wait?"
+      caption="Eight packets leave one per time step (tick). One is lost. Each row shows a packet on the way (blue), waiting (orange) and given to the program (green)."
       controls={
         <>
           <Segmented
@@ -601,7 +601,7 @@ export function ProtocolFigure() {
             ]}
           />
           <Slider label="Lost packet #" value={lost} onChange={setLost} min={1} max={8} step={1} />
-          <Slider label="Retransmit delay (ticks)" value={rtx} onChange={setRtx} min={1} max={8} step={1} disabled={proto === "udp"} />
+          <Slider label="Delay before resend (ticks)" value={rtx} onChange={setRtx} min={1} max={8} step={1} disabled={proto === "udp"} />
         </>
       }
     >
@@ -625,7 +625,7 @@ export function ProtocolFigure() {
                       txt = "✕";
                     }
                     if (r.arrive !== null && r.deliver !== null) {
-                      if (t >= origArrive && t < r.arrive && r.lostFirst) bg = "rgba(60,120,220,0.18)";
+                      if (t > origArrive && t < r.arrive && r.lostFirst) bg = "rgba(60,120,220,0.18)";
                       if (t >= r.arrive && t < r.deliver) bg = "rgba(240,150,30,0.55)";
                       if (t === r.deliver) {
                         bg = "rgba(40,170,90,0.75)";
@@ -656,9 +656,9 @@ export function ProtocolFigure() {
           </div>
         </div>
         <Readouts cols={3}>
-          <Readout label="Longest hold-up" value={`${stall} ticks`} sub="arrived but not yet delivered" color={stall > 0 ? C.orange : C.green} />
-          <Readout label="Delivered to app" value={`${delivered.length} / 8`} color={delivered.length < 8 ? C.red : C.green} />
-          <Readout label="Last delivery" value={`tick ${maxDeliver}`} />
+          <Readout label="Longest wait" value={`${stall} ticks`} sub="arrived but held back" color={stall > 0 ? C.orange : C.green} />
+          <Readout label="Given to program" value={`${delivered.length} / 8`} color={delivered.length < 8 ? C.red : C.green} />
+          <Readout label="Last one given" value={`tick ${maxDeliver}`} />
         </Readouts>
         <div className="rounded-lg border p-3" style={{ borderColor: C.grid }}>
           <div className="mb-1 text-sm font-semibold" style={{ color: C.text }}>

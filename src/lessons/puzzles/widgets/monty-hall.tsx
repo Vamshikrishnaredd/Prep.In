@@ -14,6 +14,11 @@ const GOAT = "🐐";
 type Tally = { stay: [number, number]; swap: [number, number] };
 const EMPTY_TALLY: Tally = { stay: [0, 0], swap: [0, 0] };
 
+/** A door from 0 to n − 1, each equally likely. */
+function randomDoor(n: number) {
+  return Math.floor(Math.random() * n);
+}
+
 /** Host's goat door: not the pick, not the car; random when he has a choice. */
 function hostOpens(n: number, pick: number, car: number): number {
   const options = Array.from({ length: n }, (_, i) => i).filter((i) => i !== pick && i !== car);
@@ -119,8 +124,11 @@ export function MontyGame() {
 
   function choose(i: number) {
     if (phase === "pick") {
+      // The car is placed at random here, whatever you pick, so every game (also the first) is fair.
+      const c = randomDoor(3);
+      setCar(c);
       setPick(i);
-      setOpened(hostOpens(3, i, car));
+      setOpened(hostOpens(3, i, c));
       setPhase("decide");
     } else if (phase === "decide" && i !== opened && pick !== null) {
       finish(i);
@@ -141,7 +149,6 @@ export function MontyGame() {
   }
 
   function again() {
-    setCar(Math.floor(Math.random() * 3));
     setPick(null);
     setOpened(null);
     setFinal(null);
@@ -154,17 +161,17 @@ export function MontyGame() {
 
   const narration =
     phase === "pick"
-      ? "Behind one door is a car, behind the other two are goats. Click a door to pick it."
+      ? "One door hides a car. The other two hide goats. Click a door to pick it."
       : phase === "decide"
-        ? `You picked door ${pick! + 1}. The host, who knows where the car is, opens door ${opened! + 1}: a goat. Do you stay with door ${pick! + 1} or switch to door ${other! + 1}? (Click a door, or use the buttons.)`
+        ? `You picked door ${pick! + 1}. The host knows where the car is. He opens door ${opened! + 1}: a goat. Stay with door ${pick! + 1} or switch to door ${other! + 1}? (Click a door or a button.)`
         : won
-          ? `You ${final === pick ? "stayed" : "switched"} and won the car! ${final === pick ? "Staying wins only when your first pick was right (1 time in 3)." : "Switching wins whenever your first pick was a goat (2 times in 3)."}`
-          : `You ${final === pick ? "stayed" : "switched"} and got a goat. The car was behind door ${car + 1}. ${final === pick ? "Your first pick was wrong, which happens 2 times in 3." : "Your first pick was right; that's the 1-in-3 case where switching loses."}`;
+          ? `You ${final === pick ? "stayed" : "switched"} and won the car! ${final === pick ? "Staying wins only if your first pick was right (1 time in 3)." : "Switching wins if your first pick was a goat (2 times in 3)."}`
+          : `You ${final === pick ? "stayed" : "switched"} and got a goat. The car was behind door ${car + 1}. ${final === pick ? "Your first pick was wrong. That happens 2 times in 3." : "Your first pick was right. In that 1 case of 3, switching loses."}`;
 
   return (
     <Figure
-      title="Play the Monty Hall game"
-      caption="Play at least 20 rounds, mixing staying and switching. Your personal tally fills in on the right; the dashed lines mark the long-run rates, 1/3 for staying and 2/3 for switching."
+      title="Play the three-door game"
+      caption="Play at least 20 games. Sometimes stay, sometimes switch. The two bars count your wins. The marks show where they settle after very many games: 1/3 for staying, 2/3 for switching."
       controls={
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div className="space-y-3">
@@ -315,18 +322,18 @@ export function MontySim() {
 
   return (
     <Figure
-      title="Simulation: 10,000 games in two seconds"
+      title="The computer plays 10,000 games"
       caption={
         <>
-          Every simulated game is scored for both strategies. Watch the running win rates wobble early and then lock onto 2/3 vs 1/3. Then switch the host
-          to <strong>random</strong>: he opens one of the other two doors blindly, games where he reveals the car are thrown out, and the advantage vanishes.
+          Each game is scored twice: once for staying, once for switching. The win rates jump at first, then settle near 2/3 and 1/3. Then make the host{" "}
+          <strong>random</strong>. He opens another door without looking. Games where he shows the car are thrown out. Now switching no longer helps.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Host behavior"
+              label="How the host acts"
               value={mode}
               onChange={(m) => reset(m)}
               options={[
@@ -336,8 +343,8 @@ export function MontySim() {
             />
             <Readouts cols={3}>
               <Readout label="Games counted" value={st.valid.toLocaleString("en-US")} />
-              <Readout label="Car revealed (void)" value={st.voided.toLocaleString("en-US")} sub={random ? "≈ 1/3 of games" : "never happens"} />
-              <Readout label="Switch − stay" value={pStay === null || pSwap === null ? "—" : `${((pSwap - pStay) * 100).toFixed(1)} pts`} />
+              <Readout label="Car shown (dropped)" value={st.voided.toLocaleString("en-US")} sub={random ? "≈ 1/3 of games" : "never happens"} />
+              <Readout label="Switch minus stay" value={pStay === null || pSwap === null ? "—" : `${((pSwap - pStay) * 100).toFixed(1)} pts`} />
             </Readouts>
           </ControlGrid>
           <RunButtons counts={[1, 100, 10000]} onRun={run} onReset={() => reset()} disabled={pending > 0} noun={(n) => (n === 1 ? "game" : "games")} />
@@ -346,9 +353,9 @@ export function MontySim() {
     >
       <div className="grid gap-5 md:grid-cols-[1fr_1.4fr] md:items-center">
         <div className="space-y-4">
-          <RateBar label="Always stay" value={pStay} target={tStay} color={C.orange} pattern sub={`theory ${random ? "1/2" : "1/3"}`} />
-          <RateBar label="Always switch" value={pSwap} target={tSwap} color={C.blue} sub={`theory ${random ? "1/2" : "2/3"}`} />
-          {random && <Chip tone="amber">Random host: given a goat appeared, stay and switch are both 1/2</Chip>}
+          <RateBar label="Always stay" value={pStay} target={tStay} color={C.orange} pattern sub={`expected ${random ? "1/2" : "1/3"}`} />
+          <RateBar label="Always switch" value={pSwap} target={tSwap} color={C.blue} sub={`expected ${random ? "1/2" : "2/3"}`} />
+          {random && <Chip tone="amber">Random host: once a goat appears, stay and switch both win 1/2</Chip>}
         </div>
         <div>
           <Plot
@@ -361,7 +368,7 @@ export function MontySim() {
             formatY={(v) => (v === 0 ? "0" : v === 1 ? "1" : Math.abs(v - 0.5) < 1e-9 ? "1/2" : v < 0.5 ? "1/3" : "2/3")}
             xLabel="games played (log scale)"
             yLabel="win rate"
-            ariaLabel="Running win rate of staying and switching versus number of games"
+            ariaLabel="Share of games won by staying and by switching, as more games are played"
           >
             {(s) => (
               <>
@@ -400,8 +407,7 @@ export function HundredDoors() {
   const [phase, setPhase] = useState<HPhase>("pick");
   const [tally, setTally] = useState<Tally>(EMPTY_TALLY);
 
-  function newGame(m = n) {
-    setCar(Math.floor(Math.random() * m));
+  function newGame() {
     setPick(null);
     setKept(null);
     setFinal(null);
@@ -410,9 +416,12 @@ export function HundredDoors() {
 
   function choose(i: number) {
     if (phase === "pick") {
+      // The car is placed at random here, whatever you pick, so every game (also the first) is fair.
+      const c = randomDoor(n);
+      setCar(c);
       setPick(i);
       // Host keeps exactly one other door closed: the car, or a random goat if you hold the car.
-      setKept(i === car ? randomOtherDoor(n, i) : car);
+      setKept(i === c ? randomOtherDoor(n, i) : c);
       setPhase("decide");
     } else if (phase === "decide" && (i === pick || i === kept)) {
       decide(i);
@@ -436,20 +445,20 @@ export function HundredDoors() {
     phase === "pick"
       ? `${n} doors, one car. Pick any door. Your chance of having the car right now: 1 in ${n}.`
       : phase === "decide"
-        ? `The host opened ${n - 2} goat doors and carefully left door ${kept! + 1} closed. Would you really bet that your random first pick (1 in ${n}) was right, or that the one door he avoided is special?`
+        ? `The host opened ${n - 2} goat doors and left door ${kept! + 1} closed. Which do you trust: your blind first pick (1 in ${n}), or the door he did not open?`
         : won
-          ? `Car! ${final === pick ? `You stayed and your first pick was right: lucky, that happens 1 time in ${n}.` : `Switching wins whenever your first pick was wrong: ${n - 1} times in ${n}.`}`
-          : `Goat. The car was behind door ${car + 1}. ${final === pick ? `Your first pick only had a 1 in ${n} chance.` : `This is the rare 1-in-${n} case where your first pick was right.`}`;
+          ? `Car! ${final === pick ? `You stayed and your first pick was right. That happens 1 time in ${n}.` : `Switching wins if your first pick was wrong: ${n - 1} times in ${n}.`}`
+          : `Goat. The car was behind door ${car + 1}. ${final === pick ? `Your first pick had only a 1 in ${n} chance.` : `Your first pick was right. That is the 1-in-${n} case where switching loses.`}`;
 
   const rate = ([w, k]: [number, number]) => (k ? w / k : null);
 
   return (
     <Figure
-      title="Make it obvious: 100 doors"
+      title="The same game with many doors"
       caption={
         <>
-          The host opens every door except yours and one other. Staying is betting that your first random pick was right (1/n). Switching is betting it was
-          wrong ((n−1)/n). Drag n down to 3 and it is the original game: nothing about the logic changes, only how obvious it feels.
+          The host opens every door except yours and one other. Staying bets that your first pick was right (1/n). Switching bets that it was wrong
+          ((n−1)/n). Slide n down to 3 to get the first game. The reason is the same, only harder to see.
         </>
       }
       controls={
@@ -463,7 +472,8 @@ export function HundredDoors() {
               step={1}
               onChange={(v) => {
                 setN(v);
-                newGame(v);
+                setTally(EMPTY_TALLY); // wins with another number of doors do not mix
+                newGame();
               }}
             />
             <Readouts cols={2}>
@@ -582,20 +592,20 @@ export function MontyTree() {
   const narration =
     cond === "none"
       ? policy === "random"
-        ? "Before the host acts, your door hides the car with probability 1/3. A random host reveals the car in 2 of the 6 leaves (1/3 of games): those games are void. Among the rest, staying and switching each win half the time."
-        : "Before the host acts, your door hides the car with probability 1/3, and nothing the host does can change that. Switching wins exactly when your first pick was a goat: 2/3."
+        ? "Before the host acts, your door has the car with chance 1/3. A random host shows the car in 2 of the 6 endings (1/3 of games). Those games do not count. In the rest, staying and switching each win half."
+        : "Your door has the car with chance 1/3. A knowing host can always show a goat, so that stays 1/3. Switching wins when your first pick was a goat: 2/3."
       : policy === "standard"
-        ? `Condition on "host opened door 3". Keep only the bold leaves: car behind 1 (mass ${(q / 3).toFixed(3)}) or behind 2 (mass 0.333). Renormalize: stay wins q/(1+q) = ${pStay.toFixed(3)}, switch wins 1/(1+q) = ${(1 - pStay).toFixed(3)}.${Math.abs(q - 0.5) < 1e-9 ? " With an unbiased host that's the classic 1/3 vs 2/3." : ""}`
-        : `Random host, and he happened to open door 3 showing a goat. Two leaves survive, each with mass 1/6: car behind 1 or behind 2. Renormalized, it's 1/2 vs 1/2. The host's action carried no information about the car.`;
+        ? `You saw door 3 open. Keep only the bright endings: car behind 1 (chance ${(q / 3).toFixed(3)}) or behind 2 (chance 0.333). Divide each by their sum: stay wins q/(1+q) = ${pStay.toFixed(3)}, switch wins 1/(1+q) = ${(1 - pStay).toFixed(3)}.${Math.abs(q - 0.5) < 1e-9 ? " With a fair host that is the usual 1/3 and 2/3." : ""}`
+        : `The random host happened to open door 3 and show a goat. Two endings are left, each with chance 1/6: car behind 1 or behind 2. So it is 1/2 each. His move told you nothing about which of the two it is.`;
 
   return (
     <Figure
-      title="The probability tree, conditioned on what you saw"
+      title="All the cases, and what you saw"
       caption={
         <>
-          You pick door 1. Branch thickness is probability. &quot;Condition&quot; keeps only the leaves consistent with the host opening door 3 and a goat
-          appearing, then rescales them to sum to 1: that is Bayes&apos; rule drawn as pruning. Try the host-preference slider: if he opens door 3 whenever he
-          can (q = 1), switching wins only 1/2; if he never does (q = 0), seeing door 3 open proves the car is behind door 2.
+          You pick door 1. Thicker branches are more likely. Choose “Door 3 opened” to keep only the endings that fit what you saw. Their chances are
+          then scaled to add up to 1: this is Bayes&apos; rule. Move the slider q. If he opens door 3 whenever he can (q = 1), switching wins only 1/2.
+          If he opens it only when forced (q = 0), an open door 3 proves the car is behind door 2.
         </>
       }
       controls={
@@ -611,7 +621,7 @@ export function MontyTree() {
               ]}
             />
             <Segmented
-              label="Observation"
+              label="What you saw"
               value={cond}
               onChange={setCond}
               options={[
@@ -620,7 +630,7 @@ export function MontyTree() {
               ]}
             />
             <Slider
-              label="q = P(host opens 3 | car behind 1)"
+              label="q: chance he opens 3, car behind 1"
               value={q}
               min={0}
               max={1}
@@ -639,7 +649,7 @@ export function MontyTree() {
     >
       <Narration>{narration}</Narration>
       <div className="mt-3 overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full min-w-[34rem]" role="img" aria-label="Probability tree for the Monty Hall problem">
+        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full min-w-[34rem]" role="img" aria-label="Tree of all cases: where the car is, then which door the host opens">
           <circle cx={rootX} cy={H / 2} r={7} fill={C.ink} />
           <text x={rootX} y={H / 2 + 22} textAnchor="middle" fontSize={11} fill={C.muted}>
             pick 1
@@ -685,9 +695,9 @@ export function MontyTree() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Leaf where staying wins", color: C.orange },
-          { label: "Leaf where switching wins", color: C.blue },
-          ...(policy === "random" ? [{ label: "Host revealed the car", color: C.red }] : []),
+          { label: "Ending where staying wins", color: C.orange },
+          { label: "Ending where switching wins", color: C.blue },
+          ...(policy === "random" ? [{ label: "Host showed the car", color: C.red }] : []),
         ]}
       />
     </Figure>

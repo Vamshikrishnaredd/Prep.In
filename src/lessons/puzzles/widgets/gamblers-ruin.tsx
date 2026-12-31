@@ -109,37 +109,37 @@ export function RandomWalkPaths() {
   const lastNarr: ReactNode =
     paths.length === 0 ? (
       <>
-        You start with ${i} and bet $1 a round, winning each round with probability {fmt(p, 2)}. The game stops at $0 (ruin) or ${N} (target). Press{" "}
+        You start with ${i} and bet $1 each time. You win a bet with chance {fmt(p, 2)}. The game stops at $0 (ruin) or ${N} (goal). Press{" "}
         <strong>Play</strong>.
       </>
     ) : animating ? (
       <>
-        Round {Math.floor(shown)}… {finishedNow.length} of {paths.length} game{paths.length > 1 ? "s" : ""} finished.
+        Bet {Math.floor(shown)}… {finishedNow.length} of {paths.length} game{paths.length > 1 ? "s" : ""} finished.
       </>
     ) : single ? (
       paths[0][paths[0].length - 1] >= N ? (
         <>
-          <strong className="text-emerald-700">Reached ${N}</strong> after {paths[0].length - 1} bets. Theory gives this outcome probability {pct(theory)}.
+          <strong className="text-emerald-700">Reached ${N}</strong> after {paths[0].length - 1} bets. The formula gives this result a chance of {pct(theory)}.
         </>
       ) : (
         <>
-          <strong className="text-rose-700">Ruined</strong> after {paths[0].length - 1} bets. Theory gives ruin probability {pct(1 - theory)}.
+          <strong className="text-rose-700">Ruined</strong> after {paths[0].length - 1} bets. The formula gives a ruin chance of {pct(1 - theory)}.
         </>
       )
     ) : (
       <>
-        {paths.filter((q) => q[q.length - 1] >= N).length} of {paths.length} games reached ${N}. Notice how long some games drag on: the expected length is{" "}
-        {fmt(expDuration(i, N, p), 1)} bets, but the spread is huge.
+        {paths.filter((q) => q[q.length - 1] >= N).length} of {paths.length} games reached ${N}. The average length is{" "}
+        {fmt(expDuration(i, N, p), 1)} bets, but some games run far longer.
       </>
     );
 
   return (
     <Figure
-      title="The walk between two walls"
+      title="Your money, bet by bet"
       caption={
         <>
-          Each line is one gambler&apos;s fortune over time. The walls at $0 and ${N} are <strong>absorbing</strong>: touch one and the game is over. Try p =
-          0.50 vs 0.45 with the same start: a small edge per bet turns into a large edge per game.
+          Each line is one player&apos;s money over time. The walls at $0 and ${N} are <strong>absorbing</strong>: touch one and the game is over. Try a win
+          chance of 0.50 and then 0.45, with the same start. A small change per bet makes a large change per game.
         </>
       }
       controls={
@@ -147,7 +147,7 @@ export function RandomWalkPaths() {
           <ControlGrid cols={3}>
             <Slider label="Start i" value={i} min={1} max={N - 1} step={1} format={(v) => `$${v}`} onChange={(v) => change(() => setI(v))} />
             <Slider
-              label="Target N"
+              label="Goal N"
               value={N}
               min={4}
               max={60}
@@ -158,12 +158,12 @@ export function RandomWalkPaths() {
                 setI(Math.min(i, v - 1));
               })}
             />
-            <Slider label="Win probability p" value={p} min={0.3} max={0.7} step={0.01} format={(v) => fmt(v, 2)} onChange={(v) => change(() => setP(v))} />
+            <Slider label="Win chance p" value={p} min={0.3} max={0.7} step={0.01} format={(v) => fmt(v, 2)} onChange={(v) => change(() => setP(v))} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Theory P(reach N)" value={pct(theory)} color={WIN} sub={isFair(p) ? "i / N" : "(1 − (q/p)^i)/(1 − (q/p)^N)"} />
+            <Readout label="Formula: reach N" value={pct(theory)} color={WIN} sub={isFair(p) ? "i / N" : "(1 − (q/p)^i)/(1 − (q/p)^N)"} />
             <Readout label="Simulated" value={tally.games ? pct(tally.wins / tally.games) : "—"} sub={`${commas(tally.games)} games`} />
-            <Readout label="Theory E[bets]" value={fmt(expDuration(i, N, p), 1)} sub={isFair(p) ? "i(N − i)" : "first-step analysis"} />
+            <Readout label="Formula: avg bets" value={fmt(expDuration(i, N, p), 1)} sub={isFair(p) ? "i(N − i)" : "one-step rule"} />
             <Readout label="Simulated" value={tally.games ? fmt(tally.steps / tally.games, 1) : "—"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -188,12 +188,12 @@ export function RandomWalkPaths() {
           y={[0, N]}
           height={320}
           xLabel="bet number"
-          yLabel="fortune ($)"
-          ariaLabel="Random walk wealth paths between 0 and N"
+          yLabel="money ($)"
+          ariaLabel="Lines showing money going up and down between 0 and the goal"
           overlay={(s) => (
             <>
               <Label s={s} x={s.xDomain[1]} y={N} dx={-6} dy={14} anchor="end" color={WIN} weight={700}>
-                target ${N}
+                goal ${N}
               </Label>
               <Label s={s} x={s.xDomain[1]} y={0} dx={-6} dy={-6} anchor="end" color={RUIN} weight={700}>
                 ruin $0
@@ -226,9 +226,9 @@ export function RandomWalkPaths() {
         className="mt-1"
         items={[
           { label: "Game in progress", color: LIVE },
-          { label: "Reached the target", color: WIN },
+          { label: "Reached the goal", color: WIN },
           { label: "Ruined", color: RUIN },
-          { label: "Starting fortune", color: C.faint, dash: true },
+          { label: "Starting money", color: C.faint, dash: true },
         ]}
       />
     </Figure>
@@ -274,29 +274,29 @@ export function TheoryVsSim() {
 
   return (
     <Figure
-      title="Every starting point at once"
+      title="Every starting amount at once"
       caption={
         <>
-          Curves are the formulas; dots are {GAMES_PER_START} simulated games from each starting fortune. For a fair game the win probability is a straight
-          line and the expected duration a parabola, i(N − i). Nudge p below 1/2 and the line sags into an exponential: from the middle you are already a big
-          underdog.
+          Curves are the formulas. Each dot is {GAMES_PER_START} simulated games from one starting amount. For a fair coin, the win chance is a straight
+          line. The average length is an arch, i(N − i). Move p below 1/2 and the line sags into a curve: from the middle you then win less than half
+          the time.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Target N" value={N} min={4} max={50} step={1} format={(v) => `$${v}`} onChange={(v) => {
+            <Slider label="Goal N" value={N} min={4} max={50} step={1} format={(v) => `$${v}`} onChange={(v) => {
                 setN(v);
                 reset();
               }} />
-            <Slider label="Win probability p" value={p} min={0.4} max={0.6} step={0.005} format={(v) => fmt(v, 3)} onChange={(v) => {
+            <Slider label="Win chance p" value={p} min={0.4} max={0.6} step={0.005} format={(v) => fmt(v, 3)} onChange={(v) => {
                 setP(v);
                 reset();
               }} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label={`P(reach N) from $${mid}`} value={pct(pWin(mid, N, p))} color={WIN} />
-            <Readout label={`E[bets] from $${mid}`} value={fmt(expDuration(mid, N, p), 1)} />
+            <Readout label={`Reach N from $${mid}`} value={pct(pWin(mid, N, p))} color={WIN} />
+            <Readout label={`Avg bets from $${mid}`} value={fmt(expDuration(mid, N, p), 1)} />
             <Readout label="Starts simulated" value={`${pts.length} / ${N - 1}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
@@ -305,8 +305,8 @@ export function TheoryVsSim() {
               onChange={setView}
               size="sm"
               options={[
-                { value: "win", label: "P(reach N)" },
-                { value: "dur", label: "Expected duration" },
+                { value: "win", label: "Chance to reach N" },
+                { value: "dur", label: "Average length" },
               ]}
             />
             <div className="flex-1" />
@@ -328,7 +328,7 @@ export function TheoryVsSim() {
       }
     >
       {view === "win" ? (
-        <Plot x={[0, N]} y={[0, 1]} height={300} xLabel="starting fortune i" yLabel="P(reach N)" ariaLabel="Probability of reaching N versus starting fortune">
+        <Plot x={[0, N]} y={[0, 1]} height={300} xLabel="starting money i" yLabel="chance to reach N" ariaLabel="Chance of reaching the goal for each starting amount">
           {(s) => (
             <>
               <FnPath s={s} f={(x) => x / N} color={C.faint} dash="4 4" width={1.5} />
@@ -340,7 +340,7 @@ export function TheoryVsSim() {
           )}
         </Plot>
       ) : (
-        <Plot x={[0, N]} y={[0, maxDur * 1.15]} height={300} xLabel="starting fortune i" yLabel="expected bets" ariaLabel="Expected game length versus starting fortune">
+        <Plot x={[0, N]} y={[0, maxDur * 1.15]} height={300} xLabel="starting money i" yLabel="average bets" ariaLabel="Average game length for each starting amount">
           {(s) => (
             <>
               <FnPath s={s} f={(x) => expDuration(x, N, p)} color={C.violet} width={2.75} />
@@ -453,18 +453,18 @@ export function RichOpponent() {
 
   return (
     <Figure
-      title="A fair game you are certain to lose"
+      title="A fair game you are sure to lose in the end"
       caption={
         <>
-          {commas(PLAYERS)} gamblers each start with ${i0} and play a fair coin game for $1 against a casino that never runs out of money. The fraction ruined
-          creeps toward 100% (left: {SHOWN} sample fortunes; right: % ruined on a log time axis, with the exact reflection-principle curve). Yet the average
-          fortune of the whole crowd stays at ${i0}: the few survivors hold all of it.
+          {commas(PLAYERS)} players each start with ${i0} and bet $1 on a fair coin. The casino never runs out of money. The first chart shows the money of{" "}
+          {SHOWN} players. The second shows the share ruined, with the exact curve. Its time axis is a log scale: each mark is 10 times the one before.
+          The share creeps toward 100%. The average money of all players stays near ${i0}, held by the few still playing.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Starting fortune" value={i0} min={1} max={30} step={1} format={(v) => `$${v}`} onChange={(v) => restart(v)} />
+            <Slider label="Starting money" value={i0} min={1} max={30} step={1} format={(v) => `$${v}`} onChange={(v) => restart(v)} />
             <Segmented
               label="Play for"
               value={horizon}
@@ -478,8 +478,8 @@ export function RichOpponent() {
           <Readouts cols={5}>
             <Readout label="Bets so far" value={commas(crowd.t)} />
             <Readout label="Ruined" value={pct(crowd.ruined / PLAYERS)} color={RUIN} />
-            <Readout label="Avg fortune, all" value={`$${fmt(total / PLAYERS, 2)}`} sub="a martingale" />
-            <Readout label="Avg of survivors" value={alive ? `$${fmt(total / alive, 1)}` : "—"} />
+            <Readout label="Avg money, all" value={`$${fmt(total / PLAYERS, 2)}`} sub="stays near the start" />
+            <Readout label="Avg, still playing" value={alive ? `$${fmt(total / alive, 1)}` : "—"} />
             <Readout label="Richest" value={`$${richest}`} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -495,7 +495,7 @@ export function RichOpponent() {
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Plot x={[0, Math.max(50, crowd.t)]} y={[0, ymax]} height={280} width={420} xLabel="bets" yLabel="fortune ($)" ariaLabel="Sample fortunes over time">
+        <Plot x={[0, Math.max(50, crowd.t)]} y={[0, ymax]} height={280} width={420} xLabel="bets" yLabel="money ($)" ariaLabel="Money of some players over time">
           {(s) => (
             <>
               <HLine s={s} y={0} color={RUIN} dash="" width={3} />
@@ -516,7 +516,7 @@ export function RichOpponent() {
           formatY={(v) => `${Math.round(v * 100)}%`}
           xLabel="bets (log scale)"
           yLabel="ruined"
-          ariaLabel="Fraction ruined over time with theory"
+          ariaLabel="Share of players ruined over time, with the exact curve"
         >
           {(s) => (
             <>
@@ -531,7 +531,7 @@ export function RichOpponent() {
         items={[
           { label: "Still playing", color: LIVE },
           { label: "Ruined", color: RUIN },
-          { label: "Exact P(ruined by t)", color: C.ink, dash: true },
+          { label: "Exact chance of ruin so far", color: C.ink, dash: true },
         ]}
       />
     </Figure>
@@ -565,34 +565,34 @@ export function CasinoEdge() {
 
   const verdict = isFair(p) ? (
     <>
-      <strong>Fair game: the stake doesn&apos;t matter.</strong> Every strategy doubles the money with probability exactly 50/100 = 1/2. Only the length of
+      <strong>Fair coin: the stake does not change your chance.</strong> Every stake here doubles the money with chance 50/100 = 1/2. Only the length of
       the evening changes.
     </>
   ) : p < 0.5 ? (
     <>
-      <strong>Unfavorable game: bet bold.</strong> Each bet is taxed by the edge, so the fewer bets you place, the better. $1 bets give {pct(theory[0], 2)};
+      <strong>Odds against you: bet big.</strong> You pay the house edge on every bet, so fewer bets are better. $1 bets give {pct(theory[0], 2)};
       one $50 bet gives {pct(theory[5], 1)}.
     </>
   ) : (
     <>
-      <strong>Favorable game: bet small.</strong> Now the edge works for you, and many small bets let the law of large numbers deliver it. $1 bets give{" "}
+      <strong>Odds for you: bet small.</strong> Now the edge works for you, and over many small bets it shows up reliably. $1 bets give{" "}
       {pct(theory[0], 1)}; one all-in bet only {pct(theory[5], 1)}.
     </>
   );
 
   return (
     <Figure
-      title="The casino edge: timid play vs bold play"
+      title="The casino edge: small bets or big bets"
       caption={
         <>
-          You walk in with ${BANK} and leave at ${GOAL} or broke. Bars show the exact chance of doubling your money for each stake size; dots are 2,000
-          simulated evenings per stake. Drag p across 1/2 and watch the best strategy flip.
+          You start with ${BANK} and stop at ${GOAL} or broke. Bars show the exact chance of doubling your money for each stake. Dots are 2,000
+          simulated evenings per stake. Drag p across 1/2 and watch the best plan flip.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Win probability per bet p" value={p} min={0.4} max={0.6} step={0.0025} format={(v) => fmt(v, 4)} onChange={(v) => {
+            <Slider label="Win chance per bet p" value={p} min={0.4} max={0.6} step={0.0025} format={(v) => fmt(v, 4)} onChange={(v) => {
                 setP(v);
                 setSim(null);
               }} />
@@ -634,8 +634,8 @@ export function CasinoEdge() {
           formatX={(v) => `$${STAKES[Math.round(v)] ?? ""}`}
           formatY={(v) => `${Math.round(v * 100)}%`}
           xLabel="stake per bet"
-          yLabel="P(double up)"
-          ariaLabel="Probability of doubling your money by stake size"
+          yLabel="chance to double"
+          ariaLabel="Chance of doubling your money for each stake"
           clip={false}
         >
           {(s) => (
@@ -655,8 +655,8 @@ export function CasinoEdge() {
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-wide text-zinc-500">
                 <th className="py-1 pr-2">Stake</th>
-                <th className="py-1 pr-2">P(double)</th>
-                <th className="py-1">E[bets]</th>
+                <th className="py-1 pr-2">Chance</th>
+                <th className="py-1">Avg bets</th>
               </tr>
             </thead>
             <tbody className="font-mono">
@@ -670,7 +670,7 @@ export function CasinoEdge() {
             </tbody>
           </table>
           <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
-            With stake b the game is the same walk in units of b: start {BANK}/b, target {GOAL}/b.
+            With stake b, count money in units of b: start {BANK}/b, goal {GOAL}/b.
           </p>
         </div>
       </div>

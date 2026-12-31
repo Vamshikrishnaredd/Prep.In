@@ -19,7 +19,7 @@ const REGION: Record<Region, { name: string; color: string; perms: string; addr:
     color: C.ink,
     perms: "---",
     addr: "0xffff8000…",
-    about: "Mapped into every process but only usable in kernel mode. A user-mode access to it faults.",
+    about: "Part of every process, but only the kernel may use it. If your program touches it, it is stopped with an error.",
   },
   stack: {
     name: "Stack",
@@ -27,72 +27,72 @@ const REGION: Record<Region, { name: string; color: string; perms: string; addr:
     perms: "rw-",
     addr: "0x7ffc…",
     about:
-      "One frame per active call: locals, arguments, saved registers and the return address. Grows down toward lower addresses. Linux's default limit is 8 MB (ulimit -s).",
+      "One frame (block of notes) per open function call: local variables, inputs, saved registers and where to return. Grows down. Linux's usual limit is 8 MB.",
   },
   mmap: {
     name: "Shared libs + mmap",
     color: C.violet,
     perms: "r-x / rw-",
     addr: "0x7f2e…",
-    about: "libc.so and other shared libraries, memory-mapped files, and big malloc()s (glibc uses mmap for blocks above 128 KB by default).",
+    about: "Shared libraries (ready-made code such as libc.so), files mapped into memory, and big malloc() requests (usually above 128 KB).",
   },
   heap: {
     name: "Heap",
     color: C.orange,
     perms: "rw-",
     addr: "0x55d4…",
-    about: "malloc / new. Grows up when the allocator asks the kernel for more (brk or mmap). Freed blocks leave holes that later mallocs reuse.",
+    about: "Memory from malloc or new. It grows up when the allocator (the code that hands out blocks) asks the kernel for more. Freed blocks leave holes that later requests reuse.",
   },
   bss: {
     name: ".bss",
     color: C.yellow,
     perms: "rw-",
     addr: "0x55d4…",
-    about: "Globals and statics that start at zero. The executable only records the size; the kernel hands out zero-filled pages.",
+    about: "Global and static variables that start at zero. The program file only records the size. The kernel provides pages full of zeros.",
   },
   data: {
     name: ".data",
     color: C.aqua,
     perms: "rw-",
     addr: "0x55d4…",
-    about: "Globals and statics with a non-zero initial value. The initial values are stored in the executable file.",
+    about: "Global and static variables with a starting value other than zero. The values are stored in the program file.",
   },
   text: {
     name: ".text + .rodata",
     color: C.green,
     perms: "r-x",
     addr: "0x55d4…",
-    about: "Machine code and read-only constants such as string literals. Read-only, so every process running this program can share one physical copy.",
+    about: "The machine code and fixed values such as text in quotes. It cannot be changed, so all processes running this program can share one copy.",
   },
 };
 
 type CodeLine = { code: string; regions: Region[]; note?: string };
 
 const CODE: CodeLine[] = [
-  { code: "int counter = 5;", regions: ["data"], note: "counter is a global with a non-zero initializer, so it lives in .data." },
-  { code: "int table[1000];", regions: ["bss"], note: "table is a zero-initialized global: .bss. The file stores just '4000 bytes of zeros', not 4000 zero bytes." },
+  { code: "int counter = 5;", regions: ["data"], note: "counter is a global that starts at 5, so it lives in .data." },
+  { code: "int table[1000];", regions: ["bss"], note: "table is a global that starts at zero: .bss. The file only says '4000 bytes of zeros'. It does not store them." },
   {
     code: 'const char *msg = "hello";',
     regions: ["data", "text"],
-    note: 'Two things: the pointer msg is an initialized global (.data); the bytes "hello" are a string literal in read-only .rodata. Writing through msg crashes.',
+    note: 'Two things: msg is a pointer (an address) stored as a global in .data. The letters "hello" sit in read-only .rodata. Trying to change them through msg is an error.',
   },
   { code: "", regions: [] },
-  { code: "int square(int n) {", regions: ["text"], note: "The compiled instructions of square() live in .text, mapped read + execute." },
-  { code: "    static int calls;", regions: ["bss"], note: "A static local is NOT on the stack: it lives in .bss with the globals and keeps its value between calls." },
-  { code: "    int r = n * n;", regions: ["stack"], note: "n and r live in square()'s stack frame. They vanish when square() returns." },
-  { code: "    calls++;", regions: ["bss"], note: "Updates the static variable in .bss." },
-  { code: "    return r;", regions: ["stack"], note: "The return value travels back in a register (rax on x86-64); the frame is popped." },
+  { code: "int square(int n) {", regions: ["text"], note: "The machine instructions of square() live in .text. They can be read and run, not changed." },
+  { code: "    static int calls;", regions: ["bss"], note: "A static variable inside a function is NOT on the stack. It lives in .bss with the globals and keeps its value between calls." },
+  { code: "    int r = n * n;", regions: ["stack"], note: "n and r live in the stack frame of square(). They are gone when square() returns." },
+  { code: "    calls++;", regions: ["bss"], note: "Changes the static variable in .bss." },
+  { code: "    return r;", regions: ["stack"], note: "The result goes back in a register (a tiny store in the processor). Then the frame is removed." },
   { code: "}", regions: [] },
   { code: "", regions: [] },
-  { code: "int main(void) {", regions: ["text"], note: "main() is code too: .text." },
-  { code: "    int x = 7;", regions: ["stack"], note: "x is a local: main()'s stack frame." },
+  { code: "int main(void) {", regions: ["text"], note: "main() is code too, so it is in .text." },
+  { code: "    int x = 7;", regions: ["stack"], note: "x is a local variable, so it is in the stack frame of main()." },
   {
     code: "    int *p = malloc(64 * 1024);",
     regions: ["stack", "heap"],
-    note: "Two places again: the pointer p is a local on the stack; the 64 KB block it points to is on the heap.",
+    note: "Two places again: p is a local variable on the stack. The 64 KB block it points to is on the heap.",
   },
-  { code: "    p[0] = square(x);", regions: ["stack", "heap"], note: "Calling square() pushes a new frame; the result is written into the heap block." },
-  { code: "    free(p);", regions: ["heap"], note: "free() returns the block to the allocator. The hole can be reused by the next malloc." },
+  { code: "    p[0] = square(x);", regions: ["stack", "heap"], note: "Calling square() adds a new frame. The result is written into the heap block." },
+  { code: "    free(p);", regions: ["heap"], note: "free() gives the block back. The next malloc can reuse the hole." },
   { code: "}", regions: [] },
 ];
 
@@ -131,15 +131,15 @@ export function AddressSpace() {
     if (frames.length >= STACK_MAX) {
       setFrames([...frames, name]);
       setOverflow(true);
-      setMsg("Stack overflow! The next frame crossed the guard page below the stack limit. The kernel delivers SIGSEGV and the process dies.");
+      setMsg("Stack overflow! The next frame hit the guard page (a forbidden strip) below the stack limit. The kernel sends SIGSEGV, a bad-memory signal, and the process dies.");
       return;
     }
     setFrames([...frames, name]);
-    setMsg(`Called ${name.split(" ")[0]}: a new frame is pushed. The stack pointer moves DOWN by the frame size.`);
+    setMsg(`Called ${name.split(" ")[0]}: a new frame is added. The stack pointer (the end marker) moves DOWN.`);
   }
   function pop() {
     if (frames.length <= 1 || overflow) return;
-    setMsg(`Returned from ${frames[frames.length - 1].split(" ")[0]}: its frame is popped and its locals are gone (the bytes stay, but they are garbage now).`);
+    setMsg(`Returned from ${frames[frames.length - 1].split(" ")[0]}: its frame is removed and its local variables are gone (the old bytes stay, but they mean nothing now).`);
     setFrames(frames.slice(0, -1));
   }
   function malloc() {
@@ -147,16 +147,16 @@ export function AddressSpace() {
     if (hole >= 0) {
       setBlocks(blocks.map((b, i) => (i === hole ? { id: nextId, used: true } : b)));
       setNextId(nextId + 1);
-      setMsg("malloc(64 KB) found a free hole and reused it. The heap did not have to grow.");
+      setMsg("malloc(64 KB) found a free hole and used it again. The heap did not grow.");
       return;
     }
     if (blocks.length >= HEAP_MAX) {
-      setMsg("In this toy the heap has hit the mapped libraries. A real allocator would switch to mmap or malloc would return NULL.");
+      setMsg("In this toy the heap is full. A real allocator would get memory elsewhere, or malloc would return NULL (nothing).");
       return;
     }
     setBlocks([...blocks, { id: nextId, used: true }]);
     setNextId(nextId + 1);
-    setMsg("malloc(64 KB): no hole big enough, so the allocator grows the heap UP (brk) and hands out the new block.");
+    setMsg("malloc(64 KB): no hole is big enough, so the heap grows UP and you get the new block.");
   }
   function free(i: number) {
     const next = blocks.map((b, j) => (j === i ? { ...b, used: false } : b));
@@ -166,8 +166,8 @@ export function AddressSpace() {
     setBlocks(trimmed);
     setMsg(
       trimmed.length < next.length
-        ? "free() on the topmost block: the allocator can shrink the heap and give the memory back."
-        : "free() in the middle leaves a hole: fragmentation. The heap cannot shrink past a block that is still in use.",
+        ? "free() on the top block: the allocator can shrink the heap and give the memory back."
+        : "free() in the middle leaves a hole. This is called fragmentation. The heap cannot shrink past a block still in use.",
     );
   }
   function reset() {
@@ -181,7 +181,7 @@ export function AddressSpace() {
     msg ??
     (line !== null && CODE[line].note
       ? CODE[line].note
-      : "Click a line of the program to see where its bytes live, or use the buttons to call functions and allocate memory.");
+      : "Click a line of the program to see where its data lives. Or use the buttons to call functions and ask for memory.");
 
   function regionStyle(r: Region, top: number, height: number) {
     const on = sel.includes(r);
@@ -199,9 +199,8 @@ export function AddressSpace() {
       title="Where does each variable live?"
       caption={
         <>
-          The virtual address space of one process, high addresses at the top. Click code lines on the left, call functions to grow the{" "}
-          <strong>stack downward</strong>, malloc to grow the <strong>heap upward</strong>, and click a heap block to free it. Keep recursing to hit
-          the stack limit.
+          The memory of one process, high addresses at the top. Click code lines. Call functions to grow the <strong>stack downward</strong>. Use
+          malloc to grow the <strong>heap upward</strong>. Click a heap block to free it. Press “Recursive call” many times to hit the stack limit.
         </>
       }
       controls={
@@ -210,7 +209,7 @@ export function AddressSpace() {
             <Readout label="Stack frames" value={overflow ? "overflow" : frames.length} color={C.blue} />
             <Readout label="Heap in use" value={`${usedKb} KB`} color={C.orange} />
             <Readout label="Heap holes" value={holes} sub="freed, reusable" />
-            <Readout label="Stack limit" value="8 MB" sub="default on Linux" />
+            <Readout label="Stack limit" value="8 MB" sub="usual on Linux" />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => push("square()  n, r")} disabled={overflow}>
@@ -400,17 +399,17 @@ const STATE_LABEL: Record<PState, string> = { new: "New", ready: "Ready", runnin
 type PEvent = { id: string; label: string; from: PState; to: PState; why: string };
 
 const EVENTS: PEvent[] = [
-  { id: "admit", label: "admit", from: "new", to: "ready", why: "The kernel has built the PCB and address space; the process joins the run queue." },
-  { id: "dispatch", label: "dispatch", from: "ready", to: "running", why: "The scheduler picked it: its registers are loaded onto a core and it runs." },
-  { id: "preempt", label: "timer interrupt", from: "running", to: "ready", why: "Its time slice ran out (or a higher-priority task woke up). It's still runnable, so it goes back to the run queue." },
-  { id: "block", label: "read() / sleep()", from: "running", to: "waiting", why: "It asked for something slow (disk, network, a lock). Instead of spinning, it blocks and leaves the CPU to others." },
-  { id: "wake", label: "I/O done", from: "waiting", to: "ready", why: "The data arrived; an interrupt handler wakes it up. It is runnable again but must wait for a core: Waiting never jumps straight to Running." },
-  { id: "exit", label: "exit()", from: "running", to: "terminated", why: "It exited. Until the parent calls wait() it stays a zombie: just a PCB holding the exit status." },
+  { id: "admit", label: "admit", from: "new", to: "ready", why: "The kernel has set up the PCB and memory. The process joins the line of ready processes (run queue)." },
+  { id: "dispatch", label: "dispatch", from: "ready", to: "running", why: "The scheduler (the part that picks) chose it. Its registers are loaded into a core and it runs." },
+  { id: "preempt", label: "timer interrupt", from: "running", to: "ready", why: "Its turn ran out, or a more important task woke up. It can still run, so it goes back to the line." },
+  { id: "block", label: "read() / sleep()", from: "running", to: "waiting", why: "It asked for something slow (disk, network, a lock). It waits and lets others use the CPU." },
+  { id: "wake", label: "I/O done", from: "waiting", to: "ready", why: "The data arrived and the kernel wakes it. It is ready again but must wait for a core. Waiting never jumps straight to Running." },
+  { id: "exit", label: "exit()", from: "running", to: "terminated", why: "It ended. Until the parent calls wait(), it is a zombie: only a small record with the exit status." },
 ];
 
 export function ProcessStates() {
   const [hist, setHist] = useState<PState[]>(["new"]);
-  const [why, setWhy] = useState("A process is born in New. Fire the events that are legal from its current state and watch it move.");
+  const [why, setWhy] = useState("A process starts in New. Press a button that is allowed now, and watch it move.");
   const cur = hist[hist.length - 1];
   const prev = hist.length > 1 ? hist[hist.length - 2] : cur;
   const visits = (s: PState) => hist.filter((h) => h === s).length;
@@ -428,7 +427,7 @@ export function ProcessStates() {
   return (
     <Figure
       title="The life of a process"
-      caption="Only events that are legal from the current state are enabled. Notice there is no edge from Waiting to Running: a woken process always goes through the run queue."
+      caption="Only the allowed buttons work. There is no arrow from Waiting to Running: a woken process always joins the ready line first."
       controls={
         <div className="flex flex-wrap items-center gap-2">
           {EVENTS.map((e) => (
@@ -450,7 +449,7 @@ export function ProcessStates() {
             variant="ghost"
             onClick={() => {
               setHist(["new"]);
-              setWhy("A process is born in New. Fire the events that are legal from its current state and watch it move.");
+              setWhy("A process starts in New. Press a button that is allowed now, and watch it move.");
             }}
           >
             Reset
@@ -591,16 +590,16 @@ export function ThreadsVsProcesses() {
   const narration =
     !last
       ? mode === "threads"
-        ? "Two threads in ONE process. Each run does counter++ (a global) and mine++ (a local). Click both workers."
-        : "Two processes (a parent and its fork()ed child). Same program, same code: counter++ and mine++. Click both workers."
+        ? "Two threads in ONE process. Each run adds 1 to counter (a global) and to mine (a local). Click both workers."
+        : "Two processes: a parent and the child made by fork(). Same code: each run adds 1 to counter and mine. Click both workers."
       : mode === "threads"
-        ? `Worker ${names[last.w]} incremented the single shared counter: both threads now read ${shared}. But mine is per-thread: it lives on each thread's own stack.`
-        : `Worker ${names[last.w]} incremented ITS copy of counter. A reads ${copy[0]}, B reads ${copy[1]}: after fork() the two address spaces are separate, so writes never leak across.`;
+        ? `Worker ${names[last.w]} added 1 to the one shared counter: both threads now read ${shared}. But mine is private: it lives on each thread's own stack.`
+        : `Worker ${names[last.w]} added 1 to ITS copy of counter. A reads ${copy[0]}, B reads ${copy[1]}: after fork() the memories are separate, so a change never reaches the other one.`;
 
   return (
     <Figure
-      title="Threads share an address space, processes don't"
-      caption="Run the same code as two threads and as two processes. Globals and the heap are shared by threads (convenient, but now you need locks); processes need explicit IPC to share anything."
+      title="Threads share memory, processes don't"
+      caption="Run the same code as two threads and as two processes. Threads share globals and the heap (handy, but you need locks). Processes need IPC to share anything."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">
@@ -635,7 +634,7 @@ export function ThreadsVsProcesses() {
           <div className="pi-pop rounded-2xl border-2 border-zinc-300 p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-zinc-800">
               Process <Chip>PID 4242</Chip>
-              <span className="text-xs font-normal text-zinc-500">one address space, one page table, one fd table</span>
+              <span className="text-xs font-normal text-zinc-500">one memory, one memory map, one list of open files</span>
             </div>
             <PanelTitle>Shared by every thread</PanelTitle>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -669,7 +668,7 @@ export function ThreadsVsProcesses() {
                   <StaticCell label="code (.text)" body="worker()" />
                   <MemCell label="its own counter" value={copy[w]} color={C.violet} flash={fl(w)} />
                   <MemCell label="stack: mine" value={mine[w]} color={w === 0 ? C.blue : C.orange} flash={fl(w)} />
-                  <StaticCell label="open files" body="copy of fd table" />
+                  <StaticCell label="open files" body="copy of the list" />
                 </div>
               </div>
             ))}
@@ -705,7 +704,7 @@ type CsStep = {
 const CS_STEPS: CsStep[] = [
   {
     title: "P1 running",
-    text: () => "P1 runs in user mode. Its live state is in the CPU registers: program counter, stack pointer, general registers, and CR3 (the page-table base).",
+    text: () => "P1 runs in user mode (normal mode for programs). Its registers are in the CPU: program counter, stack pointer, others, and CR3 (points to the memory map).",
     cpu: "p1",
     mode: "user",
     pcb1: "stale",
@@ -715,7 +714,7 @@ const CS_STEPS: CsStep[] = [
   },
   {
     title: "Timer interrupt",
-    text: () => "Tick! The timer interrupt fires. The CPU switches to kernel mode and jumps to the interrupt handler on the kernel stack. P1's user code is frozen mid-instruction stream.",
+    text: () => "Tick! The timer interrupts. The CPU switches to kernel mode and jumps to the kernel code that handles it. P1 is paused.",
     cpu: "p1",
     mode: "kernel",
     pcb1: "stale",
@@ -725,7 +724,7 @@ const CS_STEPS: CsStep[] = [
   },
   {
     title: "Save P1",
-    text: () => "The kernel saves P1's registers into P1's PCB (Linux: task_struct + kernel stack). Without this, P1 could never resume where it was.",
+    text: () => "The kernel saves the registers of P1 in its PCB (Linux: task_struct and kernel stack). Without this, P1 could not continue later.",
     cpu: "p1",
     mode: "kernel",
     pcb1: "saved",
@@ -735,7 +734,7 @@ const CS_STEPS: CsStep[] = [
   },
   {
     title: "Pick next",
-    text: () => "The scheduler chooses the next task from the run queue: P2. (Which one and why is the CPU scheduling lesson.)",
+    text: () => "The scheduler picks the next task from the ready line: P2. (How it chooses is the CPU scheduling lesson.)",
     cpu: "p1",
     mode: "kernel",
     pcb1: "saved",
@@ -747,8 +746,8 @@ const CS_STEPS: CsStep[] = [
     title: "Switch address space",
     text: (thread) =>
       thread
-        ? "P2 is another thread of the SAME process: same page table, so CR3 is left alone. The TLB and caches stay warm. This is the main reason thread switches are cheaper."
-        : "P2 is a different process: load its page-table base into CR3. The old TLB entries are useless now (flushed, or kept apart by PCID tags), and caches are full of P1's data.",
+        ? "P2 is another thread of the SAME process. The memory map is the same, so CR3 stays. The TLB and caches stay useful. This is the main reason thread switches are cheaper."
+        : "P2 is a different process: CR3 now points to its memory map. The old TLB entries no longer help (thrown away, or tagged and kept apart). The caches are full of P1's data.",
     cpu: "mixed",
     mode: "kernel",
     pcb1: "saved",
@@ -758,7 +757,7 @@ const CS_STEPS: CsStep[] = [
   },
   {
     title: "Restore P2",
-    text: () => "Load P2's saved registers from its PCB into the CPU: PC, SP, general registers.",
+    text: () => "Load the saved registers of P2 from its PCB into the CPU.",
     cpu: "p2",
     mode: "kernel",
     pcb1: "saved",
@@ -769,7 +768,7 @@ const CS_STEPS: CsStep[] = [
   {
     title: "Resume P2",
     text: () =>
-      "Return from the interrupt to user mode. P2 continues at exactly the instruction it was stopped at, unaware it was ever paused. Everything in steps 2 to 6 was pure overhead: no user work got done.",
+      "Return to user mode. P2 continues at the exact instruction where it stopped. It never notices the pause. Steps 2 to 6 were pure overhead (cost with no useful work).",
     cpu: "p2",
     mode: "user",
     pcb1: "saved",
@@ -809,7 +808,7 @@ export function ContextSwitch() {
       title="A context switch, register by register"
       caption={
         <>
-          Step through a timer-driven switch from P1 to P2. Then flip the toggle so P2 is a thread of the same process and watch step 5 become (almost)
+          Step through a switch from P1 to P2, started by the timer. Then tick the box so P2 is a thread of the same process. Step 5 becomes almost
           free.
         </>
       }
@@ -831,8 +830,8 @@ export function ContextSwitch() {
               </Chip>
             </span>
           </div>
-          <div key={`cpu-${st.i}-${thread}`} className={ch("cpu") || ch("cr3") ? "pi-pop" : ""}>
-            <RegTable regs={cpuRegs} highlight={ch("cpu") || ch("cr3")} onlyCr3={ch("cr3")} />
+          <div key={`cpu-${st.i}-${thread}`} className={ch("cpu") || (ch("cr3") && !thread) ? "pi-pop" : ""}>
+            <RegTable regs={cpuRegs} highlight={ch("cpu") || (ch("cr3") && !thread)} onlyCr3={ch("cr3")} />
           </div>
           <div className="mt-2 text-[11.5px] text-zinc-500">
             running:{" "}
@@ -840,7 +839,7 @@ export function ContextSwitch() {
           </div>
           {ch("cr3") && (
             <div className="pi-pop mt-2 rounded-lg px-2 py-1 text-[11.5px] font-medium" style={{ background: thread ? "#00b89418" : "#ec464718", color: thread ? "#047857" : C.red }}>
-              {thread ? "CR3 unchanged: TLB stays warm" : "CR3 ← 0x2b000: TLB entries for P1 invalid"}
+              {thread ? "CR3 unchanged: TLB still useful" : "CR3 ← 0x2b000: TLB entries of P1 no longer valid"}
             </div>
           )}
         </div>
@@ -862,7 +861,7 @@ export function ContextSwitch() {
             <div key={`${name}-${st.i}`} className={hl ? "pi-pop" : ""}>
               <RegTable regs={regs} highlight={hl} dim={dim} />
             </div>
-            <div className="mt-2 text-[11px] text-zinc-500">{dim ? "stale: saved at P1's previous switch" : "saved registers, PID, state, open files, page-table pointer…"}</div>
+            <div className="mt-2 text-[11px] text-zinc-500">{dim ? "old values from the last switch" : "saved registers, PID, state, open files, memory map…"}</div>
           </div>
         ))}
       </div>
@@ -923,7 +922,7 @@ function initFork(): ForkSt {
     frames,
     faults: 0,
     copies: 0,
-    msg: "One process, four virtual pages mapped to four physical frames. Call fork().",
+    msg: "One process: four pages, each in its own frame of real memory. Press fork().",
     hot: null,
     exec: false,
   };
@@ -938,7 +937,7 @@ function doFork(s: ForkSt): ForkSt {
     parent: s.parent.map(mark),
     child: s.parent.map(mark),
     frames,
-    msg: "fork(): the child gets a COPY OF THE PAGE TABLE, not of the memory. Both map the same frames, and every writable page is now read-only + copy-on-write. Nothing was copied yet.",
+    msg: "fork(): the child gets a COPY OF THE PAGE TABLE (the list of where pages are), not of the memory. Both use the same frames. Writable pages are now read-only and copy-on-write (COW). No page was copied.",
     hot: null,
   };
 }
@@ -958,9 +957,9 @@ function doWrite(s: ForkSt, who: "parent" | "child", name: string): ForkSt {
   if (pte.writable) {
     frames[pte.frame]!.ver += 1;
     next = pte;
-    msg = `${Who} writes ${name}: the page is privately writable, so the write just happens. No fault, no copy.`;
+    msg = `${Who} writes ${name}: this page is private and writable, so the write happens. No fault, no copy.`;
   } else if (!pte.cow) {
-    return { ...s, msg: `${Who} tries to write ${name}: it's genuinely read-only, so this is a real protection fault (SIGSEGV).`, hot: { who, name } };
+    return { ...s, msg: `${Who} tries to write ${name}: this page is truly read-only, so the process gets a memory error (SIGSEGV).`, hot: { who, name } };
   } else if (frames[pte.frame]!.refs > 1) {
     const free = frames.findIndex((f, i) => f === null && i > 0);
     if (free < 0) return { ...s, msg: "Out of physical frames in this toy. Reset to try again.", hot: null };
@@ -969,12 +968,12 @@ function doWrite(s: ForkSt, who: "parent" | "child", name: string): ForkSt {
     next = { ...pte, frame: free, writable: true, cow: false };
     faults += 1;
     copies += 1;
-    msg = `${Who} writes ${name} → page fault (the page is read-only). The kernel sees it is copy-on-write and shared (refs > 1), copies frame F${pte.frame} into free frame F${free}, maps it writable for the ${who}, and restarts the write. Only this one page was copied.`;
+    msg = `${Who} writes ${name} → page fault (the kernel is called, as the page is read-only). The page is shared (refs, its number of users, is above 1). So the kernel copies frame F${pte.frame} to free frame F${free}, lets the ${who} write there and repeats the write. Only this page was copied.`;
   } else {
     frames[pte.frame]!.ver += 1;
     next = { ...pte, writable: true, cow: false };
     faults += 1;
-    msg = `${Who} writes ${name} → page fault, but F${pte.frame} now has only one owner. No copy needed: the kernel just marks it writable again.`;
+    msg = `${Who} writes ${name} → page fault, but F${pte.frame} now has only one user. No copy needed: the kernel marks it writable again.`;
   }
   const newPt = pt.map((p, i) => (i === idx ? next : p));
   return { ...s, frames, faults, copies, msg, hot: { who, name }, parent: who === "parent" ? newPt : s.parent, child: who === "child" ? newPt : s.child };
@@ -1003,7 +1002,7 @@ function doExec(s: ForkSt): ForkSt {
     child,
     exec: true,
     hot: null,
-    msg: "exec(\"/bin/ls\"): the child throws away its whole address space (dropping its references to the parent's frames) and loads a new program. Thanks to COW, fork+exec copied almost nothing. The parent's pages are writable again on their next write (refs = 1).",
+    msg: "exec(\"/bin/ls\"): the child drops its whole memory, including its use of the parent's frames, and loads a new program. Thanks to COW, fork+exec copied almost nothing. The parent can write those pages again with no copy (refs = 1).",
   };
 }
 
@@ -1043,8 +1042,8 @@ export function ForkCow() {
       title="fork() and copy-on-write"
       caption={
         <>
-          Fork, then make the parent or the child write to a page. Watch which frames get copied, when, and the reference counts on each physical frame.
-          Finish with exec() to see why fork+exec is cheap even for a huge parent.
+          Fork, then let the parent or the child write to a page. Watch which frames are copied, and the “refs” number (users) on each frame. Finish with
+          exec() to see why fork+exec is cheap even for a huge parent.
         </>
       }
       controls={

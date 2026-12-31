@@ -75,8 +75,8 @@ export function BoardingPlay() {
     if (p === 1)
       setMsg(
         <>
-          Passenger 1 has lost their boarding pass and sits in seat <strong>{seat}</strong>
-          {seat === 1 ? " — their own, by luck. Nobody will be disturbed." : "."}
+          Passenger 1 has lost the ticket and sits in seat <strong>{seat}</strong>
+          {seat === 1 ? " — their own, by luck. Everyone else will sit right." : "."}
         </>,
       );
     else if (own) setMsg(<>Passenger {p} finds seat {p} free and sits down.</>);
@@ -90,7 +90,7 @@ export function BoardingPlay() {
       setMsg(
         <>
           Passenger {p} finds seat {p} taken! {mode === "you" ? "You send them to" : "They pick a random free seat:"} seat <strong>{seat}</strong>
-          {seat === 1 ? ", which ends the chaos." : seat === n ? ", which dooms the last passenger." : ", which passes the problem on."}
+          {seat === 1 ? ", which ends the mix-up." : seat === n ? ", so the last passenger loses." : ", which passes the choice on."}
         </>,
       );
   }
@@ -124,13 +124,11 @@ export function BoardingPlay() {
       setMsg(
         happy ? (
           <>
-            <strong>Happy landing.</strong> The last passenger gets seat {n}. Notice which seat stayed free until the end: seat 1 or seat {n}, never anything
-            else.
+            <strong>Happy landing.</strong> The last passenger gets seat {n}. The seat left at the end is always seat 1 or seat {n}.
           </>
         ) : (
           <>
-            <strong>Bad luck.</strong> Seat {n} was taken, so the last passenger gets seat 1, the lost passenger&apos;s seat. The last free seat is always
-            seat 1 or seat {n}.
+            <strong>Bad luck.</strong> Seat {n} was taken, so the last passenger gets seat 1. The seat left at the end is always seat 1 or seat {n}.
           </>
         ),
       );
@@ -204,19 +202,19 @@ export function BoardingPlay() {
   const intro =
     mode === "random" ? (
       <>
-        Passenger 1 has lost their boarding pass and sits in a random seat. Everyone after takes their own seat if it&apos;s free, otherwise a random free
-        seat. Press Play, or step one passenger at a time.
+        Passenger 1 has lost the ticket and sits in a random seat. Each later passenger takes their own seat if it&apos;s free, otherwise a random free
+        seat. Press Play, or go one passenger at a time.
       </>
     ) : (
       <>
-        <strong>You are the chaos.</strong> Choose a seat for passenger 1, and for everyone who later finds their seat taken. Try to find out which choices
-        actually decide the last passenger&apos;s fate.
+        <strong>You choose.</strong> Pick a seat for passenger 1, and for everyone who later finds their seat taken. Which picks decide what the last
+        passenger gets?
       </>
     );
   const prompt = waitingForYou ? (
     <>
-      {next === 1 ? "Choose a seat for passenger 1." : `Passenger ${next} finds seat ${next} taken. Choose a free seat for them.`} Seat 1 ends the chaos for
-      good, seat {n} dooms the last passenger, any other seat just hands the problem to that seat&apos;s owner.
+      {next === 1 ? "Choose a seat for passenger 1." : `Passenger ${next} finds seat ${next} taken. Choose a free seat for them.`} Seat 1 ends the mix-up.
+      Seat {n} makes the last passenger lose. Any other seat passes the choice to its owner.
     </>
   ) : null;
 
@@ -225,9 +223,8 @@ export function BoardingPlay() {
       title="Board the plane"
       caption={
         <>
-          Orange passengers are in someone else&apos;s seat. Watch the chain: every random chooser either picks seat 1 (chaos over), seat {n} (last passenger
-          loses) or some other seat (its owner becomes the next random chooser). In &quot;You choose&quot; mode, try to postpone the decision: you can&apos;t
-          avoid it forever.
+          Orange passengers are in someone else&apos;s seat. A random chooser picks seat 1 (mix-up over), seat {n} (the last passenger loses) or another
+          seat (its owner chooses next). In “You choose” mode, try to put the decision off. You can&apos;t do it forever.
         </>
       }
       controls={
@@ -380,7 +377,7 @@ export function BoardingPlay() {
         items={[
           { label: "In own seat", color: OWN, shape: "dot" },
           { label: "In someone else's seat", color: CHAOS, shape: "dot" },
-          { label: "Seat 1: ends the chaos", color: HAPPY, shape: "box" },
+          { label: "Seat 1: ends the mix-up", color: HAPPY, shape: "box" },
           { label: `Seat ${n}: the last passenger's`, color: SAD, shape: "box" },
         ]}
       />
@@ -464,9 +461,8 @@ export function FlightSimulator() {
       title="Run 10,000 flights"
       caption={
         <>
-          Slide n anywhere from 2 to 200: the success rate always heads to 50%. The middle chart shows <em>which</em> seat was left for the last passenger:
-          only ever seat 1 or seat n. The bottom chart shows how often passenger k is displaced: almost never early on, then a sharp rise to exactly 1/2 at
-          the end, matching <span className="font-mono">1/(n − k + 2)</span>.
+          Set n from 2 to 200: with many flights, the win rate gets close to 50%. The bars under “The last free seat was…” show only seat 1 or seat n.
+          The bottom chart shows how often passenger k finds their seat taken. It is rare early on and climbs to about 1/2 at the end. It follows <span className="font-mono">1/(n − k + 2)</span>.
         </>
       }
       controls={
@@ -521,7 +517,7 @@ export function FlightSimulator() {
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">The last free seat was…</div>
           <div className="space-y-2.5">
             {[
-              { label: "seat 1", v: sim.happy, color: HAPPY, note: "last passenger happy" },
+              { label: "seat 1", v: sim.happy, color: HAPPY, note: "last passenger wins" },
               { label: `seat ${n}`, v: sad, color: SAD, note: "last passenger loses" },
               { label: "any other seat", v: 0, color: C.faint, note: "never happens" },
             ].map((r) => (
@@ -653,8 +649,8 @@ export function ProbabilityTree() {
 
   let story: ReactNode = (
     <>
-      Every root-to-leaf path is one way the boarding can unfold, labeled with the probability of each random choice. Click a leaf to read its story and
-      see its mirror twin.
+      Each path from left to right is one way the boarding can go, with the chance of each random pick. Click a green or red end to read it and see its
+      mirror twin.
     </>
   );
   if (selLeaf) {
@@ -672,7 +668,7 @@ export function ProbabilityTree() {
       <>
         {parts.join(", then ")}. Probability {path.map((t) => ftxt(t.edge)).join(" × ")} = <strong>{ftxt(selLeaf.prob)}</strong>.{" "}
         {selLeaf.leaf === "happy" ? "Seat 1 was taken first, so the last passenger gets their seat." : `Seat ${n} was taken first, so the last passenger loses.`}{" "}
-        Its twin (same choices, but seat {selLeaf.leaf === "happy" ? n : 1} at the end) has exactly the same probability.
+        Its twin (same picks, but seat {selLeaf.leaf === "happy" ? n : 1} at the end) has exactly the same chance.
       </>
     );
   }
@@ -682,8 +678,8 @@ export function ProbabilityTree() {
       title="Every possible flight, exactly"
       caption={
         <>
-          The tree lists every chain of random choices for small n. Green leaves (seat 1 chosen) and red leaves (seat n chosen) come in mirror pairs with
-          identical probabilities, so each color sums to exactly 1/2. That pairing is the whole proof.
+          The tree shows every chain of random picks for a small plane. Green ends (seat 1 picked) and red ends (seat n picked) come in mirror pairs
+          with equal chances. So each colour adds up to 1/2. That pairing is the whole proof.
         </>
       }
       controls={
@@ -699,7 +695,7 @@ export function ProbabilityTree() {
               options={[3, 4, 5, 6].map((v) => ({ value: v, label: String(v) }))}
             />
             <Readouts cols={3}>
-              <Readout label="Leaves" value={tree.leaves} sub={`2^${n - 1}`} />
+              <Readout label="Ends" value={tree.leaves} sub={`2^${n - 1}`} />
               <Readout label="P(last happy)" value={ftxt(happy)} color={HAPPY} />
               <Readout label="P(last loses)" value={ftxt(sad)} color={SAD} />
             </Readouts>
@@ -771,7 +767,8 @@ export function ProbabilityTree() {
         </div>
       </div>
       <p className="mt-2 text-[12.5px] text-zinc-500">
-        Node P<em>k</em> = passenger k choosing at random; edge label s<em>j</em> · p = takes seat j with probability p. Leaf numbers are path probabilities.
+        A circle P<em>k</em> is passenger k choosing at random. A line label s<em>j</em> · p means: takes seat j with chance p. The number at an end is the chance of that
+        whole path.
       </p>
     </Figure>
   );

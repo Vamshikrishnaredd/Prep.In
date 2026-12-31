@@ -204,18 +204,18 @@ export function PatternRace() {
   const ymax = Math.max(0.3, ...h0, ...h1, ...pmfs[0], ...pmfs[1]) * 1.1;
 
   const narration = !lanes[0] && !lanes[1]
-    ? `Two coins, two goals: the orange lane flips until it sees ${pats[0]}, the blue lane until it sees ${pats[1]}. Press "New race" and watch, or run thousands at once.`
+    ? `Two players, two coins. Orange flips until it sees ${pats[0]}, blue until it sees ${pats[1]}. Press "New race" to watch, or run thousands at once.`
     : bothDone
-      ? `Finished: ${pats[0]} took ${lanes[0].length} flips, ${pats[1]} took ${lanes[1].length}. One race proves nothing: run a thousand and compare the means (${E0} vs ${E1}). ${waits[0].length.toLocaleString("en-US")} races recorded so far.`
+      ? `Finished: ${pats[0]} took ${lanes[0].length} flips, ${pats[1]} took ${lanes[1].length}. One race says little. Run 1,000 and compare the averages (theory: ${E0} and ${E1}). ${waits[0].length.toLocaleString("en-US")} races recorded so far.`
       : `Flipping… ${pats[0]}: ${lanes[0].length} flips${done[0] ? " (done)" : ""}; ${pats[1]}: ${lanes[1].length} flips${done[1] ? " (done)" : ""}.`;
 
   return (
     <Figure
-      title="Race: waiting for one pattern vs another"
+      title="Race: who waits longer?"
       caption={
         <>
-          Each lane flips its own fair coin until its pattern appears. Every pattern of length k has the same chance, 1/2^k, of appearing at any given spot,
-          yet the waiting times differ: the histograms settle on different shapes and the running means on {E0} vs {E1}.
+          Each player flips their own fair coin until the pattern appears. Two patterns of the same length are equally likely at any one place. Yet their
+          waits differ. The bars show how often each wait happened, and the averages move towards {E0} and {E1}.
         </>
       }
       controls={
@@ -241,10 +241,10 @@ export function PatternRace() {
             </div>
           </div>
           <Readouts cols={4}>
-            <Readout label={`Mean wait ${pats[0]}`} value={m0 === null ? "—" : m0.toFixed(2)} color={C.orange} sub={`theory ${E0}`} />
-            <Readout label={`Mean wait ${pats[1]}`} value={m1 === null ? "—" : m1.toFixed(2)} color={C.blue} sub={`theory ${E1}`} />
-            <Readout label={`SD of wait ${pats[0]}`} value={sd(waits[0])} color={C.orange} sub={`theory ${sds[0].toFixed(2)}`} />
-            <Readout label={`SD of wait ${pats[1]}`} value={sd(waits[1])} color={C.blue} sub={`theory ${sds[1].toFixed(2)}`} />
+            <Readout label={`Average wait ${pats[0]}`} value={m0 === null ? "—" : m0.toFixed(2)} color={C.orange} sub={`theory ${E0}`} />
+            <Readout label={`Average wait ${pats[1]}`} value={m1 === null ? "—" : m1.toFixed(2)} color={C.blue} sub={`theory ${E1}`} />
+            <Readout label={`Spread (SD) ${pats[0]}`} value={sd(waits[0])} color={C.orange} sub={`theory ${sds[0].toFixed(2)}`} />
+            <Readout label={`Spread (SD) ${pats[1]}`} value={sd(waits[1])} color={C.blue} sub={`theory ${sds[1].toFixed(2)}`} />
           </Readouts>
           <RunButtons counts={[100, 1000, 10000]} onRun={bulk} onReset={() => setWaits([[], []])} noun={(n) => (n === 1 ? "race" : "races")} />
         </div>
@@ -285,7 +285,7 @@ export function PatternRace() {
           xTicks={[2, 4, 6, 8, 10, 14, 20, 25, 30]}
           formatY={(v) => `${(v * 100).toFixed(0)}%`}
           xLabel="flips until the pattern first appears"
-          ariaLabel="Histograms of waiting times for the two patterns with theoretical distributions"
+          ariaLabel="Bar charts of how long each pattern took, with the theory drawn as lines"
         >
           {(s) => (
             <>
@@ -305,7 +305,7 @@ export function PatternRace() {
             { label: `${pats[0]} theory`, color: C.orange, dash: true },
             { label: `${pats[1]} simulated`, color: C.blue, shape: "box" },
             { label: `${pats[1]} theory`, color: C.blue },
-            { label: "dotted lines: means", color: C.muted, dash: true },
+            { label: "dotted lines: averages", color: C.muted, dash: true },
           ]}
         />
       </div>
@@ -385,12 +385,11 @@ export function MarkovChain() {
 
   return (
     <Figure
-      title="The Markov chain behind the pattern"
+      title="The squares you move between (a Markov chain)"
       caption={
         <>
-          States record how much of the pattern you currently hold. Forward arrows extend the match; the other coin face sends you back to the longest
-          prefix that is still a suffix of what you&apos;ve seen (the KMP failure rule). Flip the coin to walk the token; then iterate the first-step
-          equations and watch the expected values climb to the exact solution.
+          Each circle is a state: how much of the pattern you hold. A right toss moves you forward. A wrong toss keeps you here or sends you back. Flip
+          to move the dot. Then repeat the equations and watch the E numbers climb to the exact answer.
         </>
       }
       controls={
@@ -401,30 +400,30 @@ export function MarkovChain() {
               Flip
             </Button>
             <Button variant="primary" onClick={() => setPlaying(!playing)}>
-              {playing ? "Pause walk" : "Auto-walk"}
+              {playing ? "Pause" : "Auto-flip"}
             </Button>
             <div className="flex-1" />
             <Button onClick={iterate} disabled={iterating}>
-              Iterate equations once
+              Use equations once
             </Button>
             <Button variant="primary" onClick={() => setIterating(!iterating)}>
-              {iterating ? "Pause" : "Solve by iteration"}
+              {iterating ? "Pause" : "Repeat until solved"}
             </Button>
             <Button variant="ghost" onClick={() => reset()}>
               Reset
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="Current state" value={stateName(pat, state)} />
-            <Readout label="Flips this run" value={flips.length} />
-            <Readout label="Completed runs" value={finishes.length} sub={meanFinish === null ? "" : `mean ${meanFinish.toFixed(2)}`} />
-            <Readout label={`E[flips to ${pat}]`} value={exact[0].toFixed(0)} color={C.violet} sub={`iteration ${iter.length - 1}: ${cur[0].toFixed(2)}`} />
+            <Readout label="State now" value={stateName(pat, state)} />
+            <Readout label="Flips this game" value={flips.length} />
+            <Readout label="Games done" value={finishes.length} sub={meanFinish === null ? "" : `average ${meanFinish.toFixed(2)}`} />
+            <Readout label={`Average flips to ${pat}`} value={exact[0].toFixed(0)} color={C.violet} sub={`round ${iter.length - 1}: ${cur[0].toFixed(2)}`} />
           </Readouts>
         </div>
       }
     >
       <div className="overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full min-w-[30rem]" role="img" aria-label={`State diagram for waiting until ${pat}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full min-w-[30rem]" role="img" aria-label={`Diagram of states while waiting for ${pat}`}>
           <defs>
             <marker id="mc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0L10,5L0,10z" fill={C.muted} />
@@ -500,14 +499,14 @@ export function MarkovChain() {
         </svg>
       </div>
       <div className="mt-2 flex min-h-8 flex-wrap items-center gap-1">
-        <span className="mr-1 text-[12px] text-zinc-500">This run:</span>
+        <span className="mr-1 text-[12px] text-zinc-500">This game:</span>
         {flips.split("").map((c, i) => (
           <CoinChip key={i} c={c as Coin} fresh={i === flips.length - 1} hit={state === L && i >= flips.length - L} />
         ))}
       </div>
       <div className="mt-3 grid gap-4 md:grid-cols-[1.2fr_1fr]">
         <div className="rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">First-step equations (E = expected flips still needed)</div>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">One equation per state (E = average flips still needed)</div>
           {Array.from({ length: L }, (_, s) => {
             const term = (t: number) => (t === L ? "0" : `E_{${texState(pat, t)}}`);
             return (
@@ -518,7 +517,7 @@ export function MarkovChain() {
             );
           })}
         </div>
-        <Plot x={[0, Math.max(20, iter.length)]} y={[0, exact[0] * 1.15]} height={170} xLabel="iteration" yLabel={`E from ∅`} ariaLabel="Convergence of the value iteration">
+        <Plot x={[0, Math.max(20, iter.length)]} y={[0, exact[0] * 1.15]} height={170} xLabel="round" yLabel={`E from ∅`} ariaLabel="The average from the start climbing to the exact answer">
           {(s) => (
             <>
               <HLine s={s} y={exact[0]} color={C.violet} />
@@ -563,10 +562,9 @@ export function SelfOverlap() {
       title="Slide the pattern over itself"
       caption={
         <>
-          Click coins to flip them, add or remove positions. Each row shifts the pattern right by one; a green row means the pattern&apos;s tail equals its
-          own head over that overlap, and adds 2^(overlap length) to the expected wait: <strong>E = Σ 2^k over all self-overlaps of length k</strong> (the
-          full pattern always counts). Why overlaps slow you down: every length-L pattern occurs at the same long-run rate, 1 per 2^L positions, but a
-          self-overlapping pattern&apos;s occurrences come in clumps (HHHH contains HHH twice), so the gaps between clumps must be longer.
+          Click a coin to change it, or add and remove coins. Each row slides the pattern to the right. A green row means the end of the pattern reads the
+          same as its start. It adds 2^(number of matching letters) to the wait: <strong>E = sum of 2^k over all self-overlaps</strong>. The full pattern
+          always counts.
         </>
       }
       controls={
@@ -594,8 +592,8 @@ export function SelfOverlap() {
           </div>
           <Readouts cols={3}>
             <Readout label={`E[flips until ${p}]`} value={E} color={C.violet} />
-            <Readout label="Simulated mean" value={simMean === null ? "—" : simMean.toFixed(2)} sub={`${sim.length.toLocaleString("en-US")} runs`} />
-            <Readout label="Without overlaps it'd be" value={2 ** L} sub={`2^${L}`} />
+            <Readout label="Simulated average" value={simMean === null ? "—" : simMean.toFixed(2)} sub={`${sim.length.toLocaleString("en-US")} runs`} />
+            <Readout label="With no shorter overlap" value={2 ** L} sub={`2^${L}`} />
           </Readouts>
           <RunButtons counts={[1000, 10000]} onRun={(n) => setSim([...sim, ...Array.from({ length: n }, () => waitTime(p))].slice(-50000))} onReset={() => setSim([])} verb="Simulate" noun={() => "runs"} />
         </div>
@@ -722,12 +720,11 @@ export function PenneyGame() {
 
   return (
     <Figure
-      title="Penney's game: second player always wins"
+      title="Penney's game: the second player has the edge"
       caption={
         <>
-          You choose a 3-flip pattern; the opponent answers with the rule <strong>(not middle) + your first two</strong>. Both watch one shared sequence and
-          whoever&apos;s pattern shows up first wins. Every choice you make is beaten at least 2 to 1. The matrix shows P(column pattern appears before row
-          pattern): there is no &quot;best&quot; pattern, the relation is non-transitive like rock-paper-scissors.
+          You choose 3 letters. The opponent answers with <strong>(not your middle) + your first two</strong>. Both watch one coin, and the pattern that
+          shows up first wins. Whatever you choose, the opponent wins at least 2 times for each of yours. No pattern is best.
         </>
       }
       controls={
@@ -755,7 +752,7 @@ export function PenneyGame() {
               Race once (animated)
             </Button>
             <div className="flex-1" />
-            <Toggle label="Show matrix" checked={showMatrix} onChange={setShowMatrix} />
+            <Toggle label="Show table" checked={showMatrix} onChange={setShowMatrix} />
           </div>
           <RunButtons counts={[100, 1000, 10000]} onRun={bulk} onReset={() => setScore([0, 0])} verb="Race" noun={() => "times"} />
         </div>
@@ -800,7 +797,7 @@ export function PenneyGame() {
             <table className="border-separate border-spacing-0.5 font-mono text-[11px]">
               <thead>
                 <tr>
-                  <th className="px-1 text-[9px] font-normal text-zinc-400">row vs col</th>
+                  <th className="px-1 text-[9px] font-normal text-zinc-400">row, column</th>
                   {P3.map((b) => (
                     <th key={b} className={`px-1 font-semibold ${b === theirs ? "text-amber-700" : "text-zinc-500"}`}>
                       {b}
@@ -832,7 +829,7 @@ export function PenneyGame() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-1 max-w-[22rem] text-[11px] text-zinc-500">Cell = P(column appears before row). Blue: column favored. Your row is highlighted; the outlined cell is the opponent&apos;s answer.</p>
+            <p className="mt-1 max-w-[22rem] text-[11px] text-zinc-500">Each cell is the chance that the column pattern appears before the row pattern. Blue: the column is ahead. Your row is marked. The outlined cell is the opponent&apos;s answer.</p>
           </div>
         )}
       </div>

@@ -182,12 +182,12 @@ const CLASSIC: Job[] = [
 const ALGO_LABEL: Record<Algo, string> = { fcfs: "FCFS", sjf: "SJF", srtf: "SRTF", rr: "Round robin", prio: "Priority", "prio-p": "Priority (preemptive)" };
 
 const ALGO_TEXT: Record<Algo, string> = {
-  fcfs: "First come, first served: run jobs in arrival order, each to completion. Simple and fair in order, but one long job makes everyone behind it wait.",
-  sjf: "Shortest job first (non-preemptive): whenever the CPU frees up, run the waiting job with the smallest burst. Optimal average waiting time among non-preemptive schedules, but it needs to know burst lengths.",
-  srtf: "Shortest remaining time first: SJF with preemption. A newly arrived job with less remaining work than the running one takes the CPU immediately. Optimal average waiting time overall.",
-  rr: "Round robin: a FIFO queue; each job runs for at most one quantum, then goes to the back. Great response time and no starvation; turnaround suffers when the quantum is small.",
-  prio: "Priority (non-preemptive): run the waiting job with the best priority (lower number = more important) to completion.",
-  "prio-p": "Priority (preemptive): a more important arrival kicks out the running job at once. Low-priority jobs can starve.",
+  fcfs: "First come, first served: jobs run in the order they arrive, each until it is done. Simple, but one long job makes everyone behind it wait.",
+  sjf: "Shortest job first (no interrupting): when the core is free, run the waiting job with the smallest burst. It gives the lowest average wait if all jobs arrive together, but it must know the bursts.",
+  srtf: "Shortest remaining time first: SJF that can interrupt. A new job with less work than what is left of the running one takes the core at once. It gives the lowest average wait if switching is free.",
+  rr: "Round robin: jobs stand in one line. Each runs for at most one quantum, then goes to the back. Every job gets a turn soon, but jobs often finish later.",
+  prio: "Priority (no interrupting): run the most important waiting job (lower number = more important) until it is done.",
+  "prio-p": "Priority (can interrupt): a more important new job takes the core at once. Unimportant jobs can wait for ever (starve).",
 };
 
 function keyLabel(algo: Algo, i: number, jobs: readonly Job[], snap: Snapshot): string {
@@ -265,11 +265,11 @@ export function SchedulerLab() {
 
   return (
     <Figure
-      title="Scheduler lab: edit jobs, pick a policy, watch the Gantt chart"
+      title="Scheduler lab: change the jobs, pick a policy, watch the time chart"
       caption={
         <>
-          Edit arrival, burst and priority (lower number = more important). Press <strong>Play</strong> to watch the schedule unfold with the ready queue
-          at each instant, or drag the time slider. The bars on the right compare the average waiting time of every policy on <em>your</em> jobs.
+          Change arrival, burst and priority (lower number = more important). Press <strong>Play</strong> to watch who runs and who waits, or drag the
+          time slider. The small bars compare the average waiting time of every policy on <em>your</em> jobs.
         </>
       }
       controls={
@@ -408,7 +408,7 @@ export function SchedulerLab() {
           <div className="mt-3 rounded-xl bg-zinc-50 px-3 py-2.5 ring-1 ring-zinc-200">
             {atEnd ? (
               <div className="text-[13px] text-zinc-700">
-                All jobs done at <strong>t = {total}</strong>. Press Play to watch the ready queue evolve, or drag the time slider.
+                All jobs done at <strong>t = {total}</strong>. Press Play to watch the waiting line, or drag the time slider.
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -423,7 +423,7 @@ export function SchedulerLab() {
                   </Chip>
                 )}
                 <span className="text-zinc-400">|</span>
-                <span className="text-zinc-600">{algo === "rr" ? "Ready queue (front → back):" : "Waiting (best first):"}</span>
+                <span className="text-zinc-600">{algo === "rr" ? "Line of waiting jobs (front → back):" : "Waiting (next first):"}</span>
                 {snap.ready.length === 0 && <span className="text-zinc-400">empty</span>}
                 {snap.ready.map((i) => (
                   <Chip key={i} color={jobColor(jobs[i].id)}>
@@ -434,7 +434,7 @@ export function SchedulerLab() {
             )}
           </div>
           <div className="mt-4">
-            <PanelTitle>Per job: hatched = waiting, solid = running, ▼ = arrival</PanelTitle>
+            <PanelTitle>Per job: striped = waiting, solid = running, ▼ = arrival</PanelTitle>
             <JobTimeline rows={toRows(sim, jobs, (i) => (atEnd || (sim.stats[i].completion >= 0 && sim.stats[i].completion <= cur) ? `wait ${sim.stats[i].waiting}` : ""))} total={total} cursor={cur} />
           </div>
         </div>
@@ -465,7 +465,7 @@ export function SchedulerLab() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11.5px] leading-snug text-zinc-500">★ = lowest. SRTF always ties or wins on average waiting; it pays for it with preemptions and needs to know the future.</p>
+          <p className="mt-2 text-[11.5px] leading-snug text-zinc-500">★ = lowest. SRTF always ties or wins on average waiting here, where switching is free. It interrupts more and must know the bursts.</p>
         </div>
       </div>
     </Figure>
@@ -500,21 +500,21 @@ export function ConvoyEffect() {
 
   const story =
     late && rival === "sjf"
-      ? `The long job starts at t = 0 before the short ones exist. Non-preemptive SJF can't take the CPU back, so it is just as stuck as FCFS (avg wait ${fmt(b.avgWait, 1)}). Switch to SRTF.`
+      ? `The long job starts at t = 0 before the short ones exist. SJF cannot take the core back, so it is as stuck as FCFS (avg wait ${fmt(b.avgWait, 1)}). Switch to SRTF.`
       : b.avgWait < a.avgWait
-        ? `FCFS makes ${nShort} short job${nShort > 1 ? "s" : ""} queue behind one ${longBurst}-unit job: average wait ${fmt(a.avgWait, 1)}. ${rivalName} lets them slip ahead: ${fmt(b.avgWait, 1)}, ${fmt(a.avgWait / Math.max(b.avgWait, 1e-9), 1)}× better. The long job only loses a little.`
+        ? `FCFS makes ${nShort} short job${nShort > 1 ? "s" : ""} queue behind one ${longBurst}-unit job: average wait ${fmt(a.avgWait, 1)}. ${rivalName} lets them slip ahead: ${fmt(b.avgWait, 1)}, ${fmt(a.avgWait / Math.max(b.avgWait, 1e-9), 1)}× better. The long job waits longer instead.`
         : `Here ${rivalName} doesn't help: avg wait ${fmt(b.avgWait, 1)} vs ${fmt(a.avgWait, 1)}.`;
 
   return (
     <Figure
-      title="The convoy effect: short jobs stuck behind a truck"
-      caption="All jobs are ready at the start, with the long one first in line. Make the long job longer and add short ones: FCFS waiting explodes. Then delay the short jobs by one tick to see why non-preemptive SJF isn't enough."
+      title="The convoy effect: short jobs stuck behind a long one"
+      caption="At the start all jobs are ready, and the long one is first in line. Make it longer or add short jobs, and FCFS waiting grows fast. Then let the short jobs arrive one time unit late to see why plain SJF is not enough."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="Long job burst" value={longBurst} min={6} max={40} step={1} onChange={setLong} />
+            <Slider label="Long job: burst" value={longBurst} min={6} max={40} step={1} onChange={setLong} />
             <Slider label="Number of short jobs" value={nShort} min={1} max={5} step={1} onChange={setN} />
-            <Slider label="Short job burst" value={shortBurst} min={1} max={5} step={1} onChange={setShort} />
+            <Slider label="Short job: burst" value={shortBurst} min={1} max={5} step={1} onChange={setShort} />
           </ControlGrid>
           <div className="flex flex-wrap items-end gap-4">
             <Segmented
@@ -593,21 +593,21 @@ export function StarvationAging() {
 
   const story =
     load < 1 && !aging
-      ? `The high-priority stream only uses ${Math.round(load * 100)}% of the CPU, so the low-priority job gets the leftover slots and finishes at t = ${low.completion}. Starvation needs sustained overload.`
+      ? `The important jobs use only ${Math.round(load * 100)}% of the core. The unimportant job gets the gaps and finishes at t = ${low.completion}. Starvation needs a core that is never free.`
       : !aging
-        ? `The high-priority stream keeps the CPU 100% busy, so the priority-${LOW_PRI} job waits ${low.waiting} ticks: it runs only when the stream ends at t = ${STREAM_END}. In a real system the stream never ends: that is starvation.`
+        ? `The important jobs keep the core 100% busy. The priority-${LOW_PRI} job waits ${low.waiting} ticks (time units) and runs only when they stop at t = ${STREAM_END}. If they never stopped, it would never run: that is starvation.`
         : firstRun < (LOW_PRI - 1) * k
-          ? `The stream leaves idle slots, so the low job first runs at t = ${firstRun}, before aging even matters, and finishes at t = ${low.completion}.`
-          : `Aging: every ${k} ticks spent waiting improve the job's priority by 1. After ${(LOW_PRI - 1) * k} ticks it ties the stream's priority 1; as the oldest job it wins the tie and finishes at t = ${low.completion} (waited ${low.waiting}).`;
+          ? `The important jobs leave gaps. So the low job first runs at t = ${firstRun}, before aging matters, and finishes at t = ${low.completion}.`
+          : `Aging: each ${k} ticks of waiting make the job one step more important. After ${(LOW_PRI - 1) * k} ticks it reaches priority 1. It is the oldest job, so it wins the tie. It finishes at t = ${low.completion} (waited ${low.waiting}).`;
 
   return (
     <Figure
       title="Starvation, and aging as the cure"
-      caption="Preemptive priority scheduling. A low-priority job (priority 5) arrives at t = 0 alongside a stream of short priority-1 jobs. Turn on aging and change how fast priority improves; slow the stream down to see that starvation needs a saturated CPU."
+      caption="Priority scheduling that can interrupt. An unimportant job (priority 5) arrives at t = 0, with a stream of short priority-1 jobs. Turn on aging and change how fast it works. Slow the stream down to see that starvation needs a core that is never free."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="High-priority job every" value={every} min={2} max={4} step={1} onChange={setEvery} format={(v) => `${v} ticks`} hint={`stream load ${Math.round(load * 100)}%`} />
+            <Slider label="Important job every" value={every} min={2} max={4} step={1} onChange={setEvery} format={(v) => `${v} ticks`} hint={`they need ${Math.round(load * 100)}% of the core`} />
             <div className="flex items-center">
               <Toggle label="Aging" checked={aging} onChange={setAging} />
             </div>
@@ -616,7 +616,7 @@ export function StarvationAging() {
           <Readouts cols={3}>
             <Readout label="Low job waited" value={low.waiting} color={C.orange} />
             <Readout label="Low job finished at" value={`t = ${low.completion}`} />
-            <Readout label="Stream avg wait" value={fmt(sim.stats.slice(1).reduce((a, s) => a + s.waiting, 0) / Math.max(1, jobs.length - 1), 2)} color={C.blue} />
+            <Readout label="Important jobs: avg wait" value={fmt(sim.stats.slice(1).reduce((a, s) => a + s.waiting, 0) / Math.max(1, jobs.length - 1), 2)} color={C.blue} />
           </Readouts>
         </div>
       }
@@ -634,13 +634,13 @@ export function StarvationAging() {
           formatY={(v) => String(-v)}
           xLabel="time"
           yLabel="priority"
-          ariaLabel="Effective priority of the low-priority job over time"
+          ariaLabel="Current priority of the unimportant job over time"
         >
           {(s) => (
             <>
               <HLine s={s} y={-1} color={C.blue} dash="6 4" width={1.5} />
               <Label s={s} x={total} y={-1} dx={-4} dy={-6} anchor="end" color={C.blue} size={11}>
-                stream priority 1
+                important jobs: 1
               </Label>
               <Polyline s={s} points={stepPts} color={C.orange} width={2.5} />
               {low.completion > 0 && <VLine s={s} x={low.completion} color={C.orange} dash="3 3" />}
@@ -651,8 +651,8 @@ export function StarvationAging() {
         <Legend
           className="mt-1"
           items={[
-            { label: "low job's effective priority (1 = most important)", color: C.orange },
-            { label: "stream's priority", color: C.blue, dash: true },
+            { label: "low job's priority now (1 = most important)", color: C.orange },
+            { label: "important jobs' priority", color: C.blue, dash: true },
           ]}
         />
       </div>
@@ -671,7 +671,8 @@ export function QuantumTradeoff() {
   const [s, setS] = useState(0.5);
   const [n, setN] = useState(5);
   const eff = q / (q + s);
-  const resp = (n - 1) * (q + s);
+  // the other n - 1 jobs run for q each, with a switch before every one of them and one more before me
+  const resp = (n - 1) * q + n * s;
   const segs = useMemo(() => {
     const out: GanttSeg[] = [];
     let t = 0;
@@ -692,25 +693,25 @@ export function QuantumTradeoff() {
 
   const story =
     eff < 0.8
-      ? `Quantum ${q} ms with ${s} ms switches: ${Math.round((1 - eff) * 100)}% of the CPU goes to switching, not work. Look at all the black slivers.`
+      ? `Quantum ${q} ms with ${s} ms switches: ${Math.round((1 - eff) * 100)}% of the time goes to switching, not work. Look at all the black slivers.`
       : resp > 100
-        ? `Overhead is only ${fmt((1 - eff) * 100, 1)}%, but with ${n} runnable jobs you may wait ${fmt(resp, 0)} ms for your next turn: typing would feel laggy. Long quanta drift toward FCFS.`
-        : `A sweet spot: ${fmt((1 - eff) * 100, 1)}% overhead and at most ${fmt(resp, 0)} ms until each job runs again.`;
+        ? `Only ${fmt((1 - eff) * 100, 1)}% is wasted, but with ${n} ready jobs you may wait ${fmt(resp, 0)} ms for your next turn. Typing would feel slow. Long quanta act more like FCFS.`
+        : `A good balance: ${fmt((1 - eff) * 100, 1)}% of the time is wasted, and each job runs again after about ${fmt(resp, 0)} ms.`;
 
   return (
     <Figure
-      title="Choosing the quantum: overhead vs responsiveness"
-      caption="Every quantum ends with a context switch that does no useful work. Small quanta mean snappy response but more overhead; large quanta waste little but make jobs wait longer for their turn. Real kernels switch in microseconds and use quanta of milliseconds."
+      title="Choosing the quantum: wasted time or a quick next turn"
+      caption="Every quantum ends with a context switch, which does no useful work. A small quantum gives a quick next turn but wastes more. A large one wastes little, but jobs wait longer. Real systems switch in microseconds and use quanta of milliseconds."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider label="Quantum q" value={q} min={1} max={50} step={1} onChange={setQ} format={(v) => `${v} ms`} />
             <Slider label="Context-switch cost s" value={s} min={0.1} max={3} step={0.1} onChange={setS} format={(v) => `${fmt(v, 1)} ms`} hint="exaggerated so you can see it" />
-            <Slider label="Runnable jobs n" value={n} min={2} max={10} step={1} onChange={setN} />
+            <Slider label="Ready jobs n" value={n} min={2} max={10} step={1} onChange={setN} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="CPU doing real work" value={`${fmt(eff * 100, 1)}%`} sub="q / (q + s)" color={C.green} />
-            <Readout label="Worst wait for next turn" value={`${fmt(resp, 1)} ms`} sub="(n − 1)(q + s)" color={C.orange} />
+            <Readout label="Time doing real work" value={`${fmt(eff * 100, 1)}%`} sub="q / (q + s)" color={C.green} />
+            <Readout label="Worst wait for next turn" value={`${fmt(resp, 1)} ms`} sub="(n − 1)·q + n·s" color={C.orange} />
             <Readout label="Switch time in 60 ms" value={`${fmt(lost, 1)} ms`} />
           </Readouts>
         </div>
@@ -722,7 +723,7 @@ export function QuantumTradeoff() {
         <GanttBar segs={segs} total={WINDOW} height={34} />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <Plot x={[1, 50]} y={[0, 1]} height={230} xLabel="quantum q (ms)" yLabel="useful CPU fraction" ariaLabel="CPU efficiency as a function of quantum">
+        <Plot x={[1, 50]} y={[0, 1]} height={230} xLabel="quantum q (ms)" yLabel="share of useful time" ariaLabel="Share of useful time for each quantum size">
           {(sc) => (
             <>
               <Polyline s={sc} points={Array.from({ length: 50 }, (_, i) => [i + 1, (i + 1) / (i + 1 + s)] as [number, number])} color={C.green} width={2.5} />
@@ -731,13 +732,13 @@ export function QuantumTradeoff() {
             </>
           )}
         </Plot>
-        <Plot x={[1, 50]} y={[0, Math.max(60, 9 * 53.1)]} height={230} xLabel="quantum q (ms)" yLabel="worst wait (ms)" ariaLabel="Worst-case wait for the next turn as a function of quantum">
+        <Plot x={[1, 50]} y={[0, 9 * 50 + 10 * 3.1]} height={230} xLabel="quantum q (ms)" yLabel="worst wait (ms)" ariaLabel="Longest wait for the next turn for each quantum size">
           {(sc) => (
             <>
-              <Polyline s={sc} points={Array.from({ length: 50 }, (_, i) => [i + 1, (n - 1) * (i + 1 + s)] as [number, number])} color={C.orange} width={2.5} />
+              <Polyline s={sc} points={Array.from({ length: 50 }, (_, i) => [i + 1, (n - 1) * (i + 1) + n * s] as [number, number])} color={C.orange} width={2.5} />
               <HLine s={sc} y={100} color={C.red} dash="5 4" />
               <Label s={sc} x={2} y={100} dy={-6} color={C.red} size={11}>
-                ~100 ms: humans notice lag
+                ~100 ms: people notice
               </Label>
               <VLine s={sc} x={q} color={C.ink} dash="3 3" />
               <Dot s={sc} x={q} y={resp} color={C.orange} r={6} />

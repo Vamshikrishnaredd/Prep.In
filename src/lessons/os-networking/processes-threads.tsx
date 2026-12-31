@@ -1,107 +1,349 @@
 import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, SubHeading } from "@/components/lesson/blocks";
 import { CodeBlock } from "@/components/lesson/code-block";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { AddressSpace, ContextSwitch, ForkCow, ProcessStates, ThreadsVsProcesses } from "./widgets/processes-threads";
+
+/** Left: one kitchen, two cooks, one jar with 8. Right: two kitchens, one cook and one jar with 9 in each. */
+function KitchensPicture() {
+  return (
+    <svg
+      viewBox="0 0 260 150"
+      className="h-auto w-full max-w-sm"
+      role="img"
+      aria-label="On the left, one kitchen where two cooks share one jar holding 8. On the right, two kitchens, each with one cook and its own jar holding 9"
+    >
+      <text x={60} y={14} fontSize={11} textAnchor="middle" fill="#3f3f46">
+        1 kitchen
+      </text>
+      <text x={196} y={14} fontSize={11} textAnchor="middle" fill="#3f3f46">
+        2 kitchens
+      </text>
+      <rect x={4} y={22} width={112} height={122} rx={8} fill="#eef2ff" stroke="#4f46e5" strokeWidth={1.5} />
+      <rect x={45} y={40} width={30} height={38} rx={5} fill="#fff" stroke="#ea580c" strokeWidth={2} />
+      <text x={60} y={65} fontSize={16} fontWeight={700} textAnchor="middle" fill="#c2410c">
+        8
+      </text>
+      <line x1={34} y1={100} x2={50} y2={80} stroke="#71717a" strokeWidth={1.5} />
+      <line x1={86} y1={100} x2={70} y2={80} stroke="#71717a" strokeWidth={1.5} />
+      {[30, 90].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy={110} r={10} fill="#18181b" />
+          <text x={x} y={136} fontSize={11} textAnchor="middle" fill="#3f3f46">
+            cook
+          </text>
+        </g>
+      ))}
+      {[22, 88].map((y) => (
+        <g key={y}>
+          <rect x={136} y={y} width={120} height={56} rx={8} fill="#eef2ff" stroke="#4f46e5" strokeWidth={1.5} />
+          <circle cx={164} cy={y + 22} r={10} fill="#18181b" />
+          <text x={164} y={y + 48} fontSize={11} textAnchor="middle" fill="#3f3f46">
+            cook
+          </text>
+          <line x1={176} y1={y + 24} x2={208} y2={y + 26} stroke="#71717a" strokeWidth={1.5} />
+          <rect x={210} y={y + 9} width={30} height={38} rx={5} fill="#fff" stroke="#ea580c" strokeWidth={2} />
+          <text x={225} y={y + 34} fontSize={16} fontWeight={700} textAnchor="middle" fill="#c2410c">
+            9
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 export default function ProcessesThreads() {
   return (
     <>
       <Lead>
         <p>
-          &quot;What&apos;s the difference between a process and a thread?&quot; is the most common OS question in interviews, and the shallow answer
-          (&quot;threads are lighter&quot;) is not enough. Interviewers want to hear <em>what</em> is shared, what a context switch actually costs, and
-          how <code>fork()</code> manages to be cheap. By the end of this page you can draw a process&apos;s memory, narrate a context switch register by
-          register and explain copy-on-write.
+          Two cooks work in one kitchen and share one jar of sugar. Two other cooks each have a kitchen of their own. What happens when one cook uses
+          sugar? What happens when a kitchen catches fire?
         </p>
+        <p>Your computer faces the same choice. This page shows what gets shared, what gets copied and what that costs.</p>
       </Lead>
+
+      <BigIdea
+        hook="A process is a kitchen of its own. A thread is a cook inside it. Cooks in one kitchen share the jar; kitchens do not."
+        because="Sharing makes talking easy, but one accident reaches everybody. Separate kitchens are safe, but they must phone each other."
+      >
+        <KitchensPicture />
+      </BigIdea>
+
+      <Section id="by-hand" title="Two cooks, one jar of sugar" eyebrow="Start here">
+        <p>A jar holds 10 spoons of sugar. Every cook takes 1 spoon. Each cook also keeps a paper slip that says “I am at step 3”.</p>
+        <QuickCheck
+          kind="predict"
+          question="There are two kitchens with one cook each. Each kitchen has its own jar of 10. Both cooks take 1 spoon. What does the first cook find in their jar?"
+          options={["8, because two spoons were taken", "9, because only one spoon left this jar", "10, because each cook gets a fresh jar every time"]}
+          answer={1}
+          explanation="9. The other spoon came out of the other jar. In one shared kitchen, the jar would hold 8."
+        />
+        <CompareTable
+          head={["What happens", "1 kitchen, 2 cooks", "2 kitchens"]}
+          rows={[
+            ["Jars at the start", "one: 10", "two: 10, 10"],
+            ["Each takes 1", "8", "9 and 9"],
+            ["See the other’s sugar", "look in the jar", "must phone"],
+            ["One kitchen burns", "both stop", "one stops"],
+          ]}
+        />
+        <p>Two more kitchen events:</p>
+        <ul>
+          <li>
+            <strong>One cook, two recipes.</strong> Before changing over, the cook writes “soup, step 3” and puts the soup tools away. Then the other
+            recipe comes out. That takes time and cooks nothing.
+          </li>
+          <li>
+            <strong>A second kitchen opens as a copy of the first.</strong> The recipe book has 100 pages. Nobody copies it: both kitchens read the
+            same book. Then one cook wants to change a page. Only that page is copied: 1 page, not 100.
+          </li>
+        </ul>
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["A kitchen", "process: a program that is running"],
+            ["A cook", "thread: one worker inside a process"],
+            ["The shared jar", "heap and global variables"],
+            ["The paper slip", "the thread’s own stack and registers"],
+            ["A phone call", "IPC (inter-process communication)"],
+            ["Changing recipes", "context switch"],
+            ["Copy a page only on change", "copy-on-write"],
+          ]}
+        />
+        <p>
+          A <strong>global variable</strong> is defined outside every function. The <strong>heap</strong> is the memory room for things that stay
+          longer. The <strong>stack</strong> holds notes about the function calls that are open now. A <strong>register</strong> is a tiny store inside
+          the processor.
+        </p>
+        <p>
+          Here is the jar in Python. First two threads take a spoon, then two processes do. <code>global jar</code> means “change the outer{" "}
+          <code>jar</code>”. <code>start()</code> begins a worker and <code>join()</code> waits for it to finish.
+        </p>
+        <CodeBlock
+          title="One jar for threads, one jar each for processes"
+          code={`import multiprocessing
+import threading
+
+jar = 10
+
+def cook():
+    global jar
+    jar -= 1                      # take one spoon
+    print("cook sees", jar, flush=True)
+
+def run(worker_type):
+    for _ in range(2):            # two cooks, one after the other
+        w = worker_type(target=cook)
+        w.start()
+        w.join()
+    print("my jar now", jar, flush=True)
+
+if __name__ == "__main__":        # run this only in the first process
+    print("processes", flush=True)
+    run(multiprocessing.Process)
+    print("threads", flush=True)
+    run(threading.Thread)`}
+          output={`processes
+cook sees 9
+cook sees 9
+my jar now 10
+threads
+cook sees 9
+cook sees 8
+my jar now 8`}
+        />
+        <p>
+          <strong>In words:</strong> each new process gets its own <code>jar = 10</code>, so both see 9. The starting process keeps 10. The two threads share that jar: 10 → 9 → 8. <code>flush=True</code> prints each line at once.
+        </p>
+      </Section>
 
       <Section id="address-space" title="What a process is made of" eyebrow="Basics">
         <p>
-          A <strong>program</strong> is a file on disk. A <strong>process</strong> is a running instance of it: a private virtual address space, one or
-          more threads of execution, and kernel bookkeeping (PID, open files, credentials, signal handlers) kept in a{" "}
-          <strong>process control block</strong> (PCB; <code>task_struct</code> on Linux). Run the same program twice and you get two processes with
-          the same code and completely separate memory.
+          A <strong>program</strong> is a file of instructions on disk. A <strong>process</strong> is that program while it runs. Run one program
+          twice and you get two processes. They have the same code but separate memory.
         </p>
-        <p>The address space has a fixed shape. Learn it once and half of all &quot;where does this variable live?&quot; questions answer themselves.</p>
+        <p>Every process has three things:</p>
+        <ul>
+          <li>
+            Its own <strong>virtual address space</strong>: a private set of memory addresses. The system turns them into real places in memory.
+          </li>
+          <li>One or more threads.</li>
+          <li>
+            A <strong>process control block</strong> (PCB): a record kept by the <strong>kernel</strong>, the part of the operating system in charge.
+          </li>
+        </ul>
+        <p>
+          The PCB holds the ID number (<strong>PID</strong>), the state, saved registers and the list of open files.
+        </p>
+        <p>
+          The address space is laid out in a standard way. The figure has its own small program, written in the C language. Click a line to see where
+          its data lives. Then press the buttons and watch the stack and heap grow.
+        </p>
         <AddressSpace />
         <Callout kind="intuition">
           <p>
-            Stack and heap grow toward each other on purpose: the gap between them is unmapped, so either can use it. The stack is fast and automatic
-            (moving one pointer allocates a whole frame) but small and tied to the call; the heap is flexible and outlives calls, but every byte must be
-            managed by an allocator and eventually freed.
+            The <strong>stack</strong> is fast and automatic. A function call gets its space by moving one pointer (an address marker). But the stack
+            is small, and the space is gone when the function returns.
+          </p>
+          <p>
+            The <strong>heap</strong> is flexible, and things there outlive the call. But somebody must hand out every byte and later free it.
           </p>
         </Callout>
         <p>
-          A process isn&apos;t always running. The kernel tracks a <strong>state</strong> for each one, and moves it between states on interrupts,
-          system calls and scheduler decisions:
+          A process is not always running. It may be ready, or waiting for something slow. The kernel keeps a <strong>state</strong> for it. In the
+          figure, press the buttons to move one process through its life.
         </p>
         <ProcessStates />
+        <Callout kind="note" title="Going deeper: names you may be asked about">
+          <p>
+            On Linux the PCB is a structure called <code>task_struct</code>. It also covers credentials (who you are) and signal handlers (code that
+            runs when a notice arrives). The stack and heap grow toward each other, with unused addresses between them.
+          </p>
+        </Callout>
       </Section>
 
       <Section id="threads" title="Threads: one address space, many stacks" eyebrow="Basics">
         <p>
-          A <strong>thread</strong> is an independent flow of execution inside a process. All threads of a process share its code, globals, heap and
-          open files; each thread has its own <strong>stack</strong>, its own <strong>registers</strong> (program counter, stack pointer) and its own
-          thread-local storage. The kernel schedules threads, not processes: on Linux both are &quot;tasks&quot;, and a thread is just a task created
-          with <code>clone()</code> flags that share the parent&apos;s memory and file table.
+          A <strong>thread</strong> is one line of work inside a process. All threads of a process share the code, the global variables, the heap and
+          the open files.
+        </p>
+        <p>Each thread keeps its own:</p>
+        <ul>
+          <li>
+            <strong>stack</strong>: its open calls and their local variables;
+          </li>
+          <li>
+            <strong>registers</strong>, such as the <strong>program counter</strong> (which instruction is next) and the <strong>stack pointer</strong>{" "}
+            (where its stack ends);
+          </li>
+          <li>
+            <strong>thread-local storage</strong>: variables where every thread has a private copy.
+          </li>
+        </ul>
+        <p>
+          The kernel picks which <em>thread</em> runs next, not which process. This picking is called <strong>scheduling</strong>. In the figure, run
+          worker A and worker B, then switch between threads and processes. Its counter starts at 0 and counts up.
         </p>
         <ThreadsVsProcesses />
         <CompareTable
           head={["", "Process", "Thread"]}
           rows={[
-            ["Address space", "Its own, isolated by the MMU", "Shared with the other threads of its process"],
-            ["Private state", "Everything", "Stack, registers (PC, SP), thread-local storage, signal mask"],
-            ["Created with", "fork() / exec(), CreateProcess", "pthread_create, std::thread (clone() on Linux)"],
-            ["Creation cost", "Higher: page tables, PCB, fd table (COW keeps it tolerable)", "Lower: a stack, a register set and a TID"],
-            ["Context switch", "Page-table switch, TLB and caches go cold", "Same address space: cheaper, caches stay warm"],
-            ["Communication", "IPC: pipes, sockets, shared memory", "Just read and write shared variables (with locks)"],
-            ["Failure isolation", "A crash kills only that process", "A segfault in any thread kills the whole process"],
+            ["Memory", "Its own, walled off by the hardware", "Shared inside its process"],
+            ["Private", "Everything", "Stack, registers, thread-local storage, signal mask"],
+            ["Created with", "fork() / exec(), CreateProcess", "pthread_create, std::thread"],
+            ["Cost to create", "Higher", "Lower"],
+            ["Switching", "Change the memory map; caches go cold", "Cheaper; caches stay warm"],
+            ["Talking", "IPC: pipes, sockets, shared memory", "Shared variables, with locks"],
+            ["A crash", "Kills only that process", "A bad memory access kills the whole process"],
           ]}
         />
+        <p>
+          The hardware wall is the <strong>MMU</strong> (memory management unit). A <strong>cache</strong> is a small, fast copy of recent data. A{" "}
+          <strong>lock</strong> is a single key. The <strong>signal mask</strong> lists the notices a thread holds back.
+        </p>
         <QuickCheck
           question="Which of these is NOT shared between two threads of the same process?"
           options={["The heap", "Global variables", "Open file descriptors", "The stack pointer register and the call stack"]}
           answer={3}
           explanation={
             <>
-              Each thread has its own registers and its own stack, so local variables are per-thread. Subtle point: the stacks still live in the one shared
-              address space, so a thread <em>can</em> reach another thread&apos;s locals through a pointer. Nothing in hardware stops it, which is exactly
-              why returning a pointer to a local is such a nasty bug.
+              Each thread has its own registers and stack, so local variables are private to it. (A file descriptor is the number of an open file.) The
+              stacks still sit in the one shared memory. So a thread <em>can</em> reach another thread’s locals through a saved address. No hardware
+              stops it.
             </>
           }
         />
+        <Trap
+          title="“each thread has its own copy of a global”"
+          wrong="Two threads each add 1 to a global counter, so each sees 1."
+          right="There is one counter, and it should end at 2. Without a lock it can end at 1: one update overwrites the other."
+          why="When the result depends on who comes first, it is called a race condition."
+        />
+        <Callout kind="note" title="Going deeper: Linux sees tasks">
+          <p>
+            Linux calls both processes and threads “tasks”. A thread is a task made with <code>clone()</code> flags that share the parent’s memory and
+            open-file table. Creating a process needs page tables (the memory map), a PCB and a file table. A thread needs a stack, registers and an ID
+            (TID).
+          </p>
+        </Callout>
       </Section>
 
       <Section id="context-switch" title="What a context switch really does" eyebrow="Core">
         <p>
-          A single core runs one thread at a time. To share it, the kernel periodically (timer interrupt) or voluntarily (the thread blocks on I/O or a
-          lock) <strong>switches context</strong>: it saves the running thread&apos;s registers into its PCB, picks another runnable thread, and restores
-          that thread&apos;s registers. If the new thread belongs to a different process, it also switches page tables.
+          A <strong>core</strong> is the part of the processor that does work. One core runs one thread at a time
+          (some chips pretend to be two cores).
         </p>
+        <p>To share a core, the kernel switches between threads. A switch happens for two reasons:</p>
+        <ul>
+          <li>
+            A <strong>timer interrupt</strong>: a clock in the hardware stops the thread and calls the kernel.
+          </li>
+          <li>The thread must wait, for a file, the network or a lock.</li>
+        </ul>
+        <p>
+          The kernel saves the registers of the running thread. It picks another thread that is ready. Then it loads that thread’s saved registers. This
+          is a <strong>context switch</strong>. If the new thread belongs to another process, the memory map changes too.
+        </p>
+        <p>Step through the switch, then tick the box and compare step 5.</p>
         <ContextSwitch />
         <p>
-          The direct cost (trap, save, schedule, restore) is on the order of a microsecond on modern hardware. The indirect cost is usually larger: the
-          incoming thread finds caches, branch predictors and, for a process switch, the TLB full of someone else&apos;s data, so it runs slowly for a
-          while. That is why systems with thousands of busy threads spend real time just switching, and why event loops (one thread, many connections)
-          became popular for servers.
+          The saving and loading takes about a microsecond (a millionth of a second). The hidden cost is usually larger. The new thread finds the
+          caches full of another thread’s data, so it runs slowly for a while.
+        </p>
+        <p>
+          After a process switch, the <strong>TLB</strong> is also no help. It is a short list of recent address lookups. Too many busy threads can
+          spend much of their time switching. So many servers use an <strong>event loop</strong>: one thread that serves many connections in turn.
         </p>
         <Callout kind="tip">
+          <p>Asked “why are threads cheaper?”, name the reasons:</p>
+          <ul>
+            <li>The memory map stays, so the TLB is not emptied.</li>
+            <li>The caches already hold the shared data.</li>
+            <li>A new thread needs a stack and registers, not a whole address space.</li>
+          </ul>
+          <p>Then give the price: race conditions, and one bad thread can crash all.</p>
+        </Callout>
+        <Callout kind="note" title="Going deeper: inside the switch">
           <p>
-            When asked &quot;why are threads cheaper?&quot;, be specific: no page-table switch, so no TLB flush; caches hold the shared data; and creating
-            one needs only a stack and a register set instead of a whole address space. Then add the trade-off: shared memory means races, and one bad
-            thread can crash everyone.
+            The processor also keeps a <strong>branch predictor</strong>, which guesses where the code goes next. That goes cold too. Some processors
+            tag TLB entries with a process number (PCID), so they need not throw them away.
           </p>
         </Callout>
       </Section>
 
       <Section id="fork" title="fork(), exec() and copy-on-write" eyebrow="Core">
         <p>
-          On Unix, new processes are made in two steps. <code>fork()</code> clones the calling process: the child is identical, down to the program
-          counter, so both return from the same call. The only difference is the return value: <strong>0 in the child</strong>, the{" "}
-          <strong>child&apos;s PID in the parent</strong> (and -1 on failure). The child then usually calls <code>exec()</code>, which replaces its
-          memory with a new program. Copying gigabytes only to throw them away would be absurd, so the kernel copies lazily:
+          On Linux and macOS, a new program usually starts in two steps. <code>fork()</code> copies the running process.
+          The original is the <strong>parent</strong> and the copy is the <strong>child</strong>.
+        </p>
+        <p>Both continue from the same line. Only the return value of <code>fork()</code> differs:</p>
+        <ul>
+          <li>
+            the child gets <strong>0</strong>;
+          </li>
+          <li>
+            the parent gets the <strong>child’s PID</strong>;
+          </li>
+          <li>
+            in C, <strong>-1</strong> means it failed (Python raises an error instead).
+          </li>
+        </ul>
+        <p>
+          The child then often calls <code>exec()</code>, which throws away its memory and loads a new program. Copying gigabytes first would be a
+          waste. So the kernel uses <strong>copy-on-write</strong>: both share the memory, and a piece is copied only when somebody writes to it.
+        </p>
+        <p>
+          Memory is cut into fixed-size pieces called <strong>pages</strong>. A <strong>frame</strong> is a real place in RAM that holds one page. In
+          the figure, press fork(), then write to a page. Watch which frames get copied.
         </p>
         <ForkCow />
+        <p>
+          This sample forks, and the child adds 1 to a counter. It needs Linux or macOS. <code>os._exit(0)</code> ends the child at once.{" "}
+          <code>os.waitpid</code> makes the parent wait for the child.
+        </p>
         <CodeBlock
           title="fork() returns twice"
           code={`import os
@@ -110,71 +352,116 @@ counter = 0
 pid = os.fork()              # one process calls it, two processes return from it
 if pid == 0:                 # child: fork() returned 0
     counter += 1             # writes its own copy (copy-on-write)
-    print("child sees", counter)
+    print("child sees", counter, flush=True)
     os._exit(0)
 else:                        # parent: fork() returned the child's PID
-    os.waitpid(pid, 0)       # reap the child so it doesn't stay a zombie
+    os.waitpid(pid, 0)       # collect the child so it doesn't stay a zombie
     print("parent sees", counter)`}
           output={`child sees 1
 parent sees 0`}
           highlightLines={[4, 10]}
         />
+        <p>
+          <strong>In words:</strong> the child changes its copy from 0 to 1. The parent still has 0.
+        </p>
         <QuickCheck
           question="A process with 2 GB of heap calls fork(). How much extra physical memory is used right after fork() returns?"
           options={["About 2 GB: the heap is copied", "About 1 GB: only half the pages are copied", "Almost none: just page tables and kernel structures", "Zero, and it stays zero forever"]}
           answer={2}
           explanation={
             <>
-              With copy-on-write, fork() copies the page tables and marks pages read-only; frames are shared. Memory grows only as pages are written.
-              That is also the catch: Redis snapshots by forking, and under a heavy write load the child&apos;s and parent&apos;s pages diverge until
-              memory use can approach double.
+              fork() copies only the <strong>page tables</strong> (the lists that say which page is in which frame). It marks writable pages read-only,
+              so a write can be caught. Memory grows as pages are written. If nearly all are written while both live, use can approach double.
             </>
           }
         />
+        <Trap
+          title="“fork() copies all the memory”"
+          wrong="The recipe book has 100 pages, so opening the second kitchen copies 100 pages."
+          right="It copies none of the pages. When one cook changes one page, only that 1 page is copied."
+          why="Most pages are only read, and reading can be shared safely."
+        />
         <Callout kind="pitfall" title="Zombies and orphans">
           <p>
-            When a child exits, its PCB stays around holding the exit status until the parent calls <code>wait()</code>: until then it is a{" "}
-            <strong>zombie</strong>. A parent that never waits leaks PIDs. If the parent dies first, the child is an <strong>orphan</strong> and is
-            re-parented to init (PID 1) or a subreaper, which reaps it.
+            A finished child leaves a small record with its exit status. It stays until the parent calls <code>wait()</code> to read it. Until then the
+            child is a <strong>zombie</strong>. A parent that never waits can use up all the PIDs.
+          </p>
+          <p>
+            If the parent ends first, the child is an <strong>orphan</strong>. Another process adopts it: <strong>init</strong> (PID 1, the first
+            process) or a chosen helper called a subreaper. The adopter does the waiting.
           </p>
         </Callout>
       </Section>
 
       <Section id="ipc" title="How processes talk: IPC" eyebrow="In practice">
         <p>
-          Isolation is the point of processes, so sharing anything takes an explicit channel provided by the kernel. Pick by the shape of the data and
-          by whether the processes are on the same machine:
+          Separate kitchens need a phone. For processes, <strong>IPC</strong> is a channel that the kernel provides. Pick by the kind of data, and by
+          whether both sides are on one machine.
         </p>
         <CompareTable
           head={["Mechanism", "How it works", "Typical use"]}
           rows={[
-            ["Pipe", "One-way byte stream through a kernel buffer, between related processes", "Shell pipelines: ls | grep foo"],
-            ["Named pipe (FIFO)", "A pipe with a name in the filesystem, so unrelated processes can open it", "Simple local producer/consumer"],
-            ["Message queue", "Kernel-managed queue of discrete messages with priorities", "Passing records without framing them yourself"],
-            ["Shared memory", "The same physical pages mapped into both address spaces", "Fastest option for big data; you must add your own locking"],
-            ["Unix domain socket", "Socket API, but local: no network stack; can pass file descriptors", "Local services: Docker daemon, PostgreSQL, X11"],
-            ["TCP / UDP socket", "Through the network stack, across machines", "Anything distributed"],
-            ["Signals", "Asynchronous notification carrying only a number", "SIGTERM, SIGINT (Ctrl-C), SIGCHLD"],
+            ["Pipe", "Bytes flow one way through the kernel, between related processes", "Shell commands: ls | grep foo"],
+            ["Named pipe (FIFO)", "A pipe with a file name, so unrelated processes can open it", "Simple sender and receiver"],
+            ["Message queue", "The kernel keeps separate messages, with priorities", "Sending records one by one"],
+            ["Shared memory", "The same frames appear in both processes", "Fastest for big data; you add the locks"],
+            ["Unix domain socket", "A two-way socket inside one machine; can pass open files", "Docker, PostgreSQL, X11"],
+            ["TCP / UDP socket", "Goes through the network, between machines", "Anything across computers"],
+            ["Signals", "A short notice, usually just a number", "SIGTERM, SIGINT (Ctrl-C), SIGCHLD"],
           ]}
         />
+        <p>
+          <strong>In words:</strong> a <strong>socket</strong> is one end of a two-way connection. SIGTERM asks a process to stop. SIGCHLD tells a
+          parent that a child changed, for example ended.
+        </p>
         <SubHeading>Choosing between threads and processes</SubHeading>
         <p>
-          Use <strong>threads</strong> when tasks share lots of state and you can afford careful locking. Use <strong>processes</strong> for isolation
-          (browsers put each site in its own process so a crash or exploit stays contained), for using several cores from a language whose runtime
-          serializes threads (CPython&apos;s GIL), or when components are written in different languages. Many systems mix them: a pool of worker
-          processes, each with several threads.
+          Use <strong>threads</strong> when tasks share lots of data and you can lock it with care. Use <strong>processes</strong> in these cases:
         </p>
+        <ul>
+          <li>You want a crash or an attack to stay contained. Browsers put sites in separate processes for this.</li>
+          <li>
+            You need several cores in standard Python (CPython). Its <strong>GIL</strong> (global interpreter lock) lets one thread run Python code at a
+            time.
+          </li>
+          <li>The parts are written in different languages.</li>
+        </ul>
+        <p>Many systems mix both: several worker processes, each with several threads.</p>
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Answer aloud, then flip.</p>
+        <RecallCards
+          cards={[
+            { front: "What do threads of one process share, and what is private?", back: "Shared: code, globals, heap, open files.\nPrivate: stack, registers, thread-local storage." },
+            { front: "What does fork() return?", back: "0 in the child, the child's PID in the parent. In C, -1 on failure." },
+            { front: "The steps of a context switch?", back: "Enter the kernel → save registers → pick next → new memory map if another process → load → resume." },
+            { front: "Why is a thread switch usually cheaper than a process switch?", back: "The memory map stays, so the TLB is not emptied, and the caches already hold the shared data." },
+            { front: "Why is fork() cheap for a big process?", back: "Copy-on-write. It copies page tables, not the pages. A page is copied only when somebody writes to it." },
+            { front: "Can a thread ever reach another thread's local variable?", back: "Yes, through its address. Stacks are separate but sit in the same shared memory." },
+            { front: "Is a zombie a process that is still running?", back: "No. It has ended. Only its small record stays until the parent calls wait()." },
+            { front: "Jar of 10: two cooks in one kitchen vs two kitchens. Each takes 1.", back: "One kitchen (threads): the jar holds 8.\nTwo kitchens (processes): the jars hold 9 and 9." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/os-networking/cpu-scheduling", title: "CPU scheduling", why: "Which ready thread gets the core next." },
+            { href: "/os-networking/concurrency-deadlocks", title: "Concurrency and deadlocks", why: "Cooks who share a jar need rules." },
+            { href: "/os-networking/virtual-memory", title: "Virtual memory", why: "Pages, page tables and the TLB in full." },
+            { href: "/python/concurrency-gil", title: "Python concurrency and the GIL", why: "When to pick threads or processes in Python." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">
         <KeyIdeas
           items={[
-            { title: "Process", body: "A running program: private virtual address space + ≥1 thread + PCB (PID, state, registers, open files)." },
-            { title: "Memory layout", body: "Top to bottom: kernel, stack ↓, mmap/shared libs, heap ↑, .bss, .data, .text/.rodata." },
-            { title: "Thread", body: "Shares code, globals, heap and files; owns its stack, registers and thread-local storage." },
-            { title: "Context switch", body: "Trap → save registers to PCB → pick next → (switch page tables) → restore → resume. Process switches also cool the TLB." },
-            { title: "fork + exec", body: "fork() returns 0 to the child and the child's PID to the parent; COW makes it cheap; exec() replaces the image." },
-            { title: "IPC", body: "Pipes, FIFOs, message queues, shared memory (fastest, needs locks), sockets, signals." },
+            { title: "Process", body: "A running program: its own virtual address space, at least one thread, and a PCB (PID, state, open files)." },
+            { title: "Memory layout", body: "Top to bottom: kernel, stack ↓, shared libraries and mmap, heap ↑, .bss (zero globals), .data (set globals), code and constants." },
+            { title: "Thread", body: "Shares code, globals, heap and files. Owns its stack, registers and thread-local storage." },
+            { title: "Context switch", body: "Enter kernel → save registers → pick next → change memory map if needed → load → resume. A process switch also cools the TLB." },
+            { title: "fork + exec", body: "fork() returns 0 to the child and the child's PID to the parent. Copy-on-write makes it cheap. exec() loads a new program." },
+            { title: "IPC", body: "Pipes, named pipes, message queues, shared memory (fastest, needs locks), sockets, signals." },
           ]}
         />
       </Section>
@@ -185,98 +472,145 @@ parent sees 0`}
             level: "Easy",
             q: "What is the difference between a process and a thread?",
             a: (
-              <p>
-                A process is an isolated execution environment: its own virtual address space, open files and PCB. A thread is a unit of scheduling inside a
-                process. Threads of one process share the address space (code, globals, heap) and file descriptors, but each has its own stack, registers
-                and thread-local storage. Consequences: threads are cheaper to create and switch and communicate through memory, but need synchronization
-                and share fate; processes are isolated and need IPC.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> a process has its own memory, and a thread is one worker inside it.
+                </p>
+                <p>
+                  A process is an isolated environment with its own virtual address space, open files and PCB. A thread is the unit that gets scheduled.
+                  Threads of one process share code, globals, heap and file descriptors. Each has its own stack, registers and thread-local storage. So
+                  threads are cheaper and talk through memory, but need locks and crash together. Processes are isolated and need IPC.
+                </p>
+              </>
             ),
           },
           {
             level: "Easy",
             q: "What does fork() return, and how does it differ from exec()?",
             a: (
-              <p>
-                fork() creates a near-identical child and returns twice: 0 in the child, the child&apos;s PID in the parent, -1 on failure. exec() does not
-                create a process; it replaces the current process&apos;s memory image with a new program while keeping the PID and (non close-on-exec)
-                file descriptors. A shell runs a command with fork() + exec() in the child + wait() in the parent.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> fork() makes a second process; exec() puts a new program into the current one.
+                </p>
+                <p>
+                  fork() returns twice: 0 in the child and the child’s PID in the parent, or -1 on failure. exec() creates no process. It replaces the
+                  memory with a new program and keeps the PID. Open files stay open unless marked close-on-exec. A shell calls fork(), then exec() in
+                  the child and wait() in the parent.
+                </p>
+              </>
             ),
           },
           {
             level: "Medium",
             q: "Walk me through a context switch. Why is switching between threads cheaper than between processes?",
             a: (
-              <p>
-                An interrupt or system call enters the kernel; the kernel saves the current thread&apos;s registers (PC, SP, general and FP registers) into
-                its PCB, marks it ready or blocked, the scheduler picks the next thread, the kernel switches the page-table base if the next thread is in
-                another process, restores the next thread&apos;s registers and returns to user mode. Threads of the same process skip the page-table switch,
-                so no TLB invalidation, and the shared working set is already in cache. The biggest cost of a process switch is usually that indirect
-                cache/TLB warm-up, not the register save itself.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> the kernel saves one thread’s registers and loads another’s; threads of one process keep the same memory map.
+                </p>
+                <p>
+                  An interrupt or system call (a request to the kernel) enters the kernel. It saves the registers: program counter, stack pointer,
+                  general and floating-point registers. It marks the thread ready or blocked (waiting). The scheduler picks the next one. If that is in
+                  another process, the kernel changes the page-table base (the register that points to the memory map). Then it loads the registers and
+                  returns to user mode, where normal programs run.
+                </p>
+                <p>
+                  Threads of one process skip the map change, so the TLB stays valid and shared data is already cached. For a process switch, warming
+                  the caches and TLB again usually costs more than saving registers.
+                </p>
+              </>
             ),
           },
           {
             level: "Medium",
             q: "What is copy-on-write and where does it matter in practice?",
             a: (
-              <p>
-                After fork(), parent and child map the same physical frames, marked read-only. The first write to a page by either side traps; the kernel
-                copies just that page, maps the copy writable for the writer and resumes. So fork() costs only the page tables, and fork + exec copies
-                almost nothing. In practice: Redis forks a child (BGSAVE) to write a consistent snapshot to disk while the parent keeps
-                serving; under heavy writes memory use can approach double. Pre-fork servers (Gunicorn) share read-only code and data across workers.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> two processes share memory until one writes, and then only that page is copied.
+                </p>
+                <p>
+                  After fork(), parent and child map the same physical frames, marked read-only. The first write traps into the kernel. It copies that
+                  page, makes it writable for the writer and resumes. So fork() costs little more than the page tables.
+                </p>
+                <p>
+                  Redis (an in-memory database) uses this in BGSAVE. A forked child writes a consistent snapshot to disk while the parent keeps serving.
+                  Under heavy writes, memory use can approach double. Servers such as Gunicorn can fork workers that share code and read-only data.
+                </p>
+              </>
             ),
           },
           {
             level: "Medium",
             q: "What are zombie and orphan processes?",
             a: (
-              <p>
-                A zombie has exited but its parent hasn&apos;t called wait()/waitpid() yet, so the kernel keeps its PID and exit status. It uses no memory
-                beyond that entry, but a parent that never reaps can exhaust PIDs. Fix the parent (wait, or handle SIGCHLD). An orphan&apos;s parent died
-                first; it is adopted by init (PID 1) or a designated subreaper, which reaps it when it exits. In containers, PID 1 must reap zombies,
-                which is why tiny init processes like tini exist.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> a zombie has ended but was not collected; an orphan is still alive after its parent ended.
+                </p>
+                <p>
+                  A zombie’s parent has not yet called wait() or waitpid(), so the kernel keeps its PID and exit status. Its memory is freed, but many
+                  zombies can use up the PIDs. Fix the parent: call wait, or handle SIGCHLD. An orphan is adopted by init (PID 1) or a subreaper, which
+                  collects it when it ends. In containers (boxed-off apps), PID 1 must do this, so small init programs such as tini exist.
+                </p>
+              </>
             ),
           },
           {
             level: "Medium",
             q: "Why would a Python service use multiprocessing instead of threads?",
             a: (
-              <p>
-                In standard CPython, the Global Interpreter Lock lets only one thread execute Python bytecode at a time, so CPU-bound work does not speed up
-                with threads (I/O-bound work does, because the GIL is released while waiting). Separate processes each have their own interpreter and
-                GIL, so they use multiple cores, at the cost of IPC and pickling for communication. Free-threaded CPython builds remove the GIL but are not
-                yet the default.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> to use several cores for heavy calculation.
+                </p>
+                <p>
+                  In standard CPython, the GIL lets only one thread run Python bytecode (Python’s internal instructions) at a time. So threads do not
+                  speed up CPU-bound work, which is limited by calculation. They do help I/O-bound work, which mostly waits, because waiting releases the
+                  GIL. Each process has its own interpreter and GIL. The price is IPC and pickling (turning objects into bytes to send them).
+                  Free-threaded builds of CPython remove the GIL but are not yet the default.
+                </p>
+              </>
             ),
           },
           {
             level: "Hard",
             q: "A server creates one thread per connection and falls over at 10,000 connections. Why, and what would you do?",
             a: (
-              <p>
-                Each thread reserves a stack (8 MB of virtual address space by default on Linux, with physical memory for every page touched), plus kernel
-                structures, and thousands of runnable threads mean constant context switches and cold caches. Most of those threads are just waiting on
-                sockets. Better: an event loop with non-blocking I/O and epoll/kqueue (one thread per core handling many connections, like nginx or
-                Node), or a small thread pool fed by such a loop, or lightweight user-space threads (goroutines, virtual threads) that the runtime
-                multiplexes onto a few OS threads.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> 10,000 threads cost too much memory and switching, while most of them only wait.
+                </p>
+                <p>
+                  Each thread reserves a stack, by default often 8 MB of virtual addresses on Linux. Real memory is used only for pages it touches. It
+                  also needs kernel records. Many runnable threads mean constant switches and cold caches.
+                </p>
+                <p>
+                  Better: an event loop with non-blocking I/O, where a call never waits. The kernel tools epoll or kqueue say which connections are
+                  ready. One thread per core can then serve many, as in nginx. Node.js uses the same idea. Other choices: a small thread pool fed by the
+                  loop, or light user-space threads such as goroutines or Java virtual threads.
+                </p>
+              </>
             ),
           },
           {
             level: "Hard",
             q: "What's the difference between user-level (green) threads and kernel threads?",
             a: (
-              <p>
-                Kernel threads are scheduled by the OS: they can run in parallel on multiple cores and a blocking system call blocks only that thread, but
-                creating and switching them costs a trap into the kernel. User-level threads are scheduled by a runtime inside one process: creating and
-                switching them is a function call, but the kernel sees only the underlying OS threads, so a blocking syscall can stall all of them unless
-                the runtime intercepts it. Modern runtimes use M:N scheduling (many goroutines or Java virtual threads on a few kernel threads) and turn
-                blocking I/O into non-blocking calls underneath.
-              </p>
+              <>
+                <p>
+                  <strong>In short:</strong> the operating system manages kernel threads; a library inside your program manages green threads.
+                </p>
+                <p>
+                  Kernel threads can run at once on several cores, and a blocking call stops only that thread. But creating and switching them needs the
+                  kernel. A runtime (the program’s own support code) switches user-level threads with something like a function call. The kernel sees only
+                  the threads underneath, so one blocking call can stall many of them.
+                </p>
+                <p>
+                  Modern runtimes use <strong>M:N scheduling</strong>: many light threads on a few kernel threads. Go and Java catch most blocking I/O and
+                  turn it into non-blocking calls underneath.
+                </p>
+              </>
             ),
           },
         ]}

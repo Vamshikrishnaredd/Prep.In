@@ -57,8 +57,8 @@ const STAGES: Stage[] = [
     nodes: ["br"],
     edges: [],
     cost: "0 round trips",
-    text: "The browser splits https://shop.example.com/cart into scheme https, host shop.example.com, default port 443, path /cart. It may upgrade to HTTPS via an HSTS list, and it normalises the host (punycode for non-ASCII). If the text is not a valid URL it becomes a search query instead.",
-    warm: "Same work on every visit. HSTS means even an http:// typo is rewritten to https:// locally, with no insecure request.",
+    text: "The browser splits https://shop.example.com/cart into scheme https, host shop.example.com, port 443 (the usual door number) and path /cart. A saved rule (HSTS) may switch http to https. Text that is not a web address becomes a search.",
+    warm: "Same work on every visit. If the browser knows the site's HSTS rule, a typed http:// becomes https:// before anything is sent.",
     skipWarm: false,
   },
   {
@@ -67,8 +67,8 @@ const STAGES: Stage[] = [
     nodes: ["br"],
     edges: [],
     cost: "0 round trips",
-    text: "Before touching the network the browser checks its HTTP cache for a fresh copy of /cart, its own DNS cache, then asks the OS (hosts file, OS resolver cache). A fresh, cacheable response ends the journey right here.",
-    warm: "A fresh Cache-Control: max-age copy of the page would be served instantly. A cart page is usually private or no-store, so we continue.",
+    text: "Before using the network, the browser looks for a saved, still fresh copy of /cart. It also looks for a saved address: its own, then the operating system's. A fresh saved page would end the journey right here.",
+    warm: "A page the server allowed to be saved would show at once. A cart page is usually private or not saved, so we go on.",
     skipWarm: false,
   },
   {
@@ -76,9 +76,9 @@ const STAGES: Stage[] = [
     short: "DNS",
     nodes: ["br", "rs", "root", "tld", "auth"],
     edges: [["br", "rs"], ["rs", "root"], ["rs", "tld"], ["rs", "auth"]],
-    cost: "about 0 to 4 queries, 1 resolver RTT when cold",
-    text: "The OS asks a recursive resolver. If the resolver has nothing cached it walks the tree iteratively: root says ask .com, the .com TLD says ask example.com's nameserver, the authoritative server answers with an A/AAAA record (often a CNAME to the CDN) and a TTL. The resolver caches every answer for its TTL.",
-    warm: "Skipped: the answer is in the browser or OS cache until its TTL expires, so DNS costs about 0 ms.",
+    cost: "up to 4 queries; 0 if saved",
+    text: "The operating system asks a resolver. If the resolver knows nothing, it asks in turn: the root says ask .com, .com says ask example.com's name server, and that server gives the address, with a TTL (how long to keep it).",
+    warm: "Skipped: the address is saved in the browser or operating system until its TTL runs out, so DNS costs about 0 ms.",
     skipWarm: true,
   },
   {
@@ -87,8 +87,8 @@ const STAGES: Stage[] = [
     nodes: ["br", "cdn"],
     edges: [["br", "cdn"]],
     cost: "1 RTT",
-    text: "SYN, SYN-ACK, ACK to the CDN edge IP on port 443. The client can send data right after its ACK, so the cost is one round trip before the first byte of anything useful. Anycast routing sends us to a nearby edge.",
-    warm: "Skipped if a keep-alive connection (or an HTTP/2 or HTTP/3 connection) to this origin is already open.",
+    text: "Three messages (SYN, SYN-ACK, ACK) open a connection to the CDN edge, a server near you, on port 443. You can send data right after the third one, so the cost is one round trip.",
+    warm: "Skipped if a connection to this site is still open (keep-alive, HTTP/2 or HTTP/3).",
     skipWarm: true,
   },
   {
@@ -97,8 +97,8 @@ const STAGES: Stage[] = [
     nodes: ["br", "cdn"],
     edges: [["br", "cdn"]],
     cost: "1 RTT (TLS 1.3) or 2 RTT (TLS 1.2)",
-    text: "ClientHello carries the SNI (shop.example.com), supported ciphers and a key share. The server answers with its certificate chain and key share. The client verifies the chain to a trusted root, the hostname and expiry, then both derive session keys (ECDHE) and everything after is encrypted.",
-    warm: "Skipped on a reused connection. A new connection can still resume with a session ticket (TLS 1.3 may even send early data, 0-RTT, for safe requests).",
+    text: "The browser says which site it wants and sends its half of a secret. The server answers with its certificate (identity card) and its half. The browser checks the card, both build the same keys, and everything after is secret.",
+    warm: "Skipped on a reused connection. A new connection can still resume with a saved ticket. TLS 1.3 may even send data at once (0-RTT), for requests that are safe to repeat.",
     skipWarm: true,
   },
   {
@@ -106,9 +106,9 @@ const STAGES: Stage[] = [
     short: "Request",
     nodes: ["br", "cdn", "lb", "app"],
     edges: [["br", "cdn"], ["cdn", "lb"], ["lb", "app"]],
-    cost: "1 RTT plus server time",
-    text: "GET /cart HTTP/1.1 (or an HTTP/2 stream) with Host, cookies, Accept and so on. The CDN checks its cache. A static asset hits and returns at once. A personalised cart is a miss, so the edge forwards to the origin through a load balancer, which terminates TLS again or passes it on and picks a healthy app instance.",
-    warm: "Same: the request itself always costs at least one round trip, so TTFB can never beat one RTT to the edge.",
+    cost: "about 0.5 RTT (the way there)",
+    text: "The browser sends GET /cart with the site name and your cookies. The CDN looks for a saved copy. A shared image would be found. Your own cart is not, so the edge passes it to a load balancer, which picks a healthy app server.",
+    warm: "Same: request and answer still cost at least one round trip together, so the first byte can never come sooner than that.",
     skipWarm: false,
   },
   {
@@ -117,8 +117,8 @@ const STAGES: Stage[] = [
     nodes: ["app", "cache", "db"],
     edges: [["app", "cache"], ["app", "db"]],
     cost: "server time, usually 10 to 200 ms",
-    text: "The app authenticates the session cookie, then looks up the cart. It tries Redis first (sub-millisecond on a hit) and falls back to the database on a miss, then renders HTML or JSON. This is the time-to-first-byte portion you control with caching, indexes and fewer sequential queries.",
-    warm: "Same, but the cache is probably warm, so the DB is skipped more often.",
+    text: "The app checks your cookie to see who you are, then finds your cart. It looks in a fast cache (Redis) first and in the database if needed. Then it builds the page. Caching and database indexes cut this time.",
+    warm: "Same, but the cache probably has the cart already, so the database is needed less often.",
     skipWarm: false,
   },
   {
@@ -126,9 +126,9 @@ const STAGES: Stage[] = [
     short: "Response",
     nodes: ["app", "lb", "cdn", "br"],
     edges: [["lb", "app"], ["cdn", "lb"], ["br", "cdn"]],
-    cost: "about 0.5 RTT for the first byte",
-    text: "Status line and headers come back first (200 OK, Content-Type: text/html, Cache-Control, Set-Cookie), then the body streams in, usually compressed with gzip or Brotli. The first byte arriving is the TTFB milestone; the browser starts parsing before the rest arrives.",
-    warm: "Same; conditional requests (If-None-Match) can turn this into a tiny 304 Not Modified.",
+    cost: "about 0.5 RTT (the way back) for the first byte",
+    text: "The headers come first: status 200 OK, the type of content, cache rules and cookies. Then the body follows piece by piece, usually squeezed (gzip or Brotli). The browser starts reading before all of it has arrived.",
+    warm: "Same. The browser can also ask “has it changed?” and get a tiny answer: 304 Not Modified.",
     skipWarm: false,
   },
   {
@@ -136,9 +136,9 @@ const STAGES: Stage[] = [
     short: "Render",
     nodes: ["br"],
     edges: [],
-    cost: "client CPU, not network",
-    text: "HTML becomes the DOM, CSS becomes the CSSOM, together they form the render tree. Then layout (geometry), paint, and compositing put pixels on screen. Sync scripts block the parser, CSS blocks rendering, and every img, script or font discovered triggers more requests over the now-warm connection.",
-    warm: "Subresources hit the HTTP cache or reuse the open connection, so a repeat visit paints much sooner.",
+    cost: "work on your computer, not the network",
+    text: "HTML becomes the DOM and CSS the CSSOM. Together they make the render tree. Then layout (where things go), paint and compositing (stacking layers). Plain scripts pause the reading of HTML, CSS delays painting, and images and fonts cause more requests.",
+    warm: "Images and other files are often saved already, or the connection is still open, so the page appears much sooner.",
     skipWarm: false,
   },
 ];
@@ -177,11 +177,11 @@ export function UrlJourney() {
   return (
     <Figure
       title="Follow one request: https://shop.example.com/cart"
-      caption="Step through (or press play). The lit boxes and lines are the machines involved at this stage. Flip to a returning visit to see what caching and connection reuse remove."
+      caption="Step through, or press play. The lit boxes and lines are the machines used at this stage. Switch to a returning visit to see what saved copies and an open connection remove."
       controls={
         <div className="flex flex-wrap items-center gap-4">
           <StepControls stepper={st} />
-          <Toggle label="Returning visit (warm caches, open connection)" checked={warm} onChange={setWarm} />
+          <Toggle label="Returning visit (saved copies, open connection)" checked={warm} onChange={setWarm} />
         </div>
       }
     >
@@ -205,7 +205,7 @@ export function UrlJourney() {
           );
         })}
       </div>
-      <svg viewBox="0 0 700 290" role="img" aria-label="Architecture diagram: browser, DNS servers, CDN, load balancer, app server, cache and database" className="w-full">
+      <svg viewBox="0 0 700 290" role="img" aria-label="Diagram of the machines: browser, DNS servers, CDN, load balancer, app server, cache and database" className="w-full">
         {EDGES.map(([a, b]) => {
           const A = nodeById(a);
           const B = nodeById(b);
@@ -257,24 +257,24 @@ const APP_TIME = 60; // app logic plus cache or DB queries
 const EDGE_HIT = 4; // CDN cache lookup
 
 function model(rtt: number, o: Opts): Row[] {
-  const dns = o.dnsCached ? 0 : rtt * 0.25 + 3 * rtt * 0.5;
+  const dns = o.dnsCached || o.reuse ? 0 : rtt * 0.25 + 3 * rtt * 0.5;
   const quic = o.h3 && !o.reuse;
   const tcp = o.reuse || o.h3 ? 0 : rtt;
   const tls = o.reuse || o.h3 ? 0 : o.tls13 ? rtt : 2 * rtt;
   const req = rtt;
   const wait = o.cdnHit ? EDGE_HIT : ORIGIN_RTT + APP_TIME;
   return [
-    { key: "dns", label: "DNS lookup", ms: dns, color: C.violet, note: o.dnsCached ? "cached" : "0.25 RTT to resolver + 3 queries x 0.5 RTT" },
-    { key: "tcp", label: "TCP handshake", ms: tcp, color: C.aqua, note: o.reuse ? "connection reused" : o.h3 ? "no TCP, QUIC runs on UDP" : "1 RTT" },
+    { key: "dns", label: "DNS lookup", ms: dns, color: C.violet, note: o.reuse ? "not needed: connection reused" : o.dnsCached ? "cached" : "0.25 round trip to the resolver + 3 questions of 0.5 each" },
+    { key: "tcp", label: "TCP handshake", ms: tcp, color: C.aqua, note: o.reuse ? "connection reused" : o.h3 ? "no TCP: QUIC runs on UDP" : "1 RTT" },
     {
       key: "tls",
       label: quic ? "QUIC + TLS 1.3" : "TLS handshake",
       ms: quic ? rtt : tls,
       color: C.orange,
-      note: o.reuse ? "session already encrypted" : quic ? "transport and crypto in one RTT" : o.tls13 ? "TLS 1.3: 1 RTT" : "TLS 1.2: 2 RTT",
+      note: o.reuse ? "session already encrypted" : quic ? "connecting and securing in one round trip" : o.tls13 ? "TLS 1.3: 1 RTT" : "TLS 1.2: 2 RTT",
     },
-    { key: "req", label: "Request to edge", ms: req, color: C.blue, note: "1 RTT: request out, first byte back" },
-    { key: "wait", label: o.cdnHit ? "CDN cache hit" : "Edge to origin + app", ms: wait, color: o.cdnHit ? C.green : C.red, note: o.cdnHit ? "served from the edge" : `${ORIGIN_RTT} ms origin RTT + ${APP_TIME} ms app and DB` },
+    { key: "req", label: "Request to edge", ms: req, color: C.blue, note: "1 round trip: request out, first byte back" },
+    { key: "wait", label: o.cdnHit ? "CDN cache hit" : "Main server + app", ms: wait, color: o.cdnHit ? C.green : C.red, note: o.cdnHit ? "a saved copy at the edge" : `${ORIGIN_RTT} ms to the main server and back + ${APP_TIME} ms app and database` },
   ].map((r) => (r.key === "tls" && quic ? { ...r, ms: rtt } : r));
 }
 
@@ -293,10 +293,10 @@ export function TtfbWaterfall() {
   return (
     <Figure
       title="Time to first byte, piece by piece"
-      caption="Drag the round-trip time and flip the optimisations. Each one deletes whole round trips, which is why latency (not bandwidth) dominates small pages. Model: the resolver is near (0.25 RTT), origin is 70 ms behind the edge."
+      caption="Drag the round-trip time and flip the switches. They remove round trips or server wait. For small pages, delay matters more than bandwidth. Model: the resolver is near (0.25 of a round trip) and the main server is 70 ms behind the edge."
       controls={
         <div className="space-y-3">
-          <Slider label="Client to edge round-trip time" value={rtt} onChange={setRtt} min={5} max={300} step={5} format={(v) => `${v} ms`} />
+          <Slider label="Round-trip time from you to the edge" value={rtt} onChange={setRtt} min={5} max={300} step={5} format={(v) => `${v} ms`} />
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Toggle label="DNS cached" checked={o.dnsCached} onChange={(v) => set({ dnsCached: v })} />
             <Toggle label="Connection reused" checked={o.reuse} onChange={(v) => set({ reuse: v })} />
@@ -317,7 +317,7 @@ export function TtfbWaterfall() {
     >
       <Readouts cols={4}>
         <Readout label="TTFB" value={`${fmt(total, 0)} ms`} color={C.blue} />
-        <Readout label="Cold TLS 1.2 baseline" value={`${fmt(baseTotal, 0)} ms`} color={C.faint} />
+        <Readout label="First visit, TLS 1.2" value={`${fmt(baseTotal, 0)} ms`} color={C.faint} />
         <Readout label="Saved" value={`${fmt(baseTotal - total, 0)} ms`} sub={`${fmt(((baseTotal - total) / baseTotal) * 100, 0)}% faster`} color={C.green} />
         <Readout label="Round trips before request" value={fmt(trips - 1, 2)} sub="DNS + TCP + TLS" color={C.orange} />
       </Readouts>
@@ -340,7 +340,7 @@ export function TtfbWaterfall() {
         ))}
       </div>
       <div className="mt-2 text-[12.5px] text-zinc-500">
-        Bars share one time axis, so shorter totals leave empty space on the right. Hover a bar for what it models.
+        All bars use one time scale, so a shorter total leaves space on the right. Point at a bar to see what it stands for.
         {o.h3 && " HTTP/3 always uses TLS 1.3 inside QUIC."}
       </div>
     </Figure>
@@ -367,35 +367,35 @@ const Q = "A? shop.example.com";
 const SCENARIOS: Record<string, { label: string; steps: DnsStep[]; note: string }> = {
   cold: {
     label: "Cold (nothing cached)",
-    note: "Four hops over the network. Each referral is an NS record plus glue; only the last reply is an answer.",
+    note: "The resolver asks three servers. The first two only say whom to ask next (an NS record, often with that server's address). The third gives the answer.",
     steps: [
-      { from: "br", to: "rs", ask: Q, reply: "(recursion desired, RD=1)", net: true },
-      { from: "rs", to: "root", ask: Q, reply: "Referral: .com NS = a.gtld-servers.net ... (TTL 2 days)", net: true },
-      { from: "rs", to: "tld", ask: Q, reply: "Referral: example.com NS = ns1.example.net (TTL 2 days)", net: true },
-      { from: "rs", to: "auth", ask: Q, reply: "Answer: 203.0.113.10, TTL 300 s (authoritative, AA=1)", net: true },
+      { from: "br", to: "rs", ask: Q, reply: "(please find the full answer for me)", net: true },
+      { from: "rs", to: "root", ask: Q, reply: "Ask next: .com is run by a.gtld-servers.net ... (TTL 2 days)", net: true },
+      { from: "rs", to: "tld", ask: Q, reply: "Ask next: example.com is run by ns1.example.net (TTL 2 days)", net: true },
+      { from: "rs", to: "auth", ask: Q, reply: "Answer: 203.0.113.10, TTL 300 s (from the owner of the answer)", net: true },
       { from: "rs", to: "br", ask: "Final answer", reply: "203.0.113.10, TTL 300 s. Resolver caches it too.", net: true },
     ],
   },
   tld: {
     label: "Resolver knows example.com NS",
-    note: "Root and TLD answers live in the resolver cache for days, so most real lookups only reach the authoritative server.",
+    note: "The resolver keeps the answers of root and .com servers for days. So many lookups go straight to the authoritative server.",
     steps: [
-      { from: "br", to: "rs", ask: Q, reply: "(recursion desired)", net: true },
+      { from: "br", to: "rs", ask: Q, reply: "(please find the answer)", net: true },
       { from: "rs", to: "auth", ask: Q, reply: "Answer: 203.0.113.10, TTL 300 s", net: true },
       { from: "rs", to: "br", ask: "Final answer", reply: "203.0.113.10, TTL 300 s", net: true },
     ],
   },
   resolver: {
     label: "Resolver cache hit",
-    note: "Another user already asked recently, so the shared resolver answers from memory. One short round trip.",
+    note: "Somebody else asked a short while ago, so the shared resolver answers from memory. One short round trip.",
     steps: [
-      { from: "br", to: "rs", ask: Q, reply: "(recursion desired)", net: true },
+      { from: "br", to: "rs", ask: Q, reply: "(please find the answer)", net: true },
       { from: "rs", to: "br", ask: "Cached answer", reply: "203.0.113.10, remaining TTL 212 s", net: true },
     ],
   },
   browser: {
     label: "Second visit (browser cache)",
-    note: "Zero packets. TTL still above zero, so the browser or OS reuses the address. After 300 s the entry expires and we fall back to a resolver query.",
+    note: "Nothing is sent. The TTL has not run out, so the browser or operating system reuses the address. After 300 s it expires, and the resolver is asked again.",
     steps: [{ from: "br", to: "br", ask: "Local cache lookup", reply: "Hit: 203.0.113.10, remaining TTL 168 s. No network.", net: false }],
   },
 };
@@ -409,7 +409,7 @@ export function DnsLookup() {
   return (
     <Figure
       title="Resolving shop.example.com"
-      caption="Pick a cache state, then step through the queries. The recursive resolver does the legwork on the browser's behalf, asking one level of the hierarchy at a time."
+      caption="Pick what is already saved, then step through the questions. The recursive resolver does the walking for the browser, one level at a time."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -468,9 +468,9 @@ export function DnsLookup() {
         </ol>
       </div>
       <Readouts cols={3}>
-        <Readout label="Network messages" value={`${hops}`} color={hops === 0 ? C.green : C.orange} />
-        <Readout label="Upstream servers asked" value={`${sc.steps.filter((s) => s.to === "root" || s.to === "tld" || s.to === "auth").length}`} color={C.violet} />
-        <Readout label="Lookup cost" value={hops === 0 ? "about 0 ms" : hops === 2 ? "1 resolver RTT" : hops === 3 ? "resolver RTT + 1 query" : "resolver RTT + 3 queries"} color={C.blue} />
+        <Readout label="Lines that use the network" value={`${hops}`} color={hops === 0 ? C.green : C.orange} />
+        <Readout label="Other servers asked" value={`${sc.steps.filter((s) => s.to === "root" || s.to === "tld" || s.to === "auth").length}`} color={C.violet} />
+        <Readout label="Lookup cost" value={hops === 0 ? "about 0 ms" : hops === 2 ? "1 resolver RTT" : hops === 3 ? "resolver RTT + 1 question" : "resolver RTT + 3 questions"} color={C.blue} />
       </Readouts>
       <div className="mt-3">
         <Narration>{sc.note}</Narration>
@@ -539,21 +539,21 @@ export function RenderPath() {
   const fp = Math.max(cssReady, firstBody) + PAINT;
   const scale = Math.max(fp, dcl, execEnd, parseEnd, fcss, fjs) * 1.05;
   const bars: Bar[] = [
-    { label: "HTML parse", start: 0, end: parseEnd, color: C.blue },
-    { label: inline ? "CSS (inlined)" : "CSS fetch", start: 0, end: inline ? 0 : fcss, color: C.violet },
+    { label: "Read HTML", start: 0, end: parseEnd, color: C.blue },
+    { label: inline ? "CSS (inside)" : "CSS fetch", start: 0, end: inline ? 0 : fcss, color: C.violet },
     { label: "JS fetch", start: 0, end: fjs, color: C.aqua },
-    { label: "JS execute", start: execStart, end: execEnd, color: C.orange },
+    { label: "JS run", start: execStart, end: execEnd, color: C.orange },
   ];
   return (
     <Figure
       title="What blocks the first paint?"
-      caption="Times are measured from the moment the first HTML bytes arrive. Simplified model: the preload scanner starts all fetches immediately; CSS blocks rendering and script execution; a sync script blocks the parser."
+      caption="Time starts when the first HTML arrives. A simple model: all downloads start at once. CSS delays painting and waiting scripts. A plain script stops the reading of HTML."
       controls={
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Slider label="CSS fetch" value={fcss} onChange={setFcss} min={20} max={400} step={10} format={(v) => `${v} ms`} />
             <Slider label="JS fetch" value={fjs} onChange={setFjs} min={20} max={400} step={10} format={(v) => `${v} ms`} />
-            <Slider label="JS execute" value={ejs} onChange={setEjs} min={10} max={200} step={10} format={(v) => `${v} ms`} />
+            <Slider label="JS run" value={ejs} onChange={setEjs} min={10} max={200} step={10} format={(v) => `${v} ms`} />
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <Segmented
@@ -566,14 +566,14 @@ export function RenderPath() {
               value={mode}
               onChange={setMode}
             />
-            <Toggle label="Inline critical CSS" checked={inline} onChange={setInline} />
+            <Toggle label="Put key CSS inside the page" checked={inline} onChange={setInline} />
           </div>
         </div>
       }
     >
       <Readouts cols={3}>
         <Readout label="First paint" value={`${fmt(fp, 0)} ms`} color={C.green} />
-        <Readout label="DOMContentLoaded" value={`${fmt(dcl, 0)} ms`} color={C.blue} />
+        <Readout label="Page read (DOMContentLoaded)" value={`${fmt(dcl, 0)} ms`} color={C.blue} />
         <Readout label="Script runs at" value={`${fmt(execStart, 0)} ms`} color={C.orange} />
       </Readouts>
       <div className="mt-3 space-y-1.5">
@@ -589,10 +589,10 @@ export function RenderPath() {
       </div>
       <div className="mt-3">
         <Narration>
-          {mode === "sync" && "A script in the head stops the parser, and it cannot run until the CSS before it has loaded (it might read computed styles). So the page waits for both the CSS and the JS before any body content exists."}
-          {mode === "defer" && "Defer downloads in parallel without stopping the parser and runs after parsing, in order. First paint now waits only for the CSS."}
-          {mode === "async" && "Async runs the moment it arrives, in whatever order. It does not delay first paint unless it lands early enough to pause the parser, and it can run before the DOM is complete."}
-          {inline && " Inlining the critical CSS removes the stylesheet request from the critical path; the rest loads without blocking."}
+          {mode === "sync" && "A plain script in the head stops the reading of HTML. It cannot run until the CSS before it has loaded, because it might ask about styles. So the page waits for both before any content exists."}
+          {mode === "defer" && "Defer downloads on the side and runs after the HTML is read, in order. First paint now waits only for the CSS."}
+          {mode === "async" && "Async runs the moment it arrives, in any order. It delays first paint only if it arrives early enough to pause the reading. It can run before the DOM is complete."}
+          {inline && " With the key CSS inside the page, first paint does not wait for the CSS file. The rest loads without blocking."}
         </Narration>
       </div>
     </Figure>

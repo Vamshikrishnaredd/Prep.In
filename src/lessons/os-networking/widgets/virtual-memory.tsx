@@ -104,7 +104,7 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
 
   push({
     title: "Split the address",
-    text: `With 4 KB pages the low 12 bits are the offset inside the page and the remaining high bits are the virtual page number. ${hex(va)} → VPN ${vpn} (0x${vpn.toString(16).toUpperCase()}), offset ${hex(off, 3)}.`,
+    text: `Pages are 4 KB, so the last 12 bits are the offset (the place inside the page). The bits in front are the virtual page number (VPN). ${hex(va)} → VPN ${vpn} (0x${vpn.toString(16).toUpperCase()}), offset ${hex(off, 3)}.`,
     cost,
     hl: {},
   });
@@ -117,16 +117,16 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
     frame = vm.tlb[ti]!.frame;
     vm.tlb[ti]!.used = now;
     vm.frames[frame]!.used = now;
-    push({ title: "TLB hit", text: `The TLB (a tiny cache of recent translations, checked in parallel) has VPN ${vpn} → frame ${frame}. No page-table access needed: about 1 ns.`, cost, hl: { tlb: ti } });
+    push({ title: "TLB hit", text: `The TLB (a short memo of recent answers) already has VPN ${vpn} → frame ${frame}. No need to read the page table: about 1 ns.`, cost, hl: { tlb: ti } });
   } else {
     outcome = "miss";
-    push({ title: "TLB miss", text: `VPN ${vpn} isn't in the TLB. The hardware (on x86) walks the page table in memory.`, cost, hl: { tlbMiss: true } });
+    push({ title: "TLB miss", text: `VPN ${vpn} isn't in the TLB. The processor now reads the page table in memory.`, cost, hl: { tlbMiss: true } });
     cost += T_MEM;
     const pte = vm.pt[vpn];
     if (pte.kind === "none") {
       push({
         title: "Segmentation fault",
-        text: `PTE[${vpn}] says this page isn't part of any mapping (never allocated). The kernel can't fix this, so it sends SIGSEGV: a segmentation fault. A page fault is normal; a segfault is a bug.`,
+        text: `PTE[${vpn}] (the table entry for this page) says the program was never given this page. The kernel can't fix that. It sends SIGSEGV: a segmentation fault. A page fault is normal; a segfault is a bug.`,
         cost,
         hl: { pte: vpn },
         outcome: "segv",
@@ -137,13 +137,13 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
       outcome = "fault";
       push({
         title: "Page fault",
-        text: `PTE[${vpn}] is valid but not present: the page was swapped out to disk. The MMU raises a page-fault exception and the kernel's fault handler takes over.`,
+        text: `PTE[${vpn}] says the page is allowed but not in RAM: it was moved to disk. The hardware raises a page fault and the kernel takes over.`,
         cost,
         hl: { pte: vpn },
       });
       let f = vm.frames.findIndex((x) => x === null);
       if (f >= 0) {
-        push({ title: "Find a frame", text: `Frame ${f} is free, so no eviction is needed.`, cost, hl: { frame: f } });
+        push({ title: "Find a frame", text: `Frame ${f} is free, so no page has to be thrown out.`, cost, hl: { frame: f } });
       } else {
         f = vm.frames.reduce((b, x, i) => (x!.used < vm.frames[b]!.used ? i : b), 0);
         const victim = vm.frames[f]!.vpn;
@@ -152,7 +152,7 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
         vm.frames[f] = null;
         push({
           title: "Evict a victim",
-          text: `Memory is full. Evict VPN ${victim} from frame ${f} (least recently used): write it to swap if it's dirty, mark its PTE not-present and invalidate any TLB entry for it.`,
+          text: `Memory is full. Throw out VPN ${victim} from frame ${f}, the one unused longest. Save it to disk if it was changed, mark it “not in RAM” and remove it from the TLB.`,
           cost,
           hl: { frame: f, disk: victim },
         });
@@ -162,7 +162,7 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
       vm.pt[vpn] = { kind: "mem", frame: f };
       push({
         title: "Read the page from disk",
-        text: `Read VPN ${vpn} from swap into frame ${f} and set PTE[${vpn}] = frame ${f}, present. This takes ~100 µs on an SSD (~10 ms on a hard disk): a thousand times a memory access. The CPU runs other processes meanwhile.`,
+        text: `Copy VPN ${vpn} from disk into frame ${f} and note that in PTE[${vpn}]. This takes about 100 µs on an SSD (about 10 ms on a hard disk): a thousand memory reads or more. Meanwhile the CPU runs other programs.`,
         cost,
         hl: { frame: f, pte: vpn },
       });
@@ -173,7 +173,7 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
       vm.frames[frame]!.used = now;
       push({
         title: "Walk the page table",
-        text: `Read PTE[${vpn}] from memory: present, frame ${frame}. (+100 ns. Real x86-64 tables have 4 levels, so a walk can take 4 memory reads.)`,
+        text: `Read PTE[${vpn}] from memory: the page is in frame ${frame}. (+100 ns. Real x86-64 tables have 4 levels, so this can take 4 reads.)`,
         cost,
         hl: { pte: vpn },
       });
@@ -189,8 +189,8 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
       title: outcome === "fault" ? "Restart the instruction" : "Fill the TLB",
       text:
         (outcome === "fault"
-          ? "Return from the fault and re-execute the same instruction. TLB miss again, but now the walk finds a present PTE. "
-          : "Cache the translation so the next access to this page is a TLB hit. ") +
+          ? "Run the same instruction again. The TLB misses once more, but now the table says the page is in RAM. "
+          : "Write the answer into the TLB, so next time this page is a TLB hit. ") +
         (evicted !== null ? `The TLB is full, so VPN ${evicted}'s entry (least recently used) is replaced.` : "There was a free TLB slot."),
       cost,
       hl: { tlb: slot, pte: vpn },
@@ -200,7 +200,7 @@ function translate(vm0: VM, va: number): { steps: VStep[]; final: VM } {
   const pa = (frame << 12) | off;
   push({
     title: "Access physical memory",
-    text: `Physical address = frame ${frame} followed by the unchanged offset: ${hex(pa)}. Total for this access: ${fmtNs(cost)}${outcome === "hit" ? "." : `, ${fmt(cost / (T_TLB + T_MEM), 0)}× a TLB hit.`}`,
+    text: `Real (physical) address = frame ${frame} followed by the same offset: ${hex(pa)}. Total time: ${fmtNs(cost)}${outcome === "hit" ? "." : `, ${fmt(cost / (T_TLB + T_MEM), 0)}× a TLB hit.`}`,
     cost,
     hl: { frame },
     pa,
@@ -256,12 +256,11 @@ export function AddressTranslation() {
 
   return (
     <Figure
-      title="Translate a virtual address, one hardware step at a time"
+      title="Turn a virtual address into a real one, step by step"
       caption={
         <>
-          A toy machine: 16-bit virtual addresses, 4 KB pages (so 16 pages and the top hex digit is the page number), 8 physical frames and a 4-entry
-          TLB. Try the presets in order: a TLB hit, a TLB miss, a page fault, then a segfault. State carries over, so translating the same address twice
-          turns a miss into a hit.
+          A toy machine: 16-bit addresses, 16 pages of 4 KB (the first hex digit is the page number), 8 frames and a TLB with 4 places. Try the
+          buttons in order: a TLB hit, two TLB misses, a page fault, then a segfault. The machine remembers, so asking twice turns a miss into a hit.
         </>
       }
       controls={
@@ -387,8 +386,8 @@ export function AddressTranslation() {
           </div>
           <div className="mt-1 flex gap-2 text-[10.5px] text-zinc-500">
             <span>F# = present</span>
-            <span>disk = swapped out</span>
-            <span>— = unmapped</span>
+            <span>disk = moved to disk</span>
+            <span>— = not allowed</span>
           </div>
         </div>
         <div>
@@ -440,11 +439,11 @@ export function AccessTimeCalc() {
 
   return (
     <Figure
-      title="Effective access time: why TLBs and rare faults matter"
+      title="Average time per memory access"
       caption={
         <>
-          Average time per memory access. Move the TLB hit rate and see misses add whole page-table walks; then raise the page-fault rate and watch one
-          fault in a million accesses (on a hard disk) swamp everything else.
+          Lower the TLB hit rate: each miss adds a whole page walk. Then raise the page-fault rate. At one fault in a thousand, faults swamp everything
+          else.
         </>
       }
       controls={
@@ -460,15 +459,15 @@ export function AccessTimeCalc() {
           <Readouts cols={4}>
             <Readout label="TLB-hit access" value={fmtNs(hitPath)} />
             <Readout label="TLB-miss access" value={fmtNs(missPath)} />
-            <Readout label="Effective access" value={fmtNs(eat)} color={slow > 2 ? C.red : C.blue} />
+            <Readout label="Average access" value={fmtNs(eat)} color={slow > 2 ? C.red : C.blue} />
             <Readout label="Slowdown" value={`${fmt(slow, slow < 10 ? 2 : 0)}×`} sub="vs always hitting" />
           </Readouts>
         </div>
       }
     >
       <Narration>
-        EAT = (1 − p)·[h·{fmtNs(hitPath)} + (1 − h)·{fmtNs(missPath)}] + p·{fmtNs(tFault)} = <strong>{fmtNs(eat)}</strong>. To stay within 10% of the
-        no-fault time you need fewer than 1 fault per {fmt(1 / pFor10, 0)} accesses.
+        Average = (1 − p)·[h·{fmtNs(hitPath)} + (1 − h)·{fmtNs(missPath)}] + p·{fmtNs(tFault)} = <strong>{fmtNs(eat)}</strong>. Here h is the TLB hit rate and
+        p is the page-fault rate. To stay within 10% of the no-fault time, you need fewer than 1 fault per {fmt(1 / pFor10, 0)} accesses.
       </Narration>
       <div className="mt-4 space-y-2">
         {[
@@ -484,7 +483,7 @@ export function AccessTimeCalc() {
             <div className="w-24 shrink-0 font-mono text-[12px] text-zinc-700">{fmtNs(r.v)}</div>
           </div>
         ))}
-        <div className="pl-[9.75rem] text-[11px] text-zinc-500">contribution of each path to the average access time</div>
+        <div className="pl-[9.75rem] text-[11px] text-zinc-500">how much each kind adds to the average time</div>
       </div>
     </Figure>
   );
@@ -509,21 +508,21 @@ export function runPR(refs: readonly number[], F: number, algo: PRAlgo): PRStep[
     if (hit >= 0) {
       lastUse[hit] = t;
       refBit[hit] = true;
-      out.push({ ref: p, frames: frames.slice(), fault: false, slot: hit, victim: null, refBits: refBit.slice(), hand, why: `Page ${p} is already in frame ${hit}: hit.${algo === "clock" ? " Its reference bit is set to 1." : algo === "lru" ? " It becomes the most recently used." : ""}` });
+      out.push({ ref: p, frames: frames.slice(), fault: false, slot: hit, victim: null, refBits: refBit.slice(), hand, why: `Page ${p} is already in frame ${hit}: a hit.${algo === "clock" ? " Its “used” bit is set to 1." : algo === "lru" ? " It becomes the most recently used." : ""}` });
       return;
     }
     let slot = frames.indexOf(null);
     let why: string;
     let victim: number | null = null;
     if (slot >= 0) {
-      why = `Page ${p} is not in memory: fault. Frame ${slot} is still empty, so no eviction.`;
+      why = `Page ${p} is not in memory: a fault. Frame ${slot} is still empty, so nothing is thrown out.`;
     } else {
       if (algo === "fifo") {
         slot = loaded.reduce((b, v, i) => (v < loaded[b] ? i : b), 0);
-        why = `Fault. FIFO evicts the page loaded earliest: ${frames[slot]} (loaded at step ${loaded[slot] + 1}), even if it is in heavy use.`;
+        why = `Fault. FIFO throws out the page loaded first: ${frames[slot]} (loaded at step ${loaded[slot] + 1}), even if it is in heavy use.`;
       } else if (algo === "lru") {
         slot = lastUse.reduce((b, v, i) => (v < lastUse[b] ? i : b), 0);
-        why = `Fault. LRU evicts the page unused for longest: ${frames[slot]} (last used at step ${lastUse[slot] + 1}).`;
+        why = `Fault. LRU throws out the page unused for longest: ${frames[slot]} (last used at step ${lastUse[slot] + 1}).`;
       } else if (algo === "opt") {
         const next = frames.map((q) => {
           const k = refs.indexOf(q as number, t + 1);
@@ -532,8 +531,8 @@ export function runPR(refs: readonly number[], F: number, algo: PRAlgo): PRStep[
         slot = next.reduce((b, v, i) => (v > next[b] ? i : b), 0);
         why =
           next[slot] === Infinity
-            ? `Fault. OPT looks into the future: page ${frames[slot]} is never used again, so it goes.`
-            : `Fault. OPT evicts the page whose next use is furthest away: ${frames[slot]} (next needed at step ${next[slot] + 1}).`;
+            ? `Fault. OPT sees the future: page ${frames[slot]} is never used again, so it goes.`
+            : `Fault. OPT throws out the page needed furthest in the future: ${frames[slot]} (next needed at step ${next[slot] + 1}).`;
       } else {
         const skipped: number[] = [];
         while (refBit[hand]) {
@@ -543,7 +542,7 @@ export function runPR(refs: readonly number[], F: number, algo: PRAlgo): PRStep[
         }
         slot = hand;
         hand = (hand + 1) % F;
-        why = `Fault. The clock hand ${skipped.length ? `gives a second chance to ${skipped.join(", ")} (clearing their bits) and ` : ""}evicts ${frames[slot]}, whose reference bit was 0.`;
+        why = `Fault. The clock hand ${skipped.length ? `gives a second chance to ${skipped.join(", ")} (clearing their bits) and ` : ""}throws out ${frames[slot]}, whose “used” bit was 0.`;
       }
       victim = frames[slot];
     }
@@ -645,9 +644,8 @@ export function PageReplacementLab() {
       title="Page replacement simulator"
       caption={
         <>
-          Each column is one memory reference; each row is a physical frame. Red cells are faults (page loaded there), green are hits. Edit the
-          reference string (digits 0 to 9), change the number of frames and the policy, and step through. The Clock view shows reference bits (small
-          1) and the hand (▶).
+          Each column is one request for a page; each row is a frame. Red cells are faults (the page is loaded there), green cells are hits. Change
+          the list of requests (digits 0 to 9), the frames or the policy. Clock shows the “used” bits (small 1) and the hand (▶).
         </>
       }
       controls={
@@ -686,7 +684,7 @@ export function PageReplacementLab() {
               }}
               options={(["fifo", "lru", "opt", "clock"] as PRAlgo[]).map((a) => ({ value: a, label: ALGO_NAME[a] }))}
             />
-            <Slider label="Physical frames" value={frames} min={1} max={7} step={1} onChange={(v) => setFrames(v)} />
+            <Slider label="Frames" value={frames} min={1} max={7} step={1} onChange={(v) => setFrames(v)} />
           </ControlGrid>
           <StepControls stepper={st} label={upto === 0 ? "Ready: press Play or Next" : `Reference ${upto} of ${refs.length}`} />
         </div>
@@ -748,15 +746,15 @@ export function BeladyAnomaly() {
 
   const story =
     upto < BELADY.length
-      ? `Race the two machines. After ${upto} references: ${f3} faults with 3 frames, ${f4} with 4 frames.`
+      ? `Run the two machines side by side. After ${upto} requests: ${f3} faults with 3 frames, ${f4} with 4 frames.`
       : algo === "fifo"
-        ? `Belady's anomaly: FIFO with MORE memory (4 frames) faults MORE: ${end4} vs ${end3}. The extra frame changes which pages are oldest, and FIFO keeps evicting exactly the page needed next.`
-        : `LRU never does this: ${end4} faults with 4 frames vs ${end3} with 3. LRU is a stack algorithm: the pages held with n frames are always a subset of those held with n + 1, so more memory can't hurt.`;
+        ? `Belady's anomaly: FIFO with MORE memory (4 frames) faults MORE: ${end4} vs ${end3}. The extra frame changes which pages are oldest, and FIFO throws out pages it needs again soon.`
+        : `LRU never does this: ${end4} faults with 4 frames vs ${end3} with 3. What LRU holds with 3 frames is always part of what it holds with 4, so more memory can't hurt.`;
 
   return (
     <Figure
       title="Belady's anomaly: more memory, more faults"
-      caption="The reference string 1 2 3 4 1 2 5 1 2 3 4 5 on a 3-frame and a 4-frame machine, stepping in lockstep. Run FIFO to the end, then switch to LRU. The chart shows faults for every frame count."
+      caption="The requests 1 2 3 4 1 2 5 1 2 3 4 5 on a 3-frame and a 4-frame machine, step by step together. Run FIFO to the end, then switch to LRU. The chart shows faults for every number of frames."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -852,23 +850,23 @@ export function ThrashingCurve() {
 
   const story =
     cur.r >= 1
-      ? `${n} processes × ${ws} pages = ${n * ws} of ${mem} frames: every working set fits. More processes keep the CPU busier while others wait for I/O (utilization ${fmt(cur.u * 100, 0)}%).`
-      : `${n} × ${ws} = ${n * ws} pages wanted, only ${mem} frames. Each process keeps ${fmt(cur.r * 100, 0)}% of its working set, so it faults constantly; the paging disk is ${fmt(cur.diskBusy * 100, 0)}% busy and the CPU sits idle (${fmt(cur.u * 100, 0)}%). Adding processes now makes it worse: thrashing.`;
+      ? `${n} processes × ${ws} pages = ${n * ws} of ${mem} frames: every working set fits. More processes keep the CPU busier while others wait for input or output (CPU busy ${fmt(cur.u * 100, 0)}%).`
+      : `${n} × ${ws} = ${n * ws} pages wanted, only ${mem} frames. Each process keeps only ${fmt(cur.r * 100, 0)}% of its working set, so it faults often. The paging disk is ${fmt(cur.diskBusy * 100, 0)}% busy and the CPU is ${fmt(cur.u * 100, 0)}% busy. Keep adding processes and the CPU mostly waits: thrashing.`;
 
   return (
     <Figure
-      title="Thrashing: when adding processes kills throughput"
-      caption="A simple model: utilization is limited either by I/O waits (1 − pⁿ) or, once working sets no longer fit, by the paging disk. Drag the number of processes past the knee, then give the machine more memory."
+      title="Thrashing: too many processes, too little memory"
+      caption="A simple model. While everything fits, waiting for input and output limits the CPU (1 − pⁿ, for n processes each waiting a fraction p of the time). After that, the paging disk can limit it. Add processes until the curve drops, then add memory."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Processes (degree of multiprogramming)" value={n} min={1} max={NMAX} step={1} onChange={setN} />
+            <Slider label="Processes running together" value={n} min={1} max={NMAX} step={1} onChange={setN} />
             <Slider label="Physical memory" value={mem} min={32} max={128} step={8} onChange={setMem} format={(v) => `${v} frames`} />
             <Slider label="Working set per process" value={ws} min={4} max={16} step={1} onChange={setWs} format={(v) => `${v} pages`} />
-            <Slider label="Fraction of time waiting on I/O" value={pIo} min={0.5} max={0.95} step={0.05} onChange={setPIo} format={(v) => fmt(v, 2)} />
+            <Slider label="Share of time waiting for I/O" value={pIo} min={0.5} max={0.95} step={0.05} onChange={setPIo} format={(v) => fmt(v, 2)} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="CPU utilization" value={`${fmt(cur.u * 100, 0)}%`} color={C.blue} />
+            <Readout label="CPU busy" value={`${fmt(cur.u * 100, 0)}%`} color={C.blue} />
             <Readout label="Working set resident" value={`${fmt(cur.r * 100, 0)}%`} />
             <Readout label="Paging disk busy" value={`${fmt(cur.diskBusy * 100, 0)}%`} color={C.red} />
             <Readout label="Best n" value={best[0]} sub={`fits: ⌊${mem}/${ws}⌋ = ${knee}`} />
@@ -878,7 +876,7 @@ export function ThrashingCurve() {
     >
       <Narration>{story}</Narration>
       <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Plot x={[0.5, NMAX + 0.5]} y={[0, 1]} height={260} xLabel="number of processes" yLabel="CPU utilization" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="CPU utilization versus degree of multiprogramming">
+        <Plot x={[0.5, NMAX + 0.5]} y={[0, 1]} height={260} xLabel="number of processes" yLabel="CPU busy" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="CPU busy percentage against number of processes">
           {(s) => (
             <>
               <rect x={s.x(knee + 0.5)} y={s.top} width={Math.max(0, s.right - s.x(knee + 0.5))} height={s.bottom - s.top} fill={C.red} opacity={0.06} />
@@ -923,7 +921,7 @@ export function ThrashingCurve() {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11.5px] leading-snug text-zinc-500">CPU busy (green) vs paging disk busy (red). In thrashing the disk is saturated while the CPU idles.</p>
+          <p className="mt-2 text-[11.5px] leading-snug text-zinc-500">CPU busy (green) vs paging disk busy (red). In thrashing the disk is fully busy while the CPU mostly waits.</p>
         </div>
       </div>
     </Figure>

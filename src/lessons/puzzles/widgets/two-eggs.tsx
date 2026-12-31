@@ -117,21 +117,20 @@ export function EggDropGame() {
   const eggY = anim ? yOf(anim.floor) + (ground - yOf(anim.floor)) * anim.t * anim.t : 0;
 
   const narration = failed
-    ? `Out of eggs, and the floor could still be anything from ${lo} to ${hi}. The building wins. With one egg left you must go up one floor at a time.`
+    ? `No eggs left, and the highest safe floor could still be anything from ${lo} to ${hi}. The building wins. With one egg, go up one floor at a time.`
     : solved
-      ? `Solved in ${drops.length} drops: the highest safe floor is ${lo}. ${drops.length <= 14 ? "That matches the optimum: 14 drops guarantee it, and no strategy guarantees fewer." : `The optimal strategy never needs more than 14. Try again starting at floor 14.`}`
+      ? `Solved in ${drops.length} drops: the highest safe floor is ${lo}. ${drops.length <= 14 ? "That is as good as it gets: 14 drops are always enough, and no plan can promise fewer." : `The best plan never needs more than 14. Try again and start at floor 14.`}`
       : drops.length === 0
-        ? "Find the highest floor an egg survives. Click the building (or use the slider) to drop an egg. Watch out: the building is adversarial and picks the worst critical floor consistent with your results."
-        : `${drops[drops.length - 1].broke ? "Splat! It broke" : "It survived"} at floor ${drops[drops.length - 1].floor}. The answer is now somewhere in ${lo}–${hi} (${unknown + 1} possibilities). With ${eggs} egg${eggs === 1 ? "" : "s"} left, even perfect play needs ${guarantee} more drop${guarantee === 1 ? "" : "s"} in the worst case.`;
+        ? "Find the highest safe floor. Click a floor to drop an egg, or use the slider and press Drop egg. The building picks each answer to make it hard for you."
+        : `${drops[drops.length - 1].broke ? "Splat! It broke" : "It survived"} at floor ${drops[drops.length - 1].floor}. The highest safe floor is in ${lo}–${hi} (${unknown + 1} choices). With ${eggs} egg${eggs === 1 ? "" : "s"} left, even the best play may need ${guarantee} more drop${guarantee === 1 ? "" : "s"}.`;
 
   return (
     <Figure
-      title="Game: two eggs vs an adversarial building"
+      title="Game: two eggs against a tricky building"
       caption={
         <>
-          The building never commits to a critical floor: it answers each drop (break or survive) so that the drops you still need, even with perfect play
-          from there, are as many as possible. That is what &quot;worst case&quot; means. Green floors are proven safe, red floors proven to break. The best
-          guaranteed total is 14 drops; try to match it.
+          The building does not fix the floor in advance. After each drop it answers &quot;break&quot; or &quot;survive&quot;, whichever leaves you more work.
+          That is what &quot;worst case&quot; means. Green floors are proven safe, red floors are proven to break. Try to finish in 14 drops.
         </>
       }
       layout="side"
@@ -140,7 +139,7 @@ export function EggDropGame() {
           <Readouts cols={2}>
             <Readout label="Drops used" value={drops.length} />
             <Readout label="Eggs left" value={"🥚".repeat(eggs) || "0"} />
-            <Readout label="Still possible" value={`${lo}–${hi}`} sub={`${unknown + 1} answers`} />
+            <Readout label="Could be" value={`${lo}–${hi}`} sub={`${unknown + 1} choices`} />
             <Readout label="Worst case from here" value={Number.isFinite(guarantee) ? `+${guarantee}` : "∞"} sub={`total ≥ ${drops.length + (Number.isFinite(guarantee) ? guarantee : 0)}`} />
           </Readouts>
           <Slider label="Drop from floor" value={fNow} min={1} max={FLOORS} step={1} onChange={setTarget} disabled={over} />
@@ -149,13 +148,13 @@ export function EggDropGame() {
               Drop egg
             </Button>
             <Button onClick={() => setAuto(!auto)} disabled={over}>
-              {auto ? "Stop" : "Play optimally"}
+              {auto ? "Stop" : "Play the best way"}
             </Button>
             <Button variant="ghost" onClick={reset}>
               Reset
             </Button>
           </div>
-          <Toggle label="Show optimal next floor" checked={hint} onChange={setHint} />
+          <Toggle label="Show the best next floor" checked={hint} onChange={setHint} />
           <div className="max-h-48 space-y-1 overflow-y-auto pr-1 text-[12.5px]">
             {drops.map((d, i) => (
               <div key={i} className="flex items-center justify-between rounded-md bg-white px-2 py-1 ring-1 ring-zinc-200">
@@ -170,7 +169,7 @@ export function EggDropGame() {
     >
       <Narration>{narration}</Narration>
       <div className="mt-3 flex justify-center">
-        <svg viewBox={`0 0 260 ${ground + 30}`} className="block h-auto w-full max-w-[340px]" role="img" aria-label="A 100-floor building with known safe and breaking floors">
+        <svg viewBox={`0 0 260 ${ground + 30}`} className="block h-auto w-full max-w-[340px]" role="img" aria-label="A 100-floor building showing which floors are proven safe or breaking">
           <rect x={BX - 6} y={TOP - 8} width={BW + 12} height={ground - TOP + 8} rx={4} fill="#f4f4f5" stroke={C.faint} />
           {Array.from({ length: FLOORS }, (_, i) => {
             const f = i + 1;
@@ -280,19 +279,19 @@ export function IntervalStrategy() {
 
   return (
     <Figure
-      title="Compare strategies: drops needed for every possible answer"
+      title="Compare two plans: drops needed for every possible answer"
       caption={
         <>
-          Each bar is one possible answer (the highest safe floor, 0–100) and its height is the number of drops your strategy needs to pin it down. Dashed
-          lines mark where egg 1 is dropped. With a fixed step the bars form a rising sawtooth: late segments pay for all the earlier egg-1 drops. Shrinking
-          each gap by one exactly cancels that, and starting at 14 makes every tooth the same height.
+          Each bar is one possible answer (the highest safe floor, 0–100). Its height is the number of drops your plan needs. Dashed lines mark where the
+          first egg is dropped. With a fixed step, the bars climb: high answers pay for all the earlier jumps. With jumps that shrink by one from 14, every
+          full block of bars peaks at the same height.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Egg 1 strategy"
+              label="First egg plan"
               value={mode}
               onChange={(m) => {
                 setMode(m);
@@ -300,21 +299,21 @@ export function IntervalStrategy() {
               }}
               options={[
                 { value: "fixed", label: "Every k floors" },
-                { value: "decreasing", label: "Gaps shrink by 1" },
+                { value: "decreasing", label: "Jumps shrink by 1" },
               ]}
             />
-            <Slider label={mode === "fixed" ? "Step k" : "First drop x"} value={k} min={mode === "fixed" ? 2 : 8} max={mode === "fixed" ? 30 : 24} step={1} onChange={setK} />
+            <Slider label={mode === "fixed" ? "Jump size" : "First drop"} value={k} min={mode === "fixed" ? 2 : 8} max={mode === "fixed" ? 30 : 24} step={1} onChange={setK} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Worst case" value={worst} color={worst <= 14 ? C.green : C.red} sub={worst === 14 ? "optimal!" : worst < 14 ? "impossible?" : "optimum is 14"} />
+            <Readout label="Worst case" value={worst} color={worst <= 14 ? C.green : C.red} sub={worst === 14 ? "the best!" : worst < 14 ? "impossible?" : "best is 14"} />
             <Readout label="Average" value={avg.toFixed(2)} sub="over 101 answers" />
-            <Readout label="Egg-1 drops" value={sched.length} />
+            <Readout label="First-egg floors" value={sched.length} />
           </Readouts>
-          <p className="font-mono text-[12px] leading-relaxed text-zinc-600">Egg 1 floors: {sched.join(", ")}</p>
+          <p className="font-mono text-[12px] leading-relaxed text-zinc-600">First egg floors: {sched.join(", ")}</p>
         </div>
       }
     >
-      <Plot x={[-0.5, FLOORS + 0.5]} y={[0, Math.max(22, worst + 3)]} height={300} xLabel="highest safe floor (the unknown answer)" yLabel="drops needed" ariaLabel="Drops needed for each possible critical floor">
+      <Plot x={[-0.5, FLOORS + 0.5]} y={[0, Math.max(22, worst + 3)]} height={300} xLabel="highest safe floor (the unknown answer)" yLabel="drops needed" ariaLabel="Drops needed for each possible highest safe floor">
         {(s) => (
           <>
             {sched.map((f) => (
@@ -323,7 +322,7 @@ export function IntervalStrategy() {
             <Bars s={s} data={costs.map((c, h) => ({ x0: h - 0.5, x1: h + 0.5, y: c, color: c === worst ? C.red : C.blue, opacity: c === worst ? 0.95 : 0.6 }))} gap={0.5} />
             <HLine s={s} y={14} color={C.green} dash="6 4" width={1.75} />
             <Label s={s} x={1} y={14} dy={-6} color={C.green} weight={700} size={11}>
-              optimum 14
+              best: 14
             </Label>
           </>
         )}
@@ -333,7 +332,7 @@ export function IntervalStrategy() {
         items={[
           { label: "Drops for that answer", color: C.blue, shape: "box" },
           { label: "Worst case", color: C.red, shape: "box" },
-          { label: "Egg-1 drop floors", color: C.faint, dash: true },
+          { label: "First-egg floors", color: C.faint, dash: true },
         ]}
       />
     </Figure>
@@ -361,17 +360,16 @@ export function Staircase() {
 
   return (
     <Figure
-      title="Why 14: the drop budget"
+      title="Why 14: how many floors do d drops cover?"
       caption={
         <>
-          Suppose you allow yourself d drops in the worst case. Egg 1&apos;s first drop can be at most floor d: if it breaks, egg 2 scans the d − 1 floors
-          below. After each survival you&apos;ve spent one more drop, so each next gap must be one floor shorter. The segments d, d − 1, …, 1 cover d(d+1)/2
-          floors. 13 drops reach 91 floors; 14 reach 105 ≥ 100.
+          Allow yourself d drops. The first jump can be d floors at most: if the egg breaks, the other egg tests the d − 1 floors below. Each survival
+          costs one drop, so each next jump is one floor shorter. Together the jumps cover d(d+1)/2 floors: 13 drops reach 91, and 14 reach 105.
         </>
       }
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Drop budget d" value={d} min={5} max={16} step={1} onChange={setD} />
+          <Slider label="Drops allowed, d" value={d} min={5} max={16} step={1} onChange={setD} />
           <Readouts cols={2}>
             <Readout label="Floors covered" value={covered} color={ok ? C.green : C.red} sub="d(d+1)/2" />
             <Readout label="Enough for 100?" value={ok ? "yes" : "no"} sub={ok ? `${covered - FLOORS} to spare` : `${FLOORS - covered} floors short`} />
@@ -379,7 +377,7 @@ export function Staircase() {
         </ControlGrid>
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Staircase of shrinking gaps covering the building">
+      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Blocks of shrinking jumps stacked up beside the 100-floor building">
         <rect x={60} y={base - FLOORS * scale} width={110} height={FLOORS * scale} fill="none" stroke={C.ink} strokeWidth={1.5} strokeDasharray="5 4" />
         <text x={115} y={base - FLOORS * scale - 6} textAnchor="middle" fontSize={11} fill={C.text} fontWeight={600}>
           100-floor building
@@ -396,7 +394,7 @@ export function Staircase() {
             />
             {b.g * scale > 11 && (
               <text x={115} y={base - (b.y0 + b.g / 2) * scale + 4} textAnchor="middle" fontSize={10.5} fill={C.ink} fontWeight={600}>
-                gap {b.g}
+                jump {b.g}
               </text>
             )}
             {b.g * scale > 8 && (
@@ -424,7 +422,7 @@ export function Staircase() {
           );
         })}
         <text x={320} y={base + 15} fontSize={10.5} fill={C.text}>
-          gaps: {d} + {d - 1} + … + 1 = {covered}
+          jumps: {d} + {d - 1} + … + 1 = {covered}
         </text>
       </svg>
     </Figure>
@@ -450,19 +448,19 @@ export function EggDP() {
 
   return (
     <Figure
-      title="The DP: how many floors can d drops and k eggs handle?"
+      title="How many floors can d drops and k eggs handle?"
       caption={
         <>
-          Flip the question: instead of &quot;fewest drops for n floors&quot;, ask &quot;most floors F(d, k) resolvable with d drops and k eggs&quot;. Drop
-          once: if it breaks you have d − 1 drops and k − 1 eggs for the floors below; if it survives, d − 1 drops and k eggs above; plus the floor itself.
-          Click any cell to see its two parents. The answer for n floors is the first row where F(d, k) ≥ n (outlined).
+          F(d, k) is the most floors you can solve with d drops and k eggs. Drop once. If the egg breaks, you have d − 1 drops and k − 1 eggs for the floors
+          below. If it survives, you have d − 1 drops and k eggs above. Add 1 for the tested floor. Click a cell to see the two cells it comes from. For n
+          floors, take the first row where F(d, k) ≥ n (outlined).
         </>
       }
       controls={
         <div className="space-y-3">
           <Slider label="Building height n" value={n} min={10} max={1000} step={10} onChange={setN} />
           <Readouts cols={4}>
-            <Readout label="1 egg" value={answer(1)} sub="linear scan" />
+            <Readout label="1 egg" value={answer(1)} sub="floor by floor" />
             <Readout label="2 eggs" value={answer(2)} color={C.blue} sub="≈ √(2n)" />
             <Readout label="3 eggs" value={answer(3)} color={C.orange} sub="≈ (6n)^(1/3)" />
             <Readout label="∞ eggs" value={bin} color={C.aqua} sub="binary search ⌈log₂(n+1)⌉" />
@@ -518,9 +516,12 @@ export function EggDP() {
               })}
             </tbody>
           </table>
-          <p className="mt-1 text-[11px] text-zinc-500">Green: covers n = {n}. Ring: fewest drops for that many eggs. Amber: parents of the selected cell.</p>
+          <p className="mt-1 text-[11px] text-zinc-500">Green: covers n = {n}. Ring: fewest drops for that many eggs. Amber: the cells the chosen one comes from.</p>
         </div>
         <div>
+          <p className="mb-1 text-[12px] text-zinc-600">
+            Fewest drops for n = {n} floors. (1 egg needs {n}.)
+          </p>
           <Plot
             x={[1.5, 8.5]}
             y={[0, ymax]}
@@ -528,7 +529,7 @@ export function EggDP() {
             xTicks={[2, 3, 4, 5, 6, 7, 8]}
             xLabel="eggs k"
             yLabel="worst-case drops"
-            ariaLabel="Minimum worst-case drops versus number of eggs"
+            ariaLabel="Fewest worst-case drops for each number of eggs"
           >
             {(s) => (
               <>
@@ -545,8 +546,10 @@ export function EggDP() {
           <Legend
             className="mt-1"
             items={[
-              { label: `Minimum drops for n = ${n} (1 egg: ${n})`, color: C.violet, shape: "box" },
-              { label: "Binary-search floor", color: C.aqua, dash: true },
+              { label: "2 eggs", color: C.blue, shape: "box" },
+              { label: "3 eggs", color: C.orange, shape: "box" },
+              { label: "4 to 8 eggs", color: C.violet, shape: "box" },
+              { label: "Binary search limit", color: C.aqua, dash: true },
             ]}
           />
         </div>

@@ -14,29 +14,29 @@ import { AnimStyles, Chip, PanelTitle, SequenceDiagram, type SeqLane, type SeqMs
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 const METHOD_INFO: Record<Method, { safe: boolean; idem: boolean; cacheable: string; body: boolean; use: string }> = {
-  GET: { safe: true, idem: true, cacheable: "yes", body: false, use: "Read a resource. Must not change server state." },
-  POST: { safe: false, idem: false, cacheable: "rarely", body: true, use: "Create a subordinate resource or trigger an action. Two identical POSTs can create two rows." },
-  PUT: { safe: false, idem: true, cacheable: "no", body: true, use: "Replace the whole resource at this URL. Sending it twice leaves the same end state." },
-  PATCH: { safe: false, idem: false, cacheable: "no", body: true, use: "Partial update. Idempotent only if the patch is absolute (set x = 5), not relative (x += 1)." },
-  DELETE: { safe: false, idem: true, cacheable: "no", body: false, use: "Remove the resource. The second DELETE may return 404, but the server state is the same." },
+  GET: { safe: true, idem: true, cacheable: "yes", body: false, use: "Read something. It should change nothing on the server." },
+  POST: { safe: false, idem: false, cacheable: "rarely", body: true, use: "Create something new, or start an action. Sending it twice can create two rows." },
+  PUT: { safe: false, idem: true, cacheable: "no", body: true, use: "Replace the whole thing at this URL. Sending it twice gives the same result." },
+  PATCH: { safe: false, idem: false, cacheable: "no", body: true, use: "Change a part. Twice is the same only for “set x = 5”, not for “add 1 to x”." },
+  DELETE: { safe: false, idem: true, cacheable: "no", body: false, use: "Remove it. A second DELETE may answer 404, but the server ends up the same." },
 };
 
 type CodeInfo = { text: string; meaning: string; headers: string[]; retry: string };
 
 const CODES: Record<number, CodeInfo> = {
-  200: { text: "OK", meaning: "The request worked and the body holds the result.", headers: ["Content-Type: application/json", "Cache-Control: max-age=60"], retry: "Nothing to retry." },
-  201: { text: "Created", meaning: "A new resource now exists. Location points at it.", headers: ["Content-Type: application/json", "Location: /users/43"], retry: "Do not blindly retry a POST: you may create a duplicate." },
-  204: { text: "No Content", meaning: "Success with nothing to send back (typical for DELETE).", headers: [], retry: "Nothing to retry." },
-  301: { text: "Moved Permanently", meaning: "The URL changed for good. Clients and search engines should follow Location and update links.", headers: ["Location: https://api.example.com/v2/users"], retry: "Follow Location. Method may become GET." },
-  304: { text: "Not Modified", meaning: "Your cached copy is still valid, so no body is sent.", headers: ['ETag: "v7-a1b2"', "Cache-Control: max-age=60"], retry: "Use the cached body." },
-  400: { text: "Bad Request", meaning: "The server cannot parse or validate the request. The client's fault.", headers: ["Content-Type: application/json"], retry: "Fix the request, then retry." },
-  401: { text: "Unauthorized", meaning: "Not authenticated: missing or invalid credentials (the name is misleading).", headers: ['WWW-Authenticate: Bearer realm="api"'], retry: "Log in or refresh the token." },
-  403: { text: "Forbidden", meaning: "Authenticated, but not allowed to do this. Logging in again will not help.", headers: ["Content-Type: application/json"], retry: "Needs different permissions." },
-  404: { text: "Not Found", meaning: "No resource at this URL (or the server hides it on purpose).", headers: ["Content-Type: application/json"], retry: "Check the URL." },
-  415: { text: "Unsupported Media Type", meaning: "The body's Content-Type is missing or not one the endpoint accepts.", headers: ["Accept-Post: application/json"], retry: "Send a correct Content-Type." },
-  429: { text: "Too Many Requests", meaning: "Rate limited. Back off.", headers: ["Retry-After: 30"], retry: "Wait Retry-After seconds, use exponential backoff." },
-  500: { text: "Internal Server Error", meaning: "The server crashed or hit a bug. Not the client's fault.", headers: ["Content-Type: application/json"], retry: "Retry only if the method is idempotent; use backoff." },
-  503: { text: "Service Unavailable", meaning: "Overloaded or down for maintenance.", headers: ["Retry-After: 120"], retry: "Retry later with backoff." },
+  200: { text: "OK", meaning: "It worked, and the body holds the result.", headers: ["Content-Type: application/json", "Cache-Control: max-age=60"], retry: "Nothing to retry." },
+  201: { text: "Created", meaning: "Something new now exists. Location says where.", headers: ["Content-Type: application/json", "Location: /users/43"], retry: "Do not resend a POST blindly: you may create a copy." },
+  204: { text: "No Content", meaning: "It worked, and there is nothing to send back (common for DELETE).", headers: [], retry: "Nothing to retry." },
+  301: { text: "Moved Permanently", meaning: "This has moved for good. Go to Location and update your links.", headers: ["Location: https://api.example.com/v2/users"], retry: "Follow Location. A POST may turn into a GET." },
+  304: { text: "Not Modified", meaning: "Your kept copy is still right, so no body is sent.", headers: ['ETag: "v7-a1b2"', "Cache-Control: max-age=60"], retry: "Use your kept copy." },
+  400: { text: "Bad Request", meaning: "The server cannot read or accept the request. The client's fault.", headers: ["Content-Type: application/json"], retry: "Fix the request, then retry." },
+  401: { text: "Unauthorized", meaning: "The server does not know who you are: login proof is missing or wrong (the name misleads).", headers: ['WWW-Authenticate: Bearer realm="api"'], retry: "Log in, or get a new token." },
+  403: { text: "Forbidden", meaning: "The server will not allow this. The same login again will not help.", headers: ["Content-Type: application/json"], retry: "You need different rights." },
+  404: { text: "Not Found", meaning: "Nothing at this URL (or the server hides it on purpose).", headers: ["Content-Type: application/json"], retry: "Check the URL." },
+  415: { text: "Unsupported Media Type", meaning: "The body's type (Content-Type) is missing or not accepted here.", headers: ["Accept-Post: application/json"], retry: "Send a correct Content-Type." },
+  429: { text: "Too Many Requests", meaning: "Too many requests. Slow down.", headers: ["Retry-After: 30"], retry: "Wait Retry-After seconds. Then wait longer after each failure." },
+  500: { text: "Internal Server Error", meaning: "The server crashed or hit a bug. Not your fault.", headers: ["Content-Type: application/json"], retry: "Retry only if the method is idempotent. Wait longer each time." },
+  503: { text: "Service Unavailable", meaning: "The server is too busy or closed for repairs.", headers: ["Retry-After: 120"], retry: "Retry later, waiting longer each time." },
 };
 
 const CODE_LIST = [200, 201, 204, 301, 304, 400, 401, 403, 404, 415, 429, 500, 503];
@@ -103,6 +103,9 @@ function MsgBox({ lines, accent }: { lines: string[]; accent: string }) {
   );
 }
 
+/** Content-Length counts bytes, not characters: “é” is 2 bytes in UTF-8. */
+const byteLength = (text: string) => new TextEncoder().encode(text).length;
+
 export function HttpBuilder() {
   const [method, setMethod] = useState<Method>("GET");
   const [path, setPath] = useState("/users/42");
@@ -121,7 +124,7 @@ export function HttpBuilder() {
     const l = [`${method} ${path} HTTP/1.1`, "Host: api.example.com"];
     if (accept) l.push("Accept: application/json");
     if (hasBody && ctype) l.push("Content-Type: application/json");
-    if (hasBody) l.push(`Content-Length: ${body.length}`);
+    if (hasBody) l.push(`Content-Length: ${byteLength(body)}`);
     if (auth) l.push("Authorization: Bearer eyJhbGciOi...");
     if (cacheCtl) l.push("Cache-Control: no-cache");
     if (cookie) l.push("Cookie: session=abc123");
@@ -133,10 +136,10 @@ export function HttpBuilder() {
   }, [method, path, accept, ctype, auth, cacheCtl, cookie, hasBody, body]);
 
   const warnings: string[] = [];
-  if (hasBody && !ctype) warnings.push("Body without Content-Type: the server cannot know how to parse it.");
+  if (hasBody && !ctype) warnings.push("Body without Content-Type: the server cannot know how to read it.");
   if (hasBody && ctype && !isValidJson(body)) warnings.push("Content-Type says JSON but the body is not valid JSON.");
-  if (!auth && method !== "GET") warnings.push("A write without Authorization will usually be rejected.");
-  if (!info.body && body.trim() !== "") warnings.push(`${method} normally carries no body; the body box is ignored here.`);
+  if (!auth && method !== "GET") warnings.push("A change without Authorization is usually refused.");
+  if (!info.body && body.trim() !== "") warnings.push(`${method} normally has no body, so the body box is ignored here.`);
 
   let auto = 200;
   if (hasBody && !ctype) auto = 415;
@@ -148,7 +151,7 @@ export function HttpBuilder() {
   const ci = CODES[code];
   const rb = responseBody(code, method);
   const resLines = [`HTTP/1.1 ${code} ${ci.text}`, ...ci.headers];
-  if (rb) resLines.push(`Content-Length: ${rb.length}`);
+  if (rb) resLines.push(`Content-Length: ${byteLength(rb)}`);
   resLines.push("");
   if (rb) resLines.push(rb);
   const col = familyColor(code);
@@ -156,7 +159,7 @@ export function HttpBuilder() {
   return (
     <Figure
       title="Build a request, read the response"
-      caption="The raw text is exactly what travels over the connection (HTTP/1.1 is plain text; HTTP/2 and 3 encode the same fields in binary). Leave the server on Auto to see it react to mistakes, or force any status code."
+      caption="HTTP/1.1 sends this as plain text. HTTP/2 and 3 send the same fields as binary. Keep Auto to see the server react to mistakes, or pick a status code."
       controls={
         <div className="space-y-3">
           <Segmented<Method> label="Method" options={(Object.keys(METHOD_INFO) as Method[]).map((m) => ({ value: m, label: m }))} value={method} onChange={setMethod} />
@@ -253,62 +256,67 @@ const HEX = "17 03 03 02 1a 8f 3c e1 7b 09 d4 52 ...";
 
 const TLS_FULL: TlsStep[] = [
   {
-    msg: { from: "c", to: "s", label: "ClientHello + key_share", color: C.blue, leftState: "ephemeral key a" },
-    wire: { readable: true, shows: "Version, offered cipher suites, client's public key share, SNI = example.com, ALPN (h2, http/1.1).", hides: "Nothing yet: this message is plaintext. (The SNI hostname leaks unless Encrypted Client Hello is used.)" },
-    narration: "The client sends the TLS version it speaks, cipher suites it supports, and its half of an ephemeral Diffie-Hellman exchange (key_share, a public value g^a). Sending the key share in the first flight is what lets TLS 1.3 finish in 1 round trip instead of 2.",
+    msg: { from: "c", to: "s", label: "ClientHello + key_share", color: C.blue, leftState: "one-time key a" },
+    wire: { readable: true, shows: "TLS version, the lock types offered, the client's public number, the site name (SNI = example.com), HTTP versions spoken (ALPN: h2, http/1.1).", hides: "Nothing yet: this message is open. (The site name shows unless Encrypted Client Hello is used.)" },
+    narration: "The client sends its TLS version, the lock types it knows, and its public number g^a (key_share; like your 8). Sending it in the first message lets TLS 1.3 finish in 1 round trip instead of 2.",
   },
   {
     msg: { from: "s", to: "c", label: "ServerHello + key_share", color: C.orange, leftState: "knows g^ab", rightState: "knows g^ab" },
-    wire: { readable: true, shows: "Chosen cipher (e.g. TLS_AES_128_GCM_SHA256) and the server's public key share.", hides: "The shared secret g^ab. It is never sent; an eavesdropper holding both public shares cannot compute it." },
-    narration: "The server picks a cipher and replies with its public share g^b. Now both sides compute the same secret g^ab and derive handshake keys from it. From this point everything is encrypted, including the certificate (new in TLS 1.3).",
+    wire: { readable: true, shows: "The chosen lock type (e.g. TLS_AES_128_GCM_SHA256) and the server's public number.", hides: "The shared secret g^ab. It is never sent. A listener with both public numbers cannot work it out." },
+    narration: "The server picks a lock type and sends its public number g^b (like the 6). Now both sides work out the same secret g^ab and make keys from it. From here on everything is locked, even the certificate (new in TLS 1.3).",
   },
   {
     msg: { from: "s", to: "c", label: "{Certificate, CertVerify, Finished}", locked: true, color: C.orange },
-    wire: { readable: false, shows: HEX, hides: "Certificate chain, the server's signature over the handshake transcript, Finished MAC. They look like random bytes." },
-    narration: "Encrypted under the handshake key: the server's certificate chain, a CertificateVerify signature (proving it owns the private key for the leaf certificate), and Finished (a MAC over the whole transcript, which defeats tampering with the earlier plaintext hellos).",
+    wire: { readable: false, shows: HEX, hides: "The certificate chain, the server's signature over the messages so far, and a check value. All look like random bytes." },
+    narration: "Locked: the server's certificates, a signature that proves it holds the private key (CertificateVerify), and Finished. Finished is a check value over all messages, so changes to the two open ones are caught.",
   },
   {
     msg: { from: "c", to: "s", label: "{Finished}", locked: true, color: C.blue, leftState: "chain verified" },
-    wire: { readable: false, shows: HEX, hides: "The client's Finished MAC, sent only after it validated the certificate chain (see the chain figure below)." },
-    narration: "The client checked the certificate chain, hostname, validity and the CertificateVerify signature, then sends its own Finished. Both sides now derive the application traffic keys. Handshake cost so far: 1 round trip.",
+    wire: { readable: false, shows: HEX, hides: "The client's check value, sent only after it checked the certificates (see the chain figure below)." },
+    narration: "The client checks the certificates, the site name, the dates and the signature. Then it sends its own Finished. Both sides make the keys for the data. Cost so far: 1 round trip.",
   },
   {
     msg: { from: "c", to: "s", label: "{GET /account + Cookie}", locked: true, color: C.blue, leftState: "1-RTT done" },
-    wire: { readable: false, shows: HEX, hides: "Method, path, headers, cookies, Authorization, body. Only IPs, ports, record sizes and timing remain visible." },
-    narration: "The HTTP request goes out right after Finished, so the first byte of application data leaves after exactly 1 RTT (on top of the TCP handshake; QUIC merges the two). Every record is authenticated encryption (AES-GCM or ChaCha20-Poly1305).",
+    wire: { readable: false, shows: HEX, hides: "Method, path, headers, cookies, Authorization, body. Still visible: IP addresses, ports, sizes and timing." },
+    narration: "The HTTP request goes right after Finished, so data leaves after 1 round trip (plus the TCP handshake; QUIC joins the two). Each piece is locked so that changes are noticed (AES-GCM or ChaCha20-Poly1305).",
   },
   {
     msg: { from: "s", to: "c", label: "{200 OK + body}", locked: true, color: C.orange },
-    wire: { readable: false, shows: HEX, hides: "Status line, response headers, page contents, Set-Cookie." },
-    narration: "The response also travels encrypted. The bulk of the session uses fast symmetric crypto; the slow asymmetric operations happened only during the handshake.",
+    wire: { readable: false, shows: HEX, hides: "Status code, headers, page contents, Set-Cookie." },
+    narration: "The answer is locked too. The data uses the fast shared-key locks. The slow public-key work happened only in the handshake.",
   },
 ];
 
 const TLS_RESUME: TlsStep[] = [
   {
-    msg: { from: "c", to: "s", label: "ClientHello + PSK ticket + early_data", color: C.blue, leftState: "has ticket from last visit" },
-    wire: { readable: true, shows: "Same hello fields as before plus an opaque ticket identifier and an early_data flag.", hides: "The pre-shared key itself." },
-    narration: "On a repeat visit the client holds a session ticket (a pre-shared key, PSK) from the previous connection. It can start encrypting immediately with a key derived from that PSK.",
+    msg: { from: "c", to: "s", label: "ClientHello + PSK ticket + early_data", color: C.blue, leftState: "has ticket" },
+    wire: { readable: true, shows: "The same hello fields as before, plus a ticket label and an early_data mark.", hides: "The saved key itself." },
+    narration: "On a repeat visit the client holds a ticket with a saved key (PSK, pre-shared key) from last time. It can start locking data at once.",
   },
   {
     msg: { from: "c", to: "s", label: "{GET /feed} 0-RTT early data", locked: true, color: C.violet },
-    wire: { readable: false, shows: HEX, hides: "The request, already encrypted under the PSK-derived early key, sent with zero extra round trips." },
-    narration: "0-RTT: the HTTP request rides along with the first flight. Trade-off: early data has no fresh server randomness, so an attacker can replay the recorded packet. Servers should accept 0-RTT only for idempotent requests such as GET, never for payments.",
+    wire: { readable: false, shows: HEX, hides: "The request, already locked with a key made from the saved key, with no extra round trip." },
+    narration: "0-RTT: the request travels with the first message. The risk: an attacker can record it and send it again (a replay). Servers should accept 0-RTT only for requests that are safe to repeat, such as GET, never for payments.",
   },
   {
-    msg: { from: "s", to: "c", label: "ServerHello(PSK) + {Finished}", locked: true, color: C.orange, leftState: "server accepts early data" },
-    wire: { readable: false, shows: HEX, hides: "Everything after ServerHello. No certificate is sent: the PSK already authenticates the server." },
-    narration: "The server accepts the PSK, mixes in a fresh key exchange (forward secrecy for the rest of the session), and finishes. No certificate chain is transferred, saving bytes and verification time.",
+    msg: { from: "s", to: "c", label: "ServerHello: ticket accepted", color: C.orange },
+    wire: { readable: true, shows: "The chosen lock type, a yes to the ticket, and the server's fresh public number.", hides: "The keys. They are never sent." },
+    narration: "This message is open, like every ServerHello. The server accepts the saved key and adds a fresh key exchange, so later data has forward secrecy.",
+  },
+  {
+    msg: { from: "s", to: "c", label: "{Finished}", locked: true, color: C.orange, leftState: "early data OK" },
+    wire: { readable: false, shows: HEX, hides: "The server's check value. No certificate is sent: the saved key already shows who the server is." },
+    narration: "Locked: the server finishes. No certificates are sent, which saves bytes and time.",
   },
   {
     msg: { from: "c", to: "s", label: "{EndOfEarlyData, Finished}", locked: true, color: C.blue },
-    wire: { readable: false, shows: HEX, hides: "Handshake completion MAC." },
-    narration: "The client confirms. Later requests use the new traffic keys, which are not replayable.",
+    wire: { readable: false, shows: HEX, hides: "The last check value of the handshake." },
+    narration: "The client confirms. Later requests use new keys and cannot be replayed.",
   },
   {
     msg: { from: "s", to: "c", label: "{200 OK + body}", locked: true, color: C.orange, leftState: "0 extra RTT" },
-    wire: { readable: false, shows: HEX, hides: "Entire response." },
-    narration: "The response lands about 1 RTT after the request left, the same as plain HTTP without TLS: the handshake cost has disappeared.",
+    wire: { readable: false, shows: HEX, hides: "The whole response." },
+    narration: "The answer arrives about 1 round trip after the request left, like plain HTTP without TLS. The TLS waiting is gone.",
   },
 ];
 
@@ -326,7 +334,7 @@ export function TlsHandshake() {
   return (
     <Figure
       title="TLS 1.3 handshake, and what a wire-tapper sees"
-      caption="Step through the messages. Padlocks mark encrypted records. The eavesdropper panel tracks what someone on the same Wi-Fi can read after each message."
+      caption="Step through the messages. Padlocks mark locked ones. The listener panel shows what someone on the same Wi-Fi can read in each message."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <StepControls stepper={st} />
@@ -346,7 +354,7 @@ export function TlsHandshake() {
       <Narration>{cur.narration}</Narration>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div className="rounded-lg border border-zinc-200 p-2.5">
-          <PanelTitle>Eavesdropper sees on this message</PanelTitle>
+          <PanelTitle>The listener sees in this message</PanelTitle>
           <div className={`rounded-md p-2 font-mono text-[11.5px] ${cur.wire.readable ? "bg-amber-50 text-amber-900" : "bg-zinc-100 text-zinc-500"}`}>{cur.wire.shows}</div>
           <div className="mt-2 text-xs text-zinc-600">
             <b>Hidden:</b> {cur.wire.hides}
@@ -379,7 +387,7 @@ export function TlsHandshake() {
               </div>
             </div>
           </div>
-          <div className="mt-2 text-xs text-zinc-600">Encryption hides content, not the fact that you talked to this server.</div>
+          <div className="mt-2 text-xs text-zinc-600">Locking hides the content, not the fact that you talked to this server.</div>
         </div>
       </div>
     </Figure>
@@ -404,20 +412,20 @@ type CertCheck = { label: string; ok: boolean; fail: string };
 
 function certChecks(s: CertScenario): CertCheck[] {
   return [
-    { label: "Hostname example.com is in the leaf's SAN list", ok: s !== "host", fail: "Certificate is for other-site.com" },
-    { label: "Leaf is inside its validity window (today)", ok: s !== "expired", fail: "notAfter is in the past" },
-    { label: "Leaf signature verifies with the intermediate's public key", ok: s !== "forged" && s !== "selfsigned", fail: s === "selfsigned" ? "No issuer: it signed itself" : "Signature does not match: certificate was altered or minted by an attacker" },
-    { label: "Intermediate signature verifies with the root's public key", ok: s !== "selfsigned", fail: "No intermediate or root to link to" },
-    { label: "Root CA is in the device's trust store", ok: s !== "selfsigned", fail: "Issuer is not a trusted CA" },
+    { label: "The name example.com is on the leaf card (SAN list)", ok: s !== "host", fail: "Certificate is for other-site.com" },
+    { label: "The leaf is in date today", ok: s !== "expired", fail: "The end date (notAfter) has passed" },
+    { label: "The leaf's signature matches the intermediate's public key", ok: s !== "forged" && s !== "selfsigned", fail: s === "selfsigned" ? "No issuer: it signed itself" : "The signature does not match: an attacker changed or made this certificate" },
+    { label: "The intermediate's signature matches the root's public key", ok: s !== "selfsigned", fail: "No intermediate or root to link to" },
+    { label: "The root CA is on the device's trusted list", ok: s !== "selfsigned", fail: "Issuer is not a trusted CA" },
   ];
 }
 
 const ERRORS: Record<CertScenario, string> = {
   ok: "Connection proceeds. The padlock appears.",
-  host: "NET::ERR_CERT_COMMON_NAME_INVALID: the cert is real but belongs to someone else.",
-  expired: "NET::ERR_CERT_DATE_INVALID: certificates expire so that stolen keys age out (Let's Encrypt: 90 days).",
-  forged: "NET::ERR_CERT_AUTHORITY_INVALID or signature failure: an attacker cannot fake the issuer's signature without its private key.",
-  selfsigned: "NET::ERR_CERT_AUTHORITY_INVALID: anyone can mint a self-signed cert, so nothing proves who you are talking to.",
+  host: "NET::ERR_CERT_COMMON_NAME_INVALID: the certificate is real but belongs to someone else.",
+  expired: "NET::ERR_CERT_DATE_INVALID: certificates end on a date, so stolen keys stop working (Let's Encrypt: 90 days).",
+  forged: "NET::ERR_CERT_AUTHORITY_INVALID or a bad signature: nobody can fake the signer's mark without its private key.",
+  selfsigned: "NET::ERR_CERT_AUTHORITY_INVALID: anyone can sign their own certificate, so nothing proves who you are talking to.",
 };
 
 export function CertChain() {
@@ -426,13 +434,13 @@ export function CertChain() {
   const allOk = checks.every((c) => c.ok);
   const certs = [
     { name: "Leaf", cn: sc === "host" ? "other-site.com" : "example.com", by: sc === "selfsigned" ? "example.com (itself)" : "Example Intermediate CA R1", note: "holds the server's public key", color: C.blue },
-    { name: "Intermediate", cn: "Example Intermediate CA R1", by: "Example Root CA", note: "online signer, can be revoked", color: C.violet },
-    { name: "Root", cn: "Example Root CA", by: "itself", note: "ships in OS / browser trust store", color: C.green },
+    { name: "Intermediate", cn: "Example Intermediate CA R1", by: "Example Root CA", note: "does the daily signing, can be cancelled", color: C.violet },
+    { name: "Root", cn: "Example Root CA", by: "itself", note: "comes with your system or browser", color: C.green },
   ];
   const shown = sc === "selfsigned" ? certs.slice(0, 1) : certs;
 
   return (
-    <Figure title="Verify the certificate chain" caption="Pick a failure and watch which check breaks. The browser needs every check to pass, and the root is trusted only because it was pre-installed.">
+    <Figure title="Verify the certificate chain" caption="Pick a fault and watch which check fails. The browser needs all checks to pass. The root is trusted only because it was already installed.">
       <div className="mb-3">
         <Segmented<CertScenario> options={CERT_SCENARIOS} value={sc} onChange={setSc} size="sm" />
       </div>
@@ -598,9 +606,9 @@ function simulate(proto: Proto, loss: boolean): Sim {
 }
 
 const PROTOS: { id: Proto; name: string; sub: string; color: string }[] = [
-  { id: "h1", name: "HTTP/1.1", sub: "6 TCP connections, 1 request each at a time", color: C.red },
-  { id: "h2", name: "HTTP/2", sub: "1 TCP connection, multiplexed streams", color: C.orange },
-  { id: "h3", name: "HTTP/3", sub: "QUIC over UDP, independent streams", color: C.green },
+  { id: "h1", name: "HTTP/1.1", sub: "6 TCP connections, 1 request at a time on each", color: C.red },
+  { id: "h2", name: "HTTP/2", sub: "1 TCP connection, many streams", color: C.orange },
+  { id: "h3", name: "HTTP/3", sub: "QUIC over UDP, each stream on its own", color: C.green },
 ];
 
 function Waterfall({ sim, proto, scale, cursor }: { sim: Sim; proto: Proto; scale: number; cursor: number }) {
@@ -653,7 +661,7 @@ export function HttpVersions() {
   return (
     <Figure
       title="Loading one page: HTTP/1.1 vs HTTP/2 vs HTTP/3"
-      caption="12 resources, 40 ms RTT, one shared link (concurrent transfers split bandwidth). Grey = waiting for the first byte, color = receiving, red = stalled by packet loss. The HTML must arrive before the other 11 requests are known."
+      caption="12 files, 40 ms round trip, one shared line (files that arrive together share its speed). Grey = waiting for the first byte, color = receiving, red = stopped by a lost packet. The HTML must arrive before the other 11 are known."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Button
@@ -698,14 +706,14 @@ export function HttpVersions() {
         ))}
       </div>
       <Readouts cols={3}>
-        <Readout label="HTTP/1.1" value={`${sims.h1.total} ms`} sub="5 extra handshakes, queueing per connection" color={C.red} />
-        <Readout label="HTTP/2" value={`${sims.h2.total} ms`} sub={loss ? "TCP stalls every stream" : "one connection, no queue"} color={C.orange} />
-        <Readout label="HTTP/3" value={`${sims.h3.total} ms`} sub={loss ? "only the lossy stream stalls" : "1-RTT setup"} color={C.green} />
+        <Readout label="HTTP/1.1" value={`${sims.h1.total} ms`} sub="5 extra connections to set up, lines form on each" color={C.red} />
+        <Readout label="HTTP/2" value={`${sims.h2.total} ms`} sub={loss ? "TCP stops every stream" : "one connection, no waiting line"} color={C.orange} />
+        <Readout label="HTTP/3" value={`${sims.h3.total} ms`} sub={loss ? "only the stream with the loss stops" : "setup takes 1 round trip"} color={C.green} />
       </Readouts>
       <Narration>
         {loss
-          ? "With loss: HTTP/1.1 loses one of six connections for a while, HTTP/2 freezes all 11 streams because TCP delivers bytes in order and must wait for the retransmission (TCP head-of-line blocking), while QUIC tracks loss per stream so the other streams keep arriving."
-          : "Without loss: HTTP/1.1 pays for six handshakes and serializes requests on each connection (application-level head-of-line blocking: a big hero.jpg ties up its connection). HTTP/2 multiplexes everything on one connection. HTTP/3 additionally saves a round trip at setup."}
+          ? "With loss: in HTTP/1.1 one of six connections stops for a while. HTTP/2 stops all 11 streams, because TCP delivers in order and waits for the resend (head-of-line blocking). QUIC tracks each stream alone, so the others keep arriving."
+          : "Without loss: HTTP/1.1 sets up six connections and takes one request at a time on each (a big hero.jpg keeps its connection busy). HTTP/2 sends everything on one connection. HTTP/3 also saves a round trip at setup."}
       </Narration>
     </Figure>
   );
@@ -749,7 +757,7 @@ export function CacheFlow() {
   return (
     <Figure
       title="Cache-Control and ETag: do we even need the network?"
-      caption="The first response carried the headers shown. Slide time forward: within max-age the browser does not ask at all; after that it asks with If-None-Match and the server can answer with a tiny 304."
+      caption="The first response had the headers shown. Move time forward. Within max-age the browser does not ask at all. After that it asks with If-None-Match, and the server can answer with a tiny 304."
       controls={
         <div className="space-y-3">
           <Segmented<Policy> label="Cache-Control on the first response" options={[{ value: "max-age", label: "max-age" }, { value: "no-cache", label: "no-cache" }, { value: "no-store", label: "no-store" }]} value={policy} onChange={setPolicy} />
@@ -783,16 +791,16 @@ export function CacheFlow() {
       <Readouts cols={3}>
         <Readout label="Outcome" value={outcome === "cache" ? "Fresh hit" : outcome === "304" ? "304 revalidated" : "200 full download"} color={color} />
         <Readout label="Bytes on the wire" value={bytes === 0 ? "0" : bytes.toLocaleString("en-US")} sub="headers + body" color={color} />
-        <Readout label="Round trips" value={outcome === "cache" ? "0" : "1"} sub={outcome === "cache" ? "no network at all" : "at least one RTT"} color={color} />
+        <Readout label="Round trips" value={outcome === "cache" ? "0" : "1"} sub={outcome === "cache" ? "no network at all" : "at least one round trip"} color={color} />
       </Readouts>
       <Narration>
         {outcome === "cache"
-          ? "Still fresh: the browser reuses its stored copy without contacting the server. Trade-off: if the file changes now, the user keeps the old one until max-age runs out, which is why build tools put a content hash in the filename."
+          ? "Still fresh: the browser uses its kept copy and asks nobody. The catch: if the file changes now, the user keeps the old one until max-age ends. So build tools put a code made from the content into the file name."
           : outcome === "304"
-            ? "Stale (or no-cache): the browser revalidates by sending the ETag back. The server compares it with the current version, finds a match, and returns 304 with no body. You still pay a round trip but not the download."
+            ? "Old (or no-cache): the browser checks by sending the ETag back. The server finds that it matches the current version and answers 304 with no body. You pay one round trip, not the download."
             : policy === "no-store"
-              ? "no-store forbids keeping the response at all (use it for sensitive pages). Every visit is a full download."
-              : "The ETag no longer matches, so the server sends the new body with a new ETag in a normal 200."}
+              ? "no-store means: keep no copy at all (use it for private pages). Every visit is a full download."
+              : "The ETag no longer matches, so the server sends the new body and a new ETag with a normal 200."}
       </Narration>
     </Figure>
   );

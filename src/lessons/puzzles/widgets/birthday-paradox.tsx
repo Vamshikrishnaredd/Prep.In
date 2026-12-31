@@ -121,10 +121,10 @@ export function BirthdayRoom() {
 
   const narration =
     count === 0
-      ? "An empty room. Press Play (or Add person) and watch birthdays land on the calendar. Before you do: how many people do you think it takes?"
+      ? "The room is empty. Guess how many people it takes. Then press Play or Add person."
       : matched && count >= first
-        ? `Match! Person ${first} shares a birthday (${dayName(days[first - 1])}) with someone already in the room. Only ${first} people, yet that's ${((first * (first - 1)) / 2).toLocaleString("en-US")} pairs that each had a chance to collide.`
-        : `Person ${count} was born on ${dayName(lastDay)}. No match yet among ${((count * (count - 1)) / 2).toLocaleString("en-US")} pairs. Theory says P(a match by now) = ${(pMatch(count) * 100).toFixed(1)}%.`;
+        ? `Match! Person ${first} shares a birthday (${dayName(days[first - 1])}) with someone already in the room. Only ${first} people, but they make ${((first * (first - 1)) / 2).toLocaleString("en-US")} pairs, and each pair was a chance.`
+        : `Person ${count} was born on ${dayName(lastDay)}. No match yet among ${((count * (count - 1)) / 2).toLocaleString("en-US")} pairs. The chance of a match by now is ${(pMatch(count) * 100).toFixed(1)}%.`;
 
   const CW = 20;
   const CH = 20;
@@ -136,8 +136,8 @@ export function BirthdayRoom() {
       title="Fill the room: birthdays on a calendar"
       caption={
         <>
-          Each new person lights up their birthday; a red pulsing cell means two people share it. Run many rooms (fast buttons) and the histogram of
-          &quot;people needed for the first match&quot; builds up against the theory: the median is 23 and the mean is about 24.6.
+          Each person lights up one day. A blinking red day means two or more people share it. Fill many rooms: the bars show how many people each room
+          needed for its first match. The black line is the exact maths. Half of rooms need 23 people or fewer (the median). The average is about 24.6.
         </>
       }
       controls={
@@ -157,7 +157,7 @@ export function BirthdayRoom() {
             <Readout label="People" value={count} />
             <Readout label="Pairs" value={((count * (count - 1)) / 2).toLocaleString("en-US")} />
             <Readout label="Shared days" value={dupDays} color={dupDays ? C.red : undefined} />
-            <Readout label="P(match) theory" value={`${(pMatch(count) * 100).toFixed(1)}%`} />
+            <Readout label="Chance of a match" value={`${(pMatch(count) * 100).toFixed(1)}%`} />
           </Readouts>
           <RunButtons
             counts={[100, 1000, 10000]}
@@ -171,7 +171,7 @@ export function BirthdayRoom() {
     >
       <Narration>{narration}</Narration>
       <div className="mt-3 overflow-x-auto">
-        <svg viewBox={`0 0 ${LX + 31 * CW + 4} ${TY + 12 * CH + 4}`} className="block h-auto w-full min-w-[30rem]" role="img" aria-label="Calendar heatmap of birthdays in the room">
+        <svg viewBox={`0 0 ${LX + 31 * CW + 4} ${TY + 12 * CH + 4}`} className="block h-auto w-full min-w-[30rem]" role="img" aria-label="Calendar showing the birthdays of the people in the room">
           {[1, 5, 10, 15, 20, 25, 30].map((d) => (
             <text key={d} x={LX + (d - 1) * CW + CW / 2} y={11} textAnchor="middle" fontSize={9} fill={C.muted}>
               {d}
@@ -221,9 +221,9 @@ export function BirthdayRoom() {
       </div>
       <div className="mt-4">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-[12px]">
-          <span className="font-semibold uppercase tracking-wide text-zinc-500">People in the room when the first match appeared</span>
+          <span className="font-semibold uppercase tracking-wide text-zinc-500">People in the room at the first match</span>
           <span className="text-zinc-600">
-            {rooms.length.toLocaleString("en-US")} rooms · median {median ?? "—"} · mean {meanK === null ? "—" : meanK.toFixed(1)}
+            {rooms.length.toLocaleString("en-US")} rooms · median {median ?? "—"} · average {meanK === null ? "—" : meanK.toFixed(1)}
           </span>
         </div>
         <Plot
@@ -232,8 +232,8 @@ export function BirthdayRoom() {
           height={210}
           xTicks={[1, 10, 20, 23, 30, 40, 50, 60, 70, 80]}
           formatY={(v) => `${(v * 100).toFixed(0)}%`}
-          xLabel="people when the first shared birthday appears"
-          ariaLabel="Histogram of the number of people needed for the first shared birthday"
+          xLabel="people at the first match"
+          ariaLabel="Bar chart of the number of people needed for the first shared birthday"
         >
           {(s) => (
             <>
@@ -250,7 +250,7 @@ export function BirthdayRoom() {
           className="mt-1"
           items={[
             { label: "Your rooms", color: C.blue, shape: "box" },
-            { label: "Theory: P(no match among n−1) × (n−1)/365", color: C.ink },
+            { label: "Exact: all differ before person n, and person n matches", color: C.ink },
           ]}
         />
       </div>
@@ -270,21 +270,20 @@ export function MatchCurve() {
 
   return (
     <Figure
-      title="P(shared birthday) vs group size"
+      title="Chance of a shared birthday as the group grows"
       caption={
         <>
-          Drag the handle along the curve. The solid curve is the exact probability; the dotted one is the approximation 1 − e^(−n(n−1)/730), nearly
-          indistinguishable. The dashed curve answers a different question, &quot;does someone share <em>my</em> birthday?&quot;, and grows far more slowly
-          because it only counts the n − 1 pairs that include you.
+          Drag the dot along the curve. The solid line is the exact chance. The dotted line is the shortcut 1 − e^(−n(n−1)/730), almost on top of it. The
+          dashed line asks another question: does someone share <em>my</em> birthday? It rises slowly, because only the n − 1 pairs with you count.
         </>
       }
       controls={
         <div className="space-y-4">
           <Readouts cols={4}>
-            <Readout label="P(any match)" value={`${(p * 100).toFixed(p > 0.999 ? 3 : 1)}%`} color={C.blue} />
-            <Readout label="P(match with you)" value={`${(pYou * 100).toFixed(1)}%`} color={C.orange} />
-            <Readout label="Pairs C(n,2)" value={pairs.toLocaleString("en-US")} />
-            <Readout label="Expected shared pairs" value={(pairs / 365).toFixed(2)} sub="C(n,2) / 365" />
+            <Readout label="Any two share" value={`${(p * 100).toFixed(p > 0.999 ? 3 : 1)}%`} color={C.blue} />
+            <Readout label="Someone shares yours" value={`${(pYou * 100).toFixed(1)}%`} color={C.orange} />
+            <Readout label="Pairs" value={pairs.toLocaleString("en-US")} />
+            <Readout label="Matching pairs, on average" value={(pairs / 365).toFixed(2)} sub="pairs / 365" />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             {[10, 23, 41, 57, 70].map((v) => (
@@ -296,7 +295,7 @@ export function MatchCurve() {
         </div>
       }
     >
-      <Plot x={[0, 100]} y={[0, 1]} height={330} xLabel="people in the room, n" yLabel="probability" formatY={(v) => `${(v * 100).toFixed(0)}%`} ariaLabel="Probability of a shared birthday versus group size" clip={false}>
+      <Plot x={[0, 100]} y={[0, 1]} height={330} xLabel="people in the room, n" yLabel="chance" formatY={(v) => `${(v * 100).toFixed(0)}%`} ariaLabel="Chance of a shared birthday against group size" clip={false}>
         {(s) => (
           <>
             <HLine s={s} y={0.5} color={C.faint} />
@@ -314,7 +313,8 @@ export function MatchCurve() {
               </g>
             ))}
             <DragPoint s={s} x={n} y={p} r={8} color={C.blue} label="Group size" step={1} xRange={[2, 100]} onChange={(x) => setN(Math.max(2, Math.min(100, Math.round(x))))} />
-            <Label s={s} x={n} y={p} dx={-12} dy={-14} anchor="end" color={C.blue} weight={700} size={13}>
+            {/* near 100% there is no room above the curve, so the label goes under it */}
+            <Label s={s} x={n} y={p} dx={p > 0.95 && n < 65 ? 10 : -12} dy={p > 0.95 ? 36 : -14} anchor={p > 0.95 && n < 65 ? "start" : "end"} color={C.blue} weight={700} size={13}>
               n = {n}
             </Label>
           </>
@@ -323,8 +323,8 @@ export function MatchCurve() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Exact: 1 − Π(1 − k/365)", color: C.blue },
-          { label: "Approx: 1 − e^(−n(n−1)/730)", color: C.aqua, dash: true },
+          { label: "Exact chance that any two share", color: C.blue },
+          { label: "Shortcut: 1 − e^(−n(n−1)/730)", color: C.aqua, dash: true },
           { label: "Someone shares YOUR birthday", color: C.orange, dash: true },
         ]}
       />
@@ -344,7 +344,8 @@ export function PairsAndProduct() {
   const cy = 140;
   const pts = Array.from({ length: n }, (_, i) => {
     const a = (2 * Math.PI * i) / n - Math.PI / 2;
-    return [cx + R * Math.cos(a), cy + R * Math.sin(a)] as const;
+    // rounded: the last digits of sin and cos can differ between the server and the browser
+    return [Math.round((cx + R * Math.cos(a)) * 100) / 100, Math.round((cy + R * Math.sin(a)) * 100) / 100] as const;
   });
   const prod = Array.from({ length: n + 1 }, (_, k) => [k, pNoMatch(k)] as const);
   const lineOpacity = Math.max(0.06, Math.min(0.5, 18 / Math.max(1, pairs)));
@@ -354,9 +355,9 @@ export function PairsAndProduct() {
       title="Pairs, not people"
       caption={
         <>
-          Left: every line is a pair of people who could share a birthday. Their number, n(n−1)/2, grows quadratically, so 23 people already make 253
-          chances. Right: the k-th person must avoid the k − 1 birthdays already taken, a factor of (1 − (k−1)/365). Each factor is close to 1, but
-          their product (the probability of no match) halves by n = 23.
+          Circle: every line is a pair who could share a birthday. There are n(n−1)/2 lines, so 23 people make 253. Chart: person k must miss the k − 1
+          days already taken, with chance 1 − (k−1)/365. Each bar is close to 1. Multiply them all and you get the chance of no match. It drops below
+          one half at 23 people.
         </>
       }
       controls={
@@ -364,8 +365,8 @@ export function PairsAndProduct() {
           <Slider label="People n" value={n} min={2} max={50} step={1} onChange={setN} />
           <Readouts cols={3}>
             <Readout label="Pairs" value={pairs.toLocaleString("en-US")} />
-            <Readout label="P(no match)" value={pNoMatch(n).toFixed(3)} />
-            <Readout label="e^(−pairs/365)" value={Math.exp(-pairs / 365).toFixed(3)} sub="approximation" />
+            <Readout label="No match" value={pNoMatch(n).toFixed(3)} />
+            <Readout label="Shortcut" value={Math.exp(-pairs / 365).toFixed(3)} sub="e^(−pairs/365)" />
           </Readouts>
         </ControlGrid>
       }
@@ -385,7 +386,7 @@ export function PairsAndProduct() {
             pairs from {n} people
           </text>
         </svg>
-        <Plot x={[0, 50.5]} y={[0, 1]} height={300} xLabel="person k" yLabel="probability" ariaLabel="Factors and running product of the no-match probability" formatY={(v) => v.toFixed(1)}>
+        <Plot x={[0, 50.5]} y={[0, 1]} height={300} xLabel="person k" yLabel="chance" ariaLabel="Each person's chance of missing the taken days, and the chance of no match so far" formatY={(v) => v.toFixed(1)}>
           {(s) => (
             <>
               <Bars
@@ -406,8 +407,8 @@ export function PairsAndProduct() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Factor for person k: 1 − (k−1)/365", color: C.aqua, shape: "box" },
-          { label: "Running product = P(no match so far)", color: C.orange },
+          { label: "Person k misses the taken days: 1 − (k−1)/365", color: C.aqua, shape: "box" },
+          { label: "All multiplied: chance of no match so far", color: C.orange },
         ]}
       />
     </Figure>
@@ -459,18 +460,18 @@ export function HashCollisions() {
 
   return (
     <Figure
-      title="The birthday bound for hashes and random IDs"
+      title="When do hashes and random IDs collide?"
       caption={
         <>
-          Replace 365 days by N = 2^b hash values. Collisions become likely after about √N = 2^(b/2) items, not N: a 64-bit ID space gives 50% collision odds
-          after ~5 billion IDs. The right panel simulates small hash spaces and rescales the waiting time by √N: whatever the size, it follows the same
-          curve, x·e^(−x²/2), with mean √(π/2) ≈ 1.25.
+          A b-bit hash has N = 2^b possible values, in place of 365 days. Collisions become likely after about √N = 2^(b/2) items, not N. With 64 bits
+          the 50% point is about 5 billion. The second chart runs small tests and divides each wait by √N. For any large N the bars follow about the same
+          curve, x·e^(−x²/2), with average √(π/2) ≈ 1.25.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Hash size b (bits), N = 2^b" value={bits} min={8} max={128} step={1} onChange={setBits} format={(v) => `${v} bits`} />
+            <Slider label="Hash size b in bits (N = 2^b)" value={bits} min={8} max={128} step={1} onChange={setBits} format={(v) => `${v} bits`} />
             <Readouts cols={3}>
               <Readout label="N" value={human(N)} />
               <Readout label="50% collision at" value={human(k50)} sub="≈ 1.18 √N" color={C.blue} />
@@ -484,7 +485,7 @@ export function HashCollisions() {
             verb="Hash until collision ×"
           />
           <p className="text-[12px] text-zinc-500">
-            Simulation uses min(b, {SIM_MAX_BITS}) bits so it stays fast in the browser{bits > SIM_MAX_BITS ? ` (currently ${SIM_MAX_BITS})` : ""}.
+            The tests use at most {SIM_MAX_BITS} bits, so they stay fast{bits > SIM_MAX_BITS ? ` (currently ${SIM_MAX_BITS})` : ""}.
           </p>
         </div>
       }
@@ -498,9 +499,9 @@ export function HashCollisions() {
             xTicks={Array.from({ length: Math.floor(xHi / tickStep) + 1 }, (_, i) => i * tickStep)}
             formatX={(v) => `2^${v}`}
             formatY={(v) => `${(v * 100).toFixed(0)}%`}
-            xLabel="items inserted k (log scale)"
-            yLabel="P(any collision)"
-            ariaLabel="Collision probability versus number of items for the chosen hash size"
+            xLabel="items k (each step doubles)"
+            yLabel="chance of a collision"
+            ariaLabel="Chance of a collision against number of items for the chosen hash size"
             clip={false}
           >
             {(s) => (
@@ -524,8 +525,8 @@ export function HashCollisions() {
             y={[0, 0.75]}
             height={270}
             xLabel="items until first collision ÷ √N"
-            yLabel="density"
-            ariaLabel="Histogram of scaled waiting times to the first collision with the Rayleigh density"
+            yLabel="how common"
+            ariaLabel="Bar chart of the wait for the first collision divided by the square root of N, with the theory curve"
           >
             {(s) => (
               <>
@@ -537,17 +538,17 @@ export function HashCollisions() {
             )}
           </Plot>
           <p className="mt-1 text-[12px] text-zinc-600">
-            {samples.length.toLocaleString("en-US")} runs · sample mean {meanX === null ? "—" : meanX.toFixed(3)} · theory √(π/2) = 1.253
+            {samples.length.toLocaleString("en-US")} runs · average {meanX === null ? "—" : meanX.toFixed(3)} · theory √(π/2) = 1.253
           </p>
         </div>
       </div>
       <Legend
         className="mt-2"
         items={[
-          { label: "P(collision) = 1 − e^(−k(k−1)/2N)", color: C.blue },
-          { label: "Simulated waits ÷ √N", color: C.aqua, shape: "box" },
+          { label: "Chance of a collision: 1 − e^(−k(k−1)/2N)", color: C.blue },
+          { label: "Test waits ÷ √N", color: C.aqua, shape: "box" },
           { label: "Theory x·e^(−x²/2)", color: C.ink },
-          { label: "Mean √(π/2)", color: C.violet, dash: true },
+          { label: "Average √(π/2)", color: C.violet, dash: true },
         ]}
       />
     </Figure>

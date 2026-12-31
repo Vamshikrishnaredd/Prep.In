@@ -103,9 +103,8 @@ export function BreakTheStick() {
       title="Break the stick yourself"
       caption={
         <>
-          Drag the two break points on the stick, or drag the point in the square: they are the same thing. The pieces form a triangle exactly when the
-          point lands in a green region, i.e. when <strong>no piece reaches half the stick</strong>. Turn on the trail and scribble to map the regions
-          yourself.
+          Drag the two break points on the stick, or drag the dot in the square: both move the same breaks. A triangle forms when the dot is in a green
+          area, which means <strong>every piece is shorter than half</strong>. Turn on the trail and drag around to find the green areas yourself.
         </>
       }
       controls={
@@ -114,7 +113,7 @@ export function BreakTheStick() {
             <Readout label="Left piece" value={fmt(p[0], 3)} color={P1} />
             <Readout label="Middle piece" value={fmt(p[1], 3)} color={P2} />
             <Readout label="Right piece" value={fmt(p[2], 3)} color={P3} />
-            <Readout label="Longest vs ½" value={`${fmt(L, 3)} ${L < 0.5 ? "<" : "≥"} 0.5`} color={ok ? OK : BAD} />
+            <Readout label="Longest vs half" value={`${fmt(L, 3)} ${L < 0.5 ? "<" : "≥"} 0.5`} color={ok ? OK : BAD} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-3">
             <Toggle
@@ -142,13 +141,13 @@ export function BreakTheStick() {
       <Narration>
         {ok ? (
           <>
-            <strong className="text-emerald-700">Triangle.</strong> The longest piece is {fmt(L, 3)} &lt; 1/2, so it is shorter than the other two combined (
+            <strong className="text-emerald-700">Triangle.</strong> The longest piece is {fmt(L, 3)} &lt; 1/2, so it is shorter than the other two together (
             {fmt(S1 + S2, 3)}). They can meet above it.
           </>
         ) : (
           <>
             <strong className="text-rose-700">No triangle.</strong> The longest piece is {fmt(L, 3)} ≥ 1/2, so the other two add up to only {fmt(S1 + S2, 3)}.
-            Even lying flat they fall short by {fmt(L - S1 - S2, 3)}.
+            Even lying flat, they are too short by {fmt(L - S1 - S2, 3)}.
           </>
         )}
       </Narration>
@@ -210,7 +209,7 @@ export function BreakTheStick() {
             }}
           </Plot>
         </div>
-        <UnitSquare shade ariaLabel="Unit square of break-point pairs with the triangle region shaded">
+        <UnitSquare shade ariaLabel="Square of break-point pairs with the triangle areas shaded">
           {(s) => (
             <>
               {trail.map(([a, b, t], i) => (
@@ -227,7 +226,7 @@ export function BreakTheStick() {
           { label: "Left piece", color: P1 },
           { label: "Middle piece", color: P2 },
           { label: "Right piece", color: P3 },
-          { label: "Triangle region (area 1/4)", color: OK, shape: "box" },
+          { label: "Triangle areas (1/4 in all)", color: OK, shape: "box" },
         ]}
       />
     </Figure>
@@ -276,8 +275,8 @@ export function MonteCarloSquare() {
       title="Throw 10,000 sticks"
       caption={
         <>
-          Every dot is one stick: its x and y are the two break points. Green dots made a triangle. Watch the green dots organize themselves into two
-          triangles, then switch on the shading: each has area 1/8, so the fraction of green dots converges to 1/4. (The square shows the latest{" "}
+          Every dot is one stick. Its place across is the first break, and its height is the second. Green dots made a triangle. See them gather into two
+          triangles, then turn on the shading. Each has area 1/8, so the share of green dots gets close to 1/4. (The square shows the latest{" "}
           {commas(MAX_DOTS)} sticks.)
         </>
       }
@@ -287,10 +286,10 @@ export function MonteCarloSquare() {
             <Readout label="Sticks" value={commas(mc.total)} />
             <Readout label="Triangles" value={commas(mc.hits)} color={OK} />
             <Readout label="Estimate" value={mc.total ? fmt(est, 4) : "—"} />
-            <Readout label="Error vs 1/4" value={mc.total ? fmt(est - 0.25, 4) : "—"} sub="shrinks like 1/√n" />
+            <Readout label="Error vs 1/4" value={mc.total ? fmt(est - 0.25, 4) : "—"} sub="tends to shrink as 1/√sticks" />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
-            <Toggle label="Shade the triangle region" checked={shade} onChange={setShade} />
+            <Toggle label="Shade the triangle areas" checked={shade} onChange={setShade} />
             <div className="flex-1" />
             <Button
               variant="ghost"
@@ -314,7 +313,7 @@ export function MonteCarloSquare() {
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div>
-          <UnitSquare shade={shade} ariaLabel="Random break-point pairs colored by whether they form a triangle">
+          <UnitSquare shade={shade} ariaLabel="Random break-point pairs, colored by whether they form a triangle">
             {(s) => (
               <>
                 {mc.dots.map(([a, b, ok], i) => (
@@ -338,7 +337,7 @@ export function MonteCarloSquare() {
           )}
         </div>
         <div>
-          <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Fraction of sticks that made a triangle</div>
+          <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Share of sticks that made a triangle</div>
           <ConvergencePlot history={mc.history} theory={0.25} y={[0, 0.6]} theoryLabel="exactly 1/4" color={OK} maxTrials={Math.max(10000, mc.total)} />
         </div>
       </div>
@@ -400,12 +399,12 @@ export function VivianiProof() {
 
   return (
     <Figure
-      title="The equilateral-triangle proof"
+      title="The equal-sided triangle proof"
       caption={
         <>
-          In an equilateral triangle of height 1, the three perpendicular distances from any inside point add up to exactly 1 (Viviani&apos;s theorem). So
-          every point <em>is</em> a way of breaking the stick, and two uniform breaks give a uniform point. The pieces form a triangle exactly when all three
-          distances are below 1/2: the shaded middle triangle, one quarter of the area.
+          This triangle has equal sides and height 1. From any point inside, the distances to the three sides add up to 1 (Viviani&apos;s theorem). So
+          every point <em>is</em> one broken stick, and two random breaks make every point equally likely. A triangle forms when all three distances are
+          under 1/2. That is the shaded middle triangle, one quarter of the area.
         </>
       }
       controls={
@@ -423,7 +422,7 @@ export function VivianiProof() {
                   {commas(hits)} of {commas(dust.length)} random sticks landed in the middle: <strong>{pct(hits / dust.length)}</strong>
                 </>
               ) : (
-                "Sprinkle random sticks to see them spread uniformly."
+                "Sprinkle random sticks to see them spread evenly."
               )}
             </span>
             <div className="flex-1" />
@@ -450,7 +449,7 @@ export function VivianiProof() {
         )}
       </Narration>
       <div className="mt-3 grid items-center gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <Plot x={[-0.04, SIDE + 0.04]} y={[-0.04, 1.04]} equal height={360} width={420} axes="none" grid={false} ariaLabel="Equilateral triangle with a draggable point">
+        <Plot x={[-0.04, SIDE + 0.04]} y={[-0.04, 1.04]} equal height={360} width={420} axes="none" grid={false} ariaLabel="Triangle with equal sides and a draggable point">
           {(s) => (
             <>
               <Polyline s={s} points={[VA, VB, VC]} closed fill={BAD} fillOpacity={0.06} color={C.ink} width={2} />
@@ -494,8 +493,8 @@ export function VivianiProof() {
             <span className="absolute left-1/2 -translate-x-1/2">½</span>
           </div>
           <p className="mt-3 text-[13.5px] leading-relaxed text-zinc-600">
-            The dashed triangle joins the midpoints of the sides. It splits the big triangle into four congruent copies, so it holds exactly{" "}
-            <strong>1/4</strong> of the area. Each corner copy is where one particular piece is too long.
+            The dashed triangle joins the midpoints of the sides. It cuts the big triangle into four triangles of the same size, so it holds exactly{" "}
+            <strong>1/4</strong> of the area. In each corner triangle, one certain piece is too long.
           </p>
         </div>
       </div>
@@ -552,12 +551,12 @@ export function VariantLab() {
 
   return (
     <Figure
-      title="Variant lab: how you break it matters"
+      title="Variant lab: the way you break it matters"
       caption={
         <>
-          All four procedures run on the same simulated sticks. Breaking sequentially is <em>not</em> the same as two uniform breaks: if you break a random
-          piece, half the time you pick the short one and the long piece (≥ 1/2) survives intact. The right plot shows the chance of success given the
-          longer piece has length L.
+          Each of the four ways gets the same number of tries. Breaking one piece again is <em>not</em> the same as two random breaks. If a coin picks the
+          piece, half the time it picks the short one, and the long piece (≥ 1/2) stays whole. The right plot shows the chance when the longer piece has
+          length L.
         </>
       }
       controls={
@@ -574,7 +573,7 @@ export function VariantLab() {
               hint={`P(triangle | L) = (1 − L)/L = ${fmt(condP, 3)}`}
             />
             <Readouts cols={2}>
-              <Readout label="Sticks per procedure" value={commas(c.n)} />
+              <Readout label="Sticks for each way" value={commas(c.n)} />
               <Readout label="Running" value={todo > 0 ? "yes" : "no"} />
             </Readouts>
           </ControlGrid>
@@ -617,11 +616,11 @@ export function VariantLab() {
               </div>
             );
           })}
-          <div className="text-[11px] text-zinc-400">Bars run from 0 to 0.5. Black tick = exact answer.</div>
+          <div className="text-[11px] text-zinc-400">Bars run from 0 to 0.5. Black line = exact answer.</div>
         </div>
         <div>
-          <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Break the longer piece: success given L</div>
-          <Plot x={[0.5, 1]} y={[0, 1]} height={250} xTicks={[0.5, 0.6, 0.7, 0.8, 0.9, 1]} xLabel="longer piece L" yLabel="P(triangle | L)" ariaLabel="Conditional probability of a triangle given the longer piece">
+          <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-zinc-500">Break the longer piece: chance for each L</div>
+          <Plot x={[0.5, 1]} y={[0, 1]} height={250} xTicks={[0.5, 0.6, 0.7, 0.8, 0.9, 1]} xLabel="longer piece L" yLabel="P(triangle | L)" ariaLabel="Chance of a triangle for each length of the longer piece">
             {(s) => (
               <>
                 <Area s={s} f={(x) => (1 - x) / x} from={0.5} to={1} color={P3} opacity={0.22} />
@@ -631,7 +630,7 @@ export function VariantLab() {
               </>
             )}
           </Plot>
-          <Legend className="mt-1" items={[{ label: "(1 − L)/L; average over L ~ U(½, 1) = 2 ln 2 − 1", color: P3 }]} />
+          <Legend className="mt-1" items={[{ label: "(1 − L)/L; its average for L from ½ to 1 is 2 ln 2 − 1", color: P3 }]} />
         </div>
       </div>
     </Figure>

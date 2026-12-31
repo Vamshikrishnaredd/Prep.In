@@ -67,6 +67,8 @@ export function HorseGame() {
   );
   const ahead = useMemo(() => aheadCounts(25, races), [races]);
   const possible = ahead.filter((a) => a <= 2).length;
+  // The order of the last three is proven only when they have exactly 0, 1 and 2 faster horses.
+  const settled = possible === 3 && [0, 1, 2].every((k) => ahead.includes(k));
 
   const clickHorse = (h: number) => {
     if (verdict) return;
@@ -102,7 +104,7 @@ export function HorseGame() {
   return (
     <Figure
       title="Run the races yourself"
-      caption="Pick up to five horses and race them. You only ever see the finishing order, never a time. The speeds are hidden and different every shuffle."
+      caption="Pick 2 to 5 horses and race them. You see who finished first, second and so on, never a time. A new shuffle gives new hidden speeds."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
@@ -199,7 +201,7 @@ export function HorseGame() {
           <Readout
             label="Could still be top 3"
             value={String(possible)}
-            sub={possible === 3 ? "pinned down: submit!" : "need to get this to 3"}
+            sub={settled ? "down to 3: submit!" : possible === 3 ? "now prove their order" : "get this down to 3"}
             color={possible === 3 ? C.green : undefined}
           />
           <Readout label="Best possible" value={verdict ? "7 races" : "?"} sub={verdict ? "for any field" : "submit to find out"} />
@@ -212,13 +214,13 @@ export function HorseGame() {
             {verdict.set && verdict.order
               ? `Correct, and in the right order, after ${races.length} race${races.length === 1 ? "" : "s"}. `
               : verdict.set
-                ? `Right three horses, wrong order, after ${races.length} races. `
+                ? `Right three horses, wrong order, after ${races.length} race${races.length === 1 ? "" : "s"}. `
                 : `Not quite. The true top three were ${truth.map((h) => h + 1).join(", ")}. `}
             {races.length < 7 && verdict.set
-              ? "You had to be lucky: with 6 or fewer races no plan can be sure for every possible field. "
+              ? "You had some luck: no plan is sure to finish in 6 races or fewer. "
               : races.length === 7
-                ? "Seven is the best any plan can guarantee for every possible field. "
-                : "A good plan needs only seven, whatever the speeds. "}
+                ? "No plan can be sure to finish in fewer than seven. "
+                : "A good plan needs only seven races, whatever the speeds. "}
             Shuffle and try again, or see how the seven-race plan works below.
           </Narration>
         </div>
@@ -271,17 +273,17 @@ export function SevenRaceStepper() {
   const hn = (h: number) => `#${h + 1}`;
 
   const narration: string[] = [
-    "25 horses, split into five groups of five (numbers 1-25). We know nothing about their speeds yet.",
-    `Race 1: group 1 finishes ${sim.sortedGroups[0].map(hn).join(" > ")}. Only the order inside the row is known; nothing yet compares row to row.`,
+    "25 horses in five groups of five. You know nothing about their speeds yet.",
+    `Race 1: group 1 finishes ${sim.sortedGroups[0].map(hn).join(" > ")}. You know the order inside this group only. Nothing compares one group with another yet.`,
     `Race 2: group 2 finishes ${sim.sortedGroups[1].map(hn).join(" > ")}.`,
     `Race 3: group 3 finishes ${sim.sortedGroups[2].map(hn).join(" > ")}.`,
     `Race 4: group 4 finishes ${sim.sortedGroups[3].map(hn).join(" > ")}.`,
-    `Race 5: group 5 finishes ${sim.sortedGroups[4].map(hn).join(" > ")}. All five rows are now sorted, fastest at the left.`,
-    `Race 6: race only the five row winners. The finishing order relabels the rows: A is the row whose winner was fastest (${hn(sim.rows[0][0])}), then B, C, D, E. Now every row is sorted, and the left column A1 > B1 > C1 > D1 > E1 is sorted too.`,
-    "Eliminate rows D and E. D1 is slower than A1, B1 and C1, so at least three horses beat it and every horse behind D1 in its row. Same for E1. Nobody in D or E can finish top 3.",
-    "Cut anyone with at least three horses provably ahead. A horse in row r (A = 0) at rank c has at least r + c ahead: c in its own row plus the r faster row winners. That removes C2-C5, B3-B5 and A4-A5.",
-    `A1 (${hn(sim.rows[0][0])}) beat everyone it could face, so it is 1st for certain. Five horses are left with at most two provably ahead: A2, A3, B1, B2, C1. Nothing we know orders them.`,
-    `Race 7: A2, A3, B1, B2, C1 race. Winner and runner-up take 2nd and 3rd. Final answer: ${sim.answer.map(hn).join(" > ")}. True top three: ${sim.truth.map(hn).join(" > ")}, ${sim.answer.every((h, k) => h === sim.truth[k]) ? "a match" : "mismatch (should never happen)"}.`,
+    `Race 5: group 5 finishes ${sim.sortedGroups[4].map(hn).join(" > ")}. All five groups are now in order, fastest on the left.`,
+    `Race 6: the five winners race. Their finishing order names the rows. Row A has the fastest winner (${hn(sim.rows[0][0])}), then B, C, D, E. So the left column is in order too: A1 > B1 > C1 > D1 > E1.`,
+    "Cross out rows D and E. A1, B1 and C1 are faster than D1. So they are faster than all of row D. The same is true for row E.",
+    "Cross out every horse with three or more faster horses. Count r + c: c faster horses in its row plus r faster winners (row A = 0, first place = 0). C2-C5, B3-B5 and A4-A5 are out.",
+    `A1 (${hn(sim.rows[0][0])}) is 1st for certain. Five candidates are left for 2nd and 3rd: A2, A3, B1, B2, C1. You do not yet know which two of them are fastest.`,
+    `Race 7: A2, A3, B1, B2, C1 race. The first two take 2nd and 3rd overall. Final answer: ${sim.answer.map(hn).join(" > ")}. True top three: ${sim.truth.map(hn).join(" > ")}, ${sim.answer.every((h, k) => h === sim.truth[k]) ? "the same" : "different (should never happen)"}.`,
   ];
 
   type CellInfo = { h: number; r: number; c: number };
@@ -303,7 +305,7 @@ export function SevenRaceStepper() {
   return (
     <Figure
       title="The seven-race plan, step by step"
-      caption="Each row is one group, fastest horse at the left. Shaded horses are provably not in the top 3. Use New horses to prove it works for any speeds."
+      caption="Each row is one group, fastest horse on the left after its race. Crossed-out horses cannot be in the top 3. Press New horses to try other speeds."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <StepControls stepper={st} />
@@ -354,7 +356,7 @@ export function SevenRaceStepper() {
                 const title = pre
                   ? `Horse ${h + 1}`
                   : out
-                    ? `${lab(h)} (horse ${h + 1}): ${c} faster in its row plus ${r} faster row winners, so at least ${aheadLB} horses are ahead. Cannot be top 3.`
+                    ? `${lab(h)} (horse ${h + 1}): ${c} faster in its row plus ${r} faster row winners, so at least ${aheadLB} horses are faster. Not in the top 3.`
                     : `${lab(h)} (horse ${h + 1})`;
                 return (
                   <div
@@ -391,7 +393,7 @@ export function SevenRaceStepper() {
         <Readouts cols={3}>
           <Readout label="Races run" value={String(racesDone)} color={racesDone === 7 ? C.green : undefined} />
           <Readout
-            label="Horses still in the running"
+            label="Horses not yet out"
             value={i < 7 ? "25" : i === 7 ? "15" : i === 8 ? "6" : i === 9 ? "6" : "3"}
             sub={i >= 9 ? (i === 9 ? "A1 plus 5 candidates" : "answer found") : "could be top 3"}
           />
@@ -453,8 +455,8 @@ export function WhyNotSix() {
 
   return (
     <Figure
-      title="Beat the adversary: can race 6 finish the job?"
-      caption="The five group races are done (each row sorted, fastest at the left, row letters arbitrary). Choose up to five horses for race 6. An adversary then picks the worst finishing order for you."
+      title="Can race 6 finish the job?"
+      caption="The five group races are done: each row is in order, fastest on the left. The row letters mean nothing yet. Pick 2 to 5 horses for race 6. An adversary then picks the worst finishing order for you."
       controls={
         <div className="flex flex-wrap items-center gap-2">
           {PRESETS.map((p) => (
@@ -533,7 +535,7 @@ export function WhyNotSix() {
             sub={result ? (result.alive === 3 ? "settled" : "need exactly 3") : "run the race"}
             color={result ? (result.alive === 3 ? C.green : C.red) : undefined}
           />
-          <Readout label="Adversary's finish" value={result ? result.order.map(cellName).join(" > ") : "-"} />
+          <Readout label="Worst finish" value={result ? result.order.map(cellName).join(" > ") : "-"} />
           <Readout label="Verdict" value={result ? (result.alive === 3 ? "done in 6" : "race 7 needed") : "-"} />
         </Readouts>
       </div>
@@ -542,9 +544,9 @@ export function WhyNotSix() {
         <Narration>
           {result
             ? result.alive === 3
-              ? "Three horses left: the top 3 is settled. (This should never happen after five disjoint group races.)"
-              : `After this race ${result.alive} horses could still be in the top 3, and the adversary can always keep it above 3. The green horses are still in play; grey ones have three or more horses provably ahead. I also ran all 53,130 possible five-horse choices for race 6 by computer: the best any of them manages is 6 survivors, so a seventh race is unavoidable after five disjoint group races.`
-            : "Try to win: pick the five horses whose race 6 would leave exactly three horses in contention. Then try the presets."}
+              ? "Three horses left: the top 3 is settled. (This should never happen after five separate group races.)"
+              : `After this race, ${result.alive} horses could still be in the top 3. Green horses are still possible. Grey horses have three or more faster horses. A computer tried all 53,130 ways to pick five horses. In the worst case, none leaves fewer than 6. So after five separate group races you need a 7th race.`
+            : "Try to win: pick a race 6 that leaves only three horses possible. Then try the ready-made picks."}
         </Narration>
       </div>
     </Figure>
@@ -567,23 +569,23 @@ export function TopKVariants() {
   let plan: string;
   let totalText: string;
   if (k === 1) {
-    plan = "After race 6, A1 is the fastest horse. Done in 6. This is optimal: each race can show at most 4 horses to be slower than somebody, and 24 horses must each lose a race, so at least 24 / 4 = 6 races are needed.";
-    totalText = "6 (optimal)";
+    plan = "After race 6, A1 is the fastest horse. Done in 6. Nobody can do better: 24 horses must each lose, and one race has only 4 losers. 24 ÷ 4 = 6.";
+    totalText = "6 (the fewest)";
   } else if (k === 2) {
-    plan = "A1 is 1st. Only A2 and B1 could be 2nd, so one more race of just those two settles it: 7 races with this plan.";
+    plan = "A1 is 1st. Only A2 and B1 can be 2nd. One more race between them settles it: 7 races with this plan.";
     totalText = "7 with this plan";
   } else if (k === 3) {
-    plan = "A1 is 1st. A2, A3, B1, B2, C1 are the five candidates for the other two places, and they fit in one race: 7 races.";
+    plan = "A1 is 1st. A2, A3, B1, B2, C1 are candidates for the other two places. They fit in one race: 7 races.";
     totalText = "7";
   } else {
-    plan = `A1 is 1st, but ${rest} horses are still candidates. That is more than one race can hold, so more races are needed. The exact minimum here is a genuine search problem; do not quote a number in an interview without computing it.`;
+    plan = `A1 is 1st, but ${rest} horses are still candidates. They do not fit in one race, so you need more races. Finding the exact fewest takes a long search. Do not quote a number you have not worked out.`;
     totalText = "8 or more?";
   }
 
   return (
     <Figure
       title="Top k instead of top 3"
-      caption="After the first six races, a horse in row r (A = 0) at rank c has at least r + c horses provably ahead, so it can be in the top k only if r + c is at most k - 1."
+      caption="After six races, the horse in row r, place c (both counted from 0) has at least r + c faster horses. It can be in the top k only if r + c is at most k − 1."
       controls={
         <Segmented
           label="Find the fastest"
@@ -626,7 +628,7 @@ export function TopKVariants() {
       <div className="mt-3">
         <Readouts cols={3}>
           <Readout label="Horses that could be top k" value={String(count)} />
-          <Readout label="Still undecided (besides A1)" value={String(rest)} color={rest <= 5 ? C.green : C.orange} sub={rest <= 5 ? "fits in one race" : "more than one race"} />
+          <Readout label="Candidates (besides A1)" value={String(rest)} color={rest <= 5 ? C.green : C.orange} sub={rest <= 5 ? "fits in one race" : "more than one race"} />
           <Readout label="Total races" value={totalText} />
         </Readouts>
       </div>

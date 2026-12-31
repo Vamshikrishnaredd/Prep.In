@@ -108,7 +108,7 @@ export function StickerAlbum() {
     y: n / (n - j),
     color: C.blue,
     opacity: 0.3,
-    title: `Stage ${j + 1}: expected ${fmt(n / (n - j), 2)} draws`,
+    title: `Stage ${j + 1}: ${fmt(n / (n - j), 2)} packs on average`,
   }));
   const actualBars: { x0: number; x1: number; y: number; color: string; opacity: number; title: string }[] = s.stageLen.map((len, j) => ({
     x0: j + 0.26,
@@ -116,7 +116,7 @@ export function StickerAlbum() {
     y: len,
     color: C.orange,
     opacity: 0.95,
-    title: `Stage ${j + 1}: took ${len} draws`,
+    title: `Stage ${j + 1}: took ${len} packs`,
   }));
   if (!done && s.cur > 0) {
     actualBars.push({
@@ -125,7 +125,7 @@ export function StickerAlbum() {
       y: s.cur,
       color: C.yellow,
       opacity: 0.95,
-      title: `Stage ${k + 1}: ${s.cur} draws so far`,
+      title: `Stage ${k + 1}: ${s.cur} packs so far`,
     });
   }
   const yMax = Math.max(n, ...s.stageLen, s.cur) * 1.12;
@@ -133,7 +133,7 @@ export function StickerAlbum() {
   return (
     <Figure
       title="Fill the sticker album"
-      caption="Each pack holds one random sticker. Blue bars are the expected wait n/(n-k) for each stage; orange bars are what actually happened to you."
+      caption="Each pack holds one random sticker. A stage is the wait for one new sticker. Blue bars: the average wait n/(n-k). Orange bars: what happened to you."
       layout="stack"
       controls={
         <>
@@ -203,15 +203,15 @@ export function StickerAlbum() {
 
       <Readouts cols={4}>
         <Readout label="Collected" value={`${k} / ${n}`} color={C.blue} />
-        <Readout label="Packs opened" value={String(s.draws)} sub={`expected total ${fmt(exp, 1)}`} color={C.orange} />
+        <Readout label="Packs opened" value={String(s.draws)} sub={`average total ${fmt(exp, 1)}`} color={C.orange} />
         <Readout
           label={done ? "Album complete" : "Chance a pack is new"}
           value={done ? "done" : `${n - k}/${n}`}
-          sub={done ? `${s.draws} vs ${fmt(exp, 1)} expected` : `expect ${fmt(1 / stageP, 2)} more packs`}
+          sub={done ? `${s.draws} vs ${fmt(exp, 1)} on average` : `new one in ${fmt(1 / stageP, 2)} packs on average`}
           color={C.green}
         />
         <Readout
-          label="Wasted on duplicates"
+          label="Repeat packs"
           value={String(s.draws - k)}
           sub={`${s.draws > 0 ? fmt(((s.draws - k) / s.draws) * 100, 0) : 0}% of packs`}
           color={C.magenta}
@@ -221,9 +221,9 @@ export function StickerAlbum() {
       <Plot
         x={[0, n]}
         y={[0, yMax]}
-        ariaLabel="Expected versus actual draws for each stage of the album"
+        ariaLabel="Average and actual packs for each stage of the album"
         xLabel="stage (stickers already collected)"
-        yLabel="draws in stage"
+        yLabel="packs in stage"
         height={260}
       >
         {(sc) => (
@@ -260,7 +260,7 @@ export function StageTail() {
         y: n / (n - k),
         color: k >= n - jj ? C.red : C.blue,
         opacity: 0.9,
-        title: `After ${k} collected: wait ${(n / (n - k)).toFixed(2)} draws`,
+        title: `After ${k} collected: wait ${(n / (n - k)).toFixed(2)} draws on average`,
       })),
     [n, jj],
   );
@@ -284,8 +284,8 @@ export function StageTail() {
 
   return (
     <Figure
-      title="Where the draws go: n/(n-k) per stage"
-      caption="Early stages cost about one draw each. The last few cost a lot, so the last coupons dominate the total."
+      title="Where the draws go: n/(n-k) for each new coupon"
+      caption="The first waits are about one draw each. The last few are long, so they take a big part of the total."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Album size (n)" value={n} min={5} max={100} step={1} onChange={setN} />
@@ -317,9 +317,9 @@ export function StageTail() {
       <Plot
         x={[0, n]}
         y={[0, yMax]}
-        ariaLabel="Expected number of draws needed at each stage of the collection"
+        ariaLabel="Average number of draws at each stage of the collection"
         xLabel="coupons already collected (k)"
-        yLabel="expected draws n/(n-k)"
+        yLabel="average draws n/(n-k)"
         height={300}
       >
         {(sc) => (
@@ -389,7 +389,7 @@ export function RunsHistogram() {
   return (
     <Figure
       title="Run the collection thousands of times"
-      caption={`Bars: share of runs finishing with that many draws (bin width ${w}). Solid line: exact mean n·Hₙ. Dashed: n ln n + γn (about ½ below, since Hₙ ≈ ln n + γ + 1/(2n)).`}
+      caption={`Bars: share of runs that needed that many draws (each bar covers ${w}). Solid line: the exact average n·Hₙ. Dashed: the shortcut n ln n + γn, about ½ lower.`}
       controls={
         <>
           <ControlGrid cols={2}>
@@ -426,13 +426,13 @@ export function RunsHistogram() {
       <Readouts cols={4}>
         <Readout label="Runs" value={String(stats.runs)} color={C.blue} />
         <Readout
-          label="Sample mean"
+          label="Average of your runs"
           value={stats.runs ? fmt(stats.m, 2) : "-"}
           sub={`theory n·Hₙ = ${fmt(mean, 2)}`}
           color={C.orange}
         />
         <Readout
-          label="Sample sd"
+          label="Spread (sd) of runs"
           value={stats.runs > 1 ? fmt(stats.s, 2) : "-"}
           sub={`theory ${fmt(sd, 2)} (max ${fmt((n * Math.PI) / Math.sqrt(6), 1)})`}
           color={C.green}
@@ -447,7 +447,7 @@ export function RunsHistogram() {
       <Plot
         x={[0, xMax]}
         y={[0, stats.top * 1.2]}
-        ariaLabel="Histogram of total draws needed over many simulated collections"
+        ariaLabel="Bar chart of total draws needed over many simulated collections"
         xLabel="total draws T"
         yLabel="% of runs"
         height={300}
@@ -537,8 +537,8 @@ export function Variants() {
 
   return (
     <Figure
-      title="Variants: more copies, or one rare coupon"
-      caption="Everything here is simulated (1,500 runs per click), not a formula. The reference value is the plain n·Hₙ."
+      title="Change the rules: more copies, or one rare coupon"
+      caption="These numbers come from playing the game 1,500 times per click, not from a formula. Compare them with the plain n·Hₙ."
       controls={
         <>
           <Segmented
@@ -556,14 +556,14 @@ export function Variants() {
               <Slider label="Copies of each (m)" value={m} min={1} max={5} step={1} onChange={setM} />
             ) : (
               <Slider
-                label="Rare coupon's odds vs a normal one"
+                label="Rare coupon's chance vs a normal one"
                 value={r}
                 min={0.05}
                 max={1}
                 step={0.05}
                 onChange={setR}
                 format={(v) => `${fmt(v, 2)}x`}
-                hint="1x = uniform"
+                hint="1x = all equal"
               />
             )}
           </ControlGrid>
@@ -578,13 +578,13 @@ export function Variants() {
         <Readout
           label="Simulated mean"
           value={shown ? fmt(shown.mean, 1) : "press simulate"}
-          sub={shown ? `+/- ${fmt(2 * shown.se, 1)} (2 s.e.)` : undefined}
+          sub={shown ? `likely within ±${fmt(2 * shown.se, 1)}` : undefined}
           color={C.orange}
         />
         <Readout
           label="Ratio to plain"
           value={shown ? `${fmt(shown.mean / base, 2)}x` : "-"}
-          sub={mode === "copies" ? "extra copies cost about n ln ln n each" : "unequal odds can only hurt"}
+          sub={mode === "copies" ? "each extra copy costs less than set one" : "unequal chances only slow you"}
           color={C.red}
         />
       </Readouts>

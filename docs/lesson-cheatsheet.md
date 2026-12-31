@@ -159,7 +159,7 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
-## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`, `python`, `sql`, `dsa`, `system-design`)
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`, `python`, `sql`, `dsa`, `system-design`, `os-networking`, `puzzles`)
 
 Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
 term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
@@ -310,6 +310,27 @@ term again in each lesson that uses it: readers don't come in order.
 - idempotent: doing it twice gives the same result as doing it once. dead-letter queue: the tray for jobs that keep failing.
 - rate limit: at most so many requests in a time. SLA: a promise about speed or uptime. p99: 99 of 100 requests are faster than this.
 - feature: an input number for a model. drift: the world changes and the model's inputs with it. A/B test: two groups, two versions, compare.
+
+**OS and networking words** (`os-networking`)
+
+- program: a file with instructions. process: a program that is running, with its own memory. thread: one worker inside a process. core: the part that does the work, one thread at a time.
+- kernel: the part of the operating system in charge; it hands out time and memory. system call: a program asks the kernel for something.
+- memory (RAM): the desk. disk: the cupboard. stack: the notes of the calls that are open now. heap: the room for things that stay longer. register: a tiny store inside the core.
+- context switch: put one job away, take out the next. page: a fixed-size piece of memory. frame: a real place in RAM that holds one page. page table: the list that says which page is where.
+- TLB: a short list of the latest answers from the page table. page fault: the page is not in RAM, so the kernel must fetch it. evict: throw a page out to make room.
+- race condition: the result depends on who comes first. critical section: the lines that only one may do at a time. lock (mutex): one key. semaphore: a fixed number of keys. deadlock: everybody waits for somebody else, for ever.
+- burst: how long a job needs the core. waiting time: ready, but not running. turnaround time: from arriving to done. preempt: stop a job in the middle. quantum: the longest turn. starvation: a job that never gets its turn.
+- client: the one that asks. server: the one that answers. packet: one envelope with a part of the data. header: what is written on the envelope. port: the door number inside one computer.
+- RTT (round trip): there and back once. handshake: say hello before sending. ACK: "I got it". window: how much may be on the way at once. DNS: the phone book for names. TTL: how long an answer may be kept.
+- TLS: the part that makes HTTP secret and shows who answers (HTTPS). certificate: an identity card signed by somebody the browser trusts. idempotent: doing it twice gives the same as once.
+
+**Puzzle words** (`puzzles`)
+
+- chance or probability: how many of 100 tries, as a part of 1. equally likely: no result is favoured. independent: one result says nothing about the other.
+- average or expected value: the mean over very many tries; one try can be far from it. complement: the opposite case ("nobody shares"). conditional: the chance once you know something.
+- simulation: let the computer play many times and count. worst case: the unluckiest run. strategy: a rule for what to do in every situation. adversary: somebody who always picks the answer that is worst for you.
+- symmetry: two cases that look the same, so they have the same chance. state: all you need to know to go on. first-step analysis: ask what one step does, then use the same question again.
+- lower bound: a reason why nobody can do better. order of magnitude: right up to a factor of 10.
 
 ## Model interpretability track (`interpretability`)
 

@@ -44,11 +44,11 @@ function raceStep(s: RaceSt, t: Tid, prog: Op[]): RaceSt {
       if (holder !== null && holder !== t) {
         if (me.blocked) return s;
         th[t].blocked = true;
-        return { ...s, th, log: [...s.log, { t, text: `lock(m): held by ${holder} → ${t} sleeps` }] };
+        return { ...s, th, log: [...s.log, { t, text: `lock(m): ${holder} has it → ${t} sleeps` }] };
       }
       holder = t;
       th[t].blocked = false;
-      text = "lock(m) acquired";
+      text = "got lock(m)";
       break;
     case "LOAD":
       th[t].reg = counter;
@@ -118,36 +118,36 @@ export function LostUpdateGame() {
 
   const story = finished
     ? lost
-      ? `Lost update! Both threads loaded 0 before either stored, so each wrote 1. Two increments, final counter = 1. ${mutex ? "" : "Now turn on the mutex and try to break it again."}`
+      ? `Lost update! Both threads loaded 0 before either stored, so each wrote 1. Two additions, but the counter is 1. ${mutex ? "" : "Now turn on the mutex and try to break it again."}`
       : mutex
-        ? "counter = 2. With the mutex, the load-add-store sequence is a critical section: whichever thread locks first finishes all three steps before the other can even load."
-        : "counter = 2: this interleaving happened to be safe (one thread finished before the other loaded). Reset and find an interleaving that loses an update."
+        ? "counter = 2. With the mutex, load, add and store are a critical section. The thread that locks first finishes all three before the other can load."
+        : "counter = 2: this order was safe, because one thread finished before the other loaded. Reset and find an order that loses an update."
     : s.log.length === 0
-      ? `Each thread runs counter++, which the CPU executes as ${mutex ? "lock, load, add, store, unlock" : "three steps: load into a register, add, store back"}. You are the scheduler: click which thread runs its next step.`
+      ? `Each thread adds 1 to the counter, in these steps: ${mutex ? "lock, load, add, store, unlock" : "load into a register, add, store back"}. You choose: click which thread takes its next step.`
       : s.th.A.blocked || s.th.B.blocked
-        ? `${s.th.A.blocked ? "A" : "B"} tried to lock a mutex the other thread holds, so it sleeps until unlock. The interleaving you wanted is now impossible.`
+        ? `${s.th.A.blocked ? "A" : "B"} tried to lock the mutex, but the other thread has it. So it sleeps until unlock. The bad order can no longer happen.`
         : `Last step: ${s.log[s.log.length - 1].t}: ${s.log[s.log.length - 1].text}.`;
 
   const total = hist ? (hist[1] ?? 0) + (hist[2] ?? 0) : 0;
 
   return (
     <Figure
-      title="Be the scheduler: find the lost update"
+      title="Choose who moves: find the lost update"
       caption={
         <>
-          Two threads each execute <code>counter++</code> once, starting from 0. Interleave their steps by clicking. Can you end with counter = 1?
-          Then turn on the mutex and try again. The random-scheduler button runs 1,000 interleavings with a coin flip choosing who goes next.
+          Two threads each run <code>counter++</code> (add 1) once, starting from 0. Click to mix their steps. Can you end with counter = 1? Then turn
+          on the mutex and try again. The random button plays 1,000 games, with a coin flip choosing who goes next.
         </>
       }
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            <Toggle label="Protect counter++ with a mutex" checked={mutex} onChange={(v) => reset(v)} />
+            <Toggle label="Protect counter++ with a lock (mutex)" checked={mutex} onChange={(v) => reset(v)} />
             <div className="flex-1" />
             <Button onClick={() => reset()} variant="ghost">
               Reset
             </Button>
-            <Button onClick={() => setHist(randomRuns(mutex, 1000))}>Random scheduler × 1000</Button>
+            <Button onClick={() => setHist(randomRuns(mutex, 1000))}>Random order × 1000</Button>
           </div>
           <Readouts cols={3}>
             <Readout label="Shared counter" value={s.counter} color={C.violet} />
@@ -213,7 +213,7 @@ export function LostUpdateGame() {
         </div>
       </div>
       <div className="mt-4">
-        <PanelTitle>Interleaving so far</PanelTitle>
+        <PanelTitle>Steps so far</PanelTitle>
         <div className="flex min-h-8 flex-wrap gap-1.5">
           {s.log.length === 0 && <span className="text-[12.5px] text-zinc-400">nothing yet</span>}
           {s.log.map((e, i) => (
@@ -225,7 +225,7 @@ export function LostUpdateGame() {
       </div>
       {hist && (
         <div className="pi-pop mt-4 rounded-xl bg-zinc-50 p-3 ring-1 ring-zinc-200">
-          <PanelTitle>1,000 random interleavings {mutex ? "(with mutex)" : "(no mutex)"}</PanelTitle>
+          <PanelTitle>1,000 games in random order {mutex ? "(with mutex)" : "(no mutex)"}</PanelTitle>
           {[1, 2].map((v) => (
             <div key={v} className="mt-1.5 flex items-center gap-3">
               <div className="w-28 shrink-0 text-right font-mono text-[12.5px] text-zinc-700">counter = {v}</div>
@@ -237,8 +237,8 @@ export function LostUpdateGame() {
           ))}
           <p className="mt-2 text-[12px] text-zinc-500">
             {mutex
-              ? "Always 2: the mutex removes every bad interleaving."
-              : "With a fair coin at every step, most interleavings lose an update. Real threads switch far less often, so the bug shows up rarely: one run in a million, in production, at 3 a.m."}
+              ? "Always 2: the mutex removes every bad order."
+              : "With a fair coin at every step, most games lose an update. Real threads switch far less often, so the bug may show up very rarely, and in live use."}
           </p>
         </div>
       )}
@@ -257,7 +257,7 @@ type Cond = { mutex: boolean; holdWait: boolean; noPreempt: boolean; circular: b
 type DlSt = { pc: [number, number]; held: Record<Res, T2[]>; wait: [Res | null, Res | null]; log: string[]; backoffs: number };
 
 const I_TEXT = (i: Instr) =>
-  i.kind === "lock" ? `lock(${i.r})` : i.kind === "unlock" ? `unlock(${i.r})` : i.kind === "lockAll" ? "lock(A and B) atomically" : i.kind === "unlockAll" ? "unlock(A, B)" : "critical work";
+  i.kind === "lock" ? `lock(${i.r})` : i.kind === "unlock" ? `unlock(${i.r})` : i.kind === "lockAll" ? "lock(A and B) at once" : i.kind === "unlockAll" ? "unlock(A, B)" : "work (needs both)";
 
 function programs(c: Cond): [Instr[], Instr[]] {
   if (!c.holdWait) {
@@ -302,7 +302,7 @@ function dlStep(s: DlSt, t: T2, c: Cond): DlSt {
       wait[t] = null;
       pc[t] = 0;
       backoffs += 1;
-      log.push(`${name} can't get ${ins.r}: releases ${gave.join(", ")} and retries`);
+      log.push(`${name} can't get ${ins.r}: lets go of ${gave.join(", ")} and retries`);
     } else {
       if (s.wait[t] !== ins.r) log.push(`${name} waits for ${ins.r}`);
       wait[t] = ins.r;
@@ -363,10 +363,10 @@ function Edge({ from, to, color, dashed, label }: { from: readonly [number, numb
 }
 
 const COND_INFO: { key: keyof Cond; name: string; on: string; off: string }[] = [
-  { key: "mutex", name: "Mutual exclusion", on: "a lock has one owner", off: "locks are shareable (only works for read-only data)" },
-  { key: "holdWait", name: "Hold and wait", on: "threads hold A while waiting for B", off: "grab all locks at once or none" },
-  { key: "noPreempt", name: "No preemption", on: "nobody can take a held lock away", off: "a blocked thread releases what it holds and retries" },
-  { key: "circular", name: "Circular wait", on: "T1 locks A→B, T2 locks B→A", off: "global order: everyone locks A before B" },
+  { key: "mutex", name: "Mutual exclusion", on: "a lock has one owner", off: "many threads can hold a lock (safe only if nobody writes)" },
+  { key: "holdWait", name: "Hold and wait", on: "a thread keeps one lock while waiting", off: "take all locks at once, or none" },
+  { key: "noPreempt", name: "No preemption", on: "nobody can take a held lock away", off: "a stuck thread lets go of its locks and retries" },
+  { key: "circular", name: "Circular wait", on: "T1 locks A→B, T2 locks B→A", off: "one order: everyone locks A before B" },
 ];
 
 export function DeadlockLab() {
@@ -402,23 +402,23 @@ export function DeadlockLab() {
   }
 
   const story = dead
-    ? "DEADLOCK. T1 holds A and waits for B; T2 holds B and waits for A. The red cycle in the graph is the proof: nobody can ever proceed. Now break any one of the four conditions below and replay."
+    ? "DEADLOCK. T1 holds A and waits for B; T2 holds B and waits for A. The red circle of arrows shows it: nobody can ever move on. Now switch off any one of the four conditions and play again."
     : allDone
-      ? `Both threads finished${s.backoffs ? ` (after ${s.backoffs} back-off${s.backoffs > 1 ? "s" : ""}: a livelock risk if they keep colliding)` : ""}. ${all4 ? "This schedule got lucky; try the alternating schedule." : "Breaking one condition was enough to make deadlock impossible."}`
+      ? `Both threads finished${s.backoffs ? ` (after ${s.backoffs} back-off${s.backoffs > 1 ? "s" : ""}: they could livelock if they keep clashing)` : ""}. ${all4 ? "This order got lucky. Now take turns: T1, T2, T1, T2." : "Breaking one condition was enough to make deadlock impossible."}`
       : s.log.length === 0
         ? all4
-          ? "All four Coffman conditions hold. Step the threads yourself, or press Play the deadly schedule (T1, T2, T1, T2…)."
-          : "One or more conditions is broken. Play the same alternating schedule that deadlocked before."
+          ? "All four conditions are true. Step the threads yourself, or press Play the deadly schedule (T1, T2, T1, T2…)."
+          : "At least one condition is off. Play the same turn-by-turn order that deadlocked before."
         : s.log[s.log.length - 1];
 
   const cycle = dead;
   return (
     <Figure
-      title="Deadlock: the resource-allocation graph and the four conditions"
+      title="Deadlock: who holds what, and the four conditions"
       caption={
         <>
-          Circles are threads, squares are locks. A solid arrow lock → thread means &quot;held by&quot;; a dashed arrow thread → lock means &quot;waiting
-          for&quot;. A deadlock is a cycle. Turn off any one Coffman condition and the same schedule can no longer deadlock.
+          Circles are threads, squares are locks. A solid arrow from a lock to a thread means &quot;held by&quot;. A dashed arrow from a thread to a lock
+          means &quot;waits for&quot;. Here a circle of arrows is a deadlock. Switch off any one condition and the same order cannot deadlock.
         </>
       }
       controls={
@@ -460,7 +460,7 @@ export function DeadlockLab() {
       <Narration>{story}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <svg viewBox="0 0 600 260" className={`block h-auto w-full ${dead ? "osn-shake" : ""}`} role="img" aria-label="Resource allocation graph">
+          <svg viewBox="0 0 600 260" className={`block h-auto w-full ${dead ? "osn-shake" : ""}`} role="img" aria-label="Threads and locks, with arrows for holding and waiting">
             {(["A", "B"] as Res[]).map((r) =>
               s.held[r].map((t) => (
                 <Edge key={`h${r}${t}`} from={POS[r]} to={t === 0 ? POS.T0 : POS.T1} color={cycle ? C.red : C.green} label="held by" />
@@ -494,14 +494,14 @@ export function DeadlockLab() {
                     T{t + 1}
                   </text>
                   <text x={x} y={y + 17} textAnchor="middle" fontSize={9.5} fill={C.muted}>
-                    {done(t) ? "done" : s.wait[t] ? "blocked" : "runnable"}
+                    {done(t) ? "done" : s.wait[t] ? "blocked" : "ready"}
                   </text>
                 </g>
               );
             })}
             {dead && (
               <text x={300} y={135} textAnchor="middle" fontSize={20} fontWeight={800} fill={C.red} className="osn-pulse">
-                CYCLE = DEADLOCK
+                CIRCLE = DEADLOCK
               </text>
             )}
           </svg>
@@ -639,20 +639,20 @@ export function DiningPhilosophers() {
 
   const story = t.deadlock
     ? strat === "naive"
-      ? `Deadlock at tick ${t.tick}. Every philosopher holds their left fork and waits for their right one, which their neighbour holds: a cycle of five. Nobody will ever eat again.`
+      ? `Deadlock at tick ${t.tick}. Each philosopher holds the left fork and waits for the right one, which a neighbour holds: a circle of five. Nobody will ever eat again.`
       : "Deadlock."
     : t.tick === 0
-      ? "Five philosophers alternate thinking and eating; eating needs both neighbouring forks. Press Run, then press 'Everyone gets hungry at once'."
+      ? "Five philosophers think, then eat, again and again. Eating needs both forks beside them. Press Run, then 'Everyone gets hungry at once'."
       : strat === "naive"
-        ? `Tick ${t.tick}: each philosopher grabs the left fork, then the right. It usually works, which is what makes this bug dangerous. Force the worst case with 'Everyone gets hungry at once'.`
+        ? `Tick ${t.tick}: each takes the left fork, then the right. It usually works, which is why this bug is dangerous. Force the worst case with 'Everyone gets hungry at once'.`
         : strat === "ordered"
-          ? `Tick ${t.tick}: everyone picks up the LOWER-numbered fork first. Philosopher 4 therefore reaches for fork 0 before fork 4, which breaks the cycle: deadlock is impossible.`
-          : `Tick ${t.tick}: a waiter (a semaphore initialized to 4) lets at most four philosophers compete for forks. With five forks and four people, someone always gets two.`;
+          ? `Tick ${t.tick}: everyone takes the LOWER-numbered fork first. So philosopher 4 reaches for fork 0 before fork 4. No circle can form: deadlock is impossible.`
+          : `Tick ${t.tick}: a waiter (a semaphore that starts at 4) lets at most four try for forks. With five forks and four people, someone can always get two.`;
 
   return (
     <Figure
       title="The dining philosophers"
-      caption="Grey = thinking, yellow = hungry, green = eating. A fork drawn next to a philosopher is held by them; a dashed arrow means waiting for that fork. Compare the three strategies under the same 'everyone hungry at once' stress test."
+      caption="Grey = thinking, yellow = hungry, green = eating. A fork moved toward a philosopher is held by them. A dashed line means waiting for that fork. Try 'Everyone gets hungry at once' with each strategy."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">
@@ -763,8 +763,8 @@ export function DiningPhilosophers() {
             ))}
           </div>
           <p className="mt-3 text-[12px] leading-snug text-zinc-500">
-            Ordering and the waiter prevent deadlock, but neither guarantees fairness: a philosopher can still be unlucky for a long time. Avoiding
-            starvation needs fair (FIFO) locks or explicit hand-off.
+            A fork order and a waiter both prevent deadlock. Neither promises fairness: one philosopher can stay unlucky for a long time. To stop
+            starvation, serve in order of arrival, or pass the fork straight to whoever waits.
           </p>
         </div>
       </div>
@@ -881,20 +881,22 @@ export function ProducerConsumer() {
 
   const story =
     s.ticks === 0
-      ? "The producer makes an item every few ticks and puts it in a bounded buffer; the consumer takes items out. Press Run, then make one side faster than the other."
+      ? "The producer makes an item every few ticks and puts it in a buffer of fixed size. The consumer takes items out. Press Run, then make one side faster."
       : s.pBlocked
-        ? "Buffer full: empty = 0, so the producer's wait(empty) puts it to sleep. It wakes when the consumer takes an item and calls signal(empty). No busy-waiting, no overflow."
-        : s.cBlocked
-          ? "Buffer empty: full = 0, so the consumer's wait(full) puts it to sleep until the producer calls signal(full). No busy-waiting, no reading garbage."
-          : `Both sides running. Invariant: empty + full = ${size} (the buffer size) at every instant.`;
+        ? "Buffer full: empty = 0, so wait(empty) puts the producer to sleep. It wakes when the consumer takes an item and calls signal(empty). Nothing overflows."
+        : s.cBlocked && s.count > 0
+          ? "The producer called signal(full), so the consumer wakes up. It takes the item on the next tick."
+          : s.cBlocked
+          ? "The consumer found nothing (full was 0), so wait(full) put it to sleep. It wakes when the producer calls signal(full). It never reads an empty slot."
+          : `Both sides running. Here empty + full = ${size}, the buffer size, after every tick.`;
 
   return (
     <Figure
-      title="Producer–consumer with a bounded buffer"
+      title="Producer and consumer with a buffer of fixed size"
       caption={
         <>
-          Two counting semaphores do the bookkeeping: <code>empty</code> counts free slots (the producer waits on it), <code>full</code> counts items
-          (the consumer waits on it), and a mutex guards the buffer itself. Make the producer faster than the consumer, then the reverse.
+          <code>empty</code> counts free slots, and the producer waits on it. <code>full</code> counts items, and the consumer waits on it. A mutex
+          guards the buffer. Make the producer faster than the consumer, then the reverse.
         </>
       }
       controls={
@@ -946,19 +948,19 @@ export function ProducerConsumer() {
           <div className="mt-1 font-mono text-[11px] text-zinc-500">blocked {s.ticks ? Math.round((s.pBlockedTicks / s.ticks) * 100) : 0}% of ticks</div>
         </div>
         <div>
-          <div className="flex justify-center gap-1.5">
+          <div className="flex justify-center gap-1 sm:gap-1.5">
             {s.buf.map((v, i) => (
-              <div key={i} className="flex flex-col items-center gap-1">
-                <div className="h-4 font-mono text-[10px] font-semibold text-sky-700">{s.inP === i ? "in ↓" : ""}</div>
+              <div key={i} className="flex min-w-0 max-w-11 flex-1 flex-col items-center gap-1">
+                <div className="h-4 font-mono text-[10px] whitespace-nowrap font-semibold text-sky-700">{s.inP === i ? "in ↓" : ""}</div>
                 <div
-                  className="flex size-11 items-center justify-center rounded-lg font-mono text-[13px] font-bold ring-1 transition-colors duration-300"
+                  className="flex h-11 w-full items-center justify-center rounded-lg font-mono text-[12px] font-bold ring-1 transition-colors duration-300 sm:text-[13px]"
                   style={{ background: v === null ? "#fafafa" : C.violet, color: v === null ? C.faint : "#fff", boxShadow: s.lastOut === i ? `0 0 0 2px ${C.orange}` : undefined }}
                 >
                   <span key={v ?? `e${s.ticks}`} className={v !== null && s.lastIn === i ? "pi-pop" : ""}>
                     {v === null ? "·" : `#${v}`}
                   </span>
                 </div>
-                <div className="h-4 font-mono text-[10px] font-semibold text-orange-600">{s.outP === i ? "out ↑" : ""}</div>
+                <div className="h-4 font-mono text-[10px] whitespace-nowrap font-semibold text-orange-600">{s.outP === i ? "out ↑" : ""}</div>
               </div>
             ))}
           </div>
@@ -970,7 +972,7 @@ export function ProducerConsumer() {
         </div>
         <div className={`rounded-xl border-2 p-3 text-center transition-colors ${s.cBlocked ? "border-red-300 bg-red-50" : "border-orange-300 bg-orange-50"}`}>
           <div className="text-[13px] font-semibold text-orange-800">Consumer</div>
-          <div className="mt-1 text-[11.5px] text-zinc-600">{s.cBlocked ? "sleeping in wait(full)" : "consuming…"}</div>
+          <div className="mt-1 text-[11.5px] text-zinc-600">{s.cBlocked ? (s.count > 0 ? "waking up…" : "sleeping in wait(full)") : "consuming…"}</div>
           <div className="mt-1 font-mono text-[11px] text-zinc-500">blocked {s.ticks ? Math.round((s.cBlockedTicks / s.ticks) * 100) : 0}% of ticks</div>
         </div>
       </div>
