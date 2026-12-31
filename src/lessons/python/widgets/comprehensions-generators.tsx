@@ -34,18 +34,18 @@ const ITER_CODE: Record<IterScenario, string[]> = {
 function iterSteps(sc: IterScenario): IterStep[] {
   if (sc === "for") {
     const steps: IterStep[] = [
-      { line: 0, index: null, out: [], note: "for x in nums: print(x) is shorthand for exactly this loop. Step through it." },
-      { line: 1, index: null, out: [], note: "A list is an iterable: it can hand out iterators, but it doesn't track a position itself." },
+      { line: 0, index: null, out: [], note: "for x in nums: print(x) is a short way to write this loop. Step through it." },
+      { line: 1, index: null, out: [], note: "A list is an iterable: you can loop over it. It can hand out iterators, but it keeps no bookmark itself." },
       {
         line: 2,
         index: 0,
         out: [],
-        note: "iter(nums) calls nums.__iter__(), which returns a fresh list_iterator object. Its only job: remember the next position (0).",
+        note: "iter(nums) calls nums.__iter__() and gets a new iterator. Its only job is to remember the next position (0).",
       },
     ];
     const out: string[] = [];
     NUMS.forEach((v, i) => {
-      steps.push({ line: 5, index: i + 1, ret: String(v), out: [...out], x: String(v), note: `next(it) calls it.__next__(): returns nums[${i}] = ${v} and moves the position to ${i + 1}.` });
+      steps.push({ line: 5, index: i + 1, ret: String(v), out: [...out], x: String(v), note: `next(it) gives nums[${i}] = ${v} and moves the bookmark to ${i + 1}.` });
       out.push(String(v));
       steps.push({ line: 8, index: i + 1, out: [...out], x: String(v), note: `The loop body runs with x = ${v}.` });
     });
@@ -55,33 +55,33 @@ function iterSteps(sc: IterScenario): IterStep[] {
       exc: true,
       out: [...out],
       x: "30",
-      note: "Position 3 is past the end, so __next__ raises StopIteration instead of returning a value. That exception is the 'I'm done' signal.",
+      note: "Position 3 is past the end. So next() raises StopIteration instead of giving a value. That error signal means “no more”.",
     });
-    steps.push({ line: 7, index: 3, out: [...out], x: "30", note: "The loop catches StopIteration and stops silently. Every for loop, comprehension, sum() and list() works this way." });
+    steps.push({ line: 7, index: 3, out: [...out], x: "30", note: "The loop catches StopIteration and stops quietly. for loops, comprehensions, sum() and list() all work this way." });
     return steps;
   }
   return [
-    { line: 0, index: null, out: [], note: "Iterators are one-shot. Predict both prints before stepping." },
-    { line: 1, index: null, out: [], note: "The list itself." },
-    { line: 2, index: 0, out: [], note: "One iterator, positioned at 0." },
+    { line: 0, index: null, out: [], note: "An iterator can be used once. Guess both prints before you step." },
+    { line: 1, index: null, out: [], note: "First, the list." },
+    { line: 2, index: 0, out: [], note: "One iterator, with its bookmark at 0." },
     {
       line: 3,
       index: 3,
       out: ["[10, 20, 30]"],
-      note: "list(it) calls next(it) until StopIteration. The iterator's position is now at the end, and it stays there.",
+      note: "list(it) keeps calling next(it) until StopIteration. The bookmark is now at the end, and it stays there.",
     },
     {
       line: 4,
       index: 3,
       exc: true,
       out: ["[10, 20, 30]", "[]"],
-      note: "Same iterator: the very first next() raises StopIteration, so list() collects nothing. Nothing resets an exhausted iterator.",
+      note: "Same iterator: the first next() raises StopIteration, so list() gets nothing. Nothing moves the bookmark back.",
     },
     {
       line: 5,
       index: 3,
       out: ["[10, 20, 30]", "[]", "True"],
-      note: "An iterator's __iter__ returns itself. So looping over an iterator (or a generator) twice gives nothing the second time, while looping over the list again calls iter(nums) and gets a fresh iterator.",
+      note: "An iterator's __iter__ returns itself. So a second loop over it gets nothing. A second loop over the list calls iter(nums) and gets a new iterator.",
     },
   ];
 }
@@ -97,9 +97,8 @@ export function IteratorProtocol() {
       title="What a for loop really does"
       caption={
         <>
-          Two protocols: an <strong>iterable</strong> has <code>__iter__()</code> that returns an iterator; an <strong>iterator</strong> has{" "}
-          <code>__next__()</code> that returns the next value or raises <code>StopIteration</code>, and its own <code>__iter__()</code> returns
-          itself. Watch the position marker move under the list.
+          An <strong>iterable</strong> can be looped over: <code>__iter__()</code> gives an iterator. An <strong>iterator</strong> is the bookmark:{" "}
+          <code>__next__()</code> gives the next value, or raises <code>StopIteration</code>. Watch the marker move under the list.
         </>
       }
       controls={
@@ -112,7 +111,7 @@ export function IteratorProtocol() {
               st.reset();
             }}
             options={[
-              { value: "for", label: "A for loop, desugared" },
+              { value: "for", label: "A for loop, written out" },
               { value: "exhaust", label: "Using an iterator twice" },
             ]}
           />
@@ -235,7 +234,7 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
       computed: 0,
       held: 0,
       line: 3,
-      note: "Lines 2–3 only built two paused generator objects. Nothing has been computed. Line 4 starts pulling values through the chain.",
+      note: "Lines 2–3 only made two waiting generators. Nothing is computed yet. Line 4 starts asking for values.",
     });
     let total = 0;
     let computed = 0;
@@ -249,11 +248,11 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
         computed,
         held: 1,
         line: 4,
-        note: `${consumer === "sum" ? "sum()" : "next()"} asks evens for a value → evens asks squares → squares pulls x = ${x} from nums.`,
+        note: `${consumer === "sum" ? "sum()" : "next()"} asks evens for a value → evens asks squares → squares takes x = ${x} from nums.`,
       });
       computed++;
       const v = x * x;
-      frames.push({ ...base, stage: 1, value: v, pulled: x, total: consumer === "sum" ? total : null, computed, held: 1, line: 2, note: `squares computes ${x} * ${x} = ${v} and yields it, then pauses.` });
+      frames.push({ ...base, stage: 1, value: v, pulled: x, total: consumer === "sum" ? total : null, computed, held: 1, line: 2, note: `squares works out ${x} * ${x} = ${v}, hands it on and waits.` });
       if (v % 2) {
         frames.push({
           ...base,
@@ -265,11 +264,11 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
           computed,
           held: 0,
           line: 3,
-          note: `${v} is odd: evens drops it and immediately asks squares for another value. Nothing is stored.`,
+          note: `${v} is odd: evens drops it and asks squares for another. Nothing is stored.`,
         });
         continue;
       }
-      frames.push({ ...base, stage: 2, value: v, pulled: x, total: consumer === "sum" ? total : null, computed, held: 1, line: 3, note: `${v} is even: evens yields it.` });
+      frames.push({ ...base, stage: 2, value: v, pulled: x, total: consumer === "sum" ? total : null, computed, held: 1, line: 3, note: `${v} is even: evens hands it on.` });
       if (consumer === "first") {
         frames.push({
           ...base,
@@ -280,12 +279,12 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
           computed,
           held: 0,
           line: 4,
-          note: `next() has its answer, ${v}, after computing just ${computed} square${computed > 1 ? "s" : ""}. The other ${SRC.length - x} numbers are never touched.`,
+          note: `next() has its answer, ${v}, after only ${computed} square${computed > 1 ? "s" : ""}. The other ${SRC.length - x} numbers are never touched.`,
         });
         return frames;
       }
       total += v;
-      frames.push({ ...base, stage: 3, value: v, pulled: x, total, computed, held: 0, line: 4, note: `sum adds it: running total = ${total}. Only this one value was ever in flight.` });
+      frames.push({ ...base, stage: 3, value: v, pulled: x, total, computed, held: 0, line: 4, note: `sum adds it: total so far = ${total}. Only this one value was held.` });
     }
     frames.push({
       ...base,
@@ -296,12 +295,12 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
       computed,
       held: 0,
       line: 4,
-      note: `nums is exhausted, StopIteration ripples up the chain, and sum returns ${total}. Peak memory: one value at a time.`,
+      note: `nums has no more. StopIteration passes up the chain, and sum returns ${total}. At most one value was held.`,
     });
     return frames;
   }
   // eager
-  frames.push({ ...base, stage: -1, pulled: 0, computed: 0, held: 0, line: 2, note: "A list comprehension runs to completion before the next line starts." });
+  frames.push({ ...base, stage: -1, pulled: 0, computed: 0, held: 0, line: 2, note: "A list comprehension finishes completely before the next line starts." });
   const squares: number[] = [];
   for (const x of SRC) {
     squares.push(x * x);
@@ -322,7 +321,7 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
       computed: 8,
       held: 8 + evens.length,
       line: 3,
-      note: keep ? `${s} is even → appended to evens. Both lists are alive now.` : `${s} is odd → skipped.`,
+      note: keep ? `${s} is even → added to evens. Both lists are in memory now.` : `${s} is odd → skipped.`,
     });
   }
   if (consumer === "first") {
@@ -337,14 +336,14 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
       computed: 8,
       held: 12,
       line: 4,
-      note: `evens[0] = ${evens[0]}. Correct answer, but we computed all 8 squares and stored 12 values to use one of them.`,
+      note: `evens[0] = ${evens[0]}. Right answer, but it made all 8 squares and stored 12 values to use one.`,
     });
     return frames;
   }
   let total = 0;
   for (const v of evens) {
     total += v;
-    frames.push({ ...base, stage: 3, value: v, pulled: 8, squares, evens, total, computed: 8, held: 12, line: 4, note: `sum: running total = ${total}.` });
+    frames.push({ ...base, stage: 3, value: v, pulled: 8, squares, evens, total, computed: 8, held: 12, line: 4, note: `sum: total so far = ${total}.` });
   }
   frames.push({
     ...base,
@@ -357,7 +356,7 @@ function pipelineFrames(mode: PMode, consumer: Consumer): PFrame[] {
     computed: 8,
     held: 12,
     line: 4,
-    note: `Same answer, ${total}, but both lists (12 values) sat in memory. With 10 million inputs that is hundreds of megabytes.`,
+    note: `Same answer, ${total}, but both lists (12 values) sat in memory. With 10 million numbers that is hundreds of megabytes.`,
   });
   return frames;
 }
@@ -386,12 +385,11 @@ export function LazyPipeline() {
 
   return (
     <Figure
-      title="Lazy generators vs eager lists"
+      title="One at a time, or all at once"
       caption={
         <>
-          Generator expressions (round brackets) form a <strong>pull</strong> pipeline: the consumer asks for one value and it travels through every
-          stage before the next one is even computed. List comprehensions (square brackets) finish each stage completely and store it. Compare the
-          memory curves, then switch the consumer to <code>next</code> to see laziness skip work entirely.
+          Round brackets make a <strong>lazy</strong> chain: one value travels all the way before the next one is made. Square brackets finish each
+          step fully and store it. Compare the memory lines. Then choose “first even square” to see lazy code skip work.
         </>
       }
       controls={
@@ -410,14 +408,14 @@ export function LazyPipeline() {
               ]}
             />
             <Segmented
-              label="Consumer"
+              label="Who asks"
               value={consumer}
               onChange={(v) => {
                 setConsumer(v);
                 st.reset();
               }}
               options={[
-                { value: "sum", label: "sum: needs everything" },
+                { value: "sum", label: "sum: needs all" },
                 { value: "first", label: "first even square" },
               ]}
             />
@@ -564,12 +562,12 @@ function runCountdown(mem: Mem, act: Act): Outcome {
   const fr = (n: number, line: number): GFrame[] => [{ fn: "countdown", line, locals: [["n", String(n)]] }];
   if (act.kind === "close") {
     if (mem.status === "GEN_SUSPENDED")
-      return { ...closed(mem, "close() raises GeneratorExit at the paused yield. Nothing catches it, so the frame unwinds and is thrown away."), snaps: [{ line: 4, frames: fr(mem.n, 4) }] };
-    return closed(mem, mem.status === "GEN_CREATED" ? "Closing a generator that never started: it just becomes closed." : "Already closed: close() does nothing.");
+      return { ...closed(mem, "close() raises a signal called GeneratorExit at the paused yield. Nothing catches it, so the generator ends."), snaps: [{ line: 4, frames: fr(mem.n, 4) }] };
+    return closed(mem, mem.status === "GEN_CREATED" ? "It never started, so it only becomes closed." : "Already closed: close() does nothing.");
   }
-  if (mem.status === "GEN_CLOSED") return { snaps: [], mem, reply: "", error: "StopIteration", note: "A finished generator raises StopIteration on every further next()." };
+  if (mem.status === "GEN_CLOSED") return { snaps: [], mem, reply: "", error: "StopIteration", note: "A finished generator raises StopIteration on every next()." };
   if (mem.status === "GEN_CREATED") {
-    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "The body hasn't reached a yield yet, so there is nowhere to deliver the value. Prime it with next(g) (or send(None)) first." };
+    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "It is not waiting at a yield yet, so the value has nowhere to go. Call next(g) first (or send(None))." };
     return {
       snaps: [
         { line: 2, frames: fr(mem.n, 2), printed: "starting" },
@@ -578,18 +576,18 @@ function runCountdown(mem: Mem, act: Act): Outcome {
       ],
       mem: { ...mem, status: "GEN_SUSPENDED", frames: fr(mem.n, 4) },
       reply: String(mem.n),
-      note: `Calling countdown(3) ran nothing. This first next() ran the body from the top until 'yield n', handed back ${mem.n} and froze the frame, n and all.`,
+      note: `Calling countdown(3) ran nothing. This first next() ran from the top to 'yield n', gave back ${mem.n} and paused. n is kept.`,
     };
   }
   const n = mem.n - 1;
-  const ignored = act.kind === "send" ? ` (send(${act.v}) resumed it too: 'yield n' is a statement here, so the sent value is discarded.)` : "";
+  const ignored = act.kind === "send" ? ` (send(${act.v}) woke it too. 'yield n' does not save the sent value, so it is lost.)` : "";
   const snaps: Snap[] = [
     { line: 5, frames: fr(n, 5) },
     { line: 3, frames: fr(n, 3) },
   ];
   if (n > 0) {
     snaps.push({ line: 4, frames: fr(n, 4) });
-    return { snaps, mem: { ...mem, n, status: "GEN_SUSPENDED", frames: fr(n, 4) }, reply: String(n), note: `Resumed right after the yield: n -= 1, loop test, yield ${n}, freeze again.${ignored}` };
+    return { snaps, mem: { ...mem, n, status: "GEN_SUSPENDED", frames: fr(n, 4) }, reply: String(n), note: `Carried on after the yield: n -= 1, check the loop, yield ${n}, pause again.${ignored}` };
   }
   snaps.push({ line: 6, frames: fr(n, 6) });
   return {
@@ -597,7 +595,7 @@ function runCountdown(mem: Mem, act: Act): Outcome {
     mem: { ...mem, n, status: "GEN_CLOSED", frames: [] },
     reply: "",
     error: "StopIteration: 'liftoff'",
-    note: "The loop ended and the function returned. A generator's return value travels inside StopIteration (e.value); for loops ignore it, but yield from captures it.",
+    note: "The loop ended and the function returned. The return value rides inside StopIteration. for loops ignore it, but yield from keeps it.",
   };
 }
 
@@ -612,12 +610,12 @@ function avgFrames(m: Mem, line: number): GFrame[] {
 function runAverager(mem: Mem, act: Act): Outcome {
   if (act.kind === "close") {
     if (mem.status === "GEN_SUSPENDED")
-      return { ...closed(mem, "GeneratorExit is raised at 'x = yield avg'. The infinite loop can't catch it, so the coroutine ends cleanly."), snaps: [{ line: 5, frames: avgFrames(mem, 5) }] };
+      return { ...closed(mem, "GeneratorExit is raised at 'x = yield avg'. Nothing catches it, so the endless loop ends cleanly."), snaps: [{ line: 5, frames: avgFrames(mem, 5) }] };
     return closed(mem, "Closed.");
   }
-  if (mem.status === "GEN_CLOSED") return { snaps: [], mem, reply: "", error: "StopIteration", note: "Closed generators can't be resumed." };
+  if (mem.status === "GEN_CLOSED") return { snaps: [], mem, reply: "", error: "StopIteration", note: "A closed generator cannot carry on." };
   if (mem.status === "GEN_CREATED") {
-    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "A coroutine must be primed: next(g) runs it to the first 'yield avg' so it can receive values." };
+    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "First call next(g). It runs to the first 'yield avg', and then it can take values." };
     const m1: Mem = { ...mem, total: 0, count: 0, avg: null };
     return {
       snaps: [
@@ -628,7 +626,7 @@ function runAverager(mem: Mem, act: Act): Outcome {
       ],
       mem: { ...m1, status: "GEN_SUSPENDED", frames: avgFrames(m1, 5) },
       reply: "None",
-      note: "Primed: the body ran to 'yield avg', yielded None (no average yet) and paused halfway through the assignment 'x = yield avg'.",
+      note: "Ready: it ran to 'yield avg' and gave None (no average yet). It paused in the middle of 'x = yield avg'.",
     };
   }
   if (act.kind === "next") {
@@ -641,7 +639,7 @@ function runAverager(mem: Mem, act: Act): Outcome {
       mem: { ...m1, status: "GEN_CLOSED", frames: [] },
       reply: "",
       error: "TypeError: unsupported operand type(s) for +=: 'int' and 'NoneType'",
-      note: "next(g) is send(None): the paused yield evaluates to None, so x = None and total += None blows up. The exception escapes the generator, which is now closed for good.",
+      note: "next(g) is send(None). So x = None, and total += None fails. The error leaves the generator, which is now closed for good.",
     };
   }
   const v = act.v;
@@ -663,7 +661,7 @@ function runAverager(mem: Mem, act: Act): Outcome {
     ],
     mem: { ...m8, status: "GEN_SUSPENDED", frames: avgFrames(m8, 5) },
     reply: pyFloat(avg),
-    note: `send(${v}) resumed the frame: the paused 'yield avg' evaluated to ${v}, the state updated, and the loop yielded the new average ${pyFloat(avg)}. The locals survive between calls: that's a coroutine.`,
+    note: `send(${v}) woke it: the paused yield became ${v}. It updated the numbers and gave the new average ${pyFloat(avg)}. The variables stay between calls.`,
   };
 }
 
@@ -678,14 +676,14 @@ function runDelegate(mem: Mem, act: Act): Outcome {
     if (mem.status !== "GEN_SUSPENDED") return closed(mem, "Closed.");
     if (mem.phase < 3)
       return {
-        ...closed(mem, "yield from forwards close() to the sub-generator first: inner gets GeneratorExit and closes, then outer closes too."),
+        ...closed(mem, "yield from passes close() to inner first. inner closes, then outer closes too."),
         snaps: [{ line: mem.phase === 1 ? 2 : 3, frames: delFrames(mem, 7, mem.phase === 1 ? 2 : 3) }],
       };
     return { ...closed(mem, "outer is closed at 'yield r'."), snaps: [{ line: 8, frames: delFrames(mem, 8, null) }] };
   }
   if (mem.status === "GEN_CLOSED") return { snaps: [], mem, reply: "", error: "StopIteration", note: "Finished." };
   if (mem.status === "GEN_CREATED") {
-    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "Prime it with next(g) first." };
+    if (act.kind === "send") return { snaps: [], mem, reply: "", error: SEND_TO_NEW, note: "Call next(g) first." };
     return {
       snaps: [
         { line: 7, frames: delFrames(mem, 7, null) },
@@ -693,7 +691,7 @@ function runDelegate(mem: Mem, act: Act): Outcome {
       ],
       mem: { ...mem, status: "GEN_SUSPENDED", phase: 1, frames: delFrames(mem, 7, 2) },
       reply: "'a'",
-      note: "outer reached 'yield from inner()': it created inner and now acts as a transparent pipe. inner's 'a' comes straight out to you, and both frames are paused.",
+      note: "outer reached 'yield from inner()'. It made inner and now passes things through. 'a' comes straight out to you. Both are paused.",
     };
   }
   const sent = act.kind === "send" ? String(act.v) : "None";
@@ -706,7 +704,7 @@ function runDelegate(mem: Mem, act: Act): Outcome {
       ],
       mem: { ...m, phase: 2, frames: delFrames(m, 7, 3) },
       reply: `'got ${sent}'`,
-      note: `Your ${act.kind === "send" ? `send(${act.v})` : "next()"} went through outer untouched and resumed inner: x = ${sent}. outer never saw the value.`,
+      note: `Your ${act.kind === "send" ? `send(${act.v})` : "next()"} went through outer and woke inner: x = ${sent}. outer never saw the value.`,
     };
   }
   if (mem.phase === 2) {
@@ -720,7 +718,7 @@ function runDelegate(mem: Mem, act: Act): Outcome {
       ],
       mem: { ...m, phase: 3, frames: delFrames(m, 8, null) },
       reply: "'inner done'",
-      note: "inner returned, i.e. raised StopIteration('inner done'). yield from caught it and made the return value the result of the expression: r = 'inner done'. Then outer yields r.",
+      note: "inner returned, which raises StopIteration('inner done'). yield from caught it, so r = 'inner done'. Then outer yields r.",
     };
   }
   return {
@@ -728,7 +726,7 @@ function runDelegate(mem: Mem, act: Act): Outcome {
     mem: { ...mem, status: "GEN_CLOSED", phase: 4, frames: [] },
     reply: "",
     error: "StopIteration",
-    note: "outer ran off its end: StopIteration (value None). Both frames are gone.",
+    note: "outer reached its end: StopIteration (value None). Both are gone.",
   };
 }
 
@@ -744,7 +742,7 @@ export function GeneratorDriver() {
   const [printed, setPrinted] = useState<string[]>([]);
   const [play, setPlay] = useState<Play | null>(null);
   const [sendV, setSendV] = useState(10);
-  const [note, setNote] = useState("The generator object exists, but none of its body has run. Press next(g).");
+  const [note, setNote] = useState("The generator exists, but none of its lines has run. Press next(g).");
 
   useInterval(play !== null, 430, () => {
     if (!play) return;
@@ -784,7 +782,7 @@ export function GeneratorDriver() {
     setLog([]);
     setPrinted([]);
     setPlay(null);
-    setNote("A new generator object. Calling a generator function runs none of its body.");
+    setNote("A new generator. Calling a generator function runs none of its lines.");
   }
 
   const snap = play ? play.outcome.snaps[play.k] : null;
@@ -802,18 +800,18 @@ export function GeneratorDriver() {
 
   return (
     <Figure
-      title="Drive a generator by hand"
+      title="Run a generator by hand"
       caption={
         <>
-          You are the caller. <code>next(g)</code> resumes the frame until the next <code>yield</code>; <code>g.send(v)</code> does the same but makes
-          the paused <code>yield</code> expression evaluate to <code>v</code>; <code>g.close()</code> raises <code>GeneratorExit</code> inside it. Watch
-          the frame&apos;s locals survive between calls, and try the illegal moves too.
+          You are the caller. <code>next(g)</code> runs the generator up to its next <code>yield</code>. <code>g.send(v)</code> does the same, and
+          the paused <code>yield</code> becomes <code>v</code>. <code>g.close()</code> stops it. Watch its variables stay between calls. Try moves that
+          fail, too.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Generator"
+            label="Program"
             value={prog}
             onChange={(p) => restart(p)}
             options={[
@@ -864,7 +862,7 @@ export function GeneratorDriver() {
           <div className="space-y-2">
             {frames.length === 0 ? (
               <div className="rounded-xl border border-dashed border-zinc-300 px-3 py-4 text-center text-xs text-zinc-400">
-                {mem.status === "GEN_CREATED" ? "No frame running yet: the body starts at the first next()." : "Frame discarded: the generator is finished."}
+                {mem.status === "GEN_CREATED" ? "Nothing runs yet: the lines start at the first next()." : "Saved state thrown away: the generator is finished."}
               </div>
             ) : (
               frames.map((fr, i) => (
@@ -948,19 +946,19 @@ export function MemoryAtScale() {
 
   return (
     <Figure
-      title="Same computation, very different footprint"
+      title="Same work, very different memory"
       caption={
         <>
-          <code>[x*x for x in range(n)]</code> stores n pointers <em>and</em> n int objects (28–32 bytes each; only −5…256 are cached).{" "}
-          <code>(x*x for x in range(n))</code> stores one paused frame. Numbers are exact <code>sys.getsizeof</code> totals from CPython 3.10. The bar
-          scale is logarithmic: each tick is 1000× the previous one.
+          <code>[x*x for x in range(n)]</code> stores n slots <em>and</em> the number objects they point to (mostly 28–32 bytes each).{" "}
+          <code>(x*x for x in range(n))</code> stores only its saved place. Sizes are from <code>sys.getsizeof</code> in CPython 3.10, the usual Python.
+          Each mark on the scale is 1000× the one before.
         </>
       }
       controls={
         <ControlGrid cols={2}>
           <Slider label="n" value={logN} min={2} max={8} step={1} onChange={setLogN} format={(v) => (10 ** v).toLocaleString("en-US")} />
           <Readouts cols={2}>
-            <Readout label="list total" value={human(L.total)} color={C.orange} sub={`${human(L.pointers)} of pointers`} />
+            <Readout label="list total" value={human(L.total)} color={C.orange} sub={`${human(L.pointers)} of slots`} />
             <Readout label="generator" value={`${GEN_BYTES} B`} color={C.blue} sub="independent of n" />
           </Readouts>
         </ControlGrid>
@@ -995,10 +993,10 @@ export function MemoryAtScale() {
         </div>
         <Narration>
           {logN >= 8
-            ? `At n = 100 million the list needs about ${human(L.total)}: a MemoryError or heavy swapping on a typical laptop. The generator still needs ${GEN_BYTES} bytes, and sum() over it never holds more than one value.`
+            ? `At n = 100 million the list needs about ${human(L.total)}: enough to slow or stop many laptops. The generator still needs ${GEN_BYTES} bytes, and sum() holds one value at a time.`
             : logN >= 6
-              ? `${human(L.total)} for the list (${human(L.ints)} of it is the int objects themselves) versus ${GEN_BYTES} bytes. If you only iterate once, the list is pure overhead.`
-              : `Small n: the list costs ${human(L.total)}, which is nothing. Lists win when you need len(), indexing or several passes; generators win when data is big or streaming.`}
+              ? `${human(L.total)} for the list (${human(L.ints)} of it is the numbers themselves) against ${GEN_BYTES} bytes. If you loop only once, the list is wasted memory.`
+              : `Small n: the list costs ${human(L.total)}, which is tiny. Use a list for len(), picking by position or several passes. Use a generator for big or streaming data.`}
         </Narration>
       </div>
     </Figure>

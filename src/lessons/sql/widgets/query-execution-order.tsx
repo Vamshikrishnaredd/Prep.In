@@ -110,8 +110,7 @@ function commonStart(fromLine: number, joinLine: number): Stage[] {
     outRows: 10,
     text: (
       <>
-        <strong>FROM orders o</strong> runs first: the engine starts from every row of <code>orders</code>. Nothing is filtered and nothing is
-        computed yet. The SELECT list does not exist at this point, so none of its aliases exist either.
+        <strong>FROM orders o</strong> runs first. It takes every row of <code>orders</code>. Nothing is removed or worked out yet. The new names in SELECT do not exist.
       </>
     ),
   };
@@ -131,8 +130,7 @@ function commonStart(fromLine: number, joinLine: number): Stage[] {
     outRows: 9,
     text: (
       <>
-        <strong>JOIN users u ON u.user_id = o.user_id</strong> glues each order to its user, adding the <code>u.*</code> columns. Order 107 points at
-        user 9, who doesn&apos;t exist, so the inner join drops it: 10 → 9 rows.
+        <strong>JOIN users u ON u.user_id = o.user_id</strong> sticks each order to its user, so more columns appear. Order 107 belongs to user 9, who does not exist. This kind of join drops it: 10 → 9 rows.
       </>
     ),
   };
@@ -162,8 +160,7 @@ function buildAgg(): Stage[] {
     outRows: 7,
     text: (
       <>
-        <strong>WHERE o.status = &apos;paid&apos;</strong> is tested on each row. Orders 103 (refunded) and 109 (pending) evaluate to FALSE and are
-        removed. No groups exist yet, which is why WHERE can&apos;t contain <code>COUNT</code> or <code>SUM</code>: 9 → 7 rows.
+        <strong>WHERE o.status = &apos;paid&apos;</strong> tests each row. Orders 103 (refunded) and 109 (pending) fail, so they go. There are no groups yet, so WHERE cannot use <code>COUNT</code> or <code>SUM</code>: 9 → 7 rows.
       </>
     ),
   };
@@ -210,8 +207,8 @@ function buildAgg(): Stage[] {
     outRows: groups.length,
     text: (
       <>
-        <strong>GROUP BY u.country</strong> sorts the surviving rows into buckets, one per country. From now on the query works with {groups.length}{" "}
-        groups, not 7 rows, so every later clause may only use the grouping column or aggregates.
+        <strong>GROUP BY u.country</strong> makes one pile (group) of rows for each country. From here the query works with {groups.length}{" "}
+        groups, not 7 rows. Later clauses can use the country, or a total or count of a group.
       </>
     ),
   };
@@ -241,8 +238,8 @@ function buildAgg(): Stage[] {
     outRows: groups.filter(keepGroup).length,
     text: (
       <>
-        <strong>HAVING SUM(o.amount) &gt; 100</strong> filters whole groups with an aggregate. DE totals only 25, so its group is removed; FR (140), UK
-        (205) and US (180) survive.
+        <strong>HAVING SUM(o.amount) &gt; 100</strong> tests whole groups by their total. DE adds up to only 25, so its group goes. FR (140), UK
+        (205) and US (180) stay.
       </>
     ),
   };
@@ -280,8 +277,8 @@ function buildAgg(): Stage[] {
     outRows: kept.length,
     text: (
       <>
-        <strong>SELECT</strong> finally runs. Each group collapses to one row and <code>COUNT(*)</code>, <code>SUM(o.amount)</code> are computed. The
-        aliases <code>orders</code> and <code>revenue</code> are born here, at step 6 (window functions are evaluated here too).
+        <strong>SELECT</strong> runs now. Each group becomes one row, with its count and its total. The new names <code>orders</code> and{" "}
+        <code>revenue</code> are born here, at step 6. Window functions are worked out here too.
       </>
     ),
   };
@@ -303,8 +300,8 @@ function buildAgg(): Stage[] {
     outRows: kept.length,
     text: (
       <>
-        <strong>ORDER BY revenue DESC</strong> sorts the output rows. It runs after SELECT, which is exactly why it can use the alias{" "}
-        <code>revenue</code> while WHERE could not.
+        <strong>ORDER BY revenue DESC</strong> puts the biggest revenue first. It runs after SELECT, so it can use the name{" "}
+        <code>revenue</code>. WHERE could not.
       </>
     ),
   };
@@ -334,8 +331,7 @@ function buildAgg(): Stage[] {
     outRows: 2,
     text: (
       <>
-        <strong>LIMIT 2</strong> keeps the first two rows of the <em>sorted</em> result: UK and US. Without ORDER BY, &quot;the first two&quot; would
-        be whatever order the engine happened to produce.
+        <strong>LIMIT 2</strong> keeps the first two rows of the <em>sorted</em> result: UK and US. Without ORDER BY, “the first two” could be any two.
       </>
     ),
   };
@@ -365,8 +361,7 @@ function buildDistinct(): Stage[] {
     outRows: 5,
     text: (
       <>
-        <strong>WHERE o.amount &gt;= 50</strong> removes four cheap orders (102, 103, 105, 109): 9 → 5 rows. There is no GROUP BY or HAVING in this
-        query, so those stages are skipped.
+        <strong>WHERE o.amount &gt;= 50</strong> keeps orders of 50 or more. Four small orders go (102, 103, 105, 109): 9 → 5 rows. This query has no GROUP BY or HAVING, so those steps are skipped.
       </>
     ),
   };
@@ -395,7 +390,7 @@ function buildDistinct(): Stage[] {
     outRows: 5,
     text: (
       <>
-        <strong>SELECT u.country</strong> projects each row down to one column. Five rows remain, with duplicates: US, US, UK, UK, FR.
+        <strong>SELECT u.country</strong> keeps only the country column. Five rows remain, with repeats: US, US, UK, UK, FR.
       </>
     ),
   };
@@ -420,8 +415,8 @@ function buildDistinct(): Stage[] {
     outRows: seen.size,
     text: (
       <>
-        <strong>DISTINCT</strong> runs after SELECT, on the projected columns: duplicate countries are removed, 5 → 3 rows. This is why{" "}
-        <code>ORDER BY</code> in a DISTINCT query may only use selected columns: the other columns are gone.
+        <strong>DISTINCT</strong> runs after SELECT and removes repeated countries: 5 → 3 rows. The other columns are gone now. So{" "}
+        <code>ORDER BY</code> here can only use selected columns.
       </>
     ),
   };
@@ -445,7 +440,7 @@ function buildDistinct(): Stage[] {
     outRows: 3,
     text: (
       <>
-        <strong>ORDER BY u.country</strong> sorts alphabetically: FR, UK, US.
+        <strong>ORDER BY u.country</strong> sorts by the alphabet: FR, UK, US.
       </>
     ),
   };
@@ -474,8 +469,7 @@ function buildDistinct(): Stage[] {
     outRows: 2,
     text: (
       <>
-        <strong>LIMIT 2</strong> runs last, after DISTINCT and ORDER BY, so you get two <em>distinct</em> countries (FR, UK), not two rows that
-        happen to be duplicates.
+        <strong>LIMIT 2</strong> runs last, after DISTINCT and ORDER BY. So you get two <em>different</em> countries (FR, UK), not the same one twice.
       </>
     ),
   };
@@ -497,11 +491,11 @@ export function PipelineRunner() {
 
   return (
     <Figure
-      title="Watch a query run, clause by clause"
+      title="Watch a query run, one step at a time"
       caption={
         <>
-          Step through the logical pipeline. Rows that a clause removes turn red and slide away at the next step; groups get colors; computed columns
-          light up in indigo. Switch queries to see DISTINCT, which only exists in the second one. Grey stages aren&apos;t in the current query.
+          Removed rows turn red, then slide away. Each group gets a colour. New columns light up in indigo. DISTINCT is only in the second query.
+          Grey steps are not used by the query shown.
         </>
       }
       controls={
@@ -524,7 +518,7 @@ export function PipelineRunner() {
               <Readout label="Rows out" value={cur.outRows} color={cur.outRows < cur.inRows ? C.red : C.green} />
             </Readouts>
           </div>
-          <StepControls stepper={st} label={`Stage ${st.i + 1} of ${stages.length}: ${STAGE_LABEL[cur.id]}`} />
+          <StepControls stepper={st} label={`Step ${st.i + 1} of ${stages.length}: ${STAGE_LABEL[cur.id]}`} />
         </div>
       }
     >
@@ -598,22 +592,22 @@ export function ClauseOrderGame() {
   const showDiagram = done || revealed;
 
   const msg = revealed
-    ? "Here is the logical order. The surprise for most people: SELECT is evaluated sixth, after the rows have been filtered and grouped."
+    ? "Here is the order. SELECT comes sixth, after rows are filtered and grouped."
     : done
       ? score === 9
-        ? "Perfect: 9 / 9. You know the pipeline. The diagram shows how far SELECT has to travel from where you write it."
-        : `${score} / 9 in the right place. Red slots show the correct clause underneath. The diagram below shows the full reordering.`
+        ? "Perfect: 9 / 9. The diagram shows how far SELECT moves from where you write it."
+        : `${score} / 9 in the right place. A red box shows the right clause under yours. The diagram below shows both orders.`
       : picked.length === 0
-        ? "Click the clauses in the order the database logically evaluates them. Click a placed clause to take it back."
+        ? "Tap the clauses in the order the database runs them. Tap a placed clause to take it back."
         : `${picked.length} placed. What comes next?`;
 
   return (
     <Figure
-      title="Game: put the clauses in execution order"
+      title="Game: put the clauses in run order"
       caption={
         <>
-          You write <code>SELECT</code> first, but it runs sixth. The crossing lines (after you finish) are the whole lesson in one picture: every
-          clause can only see what the clauses above it in the right column have produced.
+          You write <code>SELECT</code> first, but it runs sixth. After you finish, lines join the two orders. A clause can only use what the clauses
+          above it in the right column made.
         </>
       }
       controls={
@@ -701,12 +695,12 @@ function OrderDiagram() {
   const y = (i: number) => 30 + i * rowH;
   return (
     <div className="pi-pop mt-5 overflow-x-auto">
-      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full max-w-[560px]" role="img" aria-label="Lines connecting the written order of clauses to their logical execution order">
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block h-auto w-full max-w-[560px]" role="img" aria-label="Lines from each clause in the written order to its place in the run order">
         <text x={lx + bw / 2} y={14} textAnchor="middle" fontSize={11} fontWeight={600} fill={C.muted}>
           AS WRITTEN
         </text>
         <text x={rx + bw / 2} y={14} textAnchor="middle" fontSize={11} fontWeight={600} fill={C.muted}>
-          AS EVALUATED
+          AS RUN
         </text>
         {WRITTEN.map((id, i) => {
           const j = STAGE_IDS.indexOf(id);
@@ -804,18 +798,18 @@ WHERE net > 50;`,
     error: 'column "net" does not exist',
     hint: (
       <>
-        repeat the expression (<code>WHERE amount - discount &gt; 50</code>) or compute it in a subquery / CTE first.
+        write the sum again (<code>WHERE amount - discount &gt; 50</code>), or make it first in a subquery or CTE.
       </>
     ),
     explain: (
       <>
-        WHERE is stage 3; <code>net</code> is created in SELECT at stage 6. When WHERE runs, the only columns that exist are the ones FROM produced.
+        WHERE is step 3. <code>net</code> is made in SELECT, at step 6. When WHERE runs, only the table&apos;s own columns exist.
       </>
     ),
   },
   {
     id: "repeat",
-    label: "Repeat expression",
+    label: "Repeat the sum",
     sql: `SELECT order_id,
        amount - discount AS net
 FROM orders
@@ -826,8 +820,8 @@ WHERE amount - discount > 50;`,
     verdict: "ok",
     explain: (
       <>
-        No alias needed: <code>amount</code> and <code>discount</code> exist from stage 1, so WHERE can compute the same expression itself. The
-        optimizer evaluates it once per row either way.
+        No new name is needed. <code>amount</code> and <code>discount</code> exist from step 1, so WHERE can do the same sum itself. The database may
+        do the sum twice for a row, which costs very little here.
       </>
     ),
     result: {
@@ -849,8 +843,8 @@ WHERE net > 50;`,
     verdict: "ok",
     explain: (
       <>
-        The derived table <code>t</code> is evaluated inside the outer query&apos;s FROM (stage 1). By the time the outer WHERE runs, <code>net</code>{" "}
-        is an ordinary column of <code>t</code>. A CTE works the same way.
+        The inner query makes a table <code>t</code> inside the outer FROM (step 1). So when the outer WHERE runs, <code>net</code> is an ordinary
+        column of <code>t</code>. A CTE works the same way.
       </>
     ),
     result: {
@@ -869,7 +863,7 @@ ORDER BY net DESC;`,
     use: "order",
     born: "select",
     verdict: "ok",
-    explain: <>ORDER BY is stage 8, after SELECT, so the alias already exists. This works in every major database.</>,
+    explain: <>ORDER BY is step 8, after SELECT, so the new name exists. This works in every major database.</>,
     result: {
       cols: [{ key: "order_id" }, { key: "net", align: "right" }],
       rows: orderBy(netRows, [{ get: (r) => r.net, desc: true }]),
@@ -889,13 +883,13 @@ ORDER BY net / amount DESC;`,
     error: 'column "net" does not exist',
     hint: (
       <>
-        write <code>ORDER BY (amount - discount) / amount DESC</code>, or select the ratio as its own alias and sort by that.
+        write <code>ORDER BY (amount - discount) / amount DESC</code>, or give the division its own name in SELECT and sort by that.
       </>
     ),
     explain: (
       <>
-        A PostgreSQL subtlety: ORDER BY matches an output alias only when it stands <em>alone</em>. Inside an expression, names are looked up among
-        the input columns, and there is no input column called <code>net</code>.
+        A PostgreSQL detail: ORDER BY knows a new name only when it stands <em>alone</em>. Inside a calculation, it looks among the table&apos;s own
+        columns. The table has no column called <code>net</code>.
       </>
     ),
   },
@@ -912,8 +906,8 @@ ORDER BY s;`,
     verdict: "extension",
     explain: (
       <>
-        Runs in PostgreSQL, MySQL, SQLite and BigQuery, which let a bare GROUP BY name refer to a SELECT alias by substituting its expression. It is
-        not standard SQL: SQL Server and Oracle reject it. The logical order hasn&apos;t changed; the parser is just being helpful.
+        This runs in PostgreSQL, MySQL, SQLite and BigQuery. They swap the name in GROUP BY for the thing it stands for. It is not standard SQL: SQL
+        Server and older Oracle versions reject it. The order of steps has not changed.
       </>
     ),
     result: { cols: [{ key: "s" }, { key: "n", align: "right" }], rows: statusCounts },
@@ -932,10 +926,10 @@ HAVING n > 1;`,
     error: 'column "n" does not exist',
     hint: (
       <>
-        repeat the aggregate: <code>HAVING COUNT(*) &gt; 1</code> (returns paid, 3). MySQL accepts the alias; PostgreSQL does not.
+        write the count again: <code>HAVING COUNT(*) &gt; 1</code> (returns paid, 3). MySQL accepts the new name; PostgreSQL does not.
       </>
     ),
-    explain: <>HAVING is stage 5. The SELECT list, and the alias n, comes at stage 6.</>,
+    explain: <>HAVING is step 5. SELECT, and the name n, come at step 6.</>,
   },
 ];
 
@@ -948,17 +942,17 @@ export function AliasScope() {
 
   return (
     <Figure
-      title="Where does an alias exist?"
+      title="Where does a new name exist?"
       caption={
         <>
-          The green flag marks the stage where <code>net</code> (or <code>n</code>) is born; the arrow marks the stage that tries to use it. A
-          reference that points <em>back in time</em> fails. Try each variant, including the two PostgreSQL edge cases.
+          The green flag marks the step where <code>net</code> (or <code>n</code>) is born. The arrow marks the step that uses it. Using a name{" "}
+          <em>before</em> it is born usually fails. Try every choice, including the special PostgreSQL ones.
         </>
       }
       controls={
         <Segmented
           size="sm"
-          label="Reference the alias in…"
+          label="Use the new name in…"
           value={id}
           onChange={setId}
           options={ALIAS_CASES.map((x) => ({ value: x.id, label: x.label }))}
@@ -974,7 +968,7 @@ export function AliasScope() {
               <div key={sid} className="relative flex flex-col items-center">
                 {isBorn && (
                   <span className="pi-pop absolute -top-6 whitespace-nowrap rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    {c.id === "subquery" ? "t.net exists" : "alias born"}
+                    {c.id === "subquery" ? "t.net exists" : "name born"}
                   </span>
                 )}
                 <div
@@ -1041,7 +1035,7 @@ GROUP BY country
 HAVING COUNT(*) > 1;`,
     runs: true,
     result: "UK 2, US 2",
-    why: <>Textbook: group, then filter groups with an aggregate in HAVING. (DE and FR have one user each.)</>,
+    why: <>Group first, then HAVING tests each group&apos;s count. DE and FR have one user each, so they go.</>,
   },
   {
     sql: `SELECT name, COUNT(*)
@@ -1050,7 +1044,7 @@ GROUP BY country;`,
     runs: false,
     bad: 1,
     error: 'column "users.name" must appear in the GROUP BY clause or be used in an aggregate function',
-    why: <>After GROUP BY there is one row per country, but a country has several names. Which one should SELECT show? SQL refuses to guess.</>,
+    why: <>After GROUP BY there is one row per country, but a country can have several names. Which one should SELECT show? The database will not guess.</>,
   },
   {
     sql: `SELECT country
@@ -1060,7 +1054,7 @@ GROUP BY country;`,
     runs: false,
     bad: 3,
     error: "aggregate functions are not allowed in WHERE",
-    why: <>WHERE runs before GROUP BY, so there are no groups to count yet. Move the condition to HAVING.</>,
+    why: <>WHERE runs before GROUP BY, so there are no groups to count yet. Move the test to HAVING.</>,
   },
   {
     sql: `SELECT order_id, amount * 2 AS doubled
@@ -1068,7 +1062,7 @@ FROM orders
 ORDER BY doubled DESC;`,
     runs: true,
     result: "10 rows, order 110 (280) first",
-    why: <>ORDER BY runs after SELECT, so the alias is visible.</>,
+    why: <>ORDER BY runs after SELECT, so it knows the new name.</>,
   },
   {
     sql: `SELECT order_id,
@@ -1080,8 +1074,8 @@ WHERE rn <= 3;`,
     error: 'column "rn" does not exist',
     why: (
       <>
-        Window functions are computed in SELECT (stage 6), after WHERE. Even writing the function itself in WHERE fails (&quot;window functions are not
-        allowed in WHERE&quot;). Wrap it in a subquery or CTE, or use <code>QUALIFY</code> where supported.
+        Row numbers are made in SELECT (step 6), after WHERE. Writing the function inside WHERE fails too (“window functions are not allowed in
+        WHERE”). Number the rows in a subquery or CTE first. Some other databases also have <code>QUALIFY</code>.
       </>
     ),
   },
@@ -1092,7 +1086,7 @@ ORDER BY name;`,
     runs: false,
     bad: 3,
     error: "for SELECT DISTINCT, ORDER BY expressions must appear in select list",
-    why: <>DISTINCT collapses rows before ORDER BY runs. After that, a country has no single name to sort by.</>,
+    why: <>DISTINCT merges repeated rows before ORDER BY runs. After that, a country has no single name to sort by.</>,
   },
   {
     sql: `SELECT user_id, SUM(amount)
@@ -1102,7 +1096,7 @@ HAVING amount > 100;`,
     runs: false,
     bad: 4,
     error: 'column "orders.amount" must appear in the GROUP BY clause or be used in an aggregate function',
-    why: <>HAVING sees groups, not rows. Use an aggregate (<code>SUM(amount) &gt; 100</code>) or move a row filter to WHERE.</>,
+    why: <>HAVING sees groups, not single rows. Test a total (<code>SUM(amount) &gt; 100</code>), or test each row in WHERE.</>,
   },
   {
     sql: `-- user_id is the PRIMARY KEY of users
@@ -1113,8 +1107,8 @@ GROUP BY user_id;`,
     result: "6 rows, one per user",
     why: (
       <>
-        PostgreSQL knows every column of <code>users</code> is functionally dependent on its primary key, so grouping by the key makes the other
-        columns unambiguous. (Many other databases still reject it.)
+        The primary key never repeats, so each group holds one row. PostgreSQL knows this, so every other column has one clear value. Many other
+        databases still reject it.
       </>
     ),
   },
@@ -1139,7 +1133,7 @@ export function WillItRun() {
   return (
     <Figure
       title="Game: will it run?"
-      caption="Each query targets the users and orders tables above, in PostgreSQL. Decide before you click, then read why. Everything here follows from the execution order."
+      caption="Each query targets the users and orders tables above, in PostgreSQL. Decide before you tap, then read why. The order of steps explains each one."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-1.5">
@@ -1226,7 +1220,7 @@ export function WillItRun() {
           )}
           {finished && (
             <div className="rounded-xl bg-indigo-50 px-3.5 py-2 text-[13.5px] font-medium text-indigo-900">
-              Final score: {score} / {PUZZLES.length}. {score >= 7 ? "Interview-ready." : "Replay the pipeline above and try again."}
+              Final score: {score} / {PUZZLES.length}. {score >= 7 ? "Ready for the interview." : "Watch the query run again above, then retry."}
             </div>
           )}
         </div>

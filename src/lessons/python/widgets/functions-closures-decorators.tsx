@@ -18,10 +18,10 @@ type Visit = { scope: Scope; verdict: "hit" | "miss" | "skip" | "unbound" };
 type LegbResult = { visits: Visit[]; output?: string; error?: string; explain: string };
 
 const SCOPE_INFO: Record<Scope, { title: string; sub: string; ring: string; bg: string }> = {
-  B: { title: "Built-in", sub: "builtins module", ring: "border-zinc-300", bg: "bg-zinc-100/70" },
-  G: { title: "Global", sub: "module namespace", ring: "border-sky-300", bg: "bg-sky-50/70" },
-  E: { title: "Enclosing", sub: "outer()'s locals", ring: "border-violet-300", bg: "bg-violet-50/70" },
-  L: { title: "Local", sub: "inner()'s locals", ring: "border-amber-300", bg: "bg-amber-50/70" },
+  B: { title: "Built-in", sub: "Python's own names", ring: "border-zinc-300", bg: "bg-zinc-100/70" },
+  G: { title: "Global", sub: "top of the file", ring: "border-sky-300", bg: "bg-sky-50/70" },
+  E: { title: "Enclosing", sub: "names in outer()", ring: "border-violet-300", bg: "bg-violet-50/70" },
+  L: { title: "Local", sub: "names in inner()", ring: "border-amber-300", bg: "bg-amber-50/70" },
 };
 
 const VALUE: Record<"L" | "E" | "G", number> = { L: 3, E: 2, G: 1 };
@@ -34,7 +34,7 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
       return {
         visits: [],
         error: `SyntaxError: no binding for nonlocal '${name}' found`,
-        explain: "nonlocal is checked at compile time: it must name a variable assigned in an enclosing function. outer() has none, so the code never even runs.",
+        explain: "Python checks nonlocal before running. It needs that name in an outer function. outer() has none, so nothing runs.",
       };
     const v = stmt === "inc" ? VALUE.E + 1 : VALUE.E;
     return {
@@ -45,8 +45,8 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
       output: String(v),
       explain:
         stmt === "inc"
-          ? `nonlocal makes ${name} refer to outer()'s variable, so += 1 rebinds it there: outer's ${name} is now ${v}.`
-          : `nonlocal sends the lookup straight to the enclosing function: ${VALUE.E}.`,
+          ? `nonlocal means outer()'s ${name}. So += 1 changes that one: it is now ${v}.`
+          : `nonlocal sends Python straight to the outer function: ${VALUE.E}.`,
     };
   }
   if (decl === "global") {
@@ -59,7 +59,7 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
           { scope: "G", verdict: "hit" },
         ],
         output: String(v),
-        explain: `global skips the function scopes and binds ${name} in the module${stmt === "inc" ? `: the module-level ${name} becomes ${v}` : ""}.`,
+        explain: `global skips both functions and uses ${name} at the top of the file${stmt === "inc" ? `: it becomes ${v}` : ""}.`,
       };
     }
     if (isLen)
@@ -71,7 +71,7 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
           { scope: "B", verdict: "hit" },
         ],
         output: builtin ?? "",
-        explain: "Global lookups fall back to builtins, so even with 'global len' you get the built-in function.",
+        explain: "Not at the top of the file, so Python checks its own names. Even with 'global len' you get the built-in len.",
       };
     return {
       visits: [
@@ -81,17 +81,17 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
         { scope: "B", verdict: "miss" },
       ],
       error: `NameError: name '${name}' is not defined`,
-      explain: `global ${name} points at the module namespace, but nothing assigned ${name} there (and it isn't a built-in).`,
+      explain: `global ${name} means the top of the file. Nothing gave ${name} a value there, and Python has no ${name} of its own.`,
     };
   }
   // no declaration
   if (stmt === "inc") {
     if (defs.L)
-      return { visits: [{ scope: "L", verdict: "hit" }], output: String(VALUE.L + 1), explain: `${name} is local to inner() and already has a value, so += 1 works on the local copy: ${VALUE.L + 1}.` };
+      return { visits: [{ scope: "L", verdict: "hit" }], output: String(VALUE.L + 1), explain: `${name} is local to inner() and has a value, so += 1 works on that local ${name}: ${VALUE.L + 1}.` };
     return {
       visits: [{ scope: "L", verdict: "unbound" }],
       error: `UnboundLocalError: cannot access local variable '${name}' where it is not associated with a value`,
-      explain: `The compiler saw an assignment to ${name} (+= assigns) inside inner(), so ${name} is local for the whole function, even on the line that reads it first. It never looks outward. Fix: declare nonlocal ${name} or global ${name}. (Before Python 3.11 the message read "local variable '${name}' referenced before assignment".)`,
+      explain: `inner() gives ${name} a value (+= does that), so ${name} is local in all of inner(). It has no value yet, and Python does not look outside. Fix: add nonlocal ${name} or global ${name}. (Before Python 3.11 the message was "local variable '${name}' referenced before assignment".)`,
     };
   }
   const order: ("L" | "E" | "G")[] = ["L", "E", "G"];
@@ -99,16 +99,16 @@ function legbResolve(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt:
   for (const sc of order) {
     if (defs[sc]) {
       visits.push({ scope: sc, verdict: "hit" });
-      return { visits, output: String(VALUE[sc]), explain: `Found in the ${SCOPE_INFO[sc].title.toLowerCase()} scope first, so the search stops there: ${VALUE[sc]}. Outer bindings are shadowed, not changed.` };
+      return { visits, output: String(VALUE[sc]), explain: `Found in the ${SCOPE_INFO[sc].title.toLowerCase()} scope, so the search stops: ${VALUE[sc]}. Any ${name} farther out is hidden, not changed.` };
     }
     visits.push({ scope: sc, verdict: "miss" });
   }
   if (isLen) {
     visits.push({ scope: "B", verdict: "hit" });
-    return { visits, output: builtin ?? "", explain: "Nobody shadowed len, so the search reaches the built-ins. Assigning len = 1 anywhere on the path would hide it." };
+    return { visits, output: builtin ?? "", explain: "No nearer len hides it, so Python reaches its own len. A line len = 1 on the way would hide it." };
   }
   visits.push({ scope: "B", verdict: "miss" });
-  return { visits, error: `NameError: name '${name}' is not defined`, explain: "Searched all four scopes, found nothing." };
+  return { visits, error: `NameError: name '${name}' is not defined`, explain: "Python looked in all four places and found nothing." };
 }
 
 function legbCode(name: string, defs: Record<"L" | "E" | "G", boolean>, stmt: Stmt, decl: Decl): string[] {
@@ -178,7 +178,7 @@ export function LegbLookup() {
                 s === "hit" ? "bg-emerald-600 text-white" : s === "miss" ? "bg-zinc-200 text-zinc-600" : s === "skip" ? "bg-zinc-100 text-zinc-500" : "bg-rose-600 text-white"
               }`}
             >
-              {s === "hit" ? `found ${name}` : s === "miss" ? `no ${name}` : s === "skip" ? "skipped" : "local, unbound"}
+              {s === "hit" ? `found ${name}` : s === "miss" ? `no ${name}` : s === "skip" ? "skipped" : "local, no value"}
             </span>
           )}
           {s === "checking" && <span className="ml-auto animate-pulse text-[10.5px] font-semibold text-orange-600">looking for {name}…</span>}
@@ -202,13 +202,12 @@ export function LegbLookup() {
 
   return (
     <Figure
-      title="LEGB: where does a name come from?"
+      title="LEGB: where does Python find a name?"
       caption={
         <>
-          To read a name, Python searches <strong>L</strong>ocal → <strong>E</strong>nclosing → <strong>G</strong>lobal → <strong>B</strong>uilt-in
-          and stops at the first hit. But <em>whether</em> a name is local is decided at compile time: any assignment in a function makes the name
-          local there unless declared <code>global</code> or <code>nonlocal</code>. Toggle the definitions and declarations and predict the output
-          before the search finishes.
+          Python looks in <strong>L</strong>ocal → <strong>E</strong>nclosing → <strong>G</strong>lobal → <strong>B</strong>uilt-in and stops at
+          the first hit. A function that gives a name a value makes that name local, unless it says <code>global</code> or <code>nonlocal</code>.
+          Switch things on and off, and guess the output early.
         </>
       }
       controls={
@@ -239,7 +238,7 @@ export function LegbLookup() {
               ]}
             />
             <Segmented
-              label="Declaration in inner()"
+              label="Extra line in inner()"
               value={decl}
               onChange={(v) => {
                 setDecl(v);
@@ -253,7 +252,7 @@ export function LegbLookup() {
             />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Toggle label={`${name} = 1 at module level`} checked={defs.G} onChange={(v) => setDef("G", v)} />
+            <Toggle label={`${name} = 1 at top of file`} checked={defs.G} onChange={(v) => setDef("G", v)} />
             <Toggle label={`${name} = 2 in outer()`} checked={defs.E} onChange={(v) => setDef("E", v)} />
             {decl === "none" && <Toggle label={`${name} = 3 in inner()`} checked={defs.L} onChange={(v) => setDef("L", v)} />}
             <div className="flex-1" />
@@ -311,12 +310,12 @@ export function ClosureCounters() {
 
   return (
     <Figure
-      title="Each closure carries its own cell"
+      title="Each counter has its own box"
       caption={
         <>
-          When <code>inc</code> uses <code>count</code> from <code>make_counter</code>, Python stores <code>count</code> in a <strong>cell</strong>{" "}
-          object instead of the stack frame. <code>inc</code> keeps a reference to that cell in <code>inc.__closure__</code>, so the cell outlives the
-          call that created it. Each call to <code>make_counter()</code> creates a fresh cell: counters never interfere.
+          <code>inc</code> uses <code>count</code> from <code>make_counter</code>, so Python keeps <code>count</code> in a box called a{" "}
+          <strong>cell</strong>. The box stays after <code>make_counter</code> ends. Each <code>make_counter()</code> makes a new box, so the
+          counters do not mix.
         </>
       }
       controls={
@@ -398,8 +397,8 @@ export function ClosureCounters() {
       <div className="mt-4">
         <Narration>
           {flash
-            ? `${CNAMES[flash.i]}() ran 'count += 1' on its own cell (now ${counts[flash.i]}). make_counter() finished long ago; its frame is gone, but the cell lives on because the function still references it.`
-            : "Two counters, two cells. Click them in any order and watch only one cell change."}
+            ? `${CNAMES[flash.i]}() added 1 in its own box: now ${counts[flash.i]}. make_counter() ended long ago, but the function still holds the box.`
+            : "Two counters, two boxes. Click in any order. Only one box changes."}
         </Narration>
       </div>
     </Figure>
@@ -433,7 +432,7 @@ function lbSteps(mode: LBMode): LBStep[] {
   const appendLine = mode === "factory" ? 6 : 4;
   const retLine = mode === "factory" ? 7 : 5;
   const callLine = mode === "factory" ? 8 : 7;
-  const steps: LBStep[] = [{ line: 0, i: null, funcs: 0, cellVals: [], calling: false, out: null, note: "Predict the printed list before you step." }];
+  const steps: LBStep[] = [{ line: 0, i: null, funcs: 0, cellVals: [], calling: false, out: null, note: "Guess the printed list before you step." }];
   const cells: number[] = [];
   for (let i = 0; i < 3; i++) {
     const curCells = mode === "bug" ? [i] : [...cells];
@@ -447,8 +446,8 @@ function lbSteps(mode: LBMode): LBStep[] {
       note:
         mode === "bug"
           ? i === 0
-            ? "i is used by an inner function, so it lives in a cell: one box that the loop keeps overwriting."
-            : `The loop rebinds i to ${i}. It is the same cell, so every lambda made so far now 'sees' ${i}.`
+            ? "The inner function uses i, so i lives in a cell: one box that the loop keeps changing."
+            : `The loop puts ${i} in i. Same box, so each lambda made so far now sees ${i}.`
           : `i = ${i}.`,
     });
     if (mode === "factory") cells.push(i);
@@ -461,10 +460,10 @@ function lbSteps(mode: LBMode): LBStep[] {
       out: null,
       note:
         mode === "bug"
-          ? `lambda #${i} is created. It stores a reference to the cell, not the value ${i}.`
+          ? `lambda #${i} is made. It remembers the box, not the value ${i}.`
           : mode === "default"
-            ? `lambda #${i} is created and its default i=i is evaluated right now: __defaults__ = (${i},). A snapshot, not a reference.`
-            : `make_getter(${i}) runs in a new frame with its own n = ${i}; the returned lambda closes over that fresh cell.`,
+            ? `lambda #${i} is made, and i=i saves the value now: __defaults__ = (${i},). A copy of the value, not the box.`
+            : `make_getter(${i}) runs with its own n = ${i}. The lambda it returns keeps that new box.`,
     });
   }
   const final = mode === "bug" ? [2] : mode === "factory" ? [0, 1, 2] : [];
@@ -475,7 +474,7 @@ function lbSteps(mode: LBMode): LBStep[] {
     cellVals: final,
     calling: false,
     out: null,
-    note: mode === "bug" ? "make_funcs returns. Its frame is gone, but the cell (holding 2, the last value) survives because all three lambdas reference it." : "make_funcs returns three functions.",
+    note: mode === "bug" ? "make_funcs ends. The box, holding the last value 2, stays because all three lambdas use it." : "make_funcs returns three functions.",
   });
   const out = mode === "bug" ? "[2, 2, 2]" : "[0, 1, 2]";
   steps.push({
@@ -487,10 +486,10 @@ function lbSteps(mode: LBMode): LBStep[] {
     out,
     note:
       mode === "bug"
-        ? "Only now are the lambdas called. Each one looks inside the shared cell at call time and finds 2. Closures bind late: by variable, not by value."
+        ? "Only now do the lambdas run. Each looks in the shared box and finds 2. This is late binding."
         : mode === "default"
-          ? "Each lambda returns its own default. Works, but it changes the signature: f(99) would return 99."
-          : "Each lambda reads its own cell. The cleanest fix: one scope (and so one cell) per function.",
+          ? "Each lambda returns its own saved value. It works, but f now accepts an input: f(99) returns 99."
+          : "Each lambda reads its own box. A clean fix: one helper run, and so one box, per function.",
   });
   return steps;
 }
@@ -506,12 +505,11 @@ export function LateBinding() {
 
   return (
     <Figure
-      title="The late-binding trap"
+      title="The late-binding trap: one box, read late"
       caption={
         <>
-          Closures capture <strong>variables</strong> (cells), not values. Every lambda made in one loop shares the loop variable&apos;s single cell,
-          so they all see its final value. Fix it by snapshotting the value (a default argument) or by giving each function its own scope (a factory
-          function).
+          A closure remembers the <strong>variable</strong>, not its value. Lambdas made in one loop share one <code>i</code>, so they all see
+          its last value. Fix: save the value (a default), or give each function its own box (a helper function).
         </>
       }
       controls={
@@ -539,7 +537,7 @@ export function LateBinding() {
           <OutputPane lines={s.out ? [s.out] : []} />
         </div>
         <div className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-2">
-          <svg viewBox="0 0 600 260" className="block h-auto w-full" role="img" aria-label="Lambdas and the cells they reference">
+          <svg viewBox="0 0 600 260" className="block h-auto w-full" role="img" aria-label="Three lambdas and the boxes they use">
             <defs>
               <marker id="lb-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                 <path d="M0,0 L10,5 L0,10 z" fill={C.indigo} />
@@ -602,7 +600,7 @@ export function LateBinding() {
               ))}
             {mode === "default" && s.funcs > 0 && (
               <text x={300} y={200} textAnchor="middle" fontSize={12.5} fill={C.muted}>
-                no cells: each value was copied into the function when it was created
+                no cells: each function saved its own value
               </text>
             )}
           </svg>
@@ -714,18 +712,18 @@ export function DecoratorLayers() {
   const px = (i: number) => 20 + 17 + layout.x[i] * 34;
   const py = (d: number) => 26 + d * 52;
 
-  let narration = `Press Play. fib(${n}) is called through ${timer && cache ? "two wrapper layers" : timer || cache ? "one wrapper layer" : "no wrappers"}.`;
+  let narration = `Press Play. fib(${n}) runs through ${timer && cache ? "two wrapper layers" : timer || cache ? "one wrapper layer" : "no wrappers"}.`;
   if (cur && ev) {
     if (ev.t === "enter")
       narration = cur.hit
-        ? `fib(${cur.k}) ${timer ? "enters timer (t0 started), then " : ""}hits lru_cache: fib(${cur.k}) = ${cur.value} is already stored, so the body never runs.`
-        : `fib(${cur.k}) ${timer ? "enters timer (t0 started), " : ""}${cache ? "misses the cache, " : ""}and the body runs${cur.k >= 2 ? `: it needs fib(${cur.k - 1}) + fib(${cur.k - 2}). Note the recursive calls use the global name fib, the outermost wrapper, so they pass through every layer again.` : ` (base case, returns ${cur.k}).`}`;
+        ? `fib(${cur.k}) ${timer ? "enters timer (clock starts), then " : ""}finds fib(${cur.k}) = ${cur.value} saved in lru_cache. The body does not run.`
+        : `fib(${cur.k}) ${timer ? "enters timer (clock starts), " : ""}${cache ? "is not saved in the cache, " : ""}and the body runs${cur.k >= 2 ? `: it needs fib(${cur.k - 1}) + fib(${cur.k - 2}). Those calls use the name fib, which is the outer wrapper, so they go through each layer again.` : ` (smallest case: returns ${cur.k}).`}`;
     else
-      narration = `fib(${cur.k}) returns ${cur.value}${cache && !cur.hit ? ` and lru_cache stores it` : ""}${timer ? `; timer prints a line for this call` : ""}.`;
+      narration = `fib(${cur.k}) returns ${cur.value}${cache && !cur.hit ? ` and lru_cache saves it` : ""}${timer ? `; timer prints a line for this call` : ""}.`;
   }
   if (st.atEnd) {
     const calls = sim.nodes.length;
-    narration = `Done: fib(${n}) = ${sim.nodes[0].value} after ${calls} calls${cache ? ` (cache_info: hits=${hits}, misses=${misses})` : ""}.${timer ? ` timer printed ${calls} lines, not 1: decorating a recursive function wraps every recursive call too.` : ""}${!cache && n >= 5 ? " Without the cache the same subproblems are recomputed again and again." : ""}`;
+    narration = `Done: fib(${n}) = ${sim.nodes[0].value} after ${calls} calls${cache ? ` (cache_info: hits=${hits}, misses=${misses})` : ""}.${timer ? ` timer printed ${calls} lines, not 1: a function that calls itself goes through the wrapper each time.` : ""}${!cache && n >= 5 ? " With no cache, the same answers are worked out again and again." : ""}`;
   }
 
   const layerCls = (on: boolean, color: "violet" | "sky" | "amber") =>
@@ -739,12 +737,12 @@ export function DecoratorLayers() {
 
   return (
     <Figure
-      title="Decorators: a call passes through the layers"
+      title="Decorators: a call goes through the layers"
       caption={
         <>
-          <code>@timer</code> on top of <code>@lru_cache</code> means <code>fib = timer(lru_cache(fib))</code>: a call enters the timer wrapper,
-          then the cache wrapper, and only reaches the real body on a cache miss. Turn the cache off to watch the call tree explode (fib(n) makes{" "}
-          2·F(n+1) − 1 calls), and count the timer&apos;s printed lines.
+          <code>@timer</code> above <code>@lru_cache</code> means <code>fib = timer(lru_cache(fib))</code>. A call enters timer, then the cache.
+          The body runs only if the answer is not saved (a miss). Turn the cache off and the calls pile up: 2·F(n+1) − 1 of them, where F(1) =
+          F(2) = 1 and each next F adds the two before. Count the timer&apos;s lines too.
         </>
       }
       controls={
@@ -794,7 +792,7 @@ export function DecoratorLayers() {
           <div className={`rounded-2xl border-2 p-2.5 transition-all duration-200 ${timer ? `bg-violet-50/50 ${layerCls(litTimer, "violet")}` : "border-dashed border-zinc-200 opacity-50"}`}>
             <div className="flex items-center justify-between font-mono text-[11.5px] font-semibold text-violet-700">
               <span>timer.wrapper</span>
-              <span className="font-sans font-normal text-zinc-500">{timer ? (phase === "return" || phase === "hit-return" ? "prints elapsed time" : phase === "idle" ? "" : "t0 = perf_counter()") : "not applied"}</span>
+              <span className="font-sans font-normal text-zinc-500">{timer ? (phase === "return" || phase === "hit-return" ? "prints the time taken" : phase === "idle" ? "" : "starts the clock") : "not applied"}</span>
             </div>
             <div className={`mt-2 rounded-xl border-2 p-2.5 transition-all duration-200 ${cache ? `bg-sky-50/60 ${layerCls(litCache, "sky")}` : "border-dashed border-zinc-200 opacity-50"}`}>
               <div className="flex items-center justify-between font-mono text-[11.5px] font-semibold text-sky-700">
@@ -832,7 +830,7 @@ export function DecoratorLayers() {
             </div>
           </div>
           <div className="rounded-xl bg-zinc-900 px-3 py-2 font-mono text-[11.5px] leading-5">
-            <div className="font-sans text-[10px] font-semibold uppercase tracking-wider text-zinc-500">call stack (innermost last)</div>
+            <div className="font-sans text-[10px] font-semibold uppercase tracking-wider text-zinc-500">calls still running (newest last)</div>
             <div className="text-zinc-300">{stack.length ? stack.map((nd) => `fib(${nd.k})`).join(" → ") : "empty"}</div>
             {timer && (
               <div className="mt-1 max-h-24 overflow-y-auto text-emerald-300">
@@ -933,7 +931,7 @@ function bind(call: Arg[]): Binding {
   if (call.some((a) => a.kind === "dstar"))
     for (const [k, v] of OPTS) {
       if (K.some(([kk]) => kk === k))
-        return { ok: false, error: `TypeError: f() got multiple values for keyword argument '${k}'`, why: `**opts also contains '${k}', which you passed explicitly. The call site builds one keyword dict and refuses duplicates before f even starts.` };
+        return { ok: false, error: `TypeError: f() got multiple values for keyword argument '${k}'`, why: `**opts also has '${k}', and you passed it too. Python gathers all names before f starts and refuses a repeat.` };
       K.push([k, { v, src: "**opts" }]);
     }
   const slots: Record<string, Bound | undefined> = { a: P[0], b: P[1] };
@@ -944,15 +942,15 @@ function bind(call: Arg[]): Binding {
   for (const [k, v] of K) {
     if (k === "a" || k === "b") {
       if (slots[k])
-        return { ok: false, error: `TypeError: f() got multiple values for argument '${k}'`, why: `'${k}' was already filled by position, and then a keyword tried to fill it again.` };
+        return { ok: false, error: `TypeError: f() got multiple values for argument '${k}'`, why: `'${k}' was already filled by place, and then its name tried to fill it again.` };
       slots[k] = v;
     } else if (k === "key") key = v;
     else if (k === "flag") flag = v;
     else kwargs.push([k, v]);
   }
-  if (!slots.a) return { ok: false, error: "TypeError: f() missing 1 required positional argument: 'a'", why: "a has no default and nothing filled it, by position or by name." };
+  if (!slots.a) return { ok: false, error: "TypeError: f() missing 1 required positional argument: 'a'", why: "a has no ready-made value, and nothing filled it by place or by name." };
   if (!key)
-    return { ok: false, error: "TypeError: f() missing 1 required keyword-only argument: 'key'", why: "Parameters after *args are keyword-only: key can only be passed as key=..., and it has no default." };
+    return { ok: false, error: "TypeError: f() missing 1 required keyword-only argument: 'key'", why: "Slots after *args take names only. You must write key=..., as it has no ready-made value." };
   return {
     ok: true,
     a: slots.a,
@@ -1019,13 +1017,12 @@ export function ArgsBinder() {
 
   return (
     <Figure
-      title="Packing and unpacking arguments"
+      title="Where does each value land?"
       caption={
         <>
-          Build a call to <code>def f(a, b=10, *args, key, flag=False, **kwargs)</code>. Positionals fill <code>a</code> and <code>b</code> left to
-          right and any extras are <strong>packed</strong> into the tuple <code>args</code>; keywords fill by name and unknown names are packed into
-          the dict <code>kwargs</code>. At the call site, <code>*nums</code> and <code>**opts</code> <strong>unpack</strong> a list and a dict into
-          separate arguments. Click a chip in the call to remove it.
+          Build a call to <code>def f(a, b=10, *args, key, flag=False, **kwargs)</code>. Values given by place fill <code>a</code>, then{" "}
+          <code>b</code>. Extra ones are gathered into <code>args</code>. Named values go by name, and unknown names go into <code>kwargs</code>.{" "}
+          <code>*nums</code> and <code>**opts</code> spread a list and a dict out. Tap a value in the call to remove it.
         </>
       }
       controls={
@@ -1094,25 +1091,25 @@ export function ArgsBinder() {
         <div className={`rounded-xl border px-3 py-1 ${res.ok ? "border-zinc-200 bg-white" : "border-rose-200 bg-rose-50/40"}`}>
           {res.ok ? (
             <>
-              <ParamRow name="a" kind="positional-or-keyword">
+              <ParamRow name="a" kind="by place or name">
                 <Val b={res.a} />
               </ParamRow>
-              <ParamRow name="b=10" kind="positional-or-keyword">
+              <ParamRow name="b=10" kind="by place or name">
                 <Val b={res.b} />
               </ParamRow>
-              <ParamRow name="*args" kind="packs extra positionals">
+              <ParamRow name="*args" kind="extra by place">
                 <span className="font-mono text-[12px] text-zinc-500">{pyTuple(res.args.map((x) => x.v))}</span>
                 {res.args.map((x, i) => (
                   <Val key={i} b={x} />
                 ))}
               </ParamRow>
-              <ParamRow name="key" kind="keyword-only, required">
+              <ParamRow name="key" kind="by name only, needed">
                 <Val b={res.key} />
               </ParamRow>
-              <ParamRow name="flag=False" kind="keyword-only">
+              <ParamRow name="flag=False" kind="by name only">
                 <Val b={res.flag} />
               </ParamRow>
-              <ParamRow name="**kwargs" kind="packs extra keywords">
+              <ParamRow name="**kwargs" kind="extra names">
                 <span className="font-mono text-[12px] text-zinc-500">{`{${res.kwargs.map(([k, b]) => `'${k}': ${b.v}`).join(", ")}}`}</span>
                 {res.kwargs.map(([k, b]) => (
                   <Val key={k} b={{ ...b, v: `${k}=${b.v}` }} />
@@ -1127,12 +1124,12 @@ export function ArgsBinder() {
           )}
         </div>
         <div className="space-y-2 text-[12.5px] text-zinc-600">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">binding rules, in order</div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">how values land, in order</div>
           <ol className="list-decimal space-y-1 pl-5">
-            <li>Expand <code>*iterable</code> and <code>**mapping</code> at the call site; a duplicate keyword is an error.</li>
-            <li>Positionals fill a, b in order; the rest go into <code>args</code>.</li>
-            <li>Keywords fill parameters by name; a name already filled is an error; unknown names go into <code>kwargs</code>.</li>
-            <li>Missing parameters take defaults, or raise TypeError.</li>
+            <li>Spread out <code>*</code> and <code>**</code> in the call. The same name twice is an error.</li>
+            <li>Values by place fill a, then b. The rest go into <code>args</code>.</li>
+            <li>Named values fill by name. A filled slot is an error. Unknown names go into <code>kwargs</code>.</li>
+            <li>Empty slots take their ready-made value, or you get TypeError.</li>
           </ol>
           <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-[11px]">
             {(Object.keys(SRC_COLOR) as Src[]).map((k) => (

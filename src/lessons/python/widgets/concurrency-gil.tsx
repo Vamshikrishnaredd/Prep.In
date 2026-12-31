@@ -148,10 +148,10 @@ function simulate(mode: Mode, workers: number, jobs: number, phases: Phase[], re
 
 const MODE_LABEL: Record<Mode, string> = { threads: "threading", processes: "multiprocessing", asyncio: "asyncio", free: "threads, free-threaded 3.13t+" };
 const WAIT_LABEL: Record<Mode, string> = {
-  threads: "runnable, waiting for the GIL",
-  processes: "runnable, waiting for a free core",
+  threads: "ready, waiting for the GIL",
+  processes: "ready, waiting for a free core",
   asyncio: "ready, waiting for the event loop",
-  free: "runnable, waiting for a free core",
+  free: "ready, waiting for a free core",
 };
 const KIND_STYLE: Record<Kind, { fill: string; stroke?: string; dash?: string; text: string }> = {
   run: { fill: C.blue, text: "#ffffff" },
@@ -168,8 +168,8 @@ const KIND_STYLE: Record<Kind, { fill: string; stroke?: string; dash?: string; t
 type Workload = "cpu" | "io";
 const JOBS = 8;
 const WORKLOAD: Record<Workload, { cpu: number; io: number; axis: number; text: string }> = {
-  cpu: { cpu: 40, io: 0, axis: 370, text: "8 jobs × 40 ms of pure Python computation" },
-  io: { cpu: 6, io: 40, axis: 420, text: "8 jobs × (3 ms CPU, 40 ms waiting on the network, 3 ms CPU)" },
+  cpu: { cpu: 40, io: 0, axis: 370, text: "8 jobs × 40 ms of computing in plain Python" },
+  io: { cpu: 6, io: 40, axis: 420, text: "8 jobs × (3 ms computing, 40 ms waiting, 3 ms computing)" },
 };
 
 export function GilTimeline() {
@@ -205,38 +205,38 @@ export function GilTimeline() {
 
   const verdict: Record<Mode, Record<Workload, string>> = {
     threads: {
-      cpu: `Only one thread holds the GIL at a time, so the blue bars never overlap: ${workers} threads finish in ${fmt(sim.makespan, 0)} ms, no faster than one thread (${fmt(base.makespan, 0)} ms). They take turns every 5 ms (the switch interval).`,
-      io: `Threads release the GIL while they wait on I/O, so the waits (teal) overlap. ${workers} threads finish in ${fmt(sim.makespan, 0)} ms vs ${fmt(base.makespan, 0)} ms with one: a ${fmt(speedup, 1)}× speedup despite the GIL.`,
+      cpu: `Only one thread holds the GIL at a time, so the blue bars never overlap. ${workers} thread(s) finish in ${fmt(sim.makespan, 0)} ms, no faster than one thread (${fmt(base.makespan, 0)} ms). Threads that are waiting get a turn after 5 ms (the switch interval).`,
+      io: `A thread lets go of the GIL while it waits, so the waits (teal) can overlap. ${workers} thread(s) finish in ${fmt(sim.makespan, 0)} ms. One thread needs ${fmt(base.makespan, 0)} ms. That is ${fmt(speedup, 1)}× as fast.`,
     },
     processes: {
-      cpu: `Each process has its own interpreter and its own GIL, so up to ${CORES} cores compute in parallel (${fmt(speedup, 1)}× faster than one process). The price: start-up (yellow) and pickling data in and out (violet).${workers > CORES ? ` With ${workers} processes on ${CORES} cores, the extra ones just queue for a core.` : ""}`,
-      io: `Processes also overlap I/O, but you paid ${SPAWN_MS} ms of start-up per process and IPC per job for parallelism you didn't need. Threads or asyncio do this job with less overhead.`,
+      cpu: `Each process has its own GIL, so up to ${CORES} cores compute at the same time (${fmt(speedup, 1)}× as fast as one process). The price: start-up (yellow) and packing data to send it (violet).${workers > CORES ? ` With ${workers} processes on ${CORES} cores, the extra ones wait for a core.` : ""}`,
+      io: `Processes also overlap the waiting. But you paid ${SPAWN_MS} ms of start-up per process and some data packing per job. Threads or asyncio do this job more cheaply.`,
     },
     asyncio: {
-      cpu: "One thread, one event loop: a coroutine runs until it awaits, and pure computation never awaits. CPU-bound work gains nothing, and a long computation also freezes every other task.",
-      io: `While a coroutine awaits I/O, the loop runs the next ready one. ${workers} concurrent tasks finish in ${fmt(sim.makespan, 0)} ms (${fmt(speedup, 1)}× faster), on a single thread with no locks and tiny per-task overhead.`,
+      cpu: "One thread, one event loop: a task runs until it reaches an await, and pure computing never does. Computing work gains nothing, and a long computation freezes every other task.",
+      io: `While one task waits, the loop runs the next ready one. ${workers} task(s) at a time finish in ${fmt(sim.makespan, 0)} ms (${fmt(speedup, 1)}× as fast), on a single thread with no locks and very little memory per task.`,
     },
     free: {
-      cpu: `Free-threaded CPython (PEP 703) has no GIL, so threads compute in parallel on up to ${CORES} cores: ${fmt(speedup, 1)}× faster. Each thread runs a bit slower (modeled here as ${Math.round((FREE_PENALTY - 1) * 100)}%) because of the extra synchronization.`,
-      io: `I/O-bound work already overlapped under the GIL, so removing it changes little here: ${fmt(sim.makespan, 0)} ms.`,
+      cpu: `Free-threaded CPython has no GIL, so threads compute at the same time on up to ${CORES} cores: ${fmt(speedup, 1)}× as fast. Each thread runs a bit slower (shown here as ${Math.round((FREE_PENALTY - 1) * 100)}%).`,
+      io: `Waiting work already overlapped with the GIL, so removing it changes little here: ${fmt(sim.makespan, 0)} ms.`,
     },
   };
 
   return (
     <Figure
-      title="Timeline: who is actually running?"
+      title="Timeline: who is really running?"
       caption={
         <>
-          Each row is a worker; time runs left to right. Blue = executing Python, teal = waiting on I/O, red dashed = ready to run but blocked (by
-          the GIL, the event loop or a busy core). The top strip shows who holds the GIL (or the event loop). Press Replay to watch the schedule
-          unfold. Timings come from a small simulation with illustrative costs.
+          Each row is a worker, and time runs left to right. Blue = running Python. Teal = waiting on the network or disk. Red dashed = ready but
+          held back. The top strip shows who has the GIL (or the event loop). Press Replay to watch it happen. The times are made up for
+          illustration.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Concurrency model"
+              label="Tool"
               value={mode}
               onChange={(v) => {
                 setMode(v);
@@ -251,7 +251,7 @@ export function GilTimeline() {
               ]}
             />
             <Segmented
-              label="Workload"
+              label="Kind of work"
               value={load}
               onChange={(v) => {
                 setLoad(v);
@@ -259,14 +259,14 @@ export function GilTimeline() {
               }}
               size="sm"
               options={[
-                { value: "cpu", label: "CPU-bound" },
-                { value: "io", label: "I/O-bound" },
+                { value: "cpu", label: "computing" },
+                { value: "io", label: "waiting" },
               ]}
             />
           </ControlGrid>
           <ControlGrid cols={2}>
             <Slider
-              label={mode === "asyncio" ? "Concurrent tasks" : mode === "processes" ? "Worker processes" : "Worker threads"}
+              label={mode === "asyncio" ? "Tasks at once" : mode === "processes" ? "Worker processes" : "Worker threads"}
               value={workers}
               min={1}
               max={8}
@@ -285,9 +285,9 @@ export function GilTimeline() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Total time" value={`${fmt(sim.makespan, 0)} ms`} />
-            <Readout label="Throughput" value={`${fmt((JOBS / sim.makespan) * 1000, 0)} jobs/s`} />
-            <Readout label="Speedup vs 1 worker" value={`${fmt(speedup, 2)}×`} />
-            <Readout label={`CPU use of ${CORES} cores`} value={`${Math.round(util * 100)}%`} />
+            <Readout label="Jobs per second" value={`${fmt((JOBS / sim.makespan) * 1000, 0)} jobs/s`} />
+            <Readout label="Times faster than 1" value={`${fmt(speedup, 2)}×`} />
+            <Readout label={`Busy share of ${CORES} cores`} value={`${Math.round(util * 100)}%`} />
           </Readouts>
         </div>
       }
@@ -357,12 +357,12 @@ export function GilTimeline() {
         className="mt-2"
         items={[
           { label: "running Python", color: C.blue, shape: "box" },
-          { label: "waiting on I/O (GIL released)", color: tint(C.aqua, 0.6), shape: "box" },
+          { label: "waiting on network or disk", color: tint(C.aqua, 0.6), shape: "box" },
           { label: WAIT_LABEL[mode], color: tint(C.red, 0.45), shape: "box" },
           ...(mode === "processes"
             ? [
                 { label: "process start-up", color: C.yellow, shape: "box" as const },
-                { label: "pickling data (IPC)", color: C.violet, shape: "box" as const },
+                { label: "packing data (pickling)", color: C.violet, shape: "box" as const },
               ]
             : []),
         ]}
@@ -402,18 +402,18 @@ export function ScalingCurves() {
 
   return (
     <Figure
-      title="Which model scales? Drag the I/O share"
+      title="Which tool does more jobs? Drag the waiting share"
       caption={
         <>
-          16 jobs of 40 ms each on a {CORES}-core machine. At 0% the work is pure computation; slide right and more of each job is spent waiting on
-          the network. Watch the threading curve go from flat (GIL-bound) to nearly linear, and multiprocessing&apos;s start-up cost start to show.
+          16 jobs of 40 ms each on a {CORES}-core machine. At 0% the work is all computing. Slide right and more of each job is waiting. The
+          threading line goes from flat to climbing steeply. Multiprocessing also pays to start up.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Share of each job spent waiting on I/O" value={ioPct} min={0} max={95} step={5} onChange={setIoPct} format={(v) => `${v}%`} />
-            <Slider label="Read off at workers =" value={focus} min={1} max={8} step={1} onChange={setFocus} />
+            <Slider label="Share of each job spent waiting" value={ioPct} min={0} max={95} step={5} onChange={setIoPct} format={(v) => `${v}%`} />
+            <Slider label="Show numbers for this many workers" value={focus} min={1} max={8} step={1} onChange={setFocus} />
           </ControlGrid>
           <Readouts cols={4}>
             {at.map((a) => (
@@ -423,7 +423,7 @@ export function ScalingCurves() {
         </div>
       }
     >
-      <Plot x={[1, 8]} y={[0, ymax]} height={300} xTicks={[1, 2, 3, 4, 5, 6, 7, 8]} xLabel="workers" yLabel="throughput (jobs / s)" ariaLabel="Throughput versus worker count for four concurrency models">
+      <Plot x={[1, 8]} y={[0, ymax]} height={300} xTicks={[1, 2, 3, 4, 5, 6, 7, 8]} xLabel="workers" yLabel="jobs per second" ariaLabel="Jobs per second against number of workers, for four tools">
         {(s) => (
           <>
             <line x1={s.x(focus)} x2={s.x(focus)} y1={s.top} y2={s.bottom} stroke={C.faint} strokeDasharray="3 3" />
@@ -478,7 +478,7 @@ function stepThread(s: RaceState, th: 0 | 1, ops: Op[]): RaceState {
     note = `reads counter = ${counter}`;
   } else if (op === "ADD") {
     reg[th] = (reg[th] ?? 0) + 1;
-    note = `computes ${reg[th]} in its own stack`;
+    note = `works out ${reg[th]} and keeps it to itself`;
   } else {
     note = counter !== (reg[th] ?? 0) - 1 ? `writes ${reg[th]} over ${counter}` : `writes ${reg[th]}`;
     counter = reg[th] ?? 0;
@@ -558,18 +558,18 @@ export function RaceCondition() {
     s.counter === 2 ? (
       <>
         <strong>counter = 2.</strong> Correct this time.{" "}
-        {withLock ? "With the lock, the read-modify-write can never interleave, whatever the schedule." : "But only because this schedule didn't interleave the read-modify-write. Try the lost-update schedule."}
+        {withLock ? "With the lock, no thread can get between the read and the write, in any order." : "But only because nobody got between a read and a write. Try the lost-update button."}
       </>
     ) : (
       <>
-        <strong>counter = 1: a lost update.</strong> Both threads read 0 before either wrote, so both computed 1 and the second STORE overwrote the
-        first. Two increments ran; one vanished. The GIL didn&apos;t help: it protects each bytecode, not the three-bytecode sequence.
+        <strong>counter = 1: a lost update.</strong> Both threads read 0 before either wrote, so both worked out 1. The second write covered the
+        first. Two additions ran and one vanished. The GIL didn&apos;t help: it does not keep the three steps together.
       </>
     )
   ) : s.log.length === 0 ? (
     <>
-      You are the scheduler. Click a thread&apos;s button to execute its next bytecode. <code>counter += 1</code> is three steps: read, add, write.
-      Can you make an increment disappear?
+      You decide who moves. Click a thread&apos;s button to run its next step. <code>counter += 1</code> is three steps: read, add, write. Can
+      you make an addition disappear?
     </>
   ) : (
     <>
@@ -582,18 +582,18 @@ export function RaceCondition() {
 
   return (
     <Figure
-      title="Race condition: counter += 1 is not atomic"
+      title="Race condition: counter += 1 is more than one step"
       caption={
         <>
-          Each thread runs <code>counter += 1</code> once, so the answer should be 2. The bytecode is simplified from CPython 3.12&apos;s{" "}
-          <code>dis</code> output. Step the threads in any order, try the presets, then turn on the lock and try to break it again.
+          Each thread runs <code>counter += 1</code> once, so the answer should be 2. The steps are a simple form of the bytecode in CPython 3.12.
+          Run the threads in any order, try the buttons, then turn on the lock and try to break it again.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Toggle
-              label="protect with threading.Lock"
+              label="use threading.Lock"
               checked={withLock}
               onChange={(v) => {
                 setWithLock(v);
@@ -602,22 +602,22 @@ export function RaceCondition() {
             />
             <div className="flex-1" />
             <Button size="sm" onClick={() => play(withLock ? SERIAL_LOCK : SERIAL_PLAIN)}>
-              Serial schedule
+              One after the other
             </Button>
             <Button size="sm" onClick={() => play(withLock ? ADVERSARIAL_LOCK : LOST_UPDATE)}>
-              {withLock ? "Adversarial schedule" : "Lost-update schedule"}
+              {withLock ? "Try to break it" : "Lose an update"}
             </Button>
             <Button size="sm" onClick={randomSchedule}>
-              Random schedule
+              Random order
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setS(RACE0)} disabled={s.log.length === 0}>
               Reset
             </Button>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-3">
-            <div className="text-[13px] font-semibold text-zinc-900">Stress test: 2 threads × 100,000 increments</div>
+            <div className="text-[13px] font-semibold text-zinc-900">Simulated test: 2 threads × 100,000 additions</div>
             <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <Slider label="chance of a thread switch after any bytecode" value={p} min={0.001} max={0.2} step={0.001} onChange={setP} format={(v) => `${fmt(v * 100, 1)}%`} />
+              <Slider label="chance of switching threads after any step" value={p} min={0.001} max={0.2} step={0.001} onChange={setP} format={(v) => `${fmt(v * 100, 1)}%`} />
               <div className="flex gap-2">
                 <Button size="sm" variant="primary" onClick={() => setRuns([{ lock: false, result: stress(false, p, 100000, Math.random), p }, ...runs].slice(0, 4))}>
                   Run without lock
@@ -635,7 +635,7 @@ export function RaceCondition() {
                     {r.result === 200000 ? (
                       <span className="text-emerald-700">✓ exact</span>
                     ) : (
-                      <span className="text-rose-600">✗ {(200000 - r.result).toLocaleString("en-US")} increments lost</span>
+                      <span className="text-rose-600">✗ {(200000 - r.result).toLocaleString("en-US")} additions lost</span>
                     )}
                   </div>
                 ))}
@@ -654,7 +654,7 @@ export function RaceCondition() {
                 Thread {th + 1}
               </span>
               <span className="font-mono text-[11px] text-zinc-500">
-                local value: <strong className="text-zinc-900">{s.reg[th] ?? "–"}</strong>
+                holds: <strong className="text-zinc-900">{s.reg[th] ?? "–"}</strong>
               </span>
             </div>
             <ol className="mt-2 space-y-1 font-mono text-[12px]">
@@ -709,7 +709,7 @@ export function RaceCondition() {
       </div>
       {s.log.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1">
-          <span className="mr-1 self-center text-[11px] font-medium text-zinc-500">interleaving:</span>
+          <span className="mr-1 self-center text-[11px] font-medium text-zinc-500">order of steps:</span>
           {s.log.map((l, k) => (
             <span key={k} className="pi-pop rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white" style={{ background: thColor[l.th] }}>
               T{l.th + 1} {l.op}
@@ -767,7 +767,7 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
     return woke;
   };
 
-  snap(null, <>asyncio.gather schedules three tasks. Nothing has run yet: all three sit in the loop&apos;s <strong>ready queue</strong>.</>);
+  snap(null, <>asyncio.gather hands three tasks to the loop. Nothing has run yet: all three sit in the <strong>ready line</strong>.</>);
   let guard = 0;
   while (guard++ < 40) {
     if (ready.length) {
@@ -781,8 +781,8 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
           snap(
             id,
             <>
-              Task C runs its first 2 ms of CPU work, then calls <code>time.sleep(0.04)</code> instead of <code>await asyncio.sleep(0.04)</code>.
-              That&apos;s a <em>blocking</em> call: it never yields to the loop.
+              Task C runs its first 2 ms of work, then calls <code>time.sleep(0.04)</code> instead of <code>await asyncio.sleep(0.04)</code>.
+              That is a <em>blocking</em> call: it never hands control back to the loop.
             </>,
           );
           segs.push({ id, t0: t, t1: t + BLOCK_MS, kind: "block" });
@@ -792,7 +792,7 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
             id,
             <>
               <strong>The whole loop was frozen for {BLOCK_MS} ms.</strong>{" "}
-              {woke.length ? `${woke.map((w) => w.id).join(" and ")}'s data arrived meanwhile, but nobody could run ${woke.length > 1 ? "them" : "it"}.` : ""} Every
+              {woke.length ? `${woke.map((w) => w.id).join(" and ")}'s reply arrived meanwhile, but the loop could not run ${woke.length > 1 ? "them" : "it"}.` : ""} Every
               other task waited on C.
             </>,
             true,
@@ -810,8 +810,8 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
           snap(
             id,
             <>
-              The loop runs task {id} for {CPU_MS} ms until it hits <code>await</code>. {id} registers its socket with the selector and{" "}
-              <strong>yields</strong>; its reply is due at {t + io} ms. The loop immediately moves on.
+              The loop runs task {id} for {CPU_MS} ms until it reaches <code>await</code>. {id} asks for a reply, due at {t + io} ms, and{" "}
+              <strong>steps aside</strong>. The loop moves on at once.
             </>,
           );
         }
@@ -820,7 +820,7 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
         t += CPU_MS;
         done.push({ id, at: t });
         wakeUp();
-        snap(id, <>Task {id}&apos;s I/O is back, so it was put in the ready queue. It runs its last {CPU_MS} ms of work and finishes at {t} ms.</>);
+        snap(id, <>Task {id}&apos;s reply is back, so it joined the ready line. It runs its last {CPU_MS} ms of work and finishes at {t} ms.</>);
       }
     } else if (waiting.length) {
       const next = Math.min(...waiting.map((w) => w.wake));
@@ -830,8 +830,8 @@ function loopSim(blockC: boolean): { steps: LoopStep[]; segs: TaskSeg[]; end: nu
       snap(
         null,
         <>
-          Nothing is ready, so the loop sleeps inside <code>selector.select()</code> from {from} to {t} ms, using no CPU. The OS wakes it when{" "}
-          {woke.map((w) => w.id).join(" and ")}&apos;s data arrives.
+          Nothing is ready, so the loop sleeps from {from} to {t} ms and does no computing. It wakes when the reply for{" "}
+          {woke.map((w) => w.id).join(" and ")} arrives.
         </>,
       );
     } else break;
@@ -873,15 +873,14 @@ export function EventLoopViz() {
       title="Inside the asyncio event loop"
       caption={
         <>
-          Three coroutines each do 2 ms of work, await a network reply (30, 10 and 40 ms), then do 2 ms more. Step through and watch tasks move
-          between the ready queue, the single running slot and the selector. Then flip the toggle so task C calls a blocking{" "}
-          <code>time.sleep</code> and see the loop freeze.
+          Three tasks each do 2 ms of work, wait for a network reply (30, 10 and 40 ms), then do 2 ms more. Step through and watch them move
+          between the boxes. Then switch on the blocking <code>time.sleep</code> for task C and see the loop freeze.
         </>
       }
       controls={
         <div className="space-y-4">
           <Toggle
-            label="task C waits with blocking time.sleep(0.04) instead of await asyncio.sleep(0.04)"
+            label="task C uses blocking time.sleep(0.04), not await asyncio.sleep(0.04)"
             checked={blockC}
             onChange={(v) => {
               setBlockC(v);
@@ -901,17 +900,17 @@ export function EventLoopViz() {
     >
       <Narration>{cur.text}</Narration>
       <div className="mt-3 grid gap-2 sm:grid-cols-4">
-        {col("ready queue", cur.ready.length ? cur.ready.map((id) => chip(id)) : <span className="text-[12px] text-zinc-400">empty</span>, C.indigo)}
+        {col("ready line", cur.ready.length ? cur.ready.map((id) => chip(id)) : <span className="text-[12px] text-zinc-400">empty</span>, C.indigo)}
         <div
           className={`min-h-[7.5rem] rounded-xl border-2 p-2.5 transition-colors ${cur.blocking ? "border-rose-400 bg-rose-50" : "border-zinc-800 bg-white"}`}
         >
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-900">running on the loop</div>
-          {cur.running ? chip(cur.running, cur.blocking ? "blocking!" : "running") : <span className="text-[12px] text-zinc-400">{st.i === 0 || st.atEnd ? "idle" : "sleeping in select()"}</span>}
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-900">running now</div>
+          {cur.running ? chip(cur.running, cur.blocking ? "blocking!" : "running") : <span className="text-[12px] text-zinc-400">{st.i === 0 || st.atEnd ? "idle" : "asleep, waiting"}</span>}
         </div>
-        {col("awaiting I/O (selector)", cur.waiting.length ? cur.waiting.map((w) => chip(w.id, `due ${w.wake} ms`)) : <span className="text-[12px] text-zinc-400">none</span>, C.aqua)}
+        {col("waiting for a reply", cur.waiting.length ? cur.waiting.map((w) => chip(w.id, `due ${w.wake} ms`)) : <span className="text-[12px] text-zinc-400">none</span>, C.aqua)}
         {col("done", cur.done.length ? cur.done.map((d) => chip(d.id, `${d.at} ms`)) : <span className="text-[12px] text-zinc-400">none yet</span>, C.green)}
       </div>
-      <svg viewBox="0 0 640 120" className="mt-3 block h-auto w-full" role="img" aria-label="Per-task timeline of running, awaiting, ready and blocked time">
+      <svg viewBox="0 0 640 120" className="mt-3 block h-auto w-full" role="img" aria-label="Timeline for each task: running, waiting, ready and blocked time">
         {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((ms) => (
           <g key={ms}>
             <line x1={x(ms)} x2={x(ms)} y1={6} y2={96} stroke={C.grid} />
@@ -950,9 +949,9 @@ export function EventLoopViz() {
       <Legend
         className="mt-1"
         items={[
-          { label: "running on the loop", color: C.blue, shape: "box" },
-          { label: "awaiting I/O", color: tint(C.aqua, 0.6), shape: "box" },
-          { label: "ready, waiting for the loop", color: tint(C.red, 0.3), shape: "box" },
+          { label: "running (task's own colour)", color: C.blue, shape: "box" },
+          { label: "waiting for a reply", color: tint(C.aqua, 0.6), shape: "box" },
+          { label: "ready, waiting its turn", color: tint(C.red, 0.3), shape: "box" },
           { label: "blocking call (loop frozen)", color: tint(C.red, 0.6), shape: "box" },
         ]}
       />

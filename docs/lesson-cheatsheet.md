@@ -159,7 +159,7 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
-## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`)
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`, `python`, `sql`)
 
 Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
 term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
@@ -253,6 +253,31 @@ term again in each lesson that uses it: readers don't come in order.
 - integral ∫: a sum of very many thin strips, the area under a curve. second derivative: how fast the slope itself changes.
 - minimum: the lowest point. learning rate η “eta”: how big a step you take. convex: bowl-shaped, so there is one valley.
 - Hessian: the table of all second derivatives. constraint: a rule the answer must obey. converge: settle down to one value.
+
+**Python words** (`python`): plain word first, proper term in bold right after. A reader may never have written code.
+
+- variable (a name): a label stuck on a thing. object: the thing itself, kept in the computer's memory. reference: a label pointing at it.
+- list: things in order, in square brackets. dict: a lookup, key → value. set: a bag with no repeats. tuple: a list that cannot change.
+- mutable: can be changed in place. immutable: cannot; you make a new one. alias: a second label on the same thing.
+- function: a recipe with a name. argument: what you hand it. return: what it hands back. call: run the recipe.
+- loop: do the same for each item. iterable: anything you can loop over. generator: makes one item at a time, when asked.
+- class: the blank form. object or instance: one filled-in form. attribute: a box on the form. method: a function that belongs to it.
+- hash: a number worked out from a key; it says which box to look in. O(1): the same work however long the list. O(n): twice as long, twice the work.
+- thread: a second worker in the same kitchen. process: a second kitchen. GIL: the one knife that Python threads share.
+- array: a grid of numbers of one type. shape: rows, columns. axis: which way you walk along it. broadcasting: stretching a small grid to fit.
+- DataFrame: a table. Series: one column. index: the row labels. NaN: a blank cell.
+
+**SQL words** (`sql`)
+
+- table: a sheet with columns. row: one line, one thing that happened. query: a question to the tables. result: the new table you get back.
+- NULL: blank, we do not know. UNKNOWN: the answer to a question about a blank.
+- key: the column that says who a row belongs to. primary key: never repeats. join: put two tables side by side by matching a key.
+- group: a pile of rows that share a value. aggregate: one number for a pile (count, sum, average).
+- predicate or condition: a yes/no test on a row. clause: one part of a query (WHERE, GROUP BY).
+- subquery: a question inside a question. CTE (WITH): a named step. correlated: asked again for each row.
+- window: the rows a row may look at. partition: the pile it stays in. frame: how far back and ahead it looks.
+- index: the sorted list at the back of the book. page: one block read from the disk. query plan: the route the database chose.
+- grain: what one row stands for. fan-out: rows multiplied by a join.
 
 ## Model interpretability track (`interpretability`)
 

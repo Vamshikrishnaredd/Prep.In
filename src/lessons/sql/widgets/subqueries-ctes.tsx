@@ -78,7 +78,7 @@ export function CorrelatedStepper() {
     { key: "name" },
     { key: "dept" },
     { key: "salary", align: "right" },
-    { key: "inner", label: mode === "scalar" ? "inner AVG" : "inner AVG(dept)", align: "right", fresh: true, render: (v) => (v === null ? <span className="text-zinc-300">·</span> : fmt(v as number, 2)) },
+    { key: "inner", label: mode === "scalar" ? "inner AVG" : "AVG of dept", align: "right", fresh: true, render: (v) => (v === null ? <span className="text-zinc-300">·</span> : fmt(v as number, 2)) },
     {
       key: "ok",
       label: "salary > avg",
@@ -94,14 +94,14 @@ export function CorrelatedStepper() {
 
   return (
     <Figure
-      title="Scalar vs correlated: how often does the inner query run?"
-      caption="Step through the outer table. In the correlated version the inner query is parameterised by the current outer row, so it is re-evaluated for every row."
+      title="How often does the inner query run?"
+      caption="Press play or step through the rows. In the correlated version the inner query uses the current row, so it is asked again for every row."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
             label="Subquery"
             options={[
-              { value: "scalar", label: "Scalar (uncorrelated)" },
+              { value: "scalar", label: "Uncorrelated" },
               { value: "corr", label: "Correlated" },
             ]}
             value={mode}
@@ -117,14 +117,14 @@ export function CorrelatedStepper() {
       <Sql lines={sql} hot={(l) => (mode === "scalar" ? l === 2 : l >= 2)} />
       <Readouts cols={3}>
         <Readout label="Inner query runs" value={mode === "scalar" ? "1" : String(i + 1)} color={mode === "scalar" ? C.green : C.orange} sub={mode === "scalar" ? "once, then reused" : `so far (of ${EMP.length})`} />
-        <Readout label="Current parameter" value={mode === "scalar" ? "none" : `e.dept = '${cur.dept}'`} color={C.violet} />
+        <Readout label="Value passed in" value={mode === "scalar" ? "none" : `e.dept = '${cur.dept}'`} color={C.violet} />
         <Readout label="Rows kept so far" value={String(kept)} color={C.blue} />
       </Readouts>
       <div className="grid gap-3 md:grid-cols-2">
         <SqlTable
           cols={cols}
           rows={rows}
-          title="outer: employees e"
+          title="outer query: employees"
           dense
           state={(r, idx) => (idx === i ? "focus" : r.done ? (r.ok ? "keep" : "out") : "dim")}
         />
@@ -145,12 +145,12 @@ export function CorrelatedStepper() {
       <Narration>
         {mode === "scalar" ? (
           <>
-            The inner query does not mention the outer row, so the database computes AVG(salary) = <b>{fmt(innerAvg, 2)}</b> once and compares every row to that single number.{" "}
+            The inner query does not use the outer row. So the average salary, <b>{fmt(innerAvg, 2)}</b>, is worked out once. Every row is compared with it.{" "}
             <b>{cur.name}</b> earns {cur.salary}: {cur.salary} {">"} {fmt(innerAvg, 2)} is <b>{String(cur.salary > innerAvg).toUpperCase()}</b>.
           </>
         ) : (
           <>
-            For outer row <b>{cur.name}</b> (dept <b>{cur.dept}</b>) the inner query re-runs with dept = &apos;{cur.dept}&apos;, averaging {innerRows.length} row{innerRows.length === 1 ? "" : "s"} to{" "}
+            Now the row is <b>{cur.name}</b>, in <b>{cur.dept}</b>. The inner query runs again with dept = &apos;{cur.dept}&apos;. It averages {innerRows.length} row{innerRows.length === 1 ? "" : "s"} and gets{" "}
             <b>{fmt(innerAvg, 2)}</b>. {cur.salary} {">"} {fmt(innerAvg, 2)} is <b>{String(cur.salary > innerAvg).toUpperCase()}</b>
             {innerRows.length === 1 ? ". A department of one can never beat its own average." : "."}
           </>
@@ -247,7 +247,7 @@ export function InExistsJoin() {
     const inV = orders.reduce<TV>((acc, o) => or3(acc, cmp3(s.c.id, "=", o.cid)), false);
     why = (
       <>
-        <b>{s.c.name}</b> (id {s.c.id}) is compared to each value in ({listText}): {parts.map((p) => (p === true ? "T" : p === false ? "F" : "?")).join(" ")}. OR-ing those gives{" "}
+        <b>{s.c.name}</b> (id {s.c.id}) is compared with each value in ({listText}): {parts.map((p) => (p === true ? "T" : p === false ? "F" : "?")).join(" ")}. T is true, F is false, ? is unknown. Joined with OR, they give{" "}
         <b>{inV === null ? "UNKNOWN" : String(inV).toUpperCase()}</b> for IN
         {none ? (
           <>
@@ -256,20 +256,20 @@ export function InExistsJoin() {
         ) : (
           "."
         )}
-        {none && inV === null && " A single NULL turns every would-be FALSE into UNKNOWN, so the row is dropped."}
+        {none && inV === null && " One NULL turns FALSE into UNKNOWN, so the row is dropped."}
       </>
     );
   } else if (method === "exists") {
     why = (
       <>
-        EXISTS looks for any order with customer_id = {s.c.id}: found <b>{s.matches.length}</b>. EXISTS only ever returns TRUE or FALSE, and the NULL order never satisfies the equality, so it is simply ignored.
+        EXISTS looks for any order with customer_id = {s.c.id}. It found <b>{s.matches.length}</b>. The answer is always TRUE or FALSE. A NULL order matches nobody, so it is ignored.
       </>
     );
   } else {
     why = (
       <>
         <b>{s.c.name}</b> matches <b>{s.matches.length}</b> order{s.matches.length === 1 ? "" : "s"}.{" "}
-        {none ? "LEFT JOIN keeps a NULL-padded row when there is no match; the filter o.id IS NULL keeps just those." : s.matches.length > 1 ? "A JOIN emits one output row per match, so this customer is duplicated (add DISTINCT or use EXISTS)." : "One match, one row."}
+        {none ? "LEFT JOIN keeps a customer with no match and fills the order columns with NULL. o.id IS NULL keeps only those." : s.matches.length > 1 ? "A JOIN gives one row per match, so this customer appears twice. Add DISTINCT or use EXISTS." : s.matches.length === 0 ? "A JOIN keeps only pairs, so a customer with no match does not appear." : "One match, one row."}
       </>
     );
   }
@@ -278,8 +278,8 @@ export function InExistsJoin() {
 
   return (
     <Figure
-      title="IN vs EXISTS vs JOIN: the same question three ways"
-      caption="Toggle the NULL guest order into orders.customer_id and watch NOT IN collapse to zero rows while NOT EXISTS and the anti-join do not care. Click a customer to see its evaluation."
+      title="IN, EXISTS and JOIN: one question, three ways"
+      caption="Switch on the guest order with a NULL customer_id. NOT IN then returns no rows. NOT EXISTS and the anti-join are not affected. Click a customer to see its check."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented label="Question" options={[{ value: "has", label: "Customers with orders" }, { value: "none", label: "Customers with no orders" }]} value={question} onChange={(v) => setQuestion(v as Question)} />
@@ -310,7 +310,7 @@ export function InExistsJoin() {
       <TableFrame title="result" badge={`${resultRows.length} row${resultRows.length === 1 ? "" : "s"}`} accent={trap ? C.red : C.green}>
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 font-mono text-[12.5px]">
           {resultRows.length === 0 ? (
-            <span className="font-sans italic text-zinc-400">(0 rows){trap ? " - the NULL poisoned NOT IN" : ""}</span>
+            <span className="font-sans italic text-zinc-400">(0 rows){trap ? " - one NULL broke NOT IN" : ""}</span>
           ) : (
             resultRows.map((r, k) => (
               <span key={k} className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 ring-1 ring-emerald-200">
@@ -372,16 +372,16 @@ export function CtePipeline() {
   );
 
   const narr = [
-    "Start from the raw employees table. A CTE is just a name for a query result, defined before the main query.",
-    "dept_avg is evaluated first: one row per department with its average salary. Nothing outside the CTE chain can see it.",
-    "above_avg reads dept_avg like a table, joins it back to employees and keeps people above their department's average. Note: no correlated subquery needed.",
-    "The final SELECT reads above_avg only. Each stage is small enough to debug on its own: change the last line to SELECT * FROM above_avg to inspect it.",
+    "Start with the employees table. A CTE is a name for a query result, written before the main query.",
+    "Step 1, dept_avg: one row per department, with its average salary. Only this statement can use the name.",
+    "Step 2, above_avg: reads dept_avg like a table and joins it to employees. It keeps people above their department's average. No correlated subquery is needed.",
+    "The final query reads only above_avg. You can check each step alone: put SELECT * FROM above_avg in place of the last lines.",
   ];
 
   return (
     <Figure
-      title="A WITH query as a pipeline of named tables"
-      caption="Click a stage (or press play) and the matching lines of the query light up. Earlier stages stay on screen, dimmed, as the inputs of later ones."
+      title="A WITH query: named tables, one after another"
+      caption="Click a stage or press play, and its lines light up. Earlier stages stay on screen, faded, because later ones use them."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap gap-1.5">
@@ -482,7 +482,7 @@ function OrgRun({ startId, cycle }: { startId: number; cycle: boolean }) {
       </div>
       <Sql lines={REC_SQL.map((l) => l.replace(":start", String(startId)))} hot={(l) => (cur.iter === 0 ? l >= 1 && l <= 2 : l >= 3 && l <= 5)} />
       <Readouts cols={3}>
-        <Readout label="Iteration" value={cur.iter === 0 ? "anchor" : String(cur.iter)} color={C.violet} />
+        <Readout label="Round" value={cur.iter === 0 ? "anchor" : String(cur.iter)} color={C.violet} />
         <Readout label="New rows this round" value={String(cur.fresh.length)} color={cur.fresh.length ? C.green : C.red} />
         <Readout label="org so far" value={String(cur.all.length)} color={C.blue} />
       </Readouts>
@@ -490,25 +490,25 @@ function OrgRun({ startId, cycle }: { startId: number; cycle: boolean }) {
         <SqlTable
           cols={[{ key: "id", align: "right" }, { key: "name" }, { key: "lvl", align: "right" }]}
           rows={cur.input}
-          title="working table (previous round)"
+          title="previous round only"
           empty={cur.iter === 0 ? "(nothing yet: anchor runs first)" : "(0 rows)"}
           accent={C.orange}
           dense
         />
-        <SqlTable cols={cols} rows={cur.all} title="org (accumulated result)" accent={C.green} dense state={(r) => (isNew(r) ? "new" : "keep")} />
+        <SqlTable cols={cols} rows={cur.all} title="org (all rows so far)" accent={C.green} dense state={(r) => (isNew(r) ? "new" : "keep")} />
       </div>
       <Narration>
         {cur.iter === 0 ? (
-          <>The anchor member runs once: <b>{startName}</b> enters org at level 0. It also becomes the first working table.</>
+          <>The anchor runs once. <b>{startName}</b> goes into org at level 0. That row is also what the next round reads.</>
         ) : cur.end === "empty" ? (
-          <>Join employees to the working table on e.mgr = o.id: <b>no rows</b> come back, so the recursion stops. UNION ALL of everything produced is the final result.</>
+          <>Look for people whose mgr is in the previous round: <b>no rows</b> come back, so it stops. All the rows stacked together are the result.</>
         ) : cur.end === "cap" ? (
           <>
-            The data contains a <b>cycle</b> (Ava reports to Jo), so every round finds more rows and the query would never end. Our demo stops at depth {MAX_DEPTH}; in a real database add a depth guard (WHERE lvl {"<"} 10), track the visited path, or use UNION with a cycle-safe key.
+            The data has a <b>cycle</b>, a loop: Ava reports to Jo. So every round finds more rows, without end. This demo stops at level {MAX_DEPTH}. In a real database, add a depth limit (o.lvl {"<"} 10) or skip people already visited.
           </>
         ) : (
           <>
-            Join employees to the {cur.input.length} working-table row{cur.input.length === 1 ? "" : "s"} on e.mgr = o.id: <b>{cur.fresh.length}</b> new employee{cur.fresh.length === 1 ? "" : "s"} at level {cur.iter} ({cur.fresh.map((r) => r.name).join(", ")}). They become the next working table.
+            Look for people whose mgr is in the previous round ({cur.input.length} row{cur.input.length === 1 ? "" : "s"}). Found <b>{cur.fresh.length}</b> at level {cur.iter}: {cur.fresh.map((r) => r.name).join(", ")}. The next round reads only these.
           </>
         )}
       </Narration>
@@ -521,12 +521,12 @@ export function RecursiveOrg() {
   const [cycle, setCycle] = useState(false);
   return (
     <Figure
-      title="Recursive CTE: walking an org chart one level per iteration"
-      caption="The anchor seeds the result; each iteration joins employees to only the rows produced by the previous iteration, until a round returns nothing."
+      title="Recursive CTE: one level of the company per round"
+      caption="The anchor gives the first row. Each round finds the people who report to the rows of the previous round, until a round finds nobody."
       controls={
         <div className="flex flex-wrap items-center gap-3">
-          <Segmented label="Anchor" options={[{ value: "1", label: "Ava (CEO)" }, { value: "2", label: "Ben (Eng head)" }, { value: "5", label: "Eli (Sales head)" }]} value={String(startId)} onChange={(v) => setStartId(Number(v))} />
-          <Toggle label="Corrupt data: Ava reports to Jo (cycle)" checked={cycle} onChange={setCycle} />
+          <Segmented label="Start from" options={[{ value: "1", label: "Ava (CEO)" }, { value: "2", label: "Ben (Eng head)" }, { value: "5", label: "Eli (Sales head)" }]} value={String(startId)} onChange={(v) => setStartId(Number(v))} />
+          <Toggle label="Bad data: Ava reports to Jo (a cycle)" checked={cycle} onChange={setCycle} />
         </div>
       }
     >

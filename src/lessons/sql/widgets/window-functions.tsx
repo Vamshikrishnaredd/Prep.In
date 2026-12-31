@@ -139,7 +139,7 @@ const fmtN = (v: number | null) => (v === null ? "NULL" : Number.isInteger(v) ? 
 const EMPTY: ReadonlySet<number> = new Set<number>();
 
 function aggText(fn: Fn, vals: number[], value: number | null): string {
-  if (vals.length === 0) return fn === "COUNT" ? "COUNT = 0" : `${fn} of an empty frame = NULL`;
+  if (vals.length === 0) return fn === "COUNT" ? "COUNT = 0" : `${fn} of no rows = NULL`;
   if (fn === "SUM") return `SUM = ${vals.join(" + ")} = ${fmtN(value)}`;
   if (fn === "AVG") return `AVG = (${vals.join(" + ")}) / ${vals.length} = ${fmtN(value)}`;
   if (fn === "COUNT") return `COUNT = ${vals.length} rows in the frame`;
@@ -373,12 +373,12 @@ export function GroupVsWindow() {
 
   return (
     <Figure
-      title="Collapse or keep: GROUP BY vs OVER (PARTITION BY)"
-      caption="Click a department on either side to link the two views."
+      title="Squash or keep: GROUP BY vs OVER"
+      caption="Click a department on either side. Its rows light up on both."
       controls={
         <ControlGrid cols={2}>
           <Segmented
-            label="Aggregate"
+            label="Function"
             size="sm"
             value={agg}
             options={[
@@ -389,7 +389,7 @@ export function GroupVsWindow() {
             ]}
             onChange={(v) => setAgg(v as AggFn)}
           />
-          <Toggle label="Also SELECT rep in the GROUP BY query" checked={showRep} onChange={setShowRep} />
+          <Toggle label="Also ask for rep in the GROUP BY query" checked={showRep} onChange={setShowRep} />
         </ControlGrid>
       }
     >
@@ -404,7 +404,7 @@ export function GroupVsWindow() {
           {showRep ? (
             <ErrorBox
               message={'column "sales.rep" must appear in the GROUP BY clause or be used in an aggregate function'}
-              hint="the per-person detail is gone once rows are folded. Use a window function to keep it."
+              hint="one line per department has no room for one name. A window function keeps the names."
             />
           ) : (
             <div className="overflow-hidden rounded-lg border" style={{ borderColor: "#cbd5e1" }}>
@@ -469,10 +469,10 @@ export function GroupVsWindow() {
         </div>
       </div>
       <Readouts cols={3}>
-        <Readout label="GROUP BY output" value="3 rows" sub="one per dept" color={C.orange} />
-        <Readout label="Window output" value="10 rows" sub="every input row kept" color={C.blue} />
+        <Readout label="GROUP BY output" value="3 rows" sub="one per department" color={C.orange} />
+        <Readout label="Window output" value="10 rows" sub="every row stays" color={C.blue} />
         <Readout
-          label={focusGroup ? `${focusGroup.dept} ${agg}` : "Pick a dept"}
+          label={focusGroup ? `${focusGroup.dept} ${agg}` : "Pick a department"}
           value={focusGroup ? fmtN(focusGroup.value) : "-"}
           sub={focusGroup ? `same number on all ${focusGroup.n} of its rows` : "click a row"}
         />
@@ -496,21 +496,21 @@ const FN_OPTIONS: { value: Fn; label: string }[] = [
 ];
 
 function explainRow(fn: Fn, it: Item, o: Out, items: Item[], offset: number, hasOrder: boolean): string {
-  if (fn === "ROW_NUMBER") return `Position ${it.pos + 1} of ${it.size} in this partition after sorting, so ROW_NUMBER = ${o.value}.`;
+  if (fn === "ROW_NUMBER") return `This is line ${it.pos + 1} of ${it.size} in its pile after sorting, so ROW_NUMBER = ${o.value}.`;
   if (fn === "RANK")
-    return `${it.peerStart} row(s) sort strictly ahead of this row and its ties, so RANK = ${it.peerStart} + 1 = ${o.value}.`;
+    return `${it.peerStart} row(s) are ahead of this row and its ties, so RANK = ${it.peerStart} + 1 = ${o.value}.`;
   if (fn === "DENSE_RANK")
-    return `${(o.value ?? 1) - 1} distinct ORDER BY value(s) come before this one, so DENSE_RANK = ${o.value}.`;
+    return `${(o.value ?? 1) - 1} different value(s) are ahead of this one, so DENSE_RANK = ${o.value}.`;
   if (fn === "LAG" || fn === "LEAD") {
     const dir = fn === "LAG" ? "back" : "ahead";
-    if (o.value === null) return `There is no row ${offset} step(s) ${dir} inside this partition, so ${fn} returns NULL.`;
+    if (o.value === null) return `There is no row ${offset} step(s) ${dir} in this pile, so ${fn} gives NULL (blank).`;
     const src = items[o.refs[0]].row;
-    return `${fn} reads amount from ${src.rep}, ${offset} row(s) ${dir} in the sorted partition: ${o.value}.`;
+    return `${fn} reads the amount of ${src.rep}, ${offset} row(s) ${dir} in the sorted pile: ${o.value}.`;
   }
   const vals = o.refs.map((j) => items[j].row.amount);
   const why = hasOrder
-    ? "Default frame with ORDER BY: partition start through the last tied row."
-    : "No ORDER BY: the frame is the whole partition.";
+    ? "With ORDER BY: from the start of the pile up to this row and its ties."
+    : "No ORDER BY: it looks at the whole pile.";
   return `${why} ${aggText(fn, vals, o.value)}`;
 }
 
@@ -541,10 +541,10 @@ export function WindowBuilder() {
   if (fn === "SUM" || fn === "AVG")
     note =
       order === "none"
-        ? "-- no ORDER BY: the frame is the whole partition"
+        ? "-- no ORDER BY: it looks at the whole pile"
         : "-- default frame: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW";
-  else if (fn === "LAG" || fn === "LEAD") note = "-- NULL when there is no row that far away in the partition";
-  else note = "-- ranking functions ignore the frame";
+  else if (fn === "LAG" || fn === "LEAD") note = "-- NULL when there is no row that far away in the pile";
+  else note = "-- place numbers do not use a frame";
   const sql = `SELECT rep, dept, day, amount,\n       ${call} ${over} AS result\nFROM   sales;\n${note}`;
 
   const isOffsetFn = fn === "LAG" || fn === "LEAD";
@@ -554,7 +554,7 @@ export function WindowBuilder() {
   return (
     <Figure
       title="Build a window function"
-      caption="Click any result row to see exactly which rows its window touches (highlighted)."
+      caption="Click any row. The rows it looks at light up."
       controls={
         <div className="flex flex-col gap-3">
           <Pills label="Function" options={FN_OPTIONS} value={fn} onChange={setFn} />
@@ -591,14 +591,14 @@ export function WindowBuilder() {
               onChange={(v) => setDesc(v === "DESC")}
             />
           </ControlGrid>
-          {isOffsetFn ? <Slider label="Offset" value={offset} onChange={setOffset} min={1} max={3} step={1} /> : null}
+          {isOffsetFn ? <Slider label="Steps away" value={offset} onChange={setOffset} min={1} max={3} step={1} /> : null}
         </div>
       }
     >
       <SqlText code={sql} />
       {order === "none" && fn !== "SUM" && fn !== "AVG" ? (
         <p className="text-sm" style={{ color: "#b45309" }}>
-          Without ORDER BY the row order inside a partition is arbitrary, so results here are not reproducible (some engines reject{" "}
+          Without ORDER BY the order inside a pile is not promised, so these results can change (some databases refuse{" "}
           {fn} without it). Shown in id order.
         </p>
       ) : null}
@@ -616,7 +616,7 @@ export function WindowBuilder() {
         <>
           <Readouts cols={3}>
             <Readout label="Selected row" value={selItem.row.rep} sub={`${selItem.row.dept}, day ${selItem.row.day}, amount ${selItem.row.amount}`} />
-            <Readout label="Rows it looks at" value={String(selOut.refs.length)} sub={`partition has ${selItem.size} row(s)`} color={C.orange} />
+            <Readout label="Rows it looks at" value={String(selOut.refs.length)} sub={`its pile has ${selItem.size} row(s)`} color={C.orange} />
             <Readout label="result" value={fmtN(selOut.value)} color={C.blue} />
           </Readouts>
           <p className="text-sm">{explainRow(fn, selItem, selOut, items, offset, order !== "none")}</p>
@@ -660,12 +660,12 @@ export function RankTies() {
 
   return (
     <Figure
-      title="Ties: ROW_NUMBER vs RANK vs DENSE_RANK"
-      caption={'Green cells are what "WHERE rank <= N" would keep. Shuffle the ties and watch who wins ROW_NUMBER.'}
+      title="Ties: three ways to give places"
+      caption={"Green cells are places up to N. Shuffle the ties and watch ROW_NUMBER."}
       controls={
         <ControlGrid cols={2}>
           <Toggle label="PARTITION BY dept" checked={part} onChange={setPart} />
-          <Toggle label="Add id as a tiebreaker" checked={tb} onChange={setTb} />
+          <Toggle label="Settle ties by id" checked={tb} onChange={setTb} />
           <Slider label="Keep rank <= N" value={n} onChange={setN} min={1} max={4} step={1} />
           <div className="flex items-end">
             <Button onClick={() => setSeed((s) => s + 1)} variant="secondary" size="sm" disabled={tb}>
@@ -678,14 +678,14 @@ export function RankTies() {
       <SqlText code={sql} />
       <WinTable items={items} cols={cols} part={part} order="amount" desc selected={-1} refs={EMPTY} onSelect={() => {}} />
       <Readouts cols={3}>
-        <Readout label="ROW_NUMBER <= N" value={`${kept(rn)} rows`} sub="always N per partition" />
-        <Readout label="RANK <= N" value={`${kept(rk)} rows`} sub="ties can overshoot N" color={C.orange} />
-        <Readout label="DENSE_RANK <= N" value={`${kept(dr)} rows`} sub="N distinct values" color={C.violet} />
+        <Readout label="ROW_NUMBER <= N" value={`${kept(rn)} rows`} sub="at most N per pile" />
+        <Readout label="RANK <= N" value={`${kept(rk)} rows`} sub="ties can give more than N" color={C.orange} />
+        <Readout label="DENSE_RANK <= N" value={`${kept(dr)} rows`} sub="N different amounts" color={C.violet} />
       </Readouts>
       <p className="text-sm">
         {tb
-          ? "With a unique tiebreaker the order is fully determined, so ROW_NUMBER is reproducible."
-          : "Tied rows are interchangeable to the database, so ROW_NUMBER may hand out 1, 2 to them in any order. RANK and DENSE_RANK never care."}
+          ? "With id settling ties, the order is fixed, so ROW_NUMBER is the same every time."
+          : "The database may put tied rows in any order, so ROW_NUMBER can change. RANK and DENSE_RANK do not."}
       </p>
     </Figure>
   );
@@ -713,11 +713,11 @@ function presetFrame(p: Preset, n: number): Frame {
 }
 
 const PRESETS: { value: Preset; label: string }[] = [
-  { value: "range-unb", label: "RANGE unbounded..current (default)" },
-  { value: "rows-unb", label: "ROWS unbounded..current" },
-  { value: "rows-n", label: "ROWS n preceding..current" },
-  { value: "rows-c", label: "ROWS n before..n after" },
-  { value: "whole", label: "Whole partition" },
+  { value: "range-unb", label: "RANGE: start to here (default)" },
+  { value: "rows-unb", label: "ROWS: start to here" },
+  { value: "rows-n", label: "ROWS: n before to here" },
+  { value: "rows-c", label: "ROWS: n before to n after" },
+  { value: "whole", label: "Whole pile" },
 ];
 
 export function FrameExplorer() {
@@ -746,14 +746,14 @@ export function FrameExplorer() {
 
   return (
     <Figure
-      title="Frame explorer: running totals and moving averages"
-      caption="Click a row to see its frame. Order by amount (it has ties) and flip between RANGE and ROWS."
+      title="Frames: how far does each line look?"
+      caption="Click a row to see its frame. Order by amount (it has ties) and switch between RANGE and ROWS."
       controls={
         <div className="flex flex-col gap-3">
           <Pills label="Frame" options={PRESETS} value={preset} onChange={setPreset} />
           <ControlGrid cols={4}>
             <Segmented
-              label="Aggregate"
+              label="Function"
               size="sm"
               value={agg}
               options={[
@@ -820,20 +820,20 @@ export function FrameExplorer() {
         <>
           <Readouts cols={3}>
             <Readout label="Selected row" value={selItem.row.rep} sub={`${selItem.row.dept}, ${order} = ${selItem.row[order]}`} />
-            <Readout label="Frame size" value={String(selOut.refs.length)} sub="rows aggregated" color={C.orange} />
+            <Readout label="Frame size" value={String(selOut.refs.length)} sub="rows it uses" color={C.orange} />
             <Readout label="result" value={fmtN(selOut.value)} color={C.blue} />
           </Readouts>
           <p className="text-sm">{aggText(agg, vals, selOut.value)}</p>
           {preset === "range-unb" && laterPeers > 0 ? (
             <p className="text-sm" style={{ color: "#b45309" }}>
-              RANGE works on values, not positions: {laterPeers} tied row(s) after this one share its {order} value, so they are peers and
-              are already inside the frame. Tied rows therefore get identical results.
+              RANGE goes by values, not line numbers. {laterPeers} row(s) after this one have the same {order}, so they are already
+              inside the frame. Tied rows get the same result.
             </p>
           ) : null}
           {(preset === "rows-unb" || preset === "rows-n" || preset === "rows-c") && order === "amount" && selItem.peerEnd > selItem.peerStart ? (
             <p className="text-sm" style={{ color: "#b45309" }}>
-              ROWS counts physical positions, and tied rows are in arbitrary order, so their results depend on which one happened to
-              come first. Add a unique tiebreaker to ORDER BY to make this deterministic.
+              ROWS counts lines one by one. Tied rows can come in any order, so their results depend on which came first. Add a column
+              that never repeats to ORDER BY to fix the order.
             </p>
           ) : null}
         </>

@@ -201,9 +201,9 @@ function MemoryLane({ kind, active, done }: { kind: "py" | "np"; active: number;
   if (kind === "py") {
     return (
       <div className="min-w-0">
-        <svg viewBox={`0 0 ${W} 160`} className="block h-auto w-full" role="img" aria-label="Python list: an array of pointers to float objects scattered on the heap">
+        <svg viewBox={`0 0 ${W} 160`} className="block h-auto w-full" role="img" aria-label="Python list: a row of addresses, each pointing to a number stored in a separate place">
           <text x={8} y={14} fontSize={11} fill={C.muted}>
-            list object: array of pointers (8 B each)
+            the list: one address (8 bytes) per item
           </text>
           {HEAP_SLOTS.map((h, i) => {
             const px = 8 + i * 39 + 18;
@@ -223,7 +223,7 @@ function MemoryLane({ kind, active, done }: { kind: "py" | "np"; active: number;
             );
           })}
           <text x={8} y={156} fontSize={11} fill={C.muted}>
-            heap: each float is a separate 24-byte object (refcount, type pointer, value), wherever the allocator put it
+            each number is a separate 24-byte object, somewhere else in memory
           </text>
         </svg>
       </div>
@@ -232,9 +232,9 @@ function MemoryLane({ kind, active, done }: { kind: "py" | "np"; active: number;
   const lo = Math.floor(active / 4) * 4;
   return (
     <div className="min-w-0">
-      <svg viewBox={`0 0 ${W} 74`} className="block h-auto w-full" role="img" aria-label="NumPy array: one contiguous buffer of raw doubles processed four at a time">
+      <svg viewBox={`0 0 ${W} 74`} className="block h-auto w-full" role="img" aria-label="NumPy array: raw numbers side by side, handled four at a time">
         <text x={8} y={14} fontSize={11} fill={C.muted}>
-          one contiguous buffer of raw float64 (8 B each), no per-element objects
+          raw numbers side by side (8 bytes each), no separate objects
         </text>
         {Array.from({ length: MEM_N }, (_, i) => {
           const on = !done && i >= lo && i < lo + 4;
@@ -251,7 +251,7 @@ function MemoryLane({ kind, active, done }: { kind: "py" | "np"; active: number;
           <rect x={8 + lo * 39} y={21} width={156} height={32} rx={5} fill="none" stroke={C.blue} strokeWidth={2.5} className="transition-all duration-75" />
         )}
         <text x={8} y={68} fontSize={11} fill={C.muted}>
-          SIMD: one AVX2 instruction handles 4 doubles (outlined), AVX-512 handles 8
+          one instruction can often handle 4 numbers (outlined), or even 8
         </text>
       </svg>
     </div>
@@ -298,32 +298,31 @@ export function VectorRace() {
   const winner = tPy < tNp ? "py" : "np";
 
   const story = !started
-    ? `Press Race. Both lanes process n = ${n.toLocaleString("en-US")} numbers with the same arithmetic.`
+    ? `Press Race. Both sides do the same sum on ${n.toLocaleString("en-US")} numbers.`
     : racing
       ? pNp >= 1 && pPy < 1
-        ? `NumPy finished in ${fmtTime(tNp)}. The Python loop is still walking pointers, one boxed float at a time.`
+        ? `NumPy finished in ${fmtTime(tNp)}. The Python loop is still going, one number object at a time.`
         : pPy >= 1 && pNp < 1
-          ? `Python finished first: at n = ${n}, NumPy's fixed call overhead (${fmtTime(m.npFixed)}) is bigger than the whole loop.`
+          ? `Python finished first: at n = ${n}, NumPy's starting cost (${fmtTime(m.npFixed)}) is bigger than the whole loop.`
           : "Racing…"
       : speedup >= 1
-        ? `NumPy wins by ${fmt(speedup, speedup < 10 ? 1 : 0)}×. Same math, but one compiled loop over raw doubles instead of ${n.toLocaleString("en-US")} trips through the interpreter.`
-        : `Python wins (${fmt(1 / speedup, 1)}× faster). Below roughly ${Math.round(crossover)} elements, NumPy's per-call overhead dominates.`;
+        ? `NumPy wins by ${fmt(speedup, speedup < 10 ? 1 : 0)}×. Same sum, but one fast loop over raw numbers instead of ${n.toLocaleString("en-US")} turns of a Python loop.`
+        : `Python wins (${fmt(1 / speedup, 1)}× faster). Below about ${Math.round(crossover)} numbers, NumPy's starting cost matters most.`;
 
   return (
     <Figure
       title="Race: Python loop vs NumPy"
       caption={
         <>
-          Drag n from 10 to 10 million and race. Watch the memory pictures: the loop chases a pointer to a separate heap object for every element,
-          while NumPy streams through one contiguous buffer several values per instruction. Timings come from a simple cost model calibrated to a
-          typical laptop (your machine will differ by a small factor, not the shape of the curves).
+          Drag the slider from 10 to 10 million numbers and race. The Python loop fetches each number from a separate place, while NumPy reads them side
+          by side. The times are estimates for a typical laptop, not a live measurement. Your machine will differ.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="Number of elements n"
+              label="How many numbers (n)"
               value={logN}
               min={1}
               max={7}
@@ -335,21 +334,21 @@ export function VectorRace() {
               format={(v) => Math.round(10 ** v).toLocaleString("en-US")}
             />
             <Segmented
-              label="Operation"
+              label="Job"
               value={op}
               onChange={(v) => {
                 setOp(v);
                 reset();
               }}
               options={[
-                { value: "affine", label: "x·2 + 1 (elementwise)" },
-                { value: "sumsq", label: "Σ x² (reduction)" },
+                { value: "affine", label: "x·2 + 1 (each one)" },
+                { value: "sumsq", label: "Sum of squares" },
               ]}
             />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Python loop" value={fmtTime(tPy)} color={C.orange} sub={`≈ ${m.pyPer} ns per element`} />
-            <Readout label="NumPy" value={fmtTime(tNp)} color={C.blue} sub={`${fmtTime(m.npFixed)} call + ${m.npPer} ns/elt`} />
+            <Readout label="Python loop" value={fmtTime(tPy)} color={C.orange} sub={`about ${m.pyPer} ns per number`} />
+            <Readout label="NumPy" value={fmtTime(tNp)} color={C.blue} sub={`${fmtTime(m.npFixed)} start + ${m.npPer} ns each`} />
             <Readout label="Speedup" value={speedup >= 1 ? `${fmt(speedup, speedup < 10 ? 1 : 0)}×` : `${fmt(speedup, 2)}×`} sub={speedup >= 1 ? "NumPy faster" : "Python faster"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -391,7 +390,7 @@ export function VectorRace() {
                 <div className="h-full rounded-full" style={{ width: `${L.p * 100}%`, background: L.color }} />
               </div>
               <div className="mt-1 text-[11px] text-zinc-500 tabular-nums">
-                {processed.toLocaleString("en-US")} / {n.toLocaleString("en-US")} elements
+                {processed.toLocaleString("en-US")} / {n.toLocaleString("en-US")} numbers
               </div>
               <div className="mt-2">
                 <MemoryLane kind={L.key} active={processed % MEM_N} done={done || !started} />
@@ -399,17 +398,17 @@ export function VectorRace() {
               <ul className="mt-1 grid gap-x-4 text-[12px] leading-5 text-zinc-600 sm:grid-cols-2">
                 {L.key === "py" ? (
                   <>
-                    <li>• ~9 bytecode instructions dispatched per element</li>
-                    <li>• type check + unbox every operand, at every step</li>
-                    <li>• a new float object allocated per intermediate result</li>
-                    <li>• refcount updates and a pointer chase to the heap</li>
+                    <li>• about 9 small Python instructions per number</li>
+                    <li>• checks the type and unpacks the value every time</li>
+                    <li>• makes a new object for each result</li>
+                    <li>• follows an address to find each number</li>
                   </>
                 ) : (
                   <>
-                    <li>• dtype checked once per call, then a tight C loop</li>
-                    <li>• raw doubles: no boxing, no refcounts</li>
-                    <li>• SIMD: 4–8 values per CPU instruction</li>
-                    <li>• sequential reads the prefetcher can predict</li>
+                    <li>• checks the type once, then loops in C</li>
+                    <li>• raw numbers: nothing to wrap or unwrap</li>
+                    <li>• often 4 to 8 numbers per instruction</li>
+                    <li>• reads in order, which the processor likes</li>
                   </>
                 )}
               </ul>
@@ -417,19 +416,19 @@ export function VectorRace() {
           );
         })}
         <div>
-          <div className="mb-1 text-[12px] font-medium text-zinc-600">Time vs n (log–log). The dashed line marks your n.</div>
+          <div className="mb-1 text-[12px] font-medium text-zinc-600">Time for each n. Each step on either axis is 10 times bigger. The vertical line is your n.</div>
           <Plot
             x={[1, 7]}
             y={[-1, 6]}
             height={250}
-            xLabel="n (elements)"
+            xLabel="n (numbers)"
             yLabel="time"
             xTicks={[1, 2, 3, 4, 5, 6, 7]}
             yTicks={[-1, 0, 1, 2, 3, 4, 5, 6]}
             formatX={pow10}
             formatY={(v) => TIME_TICK[Math.round(v)] ?? ""}
             margin={{ left: 64 }}
-            ariaLabel="Log-log plot of run time versus n for a Python loop and NumPy"
+            ariaLabel="Chart of running time against how many numbers, for a Python loop and NumPy"
           >
             {(s) => (
               <>
@@ -440,7 +439,7 @@ export function VectorRace() {
                 <Dot s={s} x={logN} y={Math.log10(tNp / 1000)} color={C.blue} />
                 <Dot s={s} x={Math.log10(crossover)} y={Math.log10((m.pyFixed + m.pyPer * crossover) / 1000)} r={4} color={C.ink} />
                 <Label s={s} x={Math.log10(crossover)} y={Math.log10((m.pyFixed + m.pyPer * crossover) / 1000)} dx={8} dy={16} color={C.text} size={11}>
-                  crossover ≈ {Math.round(crossover)} elements
+                  equal at about {Math.round(crossover)}
                 </Label>
               </>
             )}
@@ -449,7 +448,7 @@ export function VectorRace() {
             className="mt-1"
             items={[
               { label: "Python loop", color: C.orange },
-              { label: "NumPy (vectorized)", color: C.blue, dash: true },
+              { label: "NumPy", color: C.blue, dash: true },
             ]}
           />
         </div>
@@ -477,7 +476,7 @@ const STATUS_TEXT: Record<AxisStatus, { text: string; color: string }> = {
   both1: { text: "both 1 ✓", color: C.green },
   stretchA: { text: "stretch A", color: C.blue },
   stretchB: { text: "stretch B", color: C.orange },
-  bad: { text: "mismatch ✗", color: C.red },
+  bad: { text: "no fit ✗", color: C.red },
 };
 
 function ShapeEditor({ name, shape, color, onChange }: { name: string; shape: Shape; color: string; onChange: (s: Shape) => void }) {
@@ -485,11 +484,11 @@ function ShapeEditor({ name, shape, color, onChange }: { name: string; shape: Sh
     <div>
       <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-zinc-700">
         <span className="size-2.5 rounded-sm" style={{ background: color }} />
-        Shape of {name} <span className="text-xs font-normal text-zinc-400">(click a dim to cycle 1–4)</span>
+        Shape of {name} <span className="text-xs font-normal text-zinc-400">(tap a number to change it, 1–4)</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 font-mono text-sm">
-        <Button size="sm" variant="ghost" disabled={shape.length >= 3} onClick={() => onChange([1, ...shape])} title="Add a leading dimension">
-          + dim
+        <Button size="sm" variant="ghost" disabled={shape.length >= 3} onClick={() => onChange([1, ...shape])} title="Add a size on the left">
+          + size
         </Button>
         <span className="text-zinc-400">(</span>
         {shape.map((d, k) => (
@@ -498,15 +497,15 @@ function ShapeEditor({ name, shape, color, onChange }: { name: string; shape: Sh
             type="button"
             onClick={() => onChange(shape.map((x, j) => (j === k ? (x % 4) + 1 : x)))}
             className="rounded-md border border-zinc-300 bg-white px-2 py-0.5 font-semibold text-zinc-900 shadow-xs hover:border-indigo-400"
-            aria-label={`Dimension ${k} of ${name}: ${d}. Click to change.`}
+            aria-label={`Size ${k} of ${name}: ${d}. Click to change.`}
           >
             {d}
           </button>
         ))}
         {shape.length === 1 && <span className="text-zinc-400">,</span>}
         <span className="text-zinc-400">)</span>
-        <Button size="sm" variant="ghost" disabled={shape.length === 0} onClick={() => onChange(shape.slice(1))} title="Remove the leading dimension">
-          − dim
+        <Button size="sm" variant="ghost" disabled={shape.length === 0} onClick={() => onChange(shape.slice(1))} title="Remove the left size">
+          − size
         </Button>
       </div>
     </div>
@@ -541,23 +540,23 @@ export function BroadcastAligner() {
   if (step === 0) {
     story = (
       <>
-        <strong>Step 1, align right.</strong> Write the shapes right-aligned and pad the shorter one with 1s on the left (shown as ·). Then compare
-        column by column: each pair must be <em>equal</em>, or one of them must be <em>1</em>.
+        <strong>Step 1, line up on the right.</strong> A missing size on the left counts as 1 (shown as ·). Then compare column by column: each pair
+        must be <em>equal</em>, or one of them must be <em>1</em>.
       </>
     );
   } else if (!bc.ok) {
     const badAxes = bc.axes.map((x, k) => (x.status === "bad" ? k - bc.nd : null)).filter((x) => x !== null);
     story = (
       <>
-        <strong>Mismatch on axis {badAxes.join(", ")}.</strong> Neither size is 1, so NumPy can&apos;t stretch either side and refuses. Fix it by
-        reshaping, e.g. adding a length-1 axis with <code>[:, None]</code> so the sizes line up where you mean them to.
+        <strong>No fit on axis {badAxes.join(", ")}.</strong> The sizes differ and neither is 1, so NumPy stops with an error. To fix it, change a
+        shape so the sizes line up as you mean. For example, <code>[:, None]</code> stands a row up as a column.
       </>
     );
   } else if (step === 1) {
     story = (
       <>
-        <strong>Step 2, stretch.</strong> Every size-1 (or missing) axis is repeated to match: faded dashed cells are <em>virtual copies</em>. No
-        memory is copied; NumPy just uses a stride of 0 on that axis. Result shape: <code>{pyShape(bc.out)}</code>.
+        <strong>Step 2, stretch.</strong> Every size of 1 (or missing size) is used again to match. Faded dashed boxes are values <em>read again</em>,
+        not real copies. Result shape: <code>{pyShape(bc.out)}</code>.
       </>
     );
   } else if (curIdx) {
@@ -571,12 +570,12 @@ export function BroadcastAligner() {
       <>
         <strong>out{fmtIdx(curIdx)}</strong> = A{fmtIdx(ia)} + B{fmtIdx(ib)} = {va} + {vb} = <strong>{va + vb}</strong>.{" "}
         {virtA && virtB
-          ? "Both values come from virtual copies: on every stretched axis the index is pinned to 0."
+          ? "Both values are faded boxes: NumPy reads an earlier value again."
           : virtA
-            ? "A's value comes from a virtual copy: on its stretched axes the index is pinned to 0."
+            ? "A's value is a faded box: NumPy reads an earlier value again."
             : virtB
-              ? "B's value comes from a virtual copy: on its stretched axes the index is pinned to 0."
-              : "Both values are read from real memory here."}
+              ? "B's value is a faded box: NumPy reads an earlier value again."
+              : "Both values are real, stored numbers here."}
       </>
     );
   }
@@ -600,11 +599,11 @@ export function BroadcastAligner() {
 
   return (
     <Figure
-      title="Broadcasting shape aligner"
+      title="Do these two shapes fit?"
       caption={
         <>
-          Pick a preset or edit the shapes (click a dimension to cycle it). A&apos;s values are multiples of 10 and B&apos;s are 1, 2, 3, … so every result
-          cell tells you which two elements were added: 23 = 20 from A + 3 from B. Step through to watch the result fill cell by cell.
+          Pick a pair of shapes, or tap a size to change it. A holds 10, 20, 30, … and B holds 1, 2, 3, … So 23 means 20 from A plus 3 from B. Step
+          through to watch the result fill box by box.
         </>
       }
       controls={
@@ -630,7 +629,7 @@ export function BroadcastAligner() {
             <ShapeEditor name="A" shape={a} color={C.blue} onChange={(s) => load(s, b)} />
             <ShapeEditor name="B" shape={b} color={C.orange} onChange={(s) => load(a, s)} />
           </ControlGrid>
-          <StepControls stepper={st} label={step === 0 ? "Align" : step === 1 ? (bc.ok ? "Stretch" : "Error") : `Compute cell ${cur + 1} of ${N}`} />
+          <StepControls stepper={st} label={step === 0 ? "Line up" : step === 1 ? (bc.ok ? "Stretch" : "Error") : `Add box ${cur + 1} of ${N}`} />
         </div>
       }
     >
@@ -691,7 +690,7 @@ export function BroadcastAligner() {
             </tr>
           </tbody>
         </table>
-        {bc.nd === 0 && <p className="mt-2 text-center text-xs text-zinc-500">Both operands are scalars: the result is a scalar too.</p>}
+        {bc.nd === 0 && <p className="mt-2 text-center text-xs text-zinc-500">Both are single numbers, so the result is one number too.</p>}
       </div>
 
       {bc.ok || step === 0 ? (
@@ -803,7 +802,7 @@ export function ShapeQuiz() {
   return (
     <Figure
       title="Game: predict the shape"
-      caption="Read both shapes right to left, column by column, before you click. Interviewers love asking for the output shape of a broadcast before any code runs."
+      caption="Compare the two shapes from right to left before you click. np.ones makes an array full of 1s with the shape you give."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Readouts cols={3}>
@@ -844,7 +843,7 @@ export function ShapeQuiz() {
         <div className="pi-pop mt-3">
           <Narration>
             {picked === round.answer ? "Correct. " : "Not quite. "}
-            Right-aligned:{" "}
+            Lined up on the right:{" "}
             {bc.axes.map((x, k) => (
               <span key={k} className="mr-2 inline-block font-mono text-[13px]">
                 {x.a ?? "·"}/{x.b ?? "·"}→<span style={{ color: STATUS_TEXT[x.status].color }}>{x.out ?? "✗"}</span>
@@ -856,7 +855,7 @@ export function ShapeQuiz() {
               </>
             ) : (
               <>
-                : a pair of unequal sizes with neither equal to 1, so NumPy raises <code>ValueError</code>.
+                : two sizes differ and neither is 1, so NumPy raises <code>ValueError</code>.
               </>
             )}
           </Narration>
@@ -986,12 +985,12 @@ export function AxisCollapser() {
 
   return (
     <Figure
-      title="axis= collapser"
+      title="Which way does axis= squeeze?"
       caption={
         <>
-          Cells with the same color end up in the same output cell. The rule that never fails: <strong>the axis you pass is the axis that
-          disappears</strong>. <code>axis=0</code> on a 2-D array runs <em>down</em> the rows and leaves one value per column. Toggle keepdims to
-          keep the reduced axis as length 1, then check whether <code>x − result</code> still broadcasts.
+          Boxes of the same colour end up in the same result box. The rule: <strong>the axis you name is the axis that disappears</strong>.{" "}
+          <code>axis=0</code> on a table adds <em>down</em> the rows and leaves one value per column. Switch keepdims on to keep that axis as size 1,
+          then check whether <code>x − result</code> still works.
         </>
       }
       controls={
@@ -1007,7 +1006,7 @@ export function AxisCollapser() {
               ]}
             />
             <Segmented
-              label="Reduction"
+              label="Job"
               value={agg}
               onChange={(v) => resetTo(() => setAgg(v))}
               options={[
@@ -1032,7 +1031,7 @@ export function AxisCollapser() {
             <Toggle label="keepdims=True" checked={keep} onChange={setKeep} />
             <div className="flex-1" />
             <Button variant="primary" onClick={() => setCollapsed(!collapsed)}>
-              {collapsed ? "Spread back out" : "Collapse!"}
+              {collapsed ? "Spread back out" : "Collapse"}
             </Button>
           </div>
           <Readouts cols={3}>
@@ -1040,7 +1039,7 @@ export function AxisCollapser() {
             <Readout label="result shape" value={pyShape(axEff === null && !keep ? [] : outShape)} color={C.aqua} />
             <Readout
               label="x − result"
-              value={useIt.ok ? "broadcasts ✓" : "ValueError ✗"}
+              value={useIt.ok ? "fits ✓" : "ValueError ✗"}
               sub={useIt.ok ? `${pyShape(shape)} − ${pyShape(axEff === null && !keep ? [] : outShape)}` : `${pyShape(shape)} vs ${pyShape(outShape)}`}
             />
           </Readouts>
@@ -1071,8 +1070,8 @@ export function AxisCollapser() {
         </span>{" "}
         → <span className="font-mono font-semibold">{pyShape(axEff === null && !keep ? [] : outShape)}</span>.{" "}
         {axEff === null
-          ? `axis=None reduces over every axis: all ${prod(shape)} numbers become one.`
-          : `Each output combines the ${prod(shape) / prod(outShapeNoKeep)} values that differ only in their axis-${axEff} index.`}{" "}
+          ? `No axis named: all ${prod(shape)} numbers become one.`
+          : `Each result box combines ${prod(shape) / prod(outShapeNoKeep)} values that lie along axis ${axEff}.`}{" "}
         {collapsed && (
           <>
             Result: <code>{printed}</code>
@@ -1136,7 +1135,7 @@ export function AxisCollapser() {
           })}
         </div>
       </div>
-      {!validAxis && <p className="mt-2 text-xs text-rose-600">axis 2 doesn&apos;t exist for a 2-D array (numpy.exceptions.AxisError).</p>}
+      {!validAxis && <p className="mt-2 text-xs text-rose-600">A 2-D array has no axis 2. NumPy would raise an AxisError.</p>}
     </Figure>
   );
 }
@@ -1159,15 +1158,15 @@ type VPreset = {
 };
 
 const VPRESETS: VPreset[] = [
-  { id: "slice", code: "b = a[2:6]", kind: "view", shape: [4], offset: 2, strides: [1], why: "Basic slicing returns a view: same buffer, new offset (16 bytes in) and the same stride." },
-  { id: "step", code: "b = a[::3]", kind: "view", shape: [4], offset: 0, strides: [3], why: "A step is still basic slicing: the view just uses a bigger stride (24 bytes), skipping elements in place." },
-  { id: "reshape", code: "b = a.reshape(3, 4)", kind: "view", shape: [3, 4], offset: 0, strides: [4, 1], why: "reshape on a contiguous array is a view: only the shape and strides (32, 8) change, the bytes don't move." },
-  { id: "T", code: "b = a.reshape(3, 4).T", kind: "view", shape: [4, 3], offset: 0, strides: [1, 4], why: "Transpose swaps the strides to (8, 32). Still a view, but no longer C-contiguous (rows aren't adjacent in memory)." },
-  { id: "col", code: "b = a.reshape(3, 4)[:, 1]", kind: "view", shape: [3], offset: 1, strides: [4], why: "A column of a 2-D array is a strided view (stride 32 bytes)." },
-  { id: "fancy", code: "b = a[[1, 3, 5]]", kind: "copy", shape: [3], indices: [1, 3, 5], why: "Fancy (integer-array) indexing can pick any elements in any order, which no single stride can describe, so NumPy copies." },
-  { id: "mask", code: "b = a[a > 7]", kind: "copy", shape: [4], indices: [8, 9, 10, 11], why: "Boolean indexing always copies, even when the selected elements happen to be adjacent." },
-  { id: "copy", code: "b = a[2:6].copy()", kind: "copy", shape: [4], indices: [2, 3, 4, 5], why: ".copy() forces a new buffer. Do this when you need a slice that outlives or must not alias the original." },
-  { id: "set", code: "a[a > 7] = 0", kind: "setitem", shape: [4], indices: [8, 9, 10, 11], why: "On the left of =, fancy and boolean indexing write straight into a (this calls __setitem__). Only reading through them makes a copy." },
+  { id: "slice", code: "b = a[2:6]", kind: "view", shape: [4], offset: 2, strides: [1], why: "A slice is a view: the same numbers, starting 16 bytes in, with the same step." },
+  { id: "step", code: "b = a[::3]", kind: "view", shape: [4], offset: 0, strides: [3], why: "A slice with a step is still a view. It moves 24 bytes each time, so it skips numbers." },
+  { id: "reshape", code: "b = a.reshape(3, 4)", kind: "view", shape: [3, 4], offset: 0, strides: [4, 1], why: "Here reshape is a view: only the shape and the steps (32, 8 bytes) change. No number moves." },
+  { id: "T", code: "b = a.reshape(3, 4).T", kind: "view", shape: [4, 3], offset: 0, strides: [1, 4], why: ".T turns rows into columns by swapping the steps to (8, 32). Still a view, but a row's numbers are no longer side by side." },
+  { id: "col", code: "b = a.reshape(3, 4)[:, 1]", kind: "view", shape: [3], offset: 1, strides: [4], why: "One column of a table is a view that moves 32 bytes each time." },
+  { id: "fancy", code: "b = a[[1, 3, 5]]", kind: "copy", shape: [3], indices: [1, 3, 5], why: "A list of positions can be in any order. One fixed step cannot describe that, so NumPy copies." },
+  { id: "mask", code: "b = a[a > 7]", kind: "copy", shape: [4], indices: [8, 9, 10, 11], why: "A True/False mask gives a copy, even when the chosen numbers sit next to each other." },
+  { id: "copy", code: "b = a[2:6].copy()", kind: "copy", shape: [4], indices: [2, 3, 4, 5], why: ".copy() makes new numbers. Use it when changing the piece must not change the original." },
+  { id: "set", code: "a[a > 7] = 0", kind: "setitem", shape: [4], indices: [8, 9, 10, 11], why: "On the left of =, a mask or a list of positions writes straight into a. Only reading through it makes a copy." },
 ];
 
 const A_N = 12;
@@ -1230,27 +1229,27 @@ export function ViewsVsCopies() {
   const contiguous = view ? (p.strides ?? []).every((s, d) => s === prod(p.shape.slice(d + 1))) : true;
 
   let story: ReactNode = p.why;
-  if (mut && p.kind === "setitem") story = <>Ran <code>{p.code}</code>: the four selected elements of <code>a</code> were overwritten in place.</>;
+  if (mut && p.kind === "setitem") story = <>Ran <code>{p.code}</code>: the four chosen numbers of <code>a</code> were overwritten.</>;
   else if (mut && view)
     story = (
       <>
-        You wrote through <code>b</code> and <strong>a changed too</strong> (orange cells): they are two windows onto the same bytes.
+        You wrote through <code>b</code> and <strong>a changed too</strong> (orange boxes): they are two windows onto the same numbers.
       </>
     );
   else if (mut && !view)
     story = (
       <>
-        Only <code>b</code> changed. It owns a separate buffer, so <code>a</code> is untouched.
+        Only <code>b</code> changed. It has its own numbers, so <code>a</code> is untouched.
       </>
     );
 
   return (
     <Figure
-      title="Views vs copies: who owns the bytes?"
+      title="View or copy: whose numbers are these?"
       caption={
         <>
-          Top row: the 96-byte buffer of <code>a = np.arange(12.0)</code> (float64, byte offsets below). Lines show which bytes each element of{" "}
-          <code>b</code> reads. Pick an expression, then mutate <code>b</code> and see whether <code>a</code> changes.
+          Top row: the numbers of <code>a = np.arange(12.0)</code> in memory, 8 bytes each. Lines show where each value of <code>b</code> comes from.
+          Pick an expression, change <code>b</code>, and see whether <code>a</code> changes. A “stride” is the step in bytes to the next value.
         </>
       }
       controls={
@@ -1296,16 +1295,16 @@ export function ViewsVsCopies() {
               <Readout label="np.shares_memory(a, b)" value={view ? "True" : "False"} color={view ? C.blue : C.orange} />
               <Readout label="b.base is a" value={view ? "True" : "False"} />
               <Readout label="b.flags.owndata" value={view ? "False" : "True"} />
-              <Readout label="b.strides (bytes)" value={byteStrides} sub={contiguous ? "C-contiguous" : "not contiguous"} />
+              <Readout label="b.strides (bytes)" value={byteStrides} sub={contiguous ? "side by side" : "not side by side"} />
             </Readouts>
           )}
         </div>
       }
     >
       <Narration>{story}</Narration>
-      <svg viewBox={`0 0 640 ${H}`} className="mt-3 block h-auto w-full" role="img" aria-label="Memory buffer of a and the elements of b pointing into it">
+      <svg viewBox={`0 0 640 ${H}`} className="mt-3 block h-auto w-full" role="img" aria-label="The numbers of a in memory, and the values of b pointing to them">
         <text x={A_X0} y={22} fontSize={12} fontWeight={600} fill={C.blue}>
-          a&apos;s buffer
+          a&apos;s memory
         </text>
         {aVals.map((v, i) => {
           const hot = touchedA.has(i);
@@ -1352,7 +1351,7 @@ export function ViewsVsCopies() {
               );
             })}
             <text x={bX0} y={bY0 - 10} fontSize={12} fontWeight={600} fill={view ? C.blue : C.orange}>
-              {view ? "b: a view (no bytes of its own)" : "b: a copy in its own new buffer"}
+              {view ? "b: a view (no numbers of its own)" : "b: a copy with its own numbers"}
             </text>
             {Array.from({ length: nb }, (_, k) => {
               const { x, y } = bPos(k);
@@ -1379,7 +1378,7 @@ export function ViewsVsCopies() {
             })}
             <text x={bX0} y={bY0 + bRows * BP + 16} fontSize={11} fill={C.muted}>
               {view
-                ? `b${twoD ? "[i, j]" : "[i]"} lives at byte ${(p.offset ?? 0) * 8} + ${twoD ? `i×${(p.strides ?? [])[0] * 8} + j×${(p.strides ?? [])[1] * 8}` : `i×${(p.strides ?? [])[0] * 8}`} of a's buffer`
+                ? `b${twoD ? "[i, j]" : "[i]"} lives at byte ${(p.offset ?? 0) * 8} + ${twoD ? `i×${(p.strides ?? [])[0] * 8} + j×${(p.strides ?? [])[1] * 8}` : `i×${(p.strides ?? [])[0] * 8}`} of a's memory`
                 : `values copied once at creation; ${nb * 8} new bytes`}
             </text>
           </>

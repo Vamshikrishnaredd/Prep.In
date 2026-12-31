@@ -133,25 +133,25 @@ const TAG_COLOR = { both: C.green, left_only: C.blue, right_only: C.orange } as 
 const HOW_TEXT: Record<How, ReactNode> = {
   inner: (
     <>
-      <strong>inner</strong>: only keys present in both tables. Cai and Dev (no orders) and order 104 (customer 5 doesn&apos;t exist) silently
-      disappear. Row order follows the left table.
+      <strong>inner</strong>: keeps only keys that are in both tables. Cai and Dev (no orders) and order 104 (there is no customer 5) disappear
+      without any warning. Rows stay in the left table&apos;s order.
     </>
   ),
   left: (
     <>
-      <strong>left</strong>: every customer survives. Customers without orders get NaN in the order columns, which also turns those integer columns
-      into floats (102 → 102.0).
+      <strong>left</strong>: every customer stays. Customers without orders get NaN (a blank) in the order columns. Those columns then turn from
+      whole numbers into decimals (102 → 102.0).
     </>
   ),
   right: (
     <>
-      <strong>right</strong>: every order survives, in the right table&apos;s order. Order 104 has no customer, so <code>name</code> is NaN.
+      <strong>right</strong>: every order stays, in the right table&apos;s order. Order 104 has no customer, so <code>name</code> is NaN.
     </>
   ),
   outer: (
     <>
-      <strong>outer</strong>: the union of keys, with NaN wherever a side is missing. Keys come out sorted. Ben has two orders, so he appears twice in
-      every join type: that&apos;s one-to-many, not a bug.
+      <strong>outer</strong>: keeps every key from both tables, with NaN where one side has nothing. Keys come out sorted. Ben has two orders, so Ben
+      appears twice in every join type. That is one-to-many, not a bug.
     </>
   ),
 };
@@ -182,12 +182,11 @@ export function JoinVisualizer() {
 
   return (
     <Figure
-      title="Join visualizer"
+      title="Which rows survive a join?"
       caption={
         <>
-          Lines connect rows whose <code>cust_id</code> matches. Switch the join type and watch which unmatched rows survive (faded rows are dropped)
-          and where NaN appears. <code>indicator=True</code> adds a <code>_merge</code> column telling you where each row came from: the fastest way
-          to audit a join.
+          Lines join rows with the same <code>cust_id</code>. Change the join type. Faded rows are dropped, and NaN marks a blank.{" "}
+          <code>indicator=True</code> adds a <code>_merge</code> column that says where each row came from. It is a quick way to check a join.
         </>
       }
       controls={
@@ -329,11 +328,11 @@ export function ManyToManyBlowup() {
 
   return (
     <Figure
-      title="Many-to-many blowup counter"
+      title="How repeated keys multiply rows"
       caption={
         <>
-          For each key, the join emits every (left row, right row) pair: a little grid of nL × nR dots. Drag the duplicate counts for key{" "}
-          <code>a</code> and watch the output grow multiplicatively. Then pick a <code>validate=</code> contract to see which one would have caught it.
+          For each key, every left row meets every right row. Each dot is one result row. Drag the two counts for key <code>a</code> and watch
+          the dots multiply. Then pick a <code>validate=</code> rule to see which one stops the join. nL(k) means left rows with key k.
         </>
       }
       controls={
@@ -353,7 +352,7 @@ export function ManyToManyBlowup() {
             <Readout label="left rows" value={nL} color={C.blue} />
             <Readout label="right rows" value={nR} color={C.orange} />
             <Readout label="inner-join rows" value={nOut} sub="Σ nL(k) × nR(k)" />
-            <Readout label="growth vs larger input" value={`${fmt(nOut / Math.max(nL, nR), 2)}×`} />
+            <Readout label="result ÷ larger input" value={`${fmt(nOut / Math.max(nL, nR), 2)}×`} />
           </Readouts>
         </div>
       }
@@ -364,7 +363,7 @@ export function ManyToManyBlowup() {
         </Console>
       ) : (
         <Console prompt={`left.merge(right, on="k"${val === "none" ? "" : `, validate="${val}"`})`}>
-          {`# ${nOut} rows${val === "none" ? "  (no check: duplicates pass silently)" : "  (contract satisfied)"}`}
+          {`# ${nOut} rows${val === "none" ? "  (no check: repeats pass without a warning)" : "  (rule passed)"}`}
         </Console>
       )}
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -409,7 +408,7 @@ export function ManyToManyBlowup() {
         })}
       </div>
       <div className="mt-5 rounded-xl border border-zinc-200 p-4">
-        <div className="text-[13px] font-semibold text-zinc-900">Scale it up: joining orders to events on user_id</div>
+        <div className="text-[13px] font-semibold text-zinc-900">Now with big tables: join orders to events on user_id</div>
         <ControlGrid cols={3} className="mt-3">
           <Slider label="users" value={users} min={2} max={6} step={0.5} onChange={setUsers} format={(v) => Math.round(10 ** v).toLocaleString("en-US")} />
           <Slider label="orders per user" value={perL} min={1} max={50} step={1} onChange={setPerL} />
@@ -423,8 +422,8 @@ export function ManyToManyBlowup() {
           </Readouts>
         </div>
         <p className="mt-2 text-[12.5px] text-zinc-500">
-          Neither input is big, but the join is (rows per user multiply). The fix is almost always to aggregate one side to one row per key first, or
-          to join on a finer key (user_id + session_id).
+          The result can be far bigger than both inputs, because the counts per user multiply. The usual fix is to first summarize one side to one
+          row per key. Or join on a more exact key (user_id + session_id).
         </p>
       </div>
     </Figure>
@@ -532,42 +531,42 @@ export function ReshapeAnimator() {
 
   const story: ReactNode = error ? (
     <>
-      Tuesday in Rome has two readings (14 and 16), so <code>pivot</code> can&apos;t decide what goes in that cell and refuses. <code>pivot</code>{" "}
-      only reshapes; <code>pivot_table</code> reshapes <em>and aggregates</em> duplicates (mean by default).
+      Tuesday in Rome has two readings (14 and 16). <code>pivot</code> cannot choose one for that cell, so it stops with an error.{" "}
+      <code>pivot</code> only reshapes. <code>pivot_table</code> reshapes <em>and combines</em> repeats (mean by default).
     </>
   ) : layout === "long" ? (
     <>
-      <strong>Long (tidy) format</strong>: one row per observation, one column per variable. Easy to filter, group and append to; what most
-      plotting and modeling libraries want.
+      <strong>Long (tidy) shape</strong>: one row per reading, one column per kind of fact. It is easy to filter, group and add to. Most charting
+      and model libraries want it.
     </>
   ) : layout === "wide" ? (
     <>
-      <strong>Wide format</strong>: one row per date, one column per city. Values moved into a grid; <code>city</code> became the column axis and{" "}
-      <code>date</code> the index. {usedTable ? "The two Tuesday/Rome readings were averaged into 15.0: the original values are gone." : ""}
-      {sc === "missing" ? " Wednesday/Rome has no reading, so its cell is NaN (and the column became float)." : ""}
+      <strong>Wide shape</strong>: one row per date, one column per city. The numbers moved into a grid. The cities are now column names, and{" "}
+      <code>date</code> is the index (the row labels). {usedTable ? "The two Tuesday/Rome readings became their mean, 15.0. The two original values no longer show." : ""}
+      {sc === "missing" ? " Wednesday/Rome has no reading, so its cell is NaN (a blank), and the column turned into decimals." : ""}
     </>
   ) : layout === "melted" ? (
     <>
-      <strong>melt</strong> unpivots column by column: all of Oslo, then all of Rome (city-major order, fresh 0..n−1 index).
-      {sc === "missing" ? " The NaN cell becomes a NaN row: melt keeps it." : ""}
+      <strong>melt</strong> goes back to long, column by column: all of Oslo, then all of Rome. Rows are numbered again from 0.
+      {sc === "missing" ? " The blank cell becomes a row with NaN: melt keeps it." : ""}
     </>
   ) : (
     <>
-      <strong>stack</strong> moves the column labels into the innermost index level, row by row (date-major), giving a Series with a MultiIndex.
+      <strong>stack</strong> moves the column names into the row labels, row by row: date by date. The result is a Series (one column) with two
+      levels of labels, called a MultiIndex.
       {sc === "missing"
-        ? " The NaN reading is dropped by the classic stack() in pandas 2.x; the new implementation (future_stack=True, the default in pandas 3.0) keeps it."
+        ? " The old stack() in pandas 2.x drops the NaN reading. The new version (future_stack=True, the default in pandas 3.0) keeps it."
         : ""}
     </>
   );
 
   return (
     <Figure
-      title="Long ↔ wide: pivot, melt, stack, unstack"
+      title="Long ↔ wide: move the numbers"
       caption={
         <>
-          Every number is a chip that physically moves when you reshape. Go long → wide with <code>pivot</code>, back with <code>melt</code> or{" "}
-          <code>stack</code>, and compare the row order each produces. Then switch to the &quot;missing&quot; and &quot;duplicate&quot; scenarios: they
-          are where reshaping questions get interesting.
+          Each number is a chip that moves when you change the shape. Go long → wide with <code>pivot</code>, and back with <code>melt</code> or{" "}
+          <code>stack</code>. Compare the row order. Then try the “missing reading” and “duplicate reading” data.
         </>
       }
       controls={
@@ -716,7 +715,7 @@ export function ReshapeAnimator() {
         className="mt-3"
         items={[
           { label: "a reading", color: C.blue, shape: "box" },
-          { label: "aggregated by pivot_table", color: C.violet, shape: "box" },
+          { label: "combined by pivot_table", color: C.violet, shape: "box" },
           { label: "NaN (no reading)", color: C.red, shape: "box" },
         ]}
       />
@@ -772,29 +771,30 @@ export function ConcatVisualizer() {
   const story =
     axis === 0 ? (
       <>
-        <strong>axis=0</strong> stacks rows and <em>aligns columns by name</em>. {join === "outer" ? "q1 has no 'returns' column, so its rows get NaN there." : "join=\"inner\" keeps only the columns both share, so 'returns' is gone."}{" "}
+        <strong>axis=0</strong> puts rows under each other and <em>matches columns by name</em>. {join === "outer" ? "q1 has no 'returns' column, so its rows get NaN there." : "join=\"inner\" keeps only the columns both tables have, so 'returns' is gone."}{" "}
         {dupIndex ? (
           <>
-            The index is now <strong>0, 1, 0</strong>: duplicated labels. <code>.loc[0]</code> would return two rows. Use <code>ignore_index=True</code>.
+            The row labels are now <strong>0, 1, 0</strong>, so 0 repeats. <code>.loc[0]</code> (pick rows by label) would give two rows. Use{" "}
+            <code>ignore_index=True</code>.
           </>
         ) : (
-          "ignore_index=True renumbers the rows 0..n−1."
+          "ignore_index=True numbers the rows again from 0."
         )}
       </>
     ) : (
       <>
-        <strong>axis=1</strong> puts frames side by side and <em>aligns rows by index label</em>, not by position.{" "}
-        {join === "outer" ? "r1 and r3 have no y, r4 has no x: NaN, and int columns become float." : "join=\"inner\" keeps only labels present in both: r2."}
+        <strong>axis=1</strong> puts tables side by side and <em>matches rows by row label</em>, not by position.{" "}
+        {join === "outer" ? "r1 and r3 have no y, and r4 has no x. They get NaN, and whole numbers turn into decimals." : "join=\"inner\" keeps only labels that both tables have: r2."}
       </>
     );
 
   return (
     <Figure
-      title="concat: stacking vs side by side"
+      title="concat: under each other, or side by side"
       caption={
         <>
-          <code>concat</code> never matches on column <em>values</em> (that&apos;s <code>merge</code>). It glues along one axis and aligns the other
-          axis by labels. Cells are tinted by the frame they came from.
+          <code>concat</code> never matches on the <em>values</em> in cells (<code>merge</code> does that). It glues tables in one direction and lines up
+          the other by labels. Cell colour shows which table a value came from.
         </>
       }
       controls={
@@ -864,7 +864,7 @@ export function ConcatVisualizer() {
         items={[
           { label: axis === 0 ? "from q1" : "from a", color: C.blue, shape: "box" },
           { label: axis === 0 ? "from q2" : "from b", color: C.orange, shape: "box" },
-          { label: "NaN (filled by alignment)", color: C.red, shape: "box" },
+          { label: "NaN (nothing to line up)", color: C.red, shape: "box" },
         ]}
       />
     </Figure>

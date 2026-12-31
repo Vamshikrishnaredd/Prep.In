@@ -81,12 +81,12 @@ CROSS JOIN orders o;          -- no ON: every pair`,
 function evText(t: JoinType, e: Ev): ReactNode {
   const u = e.l === null ? null : J_USERS[e.l];
   const o = e.r === null ? null : J_ORDERS[e.r];
-  if (t === "CROSS") return `${u?.name} is paired with order ${o?.order_id}: CROSS JOIN pairs every user with every order, matching or not.`;
-  if (u && o) return `${u.name} (id ${u.id}) matches order ${o.order_id} because o.user_id = ${o.user_id} = u.id. One output row per matching pair.`;
-  if (u && !o) return `${u.name} (id ${u.id}) has no orders. ${t} JOIN keeps every user anyway, padding the order columns with NULL.`;
+  if (t === "CROSS") return `${u?.name} is paired with order ${o?.order_id}: CROSS JOIN pairs every user with every order, match or not.`;
+  if (u && o) return `${u.name} (id ${u.id}) matches order ${o.order_id} because o.user_id = ${o.user_id} = u.id. Each matching pair gives one row.`;
+  if (u && !o) return `${u.name} (id ${u.id}) has no orders. ${t} JOIN keeps every user anyway and leaves the order cells NULL (blank).`;
   if (o && o.user_id === null)
-    return `Order ${o.order_id} has user_id NULL. NULL = 1, NULL = 2, … are all UNKNOWN, so it matches nobody. ${t} JOIN keeps it with NULL user columns.`;
-  return `Order ${o?.order_id} points at user ${o?.user_id}, who doesn't exist. ${t} JOIN keeps every order, padding the user columns with NULL.`;
+    return `Order ${o.order_id} has user_id NULL. NULL = 1, NULL = 2 and so on are all UNKNOWN (we do not know), so it matches nobody. ${t} JOIN keeps it with NULL user cells.`;
+  return `Order ${o?.order_id} names user ${o?.user_id}, who does not exist. ${t} JOIN keeps every order and leaves the user cells NULL.`;
 }
 
 const ROW_H = 30;
@@ -196,11 +196,11 @@ export function JoinExplorer() {
 
   return (
     <Figure
-      title="Join explorer: build the result row by row"
+      title="Join explorer: build the answer row by row"
       caption={
         <>
-          Faint lines connect rows whose keys match. Press Play: each step emits one output row. Amber cells are NULL padding added by outer joins.
-          Watch order 105 (user_id NULL): it never matches anything, not even in a FULL join, because NULL = x is UNKNOWN.
+          Faint lines join rows whose keys match. Press Play: each step adds one row. Amber cells are NULLs, added for rows with no partner.
+          Watch order 105 (user_id NULL): it never matches anything, even in a FULL join, because NULL = anything is UNKNOWN.
         </>
       }
       controls={
@@ -222,11 +222,11 @@ export function JoinExplorer() {
             </Button>
           </div>
           <Readouts cols={3}>
-            <Readout label="Output rows" value={`${shown.length} / ${events.length}`} />
+            <Readout label="Rows out" value={`${shown.length} / ${events.length}`} />
             <Readout label="Matched pairs" value={shown.length - padded} color={C.indigo} />
-            <Readout label="NULL-padded rows" value={padded} color={C.yellow} />
+            <Readout label="Rows with NULLs" value={padded} color={C.yellow} />
           </Readouts>
-          <StepControls stepper={st} label={st.i === 0 ? "Ready" : `Output row ${st.i} of ${events.length}`} />
+          <StepControls stepper={st} label={st.i === 0 ? "Ready" : `Row ${st.i} of ${events.length}`} />
         </div>
       }
     >
@@ -289,7 +289,7 @@ export function JoinExplorer() {
             ? evText(t, cur)
             : t === "CROSS"
               ? "CROSS JOIN has no condition: 4 users × 5 orders = 20 rows. Press Play."
-              : `Press Play to run the ${t} JOIN. Unmatched rows are greyed out in the source tables.`}
+              : `Press Play to run the ${t} JOIN. Rows that will not appear are greyed out.`}
         </Narration>
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -371,12 +371,12 @@ export function FanOutCounter() {
 
   return (
     <Figure
-      title="Fan-out: duplicate keys multiply rows"
+      title="Fan-out: repeated keys multiply rows"
       caption={
         <>
-          Each user has some orders (left) and some sessions (right). Joining on user_id pairs <em>every</em> order with <em>every</em> session of the
-          same user, so a key with L rows on one side and R on the other produces L × R rows. Add sessions and watch the &quot;revenue&quot; inflate;
-          set one user&apos;s sessions to 0 and watch their revenue vanish from an inner join.
+          Each user has some orders (left) and some sessions, or visits (right). Joining on user_id pairs <em>every</em> order with <em>every</em> session of the
+          same user. So L rows on one side and R on the other give L × R rows. Add sessions and watch the money total grow.
+          Set a user&apos;s sessions to 0 and watch their money vanish from an inner join.
         </>
       }
       controls={
@@ -402,7 +402,7 @@ export function FanOutCounter() {
           </div>
           <Readouts cols={4}>
             <Readout label="Rows in (L + R)" value={inRows} />
-            <Readout label="Rows out (Σ L×R)" value={outRows} color={outRows > inRows ? C.red : undefined} />
+            <Readout label="Rows after join" value={outRows} color={outRows > inRows ? C.red : undefined} />
             <Readout label="True revenue" value={trueRev} color={C.green} />
             <Readout
               label="SUM after join"
@@ -478,7 +478,7 @@ export function FanOutCounter() {
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <SqlView
-          title="Inflated: join first, aggregate second"
+          title="Too big: join first, add up after"
           code={`SELECT SUM(o.amount) AS revenue,
        COUNT(*)      AS sessions
 FROM orders o
@@ -486,7 +486,7 @@ ${left ? "LEFT JOIN" : "JOIN"} sessions s ON s.user_id = o.user_id;`}
           bad={[1, 2]}
         />
         <SqlView
-          title="Correct: aggregate each side, then join"
+          title="Right: add up each side, then join"
           code={`WITH o AS (SELECT user_id, SUM(amount) AS revenue
            FROM orders GROUP BY user_id),
      s AS (SELECT user_id, COUNT(*) AS sessions
@@ -528,7 +528,7 @@ LEFT JOIN orders o
   ON o.user_id = u.id;`,
     onPaid: false,
     where: null,
-    story: <>Every user appears at least once. Dee has no orders, so she gets one NULL-padded row. 5 rows.</>,
+    story: <>Every user appears at least once. Dee has no orders, so she gets one row with NULLs. 5 rows.</>,
   },
   on: {
     label: "filter in ON",
@@ -541,8 +541,8 @@ LEFT JOIN orders o
     where: null,
     story: (
       <>
-        The status test is part of the <em>matching</em> rule. Ana&apos;s refunded order and Ben&apos;s refunded order simply don&apos;t match, but the
-        LEFT JOIN still keeps every user: Ben and Dee get NULL padding. Read it as &quot;all users, with their paid orders if any&quot;.
+        The status test is part of the <em>matching</em> rule. The refunded orders of Ana and Ben do not match, but the
+        LEFT JOIN still keeps every user. Ben and Dee get NULLs. Read it as “all users, with their paid orders if any”.
       </>
     ),
   },
@@ -557,8 +557,8 @@ WHERE o.status = 'paid';`,
     where: "paid",
     story: (
       <>
-        WHERE runs <em>after</em> the join, on the padded rows. Dee&apos;s row has <code>o.status</code> = NULL, and <code>NULL = &apos;paid&apos;</code> is
-        UNKNOWN, so she is dropped, along with Ben. The LEFT JOIN has silently become an INNER JOIN. This is the classic trap.
+        WHERE runs <em>after</em> the join, on the joined rows. Dee&apos;s row has <code>o.status</code> = NULL, and <code>NULL = &apos;paid&apos;</code> is
+        UNKNOWN (we do not know), so Dee is dropped, and so is Ben. The LEFT JOIN now acts like an INNER JOIN. This is the classic trap.
       </>
     ),
   },
@@ -573,8 +573,8 @@ WHERE o.order_id IS NULL;`,
     where: "isnull",
     story: (
       <>
-        Here a WHERE on the right table is exactly what we want: keep only the padded rows, i.e. users with <strong>no</strong> orders. Test a column
-        that can&apos;t be NULL in a real match (the primary key), not a nullable one.
+        Here a WHERE on the right table is what we want: keep only the rows with NULLs, meaning users with <strong>no</strong> orders. Test a column
+        that is never NULL in a real match (the primary key, which names each row), not one that can be blank.
       </>
     ),
   },
@@ -590,8 +590,8 @@ WHERE o.order_id IS NULL;`,
     where: "isnull",
     story: (
       <>
-        Combine both: the ON filter defines what counts as a match (a paid order), and the WHERE keeps users without one. Ben (only a refund) and Dee
-        (nothing) are returned. Putting <code>status = &apos;paid&apos;</code> in WHERE instead would return no rows at all.
+        Combine both: ON says what counts as a match (a paid order), and WHERE keeps users without one. Ben (only a refund) and Dee
+        (nothing) come back. Putting <code>status = &apos;paid&apos;</code> in WHERE instead would return no rows at all.
       </>
     ),
   },
@@ -627,8 +627,8 @@ export function OnVsWhere() {
       title="ON vs WHERE in a LEFT JOIN"
       caption={
         <>
-          Left grid: the ON condition evaluated for every (user, order) pair; a user with no ✓ in their row gets a NULL-padded row. Middle: the join
-          output. Right: what survives WHERE. Compare &quot;filter in ON&quot; with &quot;filter in WHERE&quot;: same condition, different question.
+          The grid tests the ON rule for every user and order. A user with no ✓ gets one row with NULLs. Table 1 is the join
+          result, and table 2 is what survives WHERE. Compare “filter in ON” with “filter in WHERE”: same test, different answer.
         </>
       }
       controls={
@@ -638,7 +638,7 @@ export function OnVsWhere() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <SqlView code={cfg.sql} active={cfg.onPaid ? [4, 5] : [4]} bad={v === "where" ? [5] : []} good={cfg.where === "isnull" ? [cfg.onPaid ? 6 : 5] : []} title="Query" />
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-3">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">ON evaluated per pair</div>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">ON tested on each pair</div>
           <table className="border-separate border-spacing-1 font-mono text-[11.5px]">
             <thead>
               <tr>
@@ -672,7 +672,7 @@ export function OnVsWhere() {
                       {ms.some(Boolean) ? (
                         <span className="text-emerald-700">{ms.filter(Boolean).length} row(s)</span>
                       ) : (
-                        <span className="font-semibold text-amber-600">pad NULL</span>
+                        <span className="font-semibold text-amber-600">add NULLs</span>
                       )}
                     </td>
                   </tr>
@@ -731,8 +731,8 @@ FROM employees e
 JOIN employees m ON e.manager_id = m.id;`,
     story: (
       <>
-        The same table appears twice under two aliases: <code>e</code> plays &quot;employee&quot;, <code>m</code> plays &quot;manager&quot;. Each arrow is one
-        matched pair. Maya has <code>manager_id</code> NULL, so the inner join drops her: 6 rows.
+        The same table appears twice under two nicknames (aliases): <code>e</code> is the employee and <code>m</code> is the manager. Each arrow is one
+        matched pair. Maya has <code>manager_id</code> NULL, so the inner join drops Maya: 6 rows.
       </>
     ),
   },
@@ -741,7 +741,7 @@ JOIN employees m ON e.manager_id = m.id;`,
     sql: `SELECT e.name, m.name AS manager
 FROM employees e
 LEFT JOIN employees m ON e.manager_id = m.id;`,
-    story: <>LEFT JOIN keeps employees without a manager. Maya now appears with a NULL manager: 7 rows.</>,
+    story: <>LEFT JOIN keeps people with no manager. Maya now appears with a NULL manager: 7 rows.</>,
   },
   richer: {
     label: "earns more than manager",
@@ -752,8 +752,8 @@ JOIN employees m ON e.manager_id = m.id
 WHERE e.salary > m.salary;`,
     story: (
       <>
-        The self join puts each employee&apos;s salary and their manager&apos;s salary on the <em>same row</em>, so a plain WHERE can compare them. Ivy
-        (185 &gt; Raj&apos;s 180) and Zoe (195 &gt; Lena&apos;s 190) qualify. A classic interview question.
+        The self join puts each person&apos;s salary and their manager&apos;s salary on the <em>same row</em>, so WHERE can compare them. Ivy
+        (185, more than Raj&apos;s 180) and Zoe (195, more than Lena&apos;s 190) pass. A classic interview question.
       </>
     ),
   },
@@ -766,8 +766,8 @@ GROUP BY m.id, m.name
 ORDER BY reports DESC, m.name;`,
     story: (
       <>
-        Flip the roles: start from <code>m</code> and LEFT JOIN its reports. <code>COUNT(e.id)</code>, not <code>COUNT(*)</code>, so people with no
-        reports get 0 instead of 1 (their padded row has e.id = NULL).
+        Flip the roles: start from <code>m</code> and LEFT JOIN the people who report to them. Use <code>COUNT(e.id)</code>, not <code>COUNT(*)</code>, so people with no
+        reports get 0 instead of 1 (their row has e.id = NULL).
       </>
     ),
   },
@@ -799,7 +799,7 @@ export function SelfJoin() {
   return (
     <Figure
       title="Self join: a table joined to itself"
-      caption="Each arrow is one row of employees e matched to employees m via e.manager_id = m.id. Switch questions and watch which arrows and people light up."
+      caption="Each arrow links a person (e) to their manager (m) where e.manager_id = m.id. Switch the question and watch which arrows and people light up."
       controls={<Segmented size="sm" label="Question" value={q} onChange={setQ} options={(Object.keys(SELF) as SelfQ[]).map((k) => ({ value: k, label: SELF[k].label }))} />}
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">

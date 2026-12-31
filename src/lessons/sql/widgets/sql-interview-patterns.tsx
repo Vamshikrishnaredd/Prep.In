@@ -61,14 +61,14 @@ WHERE dr = ${n};`;
   const base: ColSpec[] = [{ key: "name" }, { key: "dept" }, { key: "salary", align: "right" }];
   return {
     sql,
-    fine: `Ties matter: DENSE_RANK gives Bo and Cy the same rank, so "2nd highest" in Eng is 140, not 120. ROW_NUMBER would silently pick one of them; RANK would skip rank 2 entirely. ${
-      missing.length ? `Departments with fewer than ${n} distinct salaries (${missing.join(", ")}) return no row. Say so, or LEFT JOIN from a dept table to get NULL.` : ""
+    fine: `Ties matter. DENSE_RANK gives Bo and Cy the same place, so “2nd highest” in Eng is 140, not 120. ROW_NUMBER would pick only one of them. In Sales, two people share the top place, so RANK has no 2nd place there. ${
+      missing.length ? `Teams with fewer than ${n} different salaries (${missing.join(", ")}) give no row. Say so, or LEFT JOIN from a table of teams to get NULL.` : ""
     }`,
     steps: [
-      { title: "Start from the base table", note: "Nine employees; note the ties in Eng (140, 140) and Sales (90, 90).", sqlLines: [4], tableTitle: "employees", cols: base, rows: EMPLOYEES },
+      { title: "Start with the table", note: "Nine workers. Two ties: 140 and 140 in Eng, 90 and 90 in Sales.", sqlLines: [4], tableTitle: "employees", cols: base, rows: EMPLOYEES },
       {
-        title: "Rank within each department",
-        note: "DENSE_RANK restarts per PARTITION BY dept and orders by salary DESC. Tied salaries share a rank and the next rank is not skipped.",
+        title: "Give places inside each team",
+        note: "PARTITION BY dept starts again for each team. ORDER BY salary DESC puts the highest first. Equal salaries share a place, and no place is skipped.",
         sqlLines: [2, 3],
         tableTitle: "ranked",
         cols: [...base, { key: "dr", fresh: true, align: "right" }],
@@ -76,7 +76,7 @@ WHERE dr = ${n};`;
       },
       {
         title: `Keep only dr = ${n}`,
-        note: `A window function cannot be used in WHERE, which is why the rank lives in a CTE and the filter sits outside. ${hits.length} row${hits.length === 1 ? "" : "s"} survive.`,
+        note: `WHERE cannot use a window function. So the place is made in a named step and filtered outside it. Rows kept: ${hits.length}.`,
         sqlLines: [8],
         tableTitle: "ranked",
         cols: [...base, { key: "dr", fresh: true, align: "right" }],
@@ -85,7 +85,7 @@ WHERE dr = ${n};`;
       },
       {
         title: "SELECT DISTINCT dept, salary",
-        note: `Ties produce several rows per department; DISTINCT collapses them to one salary per dept. ${missing.length ? `${missing.join(", ")} vanish: not enough distinct salaries.` : "Every department has an answer."}`,
+        note: `A tie gives a team two equal rows. DISTINCT keeps one of them. ${missing.length ? `No row for ${missing.join(", ")}: not enough different salaries.` : "Every team has an answer."}`,
         sqlLines: [6, 7],
         tableTitle: "result",
         cols: [{ key: "dept" }, { key: "salary", align: "right", fresh: true }],
@@ -127,27 +127,27 @@ FROM x;`;
   const c1: ColSpec[] = [{ key: "month" }, { key: "rev", align: "right" }];
   return {
     sql,
-    fine: "Two NULL traps: the first month has no LAG row, and a previous month of 0 would divide by zero, so NULLIF(prev, 0) turns it into NULL instead of an error. Also check that no month is missing: LAG looks at the previous row, not the previous calendar month.",
+    fine: "Two blank (NULL) cases. The first month has no row before it. A month after 0 would divide by zero, so NULLIF(prev, 0) makes a NULL instead of an error. Also check that no month is missing: LAG looks at the row before, not the month before.",
     steps: [
       {
-        title: "Aggregate to the grain you need",
-        note: "Window functions run after GROUP BY, so first collapse nine sales rows to one row per month.",
+        title: "First, one row per month",
+        note: "Window functions run after GROUP BY. So first add up the nine sales rows into one row per month.",
         sqlLines: [2],
         tableTitle: "m",
         cols: c1,
         rows: m,
       },
       {
-        title: "Fetch last month with LAG",
-        note: "LAG(rev) over the month order copies the previous row's value into this row. The first row has nothing before it, so prev is NULL.",
+        title: "Bring in last month with LAG",
+        note: "LAG(rev), in month order, copies the value from the row before. The first row has nothing before it, so prev is NULL.",
         sqlLines: [4],
         tableTitle: "x",
         cols: [...c1, { key: "prev", align: "right", fresh: true }],
         rows: x,
       },
       {
-        title: "Compute the growth percentage",
-        note: "(rev - prev) / prev, scaled to a percent. June is 0, so July's denominator is NULLIF(0, 0) = NULL, giving NULL rather than a division error.",
+        title: "Work out the growth in percent",
+        note: "(rev - prev) / prev, times 100. June is 0, so July would divide by NULLIF(0, 0) = NULL. The answer is NULL, not an error.",
         sqlLines: [6, 7, 8],
         tableTitle: "result",
         cols: [...c1, { key: "prev", align: "right" }, { key: "mom_pct", align: "right", fresh: true }],
@@ -192,28 +192,28 @@ WHERE running - revenue < ${f} * total;`;
   const c1: ColSpec[] = [{ key: "product" }, { key: "revenue", align: "right" }];
   return {
     sql,
-    fine: `The filter uses the running total BEFORE this row (running - revenue), so the product that crosses ${thr}% is still included. Using running <= ${f} * total would drop it. With ties in revenue, ORDER BY alone defaults to a RANGE frame and tied rows get the same running total, so spell out ROWS and add a tiebreaker column.`,
+    fine: `The test uses the total before this row (running - revenue), so the product that crosses ${thr}% stays. With running <= ${f} * total it could be dropped. If two revenues are equal, ORDER BY alone gives both the same running total. So write ROWS, and sort by a second column too.`,
     steps: [
-      { title: "Start from per-product revenue", note: `Six products, total revenue ${total}.`, sqlLines: [6], tableTitle: "products", cols: c1, rows: PRODUCTS },
+      { title: "Start with money per product", note: `Six products, ${total} in total.`, sqlLines: [6], tableTitle: "products", cols: c1, rows: PRODUCTS },
       {
-        title: "Running total and grand total",
-        note: "SUM() OVER (ORDER BY revenue DESC ROWS UNBOUNDED PRECEDING) accumulates from the biggest product down. SUM() OVER () with an empty window is the grand total on every row.",
+        title: "Running total and full total",
+        note: "The first SUM adds from the biggest product down to this row. SUM() OVER () with empty brackets puts the full total on every row.",
         sqlLines: [2, 3, 4, 5],
         tableTitle: "t",
         cols: [...c1, { key: "running", align: "right", fresh: true }, { key: "total", align: "right", fresh: true }],
         rows: t,
       },
       {
-        title: "Turn it into a cumulative percent",
-        note: "running / total x 100. The 100.0 literal forces decimal arithmetic.",
+        title: "Turn it into a running percent",
+        note: "running / total × 100. Writing 100.0 keeps the decimals.",
         sqlLines: [8, 9],
         tableTitle: "t",
         cols: [...c1, { key: "running", align: "right" }, { key: "cum_pct", align: "right", fresh: true }],
         rows: withPct,
       },
       {
-        title: `Keep products that make up the first ${thr}%`,
-        note: `A product stays if the revenue before it is still under ${thr}% of the total. ${fin.length} of 6 products drive ${thr}%+ of revenue.`,
+        title: `Keep the products that make the first ${thr}%`,
+        note: `A product stays if the money before it is under ${thr}% of the total. Here ${fin.length} of 6 products bring at least ${thr}%.`,
         sqlLines: [11],
         tableTitle: "result",
         cols: [...c1, { key: "running", align: "right" }, { key: "cum_pct", align: "right" }],
@@ -254,12 +254,12 @@ WHERE rn > 1 AND email IS NOT NULL;`;
   const c1: ColSpec[] = [{ key: "id", align: "right" }, { key: "email" }];
   return {
     sql,
-    fine: "rn > 1 gives you exactly the rows to delete or investigate while keeping the first one of each group. GROUP BY ... HAVING COUNT(*) > 1 only tells you which keys repeat; ROW_NUMBER tells you which rows. NULL emails form one partition, so the second NULL looks like a duplicate unless you exclude it. LOWER() makes the match case-insensitive.",
+    fine: "rn > 1 picks the extra rows and keeps the first of each pile. GROUP BY ... HAVING COUNT(*) > 1 only says which emails repeat. ROW_NUMBER says which rows. All NULL emails fall in one pile, so leave them out. LOWER() ignores capital letters.",
     steps: [
-      { title: "Start from the base table", note: "Eight users. Some emails differ only by case, and two are NULL.", sqlLines: [4], tableTitle: "users", cols: c1, rows: USERS },
+      { title: "Start with the table", note: "Eight users. Some emails differ only in capital letters, and two are NULL.", sqlLines: [4], tableTitle: "users", cols: c1, rows: USERS },
       {
-        title: "Number rows inside each email group",
-        note: "PARTITION BY LOWER(email) puts a@x.com, A@x.com and a@x.com together; ORDER BY id decides who is number 1 (the keeper). NULLs all land in a single partition.",
+        title: "Number the rows in each email pile",
+        note: "PARTITION BY LOWER(email) puts a@x.com, A@x.com and a@x.com together. ORDER BY id decides who is number 1, the one we keep. All NULLs land in one pile.",
         sqlLines: [2, 3],
         tableTitle: "t",
         cols: [...c1, { key: "rn", align: "right", fresh: true }],
@@ -267,14 +267,14 @@ WHERE rn > 1 AND email IS NOT NULL;`;
       },
       {
         title: "Filter rn > 1 AND email IS NOT NULL",
-        note: "Green rows are real duplicates. The amber row is id 8: it is rn = 2 in the NULL partition, but two unknown emails are not known to be equal, so we exclude it.",
+        note: "Green rows are real duplicates. The amber row is id 8. It is number 2 among the NULLs, but we cannot know that two blank emails are equal.",
         sqlLines: [6],
         tableTitle: "t",
         cols: [...c1, { key: "rn", align: "right" }],
         rows: t,
         state: (r) => (keep(r) ? "hit" : (r.rn as number) > 1 ? "unk" : "out"),
       },
-      { title: "Final answer", note: "Ids 3, 5 and 6 are the extra copies, safe to delete while ids 1, 2 and 4 stay.", sqlLines: [5, 6], tableTitle: "result", cols: c1, rows: t.filter(keep).map((r) => ({ id: r.id, email: r.email })) },
+      { title: "Final answer", note: "Ids 3, 5 and 6 are the extra copies. Ids 1, 2, 4, 7 and 8 stay.", sqlLines: [5, 6], tableTitle: "result", cols: c1, rows: t.filter(keep).map((r) => ({ id: r.id, email: r.email })) },
     ],
   };
 }
@@ -282,8 +282,8 @@ WHERE rn > 1 AND email IS NOT NULL;`;
 type PatKey = "nth" | "mom" | "pareto" | "dupes";
 const PAT_OPTIONS: { value: PatKey; label: string }[] = [
   { value: "nth", label: "Nth highest per group" },
-  { value: "mom", label: "MoM growth (LAG)" },
-  { value: "pareto", label: "Cumulative % / Pareto" },
+  { value: "mom", label: "Monthly growth (LAG)" },
+  { value: "pareto", label: "Running % (Pareto)" },
   { value: "dupes", label: "Find duplicates" },
 ];
 
@@ -311,7 +311,7 @@ function GalleryBody({ pat }: { pat: Pattern }) {
         {step.note}
       </Narration>
       <StepControls stepper={st} />
-      {st.atEnd && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">Edge cases: {pat.fine}</p>}
+      {st.atEnd && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[13px] text-amber-900">Watch out: {pat.fine}</p>}
     </>
   );
 }
@@ -323,8 +323,8 @@ export function PatternGallery() {
   const pat = useMemo(() => (key === "nth" ? buildNth(n) : key === "mom" ? buildMom() : key === "pareto" ? buildPareto(thr) : buildDupes()), [key, n, thr]);
   return (
     <Figure
-      title="Pattern gallery: step through the CTEs"
-      caption="Pick a classic question, then press Next to watch each intermediate table appear. The highlighted query lines are the ones that produced the table on the right."
+      title="Four classic questions, step by step"
+      caption="Pick a question and press Next. The highlighted lines of the query make the table on the right."
       controls={
         <div className="flex flex-wrap items-end gap-4">
           <Segmented options={PAT_OPTIONS} value={key} onChange={setKey} label="Question" />
@@ -333,7 +333,7 @@ export function PatternGallery() {
               options={[1, 2, 3].map((v) => ({ value: String(v), label: `N = ${v}` }))}
               value={String(n)}
               onChange={(v) => setN(Number(v))}
-              label="Which rank"
+              label="Which place"
             />
           )}
           {key === "pareto" && (
@@ -341,7 +341,7 @@ export function PatternGallery() {
               options={[50, 80, 90].map((v) => ({ value: String(v), label: `${v}%` }))}
               value={String(thr)}
               onChange={(v) => setThr(Number(v))}
-              label="Threshold"
+              label="Cut-off"
             />
           )}
         </div>
@@ -418,12 +418,12 @@ ORDER BY days DESC;`;
   const cells = Array.from({ length: 22 }, (_, d) => d);
   return (
     <Figure
-      title="Gaps and islands: date minus ROW_NUMBER"
-      caption="Consecutive dates grow by 1 and so does ROW_NUMBER, so their difference stays constant inside a streak and jumps at every gap. The constant is the island id."
+      title="Gaps and islands: date minus line number"
+      caption="Inside a streak the date and the line number both go up by 1. So date minus line number (rn) stays the same, and jumps at a gap."
       controls={
         <div className="flex flex-wrap items-end gap-4">
           <Segmented options={Object.keys(LOGINS).map((u) => ({ value: u, label: u }))} value={user} onChange={setUser} label="User" />
-          <Toggle label="DISTINCT the dates first" checked={dedupe} onChange={setDedupe} />
+          <Toggle label="Remove repeated days (DISTINCT)" checked={dedupe} onChange={setDedupe} />
         </div>
       }
     >
@@ -447,14 +447,14 @@ ORDER BY days DESC;`;
           })}
         </div>
         <div className="mt-1 text-[11px] text-zinc-500">
-          Day numbers (day 0 = {dayLabel(0)}). {showGrp ? "Small number = date - rn. Same color = same island." : "Filled cells are logins."}
+          Day numbers (day 0 = {dayLabel(0)}). {showGrp ? "Small number = date - rn. Same colour = same island." : "Filled boxes are logins."}
         </div>
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr]">
         <SqlView code={sql} active={active} dimOthers title="The query" />
         <div className="grid gap-3">
           <SqlTable
-            title={showAgg ? "g (rows tinted by island)" : "d"}
+            title={showAgg ? "g (colour = island)" : "d"}
             cols={cols}
             rows={tableRows}
             cellStyle={(r, key, i) => (showGrp && key === "dayLabel" ? { backgroundColor: tint(groupColor(rows[i].color), 0.8) } : undefined)}
@@ -478,20 +478,20 @@ ORDER BY days DESC;`;
         </div>
       </div>
       <Narration>
-        {st.i === 0 && "The raw login dates for this user, as they sit in the table. Gaps are easy to see here but impossible to group on directly."}
-        {st.i === 1 && "ROW_NUMBER numbers the dates 1, 2, 3 ... in order. Inside a streak both date and rn rise by exactly 1 per row."}
-        {st.i === 2 && "date - rn is constant inside a streak and increases whenever a day is skipped. That value is a free GROUP BY key, no self-join needed."}
-        {st.i === 3 && `GROUP BY the key, then MIN/MAX/COUNT give each streak. Longest streak: ${longest} ${longest === 1 ? "row" : "rows"} (highlighted).`}
+        {st.i === 0 && "This person’s login dates. You can see the gaps, but no column says which streak a date is in."}
+        {st.i === 1 && "ROW_NUMBER numbers the dates 1, 2, 3 ... in order. Inside a streak, date and rn both go up by 1."}
+        {st.i === 2 && "date - rn stays the same inside a streak and grows when a day is missed. So we can GROUP BY it."}
+        {st.i === 3 && `Make piles with GROUP BY. MIN, MAX and COUNT describe each streak. Longest: ${longest} ${longest === 1 ? "row" : "rows"} (highlighted).`}
       </Narration>
       <StepControls stepper={st} />
       <Readouts cols={3}>
-        <Readout label="Islands found" value={String(islands.length)} />
+        <Readout label="Islands (streaks)" value={String(islands.length)} />
         <Readout label="Longest streak" value={`${longest} rows`} color={!dedupe && hasDup ? C.red : undefined} />
-        <Readout label="Distinct days" value={String(new Set(raw).size)} sub={hasDup ? "this user has a duplicate login" : "no duplicates"} />
+        <Readout label="Different days" value={String(new Set(raw).size)} sub={hasDup ? "one day appears twice" : "no repeats"} />
       </Readouts>
       {!dedupe && hasDup && (
         <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-900">
-          Bug: two logins on the same day get different row numbers, so date - rn shifts, the streak splits and COUNT(*) counts the duplicate. Always de-duplicate to one row per user per day (DISTINCT or GROUP BY) before the trick.
+          Bug: two logins on one day get different line numbers. So the second copy can fall into the wrong pile, and later answers shift. Keep one row per person per day first (DISTINCT or GROUP BY).
         </p>
       )}
     </Figure>
@@ -604,14 +604,14 @@ GROUP BY 1;`;
   const SQL = mode === "week" ? sqlWeek : sqlDay;
   return (
     <Figure
-      title="Cohort retention heatmap"
-      caption={`${users.length} users sign up across five calendar weeks and generate ${nEvents} activity days. Click a cell to inspect it. Rows are signup cohorts; the staircase is right-censoring: a later cohort has had less time to be observed.`}
+      title="Who came back? (cohort retention)"
+      caption={`${users.length} users sign up over five weeks and have ${nEvents} active days. Tap a square. Each row is one signup week. Later groups have fewer squares, because less time has passed for them.`}
       controls={
         <div className="flex flex-wrap items-end gap-4">
           <Segmented
             options={[
-              { value: "week", label: "Weekly cohort x week N" },
-              { value: "day", label: "Classic Day-N retention" },
+              { value: "week", label: "By week" },
+              { value: "day", label: "Exactly day N" },
             ]}
             value={mode}
             onChange={(v) => {
@@ -676,20 +676,20 @@ GROUP BY 1;`;
       </div>
       <Readouts cols={3}>
         <Readout label="Selected cohort" value={`Wk of ${dayLabel(sel.r * 7)}`} sub={`${PER_COHORT} users`} />
-        <Readout label={mode === "week" ? `Week ${sel.c} ${distinct ? "active users" : "events counted"}` : `Day ${dayCols[sel.c]} retained`} value={cell ? `${cell.num} / ${cell.den}` : "n/a"} sub={mode === "day" && cell ? "denominator = users old enough to observe" : undefined} />
-        <Readout label="Retention" value={cell ? `${round(pctOf(cell), 1)}%` : "not observable yet"} color={cell && cell.num > cell.den ? C.red : undefined} />
+        <Readout label={mode === "week" ? `Week ${sel.c} ${distinct ? "active users" : "events counted"}` : `Day ${dayCols[sel.c]} retained`} value={cell ? `${cell.num} / ${cell.den}` : "n/a"} sub={mode === "day" && cell ? "bottom number = users who signed up early enough" : undefined} />
+        <Readout label="Retention" value={cell ? `${round(pctOf(cell), 1)}%` : "not reached yet"} color={cell && cell.num > cell.den ? C.red : undefined} />
       </Readouts>
       {over100 && (
         <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[13px] text-rose-900">
-          Retention above 100% is impossible. COUNT(*) counts every active day, not every active user. Use COUNT(DISTINCT user_id).
+          A share of people cannot pass 100%. COUNT(*) counts every active day, not every active user. Use COUNT(DISTINCT user_id).
         </p>
       )}
       {mode === "week" && !over100 && (
-        <p className="mt-2 text-[12.5px] text-zinc-500">Week 0 is 100% because signing up counts as activity. Try the toggle: without DISTINCT, users who return on several days in the same week are counted several times.</p>
+        <p className="mt-2 text-[12.5px] text-zinc-500">Week 0 is 100% because signing up counts as activity. Switch DISTINCT off: a user active on several days in one week is then counted several times.</p>
       )}
       {mode === "day" && (
         <p className="mt-2 text-[12.5px] text-zinc-500">
-          Day-N asks &quot;was the user active exactly N days after signup?&quot;. Users who signed up less than N days before the data ends are left out of the denominator, otherwise recent cohorts look artificially bad.
+          Day-N asks &quot;was the user active exactly N days after signup?&quot;. Users who signed up less than N days before the data ends are left out of the bottom number. If not, new groups would look worse than they are.
         </p>
       )}
     </Figure>
@@ -747,7 +747,7 @@ function buildCases(): BugCase[] {
     {
       key: "count",
       label: "1. Orders per customer",
-      goal: "Goal: every customer with their number of orders, including customers with none.",
+      goal: "Goal: every customer with their number of orders, also those with none.",
       buggy: `SELECT c.name, COUNT(*) AS n_orders
 FROM customers c
 LEFT JOIN orders o ON o.cust_id = c.id
@@ -758,9 +758,9 @@ LEFT JOIN orders o ON o.cust_id = c.id
 GROUP BY c.name;`,
       badLines: [1],
       goodLines: [1],
-      options: ["The LEFT JOIN should be an INNER JOIN", "COUNT(*) counts the NULL-padded row, so Di shows 1 order", "GROUP BY should use c.id"],
+      options: ["The LEFT JOIN should be an INNER JOIN", "COUNT(*) counts the row filled with NULLs, so Di shows 1 order", "GROUP BY should use c.id"],
       answer: 1,
-      explain: "A LEFT JOIN keeps Di with one all-NULL order row. COUNT(*) counts rows, so it reports 1. COUNT(o.id) counts non-NULL values, so it correctly reports 0.",
+      explain: "A LEFT JOIN keeps Di with one row whose order columns are NULL. COUNT(*) counts rows, so it says 1. COUNT(o.id) counts only filled values, so it says 0.",
       buggyRows: countStar,
       fixedRows: countCol,
       cols: [{ key: "name" }, { key: "n_orders", align: "right" }],
@@ -768,7 +768,7 @@ GROUP BY c.name;`,
     {
       key: "where",
       label: "2. Paid revenue",
-      goal: "Goal: paid revenue for every customer, showing 0 for those with no paid orders.",
+      goal: "Goal: money paid by every customer, with 0 for those who paid nothing.",
       buggy: `SELECT c.name, COALESCE(SUM(o.amount), 0) AS paid
 FROM customers c
 LEFT JOIN orders o ON o.cust_id = c.id
@@ -781,9 +781,9 @@ LEFT JOIN orders o ON o.cust_id = c.id
 GROUP BY c.name;`,
       badLines: [4],
       goodLines: [3, 4],
-      options: ["COALESCE is not allowed around SUM", "WHERE runs after the join and throws away the NULL-padded rows, silently turning the LEFT JOIN into an INNER JOIN", "o.status should be compared with LIKE"],
+      options: ["COALESCE is not allowed around SUM", "WHERE runs after the join and drops the rows filled with NULLs, so the LEFT JOIN acts like an INNER JOIN", "o.status should be compared with LIKE"],
       answer: 1,
-      explain: "o.status = 'paid' is never true for a NULL-padded row, so Cy (only refunds) and Di (no orders) disappear. A condition on the right-hand table belongs in ON when you want to keep unmatched left rows.",
+      explain: "Cy has only refunds and Di has no orders, so both vanish: no row of theirs says paid. To keep every customer, put the test on the orders table inside ON.",
       buggyRows: paidWhere,
       fixedRows: paidOn,
       cols: [{ key: "name" }, { key: "paid", align: "right" }],
@@ -800,9 +800,9 @@ FROM orders;`,
 FROM orders;`,
       badLines: [1, 2],
       goodLines: [1],
-      options: ["Integer divided by integer truncates in most engines (Postgres, SQL Server, MySQL's DIV semantics differ), so 2 / 5 returns 0", "CASE cannot appear inside SUM", "COUNT(*) ignores refunded rows"],
+      options: ["A whole number divided by a whole number drops the fraction in many databases, so 2 / 5 gives 0", "CASE cannot appear inside SUM", "COUNT(*) ignores refunded rows"],
       answer: 0,
-      explain: "In PostgreSQL and SQL Server, 2 / 5 is integer division and returns 0. Multiply by 1.0 or CAST one side to NUMERIC before dividing. (MySQL's / already returns a decimal; know your dialect.)",
+      explain: "In PostgreSQL and SQL Server, 2 / 5 gives 0. Multiply by 1.0, or CAST one side to NUMERIC, before dividing. MySQL’s / already gives a decimal, so know your database.",
       buggyRows: [{ refund_rate: intDiv }],
       fixedRows: [{ refund_rate: refunds / ORDERS.length }],
       cols: [{ key: "refund_rate", align: "right" }],
@@ -820,7 +820,7 @@ export function SpotTheBug() {
   return (
     <Figure
       title="Spot the bug"
-      caption="Each query runs without an error and returns plausible numbers. Pick what is wrong, then compare the buggy result with the corrected one."
+      caption="Each query runs without an error and its numbers look fine. Pick what is wrong, then compare the two results."
       controls={<Segmented options={cases.map((c, i) => ({ value: String(i), label: c.label }))} value={String(idx)} onChange={(v) => setIdx(Number(v))} label="Case" />}
     >
       <div className="grid gap-3 lg:grid-cols-2">

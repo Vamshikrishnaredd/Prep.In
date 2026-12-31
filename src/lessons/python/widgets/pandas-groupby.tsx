@@ -90,26 +90,26 @@ type Expr = { group: string; frame: FrameId; code: string; rows: number[]; cols:
 const F1 = FRAMES.name;
 const F2 = FRAMES.sorted;
 const EXPRS: Expr[] = [
-  { group: "loc", frame: "name", code: "df.loc['ben':'dev']", rows: labelSlice(F1.labels, "ben", "dev"), cols: all(3), kind: "DataFrame", note: "Label slices include BOTH ends: 'dev' is in. Labels aren't numbers you can 'stop before'." },
-  { group: "loc", frame: "name", code: "df.loc['ben':'dev', 'salary':'years']", rows: labelSlice(F1.labels, "ben", "dev"), cols: [1, 2], kind: "DataFrame", note: "Rows and columns are both label slices, so both are inclusive." },
-  { group: "loc", frame: "name", code: "df.loc['cai']", rows: [2], cols: all(3), kind: "Series (a row)", note: "A single label drops the row axis: you get a Series indexed by the column names (dtype object, since the row mixes types)." },
-  { group: "loc", frame: "name", code: "df.loc[['cai']]", rows: [2], cols: all(3), kind: "DataFrame", note: "Wrap the label in a list to keep a 1-row DataFrame." },
-  { group: "loc", frame: "name", code: "df.loc['ben', 'salary']", rows: [1], cols: [1], kind: "scalar", note: "One row label + one column label = a single value. (df.at['ben', 'salary'] is the fast scalar accessor.)" },
-  { group: "loc", frame: "name", code: "df.loc[df['salary'] > 100, ['dept', 'salary']]", rows: [0, 2, 5], cols: [0, 1], kind: "DataFrame", note: "A boolean Series picks rows by alignment on the index. eva's NaN > 100 is False, so she's out." },
-  { group: "iloc", frame: "name", code: "df.iloc[1:3]", rows: pySlice(6, 1, 3), cols: all(3), kind: "DataFrame", note: "Position slices exclude the end, exactly like Python lists: positions 1 and 2 only." },
-  { group: "iloc", frame: "name", code: "df.iloc[1:3, 1:3]", rows: pySlice(6, 1, 3), cols: pySlice(3, 1, 3), kind: "DataFrame", note: "Both axes positional, both end-exclusive." },
-  { group: "iloc", frame: "name", code: "df.iloc[-1]", rows: [5], cols: all(3), kind: "Series (a row)", note: "Negative positions count from the end. A single position gives a Series." },
-  { group: "iloc", frame: "name", code: "df.iloc[[0, 2, 4], [0, 1]]", rows: [0, 2, 4], cols: [0, 1], kind: "DataFrame", note: "Lists of positions select exactly those rows and columns, in that order." },
-  { group: "iloc", frame: "name", code: "df.iloc[::2, -1]", rows: pySlice(6, 0, 6, 2), cols: [2], kind: "Series (a column)", note: "Every second row of the last column. A single column position gives a Series." },
-  { group: "[ ]", frame: "name", code: "df['salary']", rows: all(6), cols: [1], kind: "Series (a column)", note: "A single column name inside [] gives that column as a Series." },
-  { group: "[ ]", frame: "name", code: "df[['salary']]", rows: all(6), cols: [1], kind: "DataFrame", note: "A list of names gives a DataFrame, even with one name. Double brackets = 2-D." },
-  { group: "[ ]", frame: "name", code: "df[1:3]", rows: pySlice(6, 1, 3), cols: all(3), kind: "DataFrame", note: "Surprise: a slice inside [] selects ROWS, not columns. Confusing enough that most style guides say: always use .loc / .iloc for rows." },
-  { group: "[ ]", frame: "name", code: "df[df['years'] > 4]", rows: [0, 2, 4], cols: all(3), kind: "DataFrame", note: "A boolean Series inside [] filters rows. This is the everyday filtering idiom." },
-  { group: "int index trap", frame: "sorted", code: "s.loc[0]", rows: [F2.labels.indexOf(0)], cols: all(4), kind: "Series (a row)", note: "loc[0] means the row LABELED 0 (ana), which after sorting sits at position 3. Not the first row!" },
-  { group: "int index trap", frame: "sorted", code: "s.iloc[0]", rows: [0], cols: all(4), kind: "Series (a row)", note: "iloc[0] is always the first row by position: dev, the lowest salary." },
-  { group: "int index trap", frame: "sorted", code: "s.loc[0:2]", rows: labelSlice(F2.labels, 0, 2), cols: all(4), kind: "DataFrame", note: "On an unsorted index, a label slice runs from wherever label 0 sits to wherever label 2 sits (inclusive). Not 'labels between 0 and 2'." },
+  { group: "loc", frame: "name", code: "df.loc['ben':'dev']", rows: labelSlice(F1.labels, "ben", "dev"), cols: all(3), kind: "DataFrame", note: "A label slice includes BOTH ends, so 'dev' is in." },
+  { group: "loc", frame: "name", code: "df.loc['ben':'dev', 'salary':'years']", rows: labelSlice(F1.labels, "ben", "dev"), cols: [1, 2], kind: "DataFrame", note: "Rows and columns are both label slices, so both include their ends." },
+  { group: "loc", frame: "name", code: "df.loc['cai']", rows: [2], cols: all(3), kind: "Series (a row)", note: "One label gives one row as a Series, labelled by the column names. Its type is 'object' because it mixes text and numbers." },
+  { group: "loc", frame: "name", code: "df.loc[['cai']]", rows: [2], cols: all(3), kind: "DataFrame", note: "Put the label in a list [ ] to keep a table with 1 row." },
+  { group: "loc", frame: "name", code: "df.loc['ben', 'salary']", rows: [1], cols: [1], kind: "scalar", note: "One row label plus one column label gives one value. (df.at['ben', 'salary'] is a faster way for one value.)" },
+  { group: "loc", frame: "name", code: "df.loc[df['salary'] > 100, ['dept', 'salary']]", rows: [0, 2, 5], cols: [0, 1], kind: "DataFrame", note: "A True/False column picks rows, matched by label. eva's salary is blank (NaN), and NaN > 100 is False, so eva is out." },
+  { group: "iloc", frame: "name", code: "df.iloc[1:3]", rows: pySlice(6, 1, 3), cols: all(3), kind: "DataFrame", note: "A position slice stops before the end, like a Python list: positions 1 and 2 only." },
+  { group: "iloc", frame: "name", code: "df.iloc[1:3, 1:3]", rows: pySlice(6, 1, 3), cols: pySlice(3, 1, 3), kind: "DataFrame", note: "Rows and columns are both positions, so both stop before the end." },
+  { group: "iloc", frame: "name", code: "df.iloc[-1]", rows: [5], cols: all(3), kind: "Series (a row)", note: "Negative positions count from the end. One position gives a Series (one row)." },
+  { group: "iloc", frame: "name", code: "df.iloc[[0, 2, 4], [0, 1]]", rows: [0, 2, 4], cols: [0, 1], kind: "DataFrame", note: "Lists of positions pick exactly those rows and columns, in that order." },
+  { group: "iloc", frame: "name", code: "df.iloc[::2, -1]", rows: pySlice(6, 0, 6, 2), cols: [2], kind: "Series (a column)", note: "Every second row of the last column. One column position gives a Series." },
+  { group: "[ ]", frame: "name", code: "df['salary']", rows: all(6), cols: [1], kind: "Series (a column)", note: "One column name inside [] gives that column as a Series." },
+  { group: "[ ]", frame: "name", code: "df[['salary']]", rows: all(6), cols: [1], kind: "DataFrame", note: "A list of names gives a table, even with one name. Double brackets = a table." },
+  { group: "[ ]", frame: "name", code: "df[1:3]", rows: pySlice(6, 1, 3), cols: all(3), kind: "DataFrame", note: "Surprise: a slice inside [] picks ROWS, not columns. This confuses people, so use .loc or .iloc for rows." },
+  { group: "[ ]", frame: "name", code: "df[df['years'] > 4]", rows: [0, 2, 4], cols: all(3), kind: "DataFrame", note: "A True/False column inside [] keeps the True rows. This is the everyday way to filter." },
+  { group: "int index trap", frame: "sorted", code: "s.loc[0]", rows: [F2.labels.indexOf(0)], cols: all(4), kind: "Series (a row)", note: "loc[0] means the row LABELLED 0 (ana), which after sorting sits at position 3. Not the first row!" },
+  { group: "int index trap", frame: "sorted", code: "s.iloc[0]", rows: [0], cols: all(4), kind: "Series (a row)", note: "iloc[0] is the first row by position: dev, the lowest salary." },
+  { group: "int index trap", frame: "sorted", code: "s.loc[0:2]", rows: labelSlice(F2.labels, 0, 2), cols: all(4), kind: "DataFrame", note: "With labels out of order, the slice runs from where label 0 sits to where label 2 sits, both included. It does not mean 'labels 0 to 2'." },
   { group: "int index trap", frame: "sorted", code: "s.iloc[0:2]", rows: pySlice(6, 0, 2), cols: all(4), kind: "DataFrame", note: "The first two rows by position: the two lowest salaries." },
-  { group: "int index trap", frame: "sorted", code: "s.loc[1:3]", rows: labelSlice(F2.labels, 1, 3), cols: all(4), kind: "DataFrame", note: "Label 3 sits BEFORE label 1, so the slice is empty. No error, just an empty DataFrame: a silent bug." },
+  { group: "int index trap", frame: "sorted", code: "s.loc[1:3]", rows: labelSlice(F2.labels, 1, 3), cols: all(4), kind: "DataFrame", note: "Label 3 sits BEFORE label 1, so the slice is empty. There is no error, only an empty table: a hidden bug." },
 ];
 const GROUPS = ["loc", "iloc", "[ ]", "int index trap"];
 
@@ -214,29 +214,28 @@ export function SelectorPlayground() {
   };
 
   const story = !reveal
-    ? "Predict first: click the rows you think this selects, then press Check."
+    ? "Guess first: click the rows you think this picks, then press Check."
     : predict
       ? exact
         ? `Exactly right. ${e.note}`
-        : `Not quite (yellow = rows you missed, red = rows that aren't selected). ${e.note}`
+        : `Not quite (yellow = rows you missed, red = rows that are not picked). ${e.note}`
       : e.note;
 
   return (
     <Figure
-      title="loc vs iloc selector playground"
+      title="Try loc and iloc"
       caption={
         <>
-          The small gray numbers are <strong>positions</strong> (what <code>iloc</code> uses); the bold names are <strong>labels</strong> (what{" "}
-          <code>loc</code> uses). Click any expression to light up what it selects and see the object it returns. Turn on <em>Predict</em> to
-          guess the rows first. The &quot;int index trap&quot; tab uses a frame whose integer labels no longer match positions, as after any sort or
-          filter.
+          The small gray numbers are <strong>positions</strong> (used by <code>iloc</code>). The bold names are <strong>labels</strong> (used by{" "}
+          <code>loc</code>). Click a line of code to see which cells it picks and what comes back. Turn on <em>Predict</em> to guess the rows
+          first. The &quot;int index trap&quot; tab has number labels that no longer match the positions, as after a sort.
         </>
       }
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-4">
             <Segmented
-              label="Accessor"
+              label="Way to pick"
               value={group}
               onChange={(g) => {
                 setGroup(g);
@@ -246,7 +245,7 @@ export function SelectorPlayground() {
             />
             <div className="flex-1" />
             <Toggle
-              label="Predict before reveal"
+              label="Predict before showing"
               checked={predict}
               onChange={(v) => {
                 setPredict(v);
@@ -287,7 +286,7 @@ export function SelectorPlayground() {
       <Narration>{story}</Narration>
       {e.frame === "sorted" && (
         <div className="mt-3">
-          <Console prompt="s = df.reset_index().sort_values('salary')   # labels 0..5 now out of order" />
+          <Console prompt="s = df.reset_index().sort_values('salary')   # labels 0..5 are now out of order" />
         </div>
       )}
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]">
@@ -366,22 +365,22 @@ export function BooleanMaskLab() {
 
   return (
     <Figure
-      title="Boolean mask lab"
+      title="Build a True/False filter"
       caption={
         <>
-          A mask is just a Series of True/False aligned with the rows. Drag the threshold, change the department and the way the two conditions
-          combine. Then try the two classic mistakes. Watch eva (NaN salary): with <code>~</code> she flips in, because negating{" "}
-          <code>NaN &gt; t</code> (False) gives True.
+          A mask is a column of True and False, one for each row. Drag the salary limit, change the department and how the two tests join. Then
+          try the two common mistakes. Watch eva (blank salary): with <code>~</code> (“not”), eva comes in. <code>NaN &gt; t</code> is False, and
+          “not False” is True.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="A: salary threshold t" value={thr} min={60} max={140} step={5} onChange={(v) => { setThr(v); setBad(null); }} format={(v) => `> ${v}`} />
+            <Slider label="A: salary limit t" value={thr} min={60} max={140} step={5} onChange={(v) => { setThr(v); setBad(null); }} format={(v) => `> ${v}`} />
             <Segmented label="B: dept ==" value={dept} onChange={(v) => { setDept(v); setBad(null); }} options={DEPTS.map((d) => ({ value: d, label: `'${d}'` }))} />
           </ControlGrid>
           <Segmented
-            label="Combine"
+            label="Join the tests"
             value={combo}
             onChange={(v) => {
               setCombo(v);
@@ -390,7 +389,7 @@ export function BooleanMaskLab() {
             options={(["A", "B", "A & B", "A | B", "~A"] as Combo[]).map((c) => ({ value: c, label: c }))}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-medium text-zinc-700">Classic mistakes:</span>
+            <span className="text-[13px] font-medium text-zinc-700">Common mistakes:</span>
             <Button size="sm" onClick={() => setBad("and")} disabled={!binary}>
               use {combo === "A | B" ? "or" : "and"}
             </Button>
@@ -403,7 +402,7 @@ export function BooleanMaskLab() {
           </div>
           <Readouts cols={3}>
             <Readout label="mask.sum()" value={mask.filter(Boolean).length} sub="rows kept" />
-            <Readout label="mask.mean()" value={fmt(mask.filter(Boolean).length / mask.length, 3)} sub="fraction kept" />
+            <Readout label="mask.mean()" value={fmt(mask.filter(Boolean).length / mask.length, 3)} sub="share kept" />
             <Readout label="len(df)" value={PEOPLE.length} />
           </Readouts>
         </div>
@@ -414,19 +413,19 @@ export function BooleanMaskLab() {
           <Console prompt={badCode} error>
             {bad === "and"
               ? "ValueError: The truth value of a Series is ambiguous. …"
-              : "TypeError: Cannot perform 'rand_' with a dtyped [object] array and scalar of type [bool]"}
+              : `TypeError: Cannot perform '${combo === "A & B" ? "rand_" : "ror_"}' with a dtyped [object] array and scalar of type [bool]`}
           </Console>
           <Narration>
             {bad === "and" ? (
               <>
-                <code>and</code>/<code>or</code> ask Python for <em>one</em> True/False for a whole Series, which is ambiguous, so pandas refuses. Use
-                the elementwise operators <code>&amp;</code>, <code>|</code>, <code>~</code>.
+                <code>and</code>/<code>or</code> want <em>one</em> True or False for a whole column. There are many, so pandas refuses. Use{" "}
+                <code>&amp;</code>, <code>|</code>, <code>~</code>, which work row by row.
               </>
             ) : (
               <>
-                <code>&amp;</code> and <code>|</code> bind tighter than <code>&gt;</code> and <code>==</code>, so Python first tries{" "}
-                <code>{thr} {combo === "A & B" ? "&" : "|"} df[&apos;dept&apos;]</code> and fails (with a numeric column instead you&apos;d get the
-                &quot;truth value is ambiguous&quot; ValueError from the chained comparison). Always parenthesize each condition.
+                <code>&amp;</code> and <code>|</code> are done before <code>&gt;</code> and <code>==</code>, so Python first tries{" "}
+                <code>{thr} {combo === "A & B" ? "&" : "|"} df[&apos;dept&apos;]</code> and fails. (With a number column there you
+                would get the &quot;truth value is ambiguous&quot; error instead.) Put brackets around each test.
               </>
             )}
           </Narration>
@@ -436,7 +435,7 @@ export function BooleanMaskLab() {
           <Console prompt={`mask = ${expr}`} />
           <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <DataTable
-              title="df with the masks alongside"
+              title="df with the True/False columns"
               columns={[
                 "name",
                 "dept",
@@ -469,14 +468,14 @@ export function BooleanMaskLab() {
                 rowPop={() => true}
               />
               <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
-                The original index labels survive filtering (note the gaps), which is why <code>.loc[0]</code> after a filter can fail.
+                Rows keep their old labels after filtering (see the gaps). So <code>.loc[0]</code> after a filter can fail.
               </p>
             </div>
           </div>
           {nanFlip && (
             <div className="pi-pop mt-3 rounded-xl bg-amber-50 px-4 py-2.5 text-[13.5px] text-amber-950 ring-1 ring-amber-200">
               eva is in <code>df[~(df[&apos;salary&apos;] &gt; {thr})]</code> but <strong>not</strong> in <code>df[df[&apos;salary&apos;] &lt;= {thr}]</code>.
-              With NaN, &quot;not greater than&quot; is not the same as &quot;less than or equal&quot;.
+              With a blank, &quot;not greater than&quot; is not the same as &quot;less than or equal&quot;.
             </div>
           )}
         </>
@@ -531,30 +530,30 @@ export function SplitApplyCombine() {
 
   const stories: ReactNode[] = [
     <>
-      The DataFrame, rows tinted by their <code>dept</code>. Nothing has happened yet: <code>df.groupby(&apos;dept&apos;)</code> on its own is lazy. It
-      only records which rows belong to which key.
+      The table, with each row coloured by its <code>dept</code>. Nothing has happened yet: <code>df.groupby(&apos;dept&apos;)</code> alone only
+      notes which rows belong together.
     </>,
     <>
-      <strong>Split.</strong> Rows are partitioned into one pile per distinct key. Keys are sorted (<code>sort=True</code> by default) and each pile
-      keeps the original row order and index labels.
+      <strong>Split.</strong> The rows go into one pile per department. Piles are in A to Z order (<code>sort=True</code> unless you say
+      otherwise). Inside a pile, rows keep their order and labels.
     </>,
     <>
-      <strong>Apply.</strong> <code>{fn}</code> runs on each pile&apos;s <code>salary</code> column independently.{" "}
+      <strong>Apply.</strong> <code>{fn}</code> works on the <code>salary</code> values of each pile by itself.{" "}
       {fn === "size"
-        ? "size counts rows, NaN included: ops has 3."
+        ? "size counts rows, blanks too: ops has 3."
         : fn === "count"
-          ? "count counts non-NaN values: eva's NaN is skipped, so ops has 2 (size would say 3)."
-          : `NaN is skipped (skipna=True): ops ${fn === "mean" ? "averages 85 and 90 → 87.5" : fn === "sum" ? "sums 85 + 90 → 175.0" : "takes max(85, 90) → 90.0"}.`}
+          ? "count counts filled cells: eva's blank is skipped, so ops has 2 (size would say 3)."
+          : `The blank is skipped (skipna=True): ops ${fn === "mean" ? "averages 85 and 90 → 87.5" : fn === "sum" ? "sums 85 + 90 → 175.0" : "takes max(85, 90) → 90.0"}.`}
     </>,
     <>
-      <strong>Combine.</strong> The per-group results are glued into one object.{" "}
+      <strong>Combine.</strong> The answers from the piles are put together.{" "}
       {asIndex ? (
         <>
-          The keys become the <strong>index</strong> of the result Series.
+          The keys become the <strong>row labels</strong> of the result (a Series).
         </>
       ) : (
         <>
-          With <code>as_index=False</code> the keys stay a regular column and you get a DataFrame with a fresh 0..n−1 index.
+          With <code>as_index=False</code> the key stays an ordinary column, and you get a table with new labels 0, 1, 2.
         </>
       )}
     </>,
@@ -565,14 +564,14 @@ export function SplitApplyCombine() {
       title="Split → apply → combine"
       caption={
         <>
-          Step through the three phases, then change the aggregation and replay. Compare <code>count</code> with <code>size</code> on the ops group,
-          which contains a NaN.
+          Press through the three steps, then pick another calculation and play again. Compare <code>count</code> with <code>size</code> on the
+          ops pile, which has a blank.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-4">
-            <Segmented label="Aggregation" value={fn} onChange={setFn} options={(["sum", "mean", "count", "size", "max"] as AggFn[]).map((f) => ({ value: f, label: f }))} />
+            <Segmented label="Calculation" value={fn} onChange={setFn} options={(["sum", "mean", "count", "size", "max"] as AggFn[]).map((f) => ({ value: f, label: f }))} />
             <Toggle label="as_index=False" checked={!asIndex} onChange={(v) => setAsIndex(!v)} />
           </div>
           <StepControls stepper={st} label={["DataFrame", "Split", "Apply", "Combine"][phase]} />
@@ -671,10 +670,10 @@ const MEANS: Record<Dept, number> = Object.fromEntries(
 ) as Record<Dept, number>;
 
 const MODE_INFO: Record<Mode, { code: (t: number) => string; type: string; per: string; index: string }> = {
-  agg: { code: () => "df.groupby('dept')['salary'].agg('mean')", type: "Series", per: "one row per group", index: "the group keys" },
+  agg: { code: () => "df.groupby('dept')['salary'].agg('mean')", type: "Series", per: "one row per pile", index: "the keys" },
   transform: { code: () => "df.groupby('dept')['salary'].transform('mean')", type: "Series", per: "one row per input row", index: "same as df (0..7)" },
   apply: { code: () => "df.groupby('dept')['salary'].apply(lambda s: s.nlargest(2))", type: "Series", per: "whatever the function returns", index: "MultiIndex (dept, original label)" },
-  filter: { code: (t) => `df.groupby('dept').filter(lambda g: g['salary'].mean() > ${t})`, type: "DataFrame", per: "the rows of the groups that pass", index: "subset of df's index" },
+  filter: { code: (t) => `df.groupby('dept').filter(lambda g: g['salary'].mean() > ${t})`, type: "DataFrame", per: "the rows of the piles that pass", index: "some of df's labels" },
 };
 
 export function AggTransformCompare() {
@@ -746,25 +745,25 @@ export function AggTransformCompare() {
   const story: Record<Mode, ReactNode> = {
     agg: (
       <>
-        <strong>agg</strong> reduces each group to one value. 8 rows in, 3 out, indexed by the keys. Use it for summaries and reports.
+        <strong>agg</strong> turns each pile into one value. 8 rows in, 3 out, labelled by the keys. Use it for summaries and reports.
       </>
     ),
     transform: (
       <>
-        <strong>transform</strong> computes per group but broadcasts the answer back to every row, so the output lines up with <code>df</code>. That
-        makes it perfect for new columns: group-demeaning, within-group ranks, &quot;share of department total&quot;.
+        <strong>transform</strong> works per pile but writes the answer on every row, so it lines up with <code>df</code>. Use it for new
+        columns: difference from the pile average, rank in the pile, share of the department total.
       </>
     ),
     apply: (
       <>
-        <strong>apply</strong> hands each group to an arbitrary Python function and stitches together whatever comes back. Here: the top 2 salaries
-        per department (eva&apos;s NaN is dropped by <code>nlargest</code>). Most flexible, slowest; reach for it last.
+        <strong>apply</strong> gives each pile to any Python function and joins whatever comes back. Here: the top 2 salaries per department (
+        <code>nlargest</code> leaves out eva&apos;s blank). It can do the most, but is usually slowest, so try it last.
       </>
     ),
     filter: (
       <>
-        <strong>filter</strong> keeps or drops <em>whole groups</em> based on a group-level condition and returns the original rows. Group means: eng{" "}
-        {fmt(MEANS.eng, 2)}, ops {fmt(MEANS.ops, 2)}, sales {fmt(MEANS.sales, 2)}. Drag the threshold to watch groups drop out.
+        <strong>filter</strong> keeps or drops <em>whole piles</em> with one test per pile, and returns the original rows. Pile averages: eng{" "}
+        {fmt(MEANS.eng, 2)}, ops {fmt(MEANS.ops, 2)}, sales {fmt(MEANS.sales, 2)}. Drag the limit to watch piles drop out.
       </>
     ),
   };
@@ -772,14 +771,14 @@ export function AggTransformCompare() {
   return (
     <Figure
       title="agg vs transform vs apply vs filter"
-      caption="Same grouping, four verbs, four output shapes. The question to ask every time: one row per group, or one row per input row?"
+      caption="The same piles, four methods, four kinds of result. Ask each time: one row per pile, or one row per input row?"
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-6">
             <Segmented label="Method" value={mode} onChange={setMode} options={(["agg", "transform", "apply", "filter"] as Mode[]).map((m) => ({ value: m, label: m }))} />
             {mode === "filter" && (
               <div className="min-w-[14rem] flex-1">
-                <Slider label="keep groups with mean salary >" value={thr} min={70} max={130} step={2.5} onChange={setThr} format={(v) => fmt(v, 1)} />
+                <Slider label="keep piles with average salary >" value={thr} min={70} max={130} step={2.5} onChange={setThr} format={(v) => fmt(v, 1)} />
               </div>
             )}
           </div>
@@ -787,7 +786,7 @@ export function AggTransformCompare() {
             <Readout label="returns" value={info.type} />
             <Readout label="length" value={length} sub={`input has ${PEOPLE.length}`} />
             <Readout label="one row per" value={<span className="text-[12px]">{info.per}</span>} />
-            <Readout label="index" value={<span className="text-[12px]">{info.index}</span>} />
+            <Readout label="row labels" value={<span className="text-[12px]">{info.index}</span>} />
           </Readouts>
         </div>
       }
@@ -836,18 +835,18 @@ export function NaNAggregations() {
   const f = (v: number | null) => fmtFloat(v);
 
   const story = !nn.length
-    ? "Every value is NaN. sum() returns 0.0 (the sum of nothing), but mean() and max() return NaN. If 'no data' should be NaN, use sum(min_count=1)."
+    ? "Every value is blank (NaN). sum() gives 0.0 (the sum of nothing), but mean() and max() give NaN. To keep the sum blank, use sum(min_count=1)."
     : !anyNan
-      ? "No missing values: every flavor of the computation agrees. Click a cell to knock a value out."
-      : `${nan.filter(Boolean).length} missing. pandas skips them (mean over ${nn.length} values = ${f(mean)}), NumPy propagates them (nan), and fillna(0) pretends they were zeros, dragging the mean down to ${f(fillMean)}.`;
+      ? "No blanks: the ways of working it out agree. Click a number to blank it."
+      : `${nan.filter(Boolean).length} blank. pandas skips blanks (average of ${nn.length} values = ${f(mean)}). NumPy, another number tool, answers nan. fillna(0) treats blanks as zeros, so the average drops to ${f(fillMean)}.`;
 
   return (
     <Figure
-      title="What NaN does to an aggregation"
+      title="What a blank does to sums and averages"
       caption={
         <>
-          Click any value to toggle it to NaN. pandas reductions default to <code>skipna=True</code>; NumPy&apos;s don&apos;t. The gap between the two
-          dashed lines is the bias you introduce by filling missing values with 0.
+          Click a number to make it blank (NaN) or bring it back. pandas usually skips blanks (<code>skipna=True</code>), while NumPy does not.
+          The gap between the two dashed lines is the error you add by filling blanks with 0.
         </>
       }
       controls={
@@ -866,7 +865,7 @@ export function NaNAggregations() {
           <Readouts cols={4}>
             <Readout label="s.sum()" value={f(sum)} color={C.blue} />
             <Readout label="s.mean()" value={f(mean)} color={C.blue} />
-            <Readout label="s.count()" value={nn.length} sub="non-NaN values" />
+            <Readout label="s.count()" value={nn.length} sub="filled cells" />
             <Readout label="s.size / len(s)" value={vals.length} sub="all rows" />
             <Readout label="s.sum(min_count=1)" value={f(nn.length >= 1 ? sum : null)} />
             <Readout label="s.sum(skipna=False)" value={f(anyNan ? null : sum)} />
@@ -887,7 +886,7 @@ export function NaNAggregations() {
             className={`flex h-11 w-14 flex-col items-center justify-center rounded-lg border font-mono text-[13px] font-semibold transition-colors ${
               v === null ? "border-dashed border-rose-300 bg-rose-50 text-rose-500" : "border-zinc-300 bg-white text-zinc-900 hover:border-indigo-400"
             }`}
-            aria-label={`Toggle value ${i} to NaN`}
+            aria-label={`Blank or restore value ${i}`}
           >
             {show(v, true)}
             <span className="text-[9px] font-normal text-zinc-400">[{i}]</span>
@@ -895,7 +894,7 @@ export function NaNAggregations() {
         ))}
       </div>
       <div className="mt-3">
-        <Plot x={[0, 8]} y={[0, 1]} height={120} yTicks={[]} xLabel="value" ariaLabel="Number line with the values, the skipna mean and the fillna(0) mean">
+        <Plot x={[0, 8]} y={[0, 1]} height={120} yTicks={[]} xLabel="value" ariaLabel="Number line with the values, the average that skips blanks and the average with blanks as zero">
           {(s) => (
             <>
               {nn.length > 0 && mean !== null && <VLine s={s} x={mean} color={C.blue} width={2} dash="6 4" />}
@@ -915,8 +914,8 @@ export function NaNAggregations() {
         <Legend
           items={[
             { label: "value", color: C.ink, shape: "dot" },
-            { label: "NaN filled as 0", color: C.red, shape: "dot" },
-            { label: "mean, NaN skipped", color: C.blue, dash: true },
+            { label: "blank filled as 0", color: C.red, shape: "dot" },
+            { label: "mean, blanks skipped", color: C.blue, dash: true },
             { label: "mean after fillna(0)", color: C.orange, dash: true },
           ]}
         />

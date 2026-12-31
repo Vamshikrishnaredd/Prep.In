@@ -96,7 +96,7 @@ function TreeSvg({ lit, key0, showHeap }: { lit: number; key0: number; showHeap:
   const leafLit = litIds.has(leafNode.id);
   return (
     <div className="min-w-0 overflow-x-auto">
-      <svg viewBox={`-1 0 ${TREE_W} ${H}`} className="w-full max-sm:min-w-[52rem]" role="img" aria-label="B+tree with 30 keys; the lookup path from root to leaf is highlighted">
+      <svg viewBox={`-1 0 ${TREE_W} ${H}`} className="w-full max-sm:min-w-[52rem]" role="img" aria-label="A small index tree with 30 keys; the pages opened from the top to the bottom are marked">
         {edges.map((e, i) => (
           <line
             key={i}
@@ -132,7 +132,7 @@ function TreeSvg({ lit, key0, showHeap }: { lit: number; key0: number; showHeap:
           <g>
             <line x1={r3(leafNode.x)} y1={leafNode.y + 30} x2={r3(leafNode.x)} y2={leafNode.y + 52} stroke={path.found && leafLit ? C.green : C.faint} strokeWidth={2} strokeDasharray="4 3" />
             <rect x={r3(leafNode.x - 46)} y={leafNode.y + 52} width={92} height={22} rx={5} fill={path.found && leafLit ? mix(C.green, "#ffffff", 0.78) : "#ffffff"} stroke={path.found && leafLit ? C.green : C.faint} />
-            <text x={r3(leafNode.x)} y={leafNode.y + 67} textAnchor="middle" fontSize={11} fill={C.text}>{path.found ? "heap page" : "no such key"}</text>
+            <text x={r3(leafNode.x)} y={leafNode.y + 67} textAnchor="middle" fontSize={11} fill={C.text}>{path.found ? "table page" : "no such key"}</text>
           </g>
         )}
       </svg>
@@ -155,18 +155,18 @@ export function ScanVsTree() {
   const height = Math.max(2, Math.ceil(Math.log(rows) / Math.log(FANOUT)));
   const path = useMemo(() => searchPath(key), [key]);
   const present = path.found;
-  const scanTarget = present ? Math.max(1, Math.ceil((key / 300) * pages)) : pages;
-  const scanEnd = (scanTarget / pages) * SCAN_SECONDS;
-  const scanRead = Math.min(scanTarget, Math.floor((t / SCAN_SECONDS) * pages));
+  // A plain scan does not know that one row is enough, so it always reads to the end.
+  const rowPage = present ? Math.max(1, Math.ceil((key / 300) * pages)) : pages;
+  const scanRead = Math.min(pages, Math.floor((t / SCAN_SECONDS) * pages));
   const idxPages = height + (present ? 1 : 0);
   const treeLit = Math.min(TREE.levels, Math.floor(t / 0.2));
   const heapShown = t >= 0.2 * (TREE.levels + 1) && present;
   const idxRead = Math.min(idxPages, treeLit + (heapShown ? 1 : 0));
   const idxDone = t >= 0.2 * (TREE.levels + 1);
-  const scanDone = t >= scanEnd && t > 0;
+  const scanDone = t >= SCAN_SECONDS;
 
   useAnimationFrame(running, (_dt, elapsed) => {
-    const end = Math.max(scanEnd, 1) + 0.3;
+    const end = SCAN_SECONDS + 0.3;
     if (elapsed >= end) {
       setT(end);
       setRunning(false);
@@ -179,17 +179,17 @@ export function ScanVsTree() {
   };
   const cells = 100;
   const filled = Math.ceil((scanRead / pages) * cells);
-  const targetCell = Math.min(cells - 1, Math.floor((scanTarget / pages) * cells));
+  const targetCell = Math.min(cells - 1, Math.floor((rowPage / pages) * cells));
 
   return (
     <Figure
-      title="Full table scan vs B+tree lookup"
+      title="Read every page, or use the index?"
       tag="simulated"
-      caption="Pages are counted, not timed: the table holds 100 rows per page and the index has a fanout of about 250 keys per node. The drawn tree is a 30-key miniature of the same idea."
+      caption="We count pages, not seconds. One table page holds 100 rows. One index page holds about 250 keys. The drawn tree is a tiny one with 30 keys."
       controls={
         <>
           <ControlGrid cols={2}>
-            <Slider label="Key to look up (WHERE id = ?)" value={key} onChange={(v) => { setKey(v); reset(); }} min={1} max={320} step={1} hint="Multiples of 10 exist in the index; anything else is a miss." />
+            <Slider label="Value to find (WHERE id = ?)" value={key} onChange={(v) => { setKey(v); reset(); }} min={1} max={320} step={1} hint="Only 10, 20, 30 … 300 are in the index." />
             <Slider label="Table size" value={exp} onChange={(v) => { setExp(v); reset(); }} min={3} max={9} step={1} format={(v) => `${nf(Math.pow(10, v))} rows`} />
           </ControlGrid>
           <div className="flex gap-2">
@@ -208,32 +208,32 @@ export function ScanVsTree() {
       }
     >
       <Readouts cols={4}>
-        <Readout label="Seq scan, pages read" value={nf(scanRead)} sub={`of ${nf(pages)}`} color={C.red} />
-        <Readout label="Index lookup, pages read" value={nf(idxRead)} sub={`≈ height ${height}${present ? " + 1 heap" : ""}`} color={C.green} />
-        <Readout label="Index height at this size" value={String(height)} sub={`ceil(log${FANOUT}(${nf(rows)}))`} />
-        <Readout label="Final ratio" value={scanDone && idxDone ? `${nf(scanTarget / idxPages)}×` : "…"} sub="scan pages ÷ index pages" />
+        <Readout label="Seq Scan, pages read" value={nf(scanRead)} sub={`of ${nf(pages)}`} color={C.red} />
+        <Readout label="Index, pages read" value={nf(idxRead)} sub={`≈ ${height} levels${present ? " + 1 table page" : ""}`} color={C.green} />
+        <Readout label="Levels in the index" value={String(height)} sub={`ceil(log${FANOUT}(${nf(rows)}))`} />
+        <Readout label="How many times fewer" value={scanDone && idxDone ? `${nf(pages / idxPages)}×` : "…"} sub="scan pages ÷ index pages" />
       </Readouts>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="rounded-lg border p-3" style={{ borderColor: C.grid }}>
-          <div className="mb-2 text-sm font-semibold" style={{ color: C.text }}>Sequential scan of the heap</div>
+          <div className="mb-2 text-sm font-semibold" style={{ color: C.text }}>Sequential scan of the table</div>
           <div className="grid gap-[2px]" style={{ gridTemplateColumns: "repeat(20, minmax(0, 1fr))" }}>
             {Array.from({ length: cells }, (_, i) => {
               const on = i < filled;
-              const hit = scanDone && present && i === targetCell;
+              const hit = present && on && i === targetCell;
               return <div key={i} className="aspect-square rounded-[2px]" style={{ backgroundColor: hit ? C.green : on ? C.red : C.grid }} />;
             })}
           </div>
           <div className="mt-2 text-xs" style={{ color: C.muted }}>
-            Each square is {nf(pages / cells)} pages. {present ? `The row is about ${Math.round((key / 300) * 100)}% of the way through the heap, so the scan stops there.` : "The key does not exist, so the scan has to read every page to be sure."}
+            Each square is {nf(pages / cells)} pages. {present ? `The row is about ${Math.round((key / 300) * 100)}% of the way through the table (green). The scan still reads on to the end, because more rows could match.` : "The value is not there, so the scan has to read every page to be sure."}
           </div>
         </div>
         <div className="rounded-lg border p-3" style={{ borderColor: C.grid }}>
           <div className="mb-1 text-sm font-semibold" style={{ color: C.text }}>
-            B+tree descent: root → internal → leaf{present ? " → heap" : ""}
+            Index: top → middle → bottom{present ? " → table" : ""}
           </div>
           <TreeSvg lit={treeLit} key0={key} showHeap={heapShown || (treeLit >= TREE.levels && present)} />
           <div className="text-xs" style={{ color: C.muted }}>
-            {path.found ? `Key ${key} found in the leaf.` : `Key ${key} is not in the leaf the search lands on, so the lookup ends there: a miss costs only ${height} pages.`} Dashed links join the leaves, which is what makes range scans cheap.
+            {path.found ? `${key} is found in a bottom page (a leaf).` : `${key} is not in the bottom page (leaf) reached, so the search ends: only ${height} pages read.`} Dashed lines link the leaves, so reading a range is cheap.
           </div>
         </div>
       </div>
@@ -254,25 +254,25 @@ const ENTRIES: Entry[] = [
 
 type Kind = "seek" | "range" | "scan" | "no" | "skip";
 const KIND: Record<Kind, { label: string; color: string }> = {
-  seek: { label: "Index seek", color: C.green },
-  range: { label: "Range seek, then filter", color: C.yellow },
-  scan: { label: "Index scan (no seek)", color: C.orange },
-  no: { label: "Can't use the index", color: C.red },
-  skip: { label: "Seek possible, planner declines", color: C.violet },
+  seek: { label: "Index seek: jumps to the spot", color: C.green },
+  range: { label: "Jumps to a range, then checks", color: C.yellow },
+  scan: { label: "Reads the whole index (no jump)", color: C.orange },
+  no: { label: "Cannot jump in the index", color: C.red },
+  skip: { label: "Could jump, but the planner says no", color: C.violet },
 };
 
 type Q = { id: string; sql: string; kind: Kind; why: string; match: (e: Entry) => boolean; touched: (e: Entry) => boolean };
 const all = () => true;
 const QUERIES: Q[] = [
-  { id: "q1", sql: "last_name = 'Brown' AND first_name = 'Bob'", kind: "seek", why: "Equality on both columns in index order: the descent lands on exactly one entry.", match: (e) => e.l === "Brown" && e.f === "Bob", touched: (e) => e.l === "Brown" && e.f === "Bob" },
-  { id: "q2", sql: "last_name = 'Brown'", kind: "seek", why: "A leftmost prefix. All Browns sit next to each other, so it seeks to the first and reads until the name changes.", match: (e) => e.l === "Brown", touched: (e) => e.l === "Brown" },
-  { id: "q3", sql: "last_name LIKE 'Br%'", kind: "seek", why: "A trailing wildcard is a range ('Br' to 'Bs'), so it is still a seek. (In PostgreSQL this needs C collation or a text_pattern_ops index.)", match: (e) => e.l.startsWith("Br"), touched: (e) => e.l.startsWith("Br") },
-  { id: "q4", sql: "last_name > 'B' AND first_name = 'Bob'", kind: "range", why: "Once the first column is a range, the second is no longer sorted within it. The seek covers the range, and first_name is checked entry by entry.", match: (e) => e.l > "B" && e.f === "Bob", touched: (e) => e.l > "B" },
-  { id: "q5", sql: "first_name = 'Bob'", kind: "scan", why: "Skips the leftmost column. Bobs are scattered through the index, so there is nothing to seek to. At best the whole index is scanned (worth it only if it covers the query). Some engines have skip scan, which helps only when the first column has few distinct values.", match: (e) => e.f === "Bob", touched: all },
-  { id: "q6", sql: "last_name LIKE '%own'", kind: "no", why: "A leading wildcard destroys the sort order: matches could be anywhere. Use trigram or full-text indexes for this.", match: (e) => e.l.endsWith("own"), touched: all },
-  { id: "q7", sql: "LOWER(last_name) = 'brown'", kind: "no", why: "The index stores last_name, not LOWER(last_name). A function on the column hides it from the planner. Fix: an expression index on LOWER(last_name), or store a normalised column.", match: (e) => e.l.toLowerCase() === "brown", touched: all },
-  { id: "q8", sql: "last_name = 'Brown' OR first_name = 'Bob'", kind: "no", why: "One B-tree can't serve two independent conditions. Alternatives: a second index on first_name so the planner can OR bitmaps together, or rewrite as UNION.", match: (e) => e.l === "Brown" || e.f === "Bob", touched: all },
-  { id: "q9", sql: "last_name = 'Smith'", kind: "skip", why: "Perfectly seekable, but Smith is about a third of the rows. Bouncing from index to heap for that many rows costs more than one sequential pass, so the planner picks a Seq Scan. Low selectivity beats a good index.", match: (e) => e.l === "Smith", touched: (e) => e.l === "Smith" },
+  { id: "q1", sql: "last_name = 'Brown' AND first_name = 'Bob'", kind: "seek", why: "Both columns are tested with =, in the order of the index. The search lands on exactly one entry.", match: (e) => e.l === "Brown" && e.f === "Bob", touched: (e) => e.l === "Brown" && e.f === "Bob" },
+  { id: "q2", sql: "last_name = 'Brown'", kind: "seek", why: "This is the left column. All Browns sit together, so it jumps to the first and reads until the name changes.", match: (e) => e.l === "Brown", touched: (e) => e.l === "Brown" },
+  { id: "q3", sql: "last_name LIKE 'Br%'", kind: "seek", why: "A % at the end means a range ('Br' to 'Bs'), so it can still jump. (In PostgreSQL this needs the C sorting rules or a text_pattern_ops index.)", match: (e) => e.l.startsWith("Br"), touched: (e) => e.l.startsWith("Br") },
+  { id: "q4", sql: "last_name > 'B' AND first_name = 'Bob'", kind: "range", why: "The first column is a range, so first names are not in one order across it. It jumps to the range, then checks first_name entry by entry.", match: (e) => e.l > "B" && e.f === "Bob", touched: (e) => e.l > "B" },
+  { id: "q5", sql: "first_name = 'Bob'", kind: "scan", why: "It skips the left column. Bobs are spread all over, so there is no spot to jump to. At best the whole index is read (worth it only if it covers the query). Some databases have skip scan, which helps when the first column has few different values.", match: (e) => e.f === "Bob", touched: all },
+  { id: "q6", sql: "last_name LIKE '%own'", kind: "no", why: "With % at the start, matches could be anywhere. Other index types (trigram, full-text) are made for searching inside text.", match: (e) => e.l.endsWith("own"), touched: all },
+  { id: "q7", sql: "LOWER(last_name) = 'brown'", kind: "no", why: "The index stores last_name, not LOWER(last_name), so the planner cannot use it to jump. Fix: build an index on LOWER(last_name), or store a lower-case column.", match: (e) => e.l.toLowerCase() === "brown", touched: all },
+  { id: "q8", sql: "last_name = 'Brown' OR first_name = 'Bob'", kind: "no", why: "One index cannot jump for two separate tests joined by OR. Add a second index on first_name so the planner can combine both, or rewrite with UNION.", match: (e) => e.l === "Brown" || e.f === "Bob", touched: all },
+  { id: "q9", sql: "last_name = 'Smith'", kind: "skip", why: "It could jump, but Smith is about a third of the rows. Going from index to table that often usually costs more than one pass, so the planner picks a Seq Scan.", match: (e) => e.l === "Smith", touched: (e) => e.l === "Smith" },
 ];
 
 export function CompositeIndex() {
@@ -283,9 +283,9 @@ export function CompositeIndex() {
   const matched = ENTRIES.filter(q.match).length;
   return (
     <Figure
-      title="One composite index: which WHERE clauses can use it?"
+      title="One two-column index: which conditions can use it?"
       tag="interactive"
-      caption="The index is CREATE INDEX ON people (last_name, first_name). Entries are stored sorted by last_name, then first_name, like a phone book."
+      caption="The index is CREATE INDEX ON people (last_name, first_name). It is sorted by last_name, then first_name, like a phone book. # is the place in this list."
       controls={
         <div className="grid gap-1.5 sm:grid-cols-2">
           {QUERIES.map((x, i) => {
@@ -308,7 +308,7 @@ export function CompositeIndex() {
       <div className="grid gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="rounded-lg border p-2 text-sm" style={{ borderColor: C.grid }}>
           <div className="grid grid-cols-[1fr_1fr_auto] gap-x-3 px-2 pb-1 text-xs font-semibold" style={{ color: C.muted }}>
-            <span>last_name</span><span>first_name</span><span>row</span>
+            <span>last_name</span><span>first_name</span><span>entry</span>
           </div>
           {ENTRIES.map((e, i) => {
             const isMatch = q.match(e);
@@ -322,8 +322,8 @@ export function CompositeIndex() {
           })}
           <div className="mt-2 flex flex-wrap gap-3 px-2 text-xs" style={{ color: C.muted }}>
             <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: mix(kind.color, "#ffffff", 0.7) }} /> returned</span>
-            <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: mix(C.yellow, "#ffffff", 0.82) }} /> read then discarded</span>
-            <span>grey: never touched</span>
+            <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: mix(C.yellow, "#ffffff", 0.82) }} /> read, then dropped</span>
+            <span>grey: never read</span>
           </div>
         </div>
         <div className="flex flex-col gap-3">
@@ -334,10 +334,10 @@ export function CompositeIndex() {
           <Readouts cols={3}>
             <Readout label="Entries read" value={`${touched} / ${ENTRIES.length}`} color={kind.color} />
             <Readout label="Rows returned" value={String(matched)} />
-            <Readout label="Wasted reads" value={String(touched - matched)} sub="read, then thrown away" />
+            <Readout label="Wasted reads" value={String(touched - matched)} sub="read, then dropped" />
           </Readouts>
           <div className="text-xs leading-relaxed" style={{ color: C.muted }}>
-            Rule of thumb: equality columns first, then at most one range column. A column after a range column can only filter, never navigate.
+            Rule of thumb: columns tested with = first, then at most one range column. A column after a range can only check entries, not jump.
           </div>
         </div>
       </div>
@@ -426,10 +426,10 @@ function PlanNode({ p, base, max }: { p: Plan; base: Plan | undefined; max: numb
 
 type PlanChoice = "none" | "join" | "filter" | "both";
 const PLAN_NOTE: Record<PlanChoice, string> = {
-  none: "Nothing to seek with. The planner hashes the 50 NZ customers, then streams all 1,000,000 orders past the hash table. The orders Seq Scan is almost the whole bill.",
-  join: "An index on the join key flips the plan. For each of the 50 NZ customers the planner does one index probe into orders, so it touches about 1,000 rows instead of 1,000,000.",
-  filter: "The filter index makes the small customers side cheaper, but customers was never the expensive part. The cost is still dominated by scanning orders: optimise the node that dominates the plan.",
-  both: "Cheapest plan: find the 50 NZ customers by index, then probe orders by customer_id for each. Join-key indexes on the big table pay off only when the other side is small after filtering.",
+  none: "No index to jump with. The planner builds a lookup list of the 50 NZ customers, then passes all 1,000,000 orders through it. Reading all the orders is most of the cost.",
+  join: "An index on the matching column changes the plan. For each of the 50 NZ customers it looks up orders in the index. It reads about 1,000 order rows, not 1,000,000.",
+  filter: "Finding the customers gets cheaper, but that was never the costly step. Reading all the orders is still most of the cost. Fix the step that costs the most.",
+  both: "Cheapest plan: find the 50 NZ customers by index, then look up each one's orders by index. This pays off because few customers are left after the filter.",
 };
 
 export function ExplainPlan() {
@@ -439,16 +439,16 @@ export function ExplainPlan() {
   const text = useMemo(() => planText(plan).join("\n"), [plan]);
   return (
     <Figure
-      title="Reading an EXPLAIN plan: the same query, different indexes"
+      title="Reading a plan: same query, different indexes"
       tag="illustrative, PostgreSQL-style"
-      caption="Costs come from a simplified PostgreSQL-style model (seq page 1.0, random page 4.0, cpu tuple 0.01) applied to made-up table statistics. Real plans differ, so always run EXPLAIN on your own data."
+      caption="Costs come from a simple PostgreSQL-style model: next page 1.0, jump to a page 4.0, handle a row 0.01. The table sizes are made up. Real plans differ, so run EXPLAIN on your own data."
       controls={
         <Segmented<PlanChoice>
           label="Indexes available"
           value={choice}
           onChange={setChoice}
           options={[
-            { value: "none", label: "None (just the PKs)" },
+            { value: "none", label: "None (primary keys only)" },
             { value: "join", label: "orders(customer_id)" },
             { value: "filter", label: "customers(country)" },
             { value: "both", label: "Both" },
@@ -462,9 +462,9 @@ FROM customers c JOIN orders o ON o.customer_id = c.id
 WHERE c.country = 'NZ';   -- customers: 50,000 rows, orders: 1,000,000 rows`}
       </pre>
       <Readouts cols={4}>
-        <Readout label="Estimated total cost" value={nf(plan.total)} sub="arbitrary cost units" color={C.blue} />
+        <Readout label="Estimated total cost" value={nf(plan.total)} sub="planner work units" color={C.blue} />
         <Readout label="vs. no index" value={plan.total >= baseline.total * 0.999 ? "1×" : `${(baseline.total / plan.total).toFixed(1)}× cheaper`} color={plan.total < baseline.total * 0.5 ? C.green : C.muted} />
-        <Readout label="Join strategy" value={plan.op} />
+        <Readout label="How it joins" value={plan.op} />
         <Readout label="Estimated rows out" value={nf(plan.rows)} />
       </Readouts>
       <div className="mt-3">
@@ -487,10 +487,10 @@ WHERE c.country = 'NZ';   -- customers: 50,000 rows, orders: 1,000,000 rows`}
 
 type Op = "insert" | "update-hot" | "update-idx" | "delete";
 const OPS: Record<Op, { label: string; heap: number; perIndex: number; deferred: number; note: string }> = {
-  insert: { label: "INSERT", heap: 1, perIndex: 1, deferred: 0, note: "A new heap tuple, plus a new entry in every index. Each entry may split a leaf page." },
-  "update-hot": { label: "UPDATE (no indexed column changed)", heap: 1, perIndex: 0, deferred: 0, note: "PostgreSQL can do a heap-only (HOT) update when the new row version fits on the same page: no index is touched." },
-  "update-idx": { label: "UPDATE (an indexed column changed)", heap: 1, perIndex: 1, deferred: 0, note: "The new row version needs a new entry in every index, since the physical location changed. This is why wide index sets slow down updates." },
-  delete: { label: "DELETE", heap: 1, perIndex: 0, deferred: 1, note: "The heap tuple is only marked dead now. Every index still holds a dead entry until VACUUM cleans it up later, so the cost is deferred, not avoided." },
+  insert: { label: "INSERT", heap: 1, perIndex: 1, deferred: 0, note: "A new row in the table, plus a new entry in every index. A full index page may have to split in two." },
+  "update-hot": { label: "UPDATE (no indexed column changed)", heap: 1, perIndex: 0, deferred: 0, note: "In PostgreSQL, if the new copy of the row fits on the same page, no index is touched. This is a HOT (heap-only) update." },
+  "update-idx": { label: "UPDATE (an indexed column changed)", heap: 1, perIndex: 1, deferred: 0, note: "PostgreSQL writes a new copy of the row, and every index needs a new entry for it. So many indexes slow down updates." },
+  delete: { label: "DELETE", heap: 1, perIndex: 0, deferred: 1, note: "The row is only marked as dead now. Each index keeps a dead entry until the cleanup job VACUUM removes it. The cost comes later." },
 };
 
 export function WriteCost() {
@@ -502,9 +502,9 @@ export function WriteCost() {
   const maxBars = 1 + 8;
   return (
     <Figure
-      title="The price of every index: write amplification"
+      title="The price of every index: extra writing"
       tag="simulated"
-      caption="Counts of page modifications per single-row operation (WAL and buffer details ignored). Reads get faster with indexes; writes only get slower."
+      caption="Pages changed by one operation on one row. The change log and memory details are left out. Indexes can speed up reads; they add to writing."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Number of indexes on the table" value={k} onChange={setK} min={0} max={8} step={1} />
@@ -534,9 +534,9 @@ export function WriteCost() {
             <div key={n} className="flex items-center gap-2 text-xs" style={{ color: sel ? C.text : C.muted, fontWeight: sel ? 700 : 400 }}>
               <div className="w-20 shrink-0 text-right">{n} {n === 1 ? "index" : "indexes"}</div>
               <div className="flex h-5 flex-1 items-center rounded" style={{ backgroundColor: sel ? mix(C.blue, "#ffffff", 0.9) : "transparent" }}>
-                <div className="h-4" style={{ width: w(heap), backgroundColor: C.blue, opacity: sel ? 1 : 0.55 }} title="heap page" />
+                <div className="h-4" style={{ width: w(heap), backgroundColor: C.blue, opacity: sel ? 1 : 0.55 }} title="table page" />
                 <div className="h-4" style={{ width: w(idx), backgroundColor: C.orange, opacity: sel ? 1 : 0.55 }} title="index pages" />
-                <div className="h-4" style={{ width: w(def), backgroundColor: C.faint, opacity: sel ? 1 : 0.55 }} title="deferred to VACUUM" />
+                <div className="h-4" style={{ width: w(def), backgroundColor: C.faint, opacity: sel ? 1 : 0.55 }} title="left for VACUUM" />
               </div>
               <div className="w-10 shrink-0">{heap + idx + def}</div>
             </div>
@@ -544,15 +544,15 @@ export function WriteCost() {
         })}
       </div>
       <div className="mt-2 flex flex-wrap gap-3 text-xs" style={{ color: C.muted }}>
-        <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: C.blue }} /> heap</span>
+        <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: C.blue }} /> table page</span>
         <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: C.orange }} /> index pages now</span>
-        <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: C.faint }} /> index cleanup deferred to VACUUM</span>
+        <span><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: C.faint }} /> index cleanup left for VACUUM</span>
       </div>
       <div className="mt-3">
         <Readouts cols={3}>
           <Readout label="Pages touched now" value={String(now)} sub={o.perIndex > 0 ? `${now}× the no-index cost of 1` : "indexes add nothing right now"} color={C.orange} />
-          <Readout label="Deferred cleanup" value={String(later)} sub="index entries for VACUUM" />
-          <Readout label="Bulk load of 1M rows" value={`${nf(1_000_000 * (o.heap + o.perIndex * k + o.deferred * k))} pages`} sub="touched in total (this op repeated)" />
+          <Readout label="Cleanup later" value={String(later)} sub="index entries for VACUUM" />
+          <Readout label="Done 1M times" value={`${nf(1_000_000 * (o.heap + o.perIndex * k + o.deferred * k))} pages`} sub="touched in total" />
         </Readouts>
       </div>
     </Figure>

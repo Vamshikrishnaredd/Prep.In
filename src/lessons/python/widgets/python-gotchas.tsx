@@ -36,28 +36,28 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["[3]", "[1, 2, 3]", "[1, 2]", "TypeError"],
     answer: 1,
     out: "[1, 2, 3]",
-    why: "Default values are evaluated once, when def runs, and stored on the function. Every call that omits bag shares that one list.",
-    fix: "Use bag=None and create the list inside: if bag is None: bag = [].",
+    why: "A default is built once, when def runs, and kept on the function. Every call without a bag shares that one list.",
+    fix: "Use bag=None and make the list inside: if bag is None: bag = [].",
     frames: [
-      { line: 1, note: "def executes once. The [] default is built right now and stored on the function object.", binds: [["add.__defaults__[0]", "[]", 0]] },
-      { line: 4, note: "add(1): no bag passed, so bag is the stored list. append mutates it in place.", binds: [["bag", "[1]", 0], ["add.__defaults__[0]", "[1]", 0]] },
-      { line: 4, note: "add(2): the very same list again, now [1, 2]. Nothing was reset between calls.", binds: [["bag", "[1, 2]", 0], ["add.__defaults__[0]", "[1, 2]", 0]] },
+      { line: 1, note: "def runs once. The [] default is built now and kept on the function.", binds: [["add.__defaults__[0]", "[]", 0]] },
+      { line: 4, note: "add(1): no bag handed in, so bag is the kept list. append changes that list.", binds: [["bag", "[1]", 0], ["add.__defaults__[0]", "[1]", 0]] },
+      { line: 4, note: "add(2): the same list again, now [1, 2]. Nothing was emptied between calls.", binds: [["bag", "[1, 2]", 0], ["add.__defaults__[0]", "[1, 2]", 0]] },
       { line: 5, note: "add(3) appends to that same list and returns it: [1, 2, 3].", binds: [["bag", "[1, 2, 3]", 0], ["add.__defaults__[0]", "[1, 2, 3]", 0]] },
     ],
   },
   {
     id: "late-binding",
-    title: "Late-binding closures",
+    title: "Functions made in a loop",
     code: ["fns = []", "for i in range(3):", "    fns.append(lambda: i)", "print([f() for f in fns])"],
     options: ["[0, 1, 2]", "[3, 3, 3]", "[2, 2, 2]", "NameError"],
     answer: 2,
     out: "[2, 2, 2]",
-    why: "A closure remembers the variable, not its value at creation time. The lookup of i happens when the lambda is called, after the loop has finished.",
-    fix: "Bind the value now with a default argument (lambda i=i: i) or functools.partial.",
+    why: "lambda makes a small function with no name. It remembers the name i, not the value. It looks i up when called, after the loop has ended.",
+    fix: "Save the value now with a default: lambda i=i: i. functools.partial also works.",
     frames: [
-      { line: 3, note: "Each lambda is a separate function object, but all of them refer to the one variable i.", binds: [["fns[0]", "lambda: reads i", 2], ["fns[1]", "lambda: reads i", 3], ["fns[2]", "lambda: reads i", 4], ["i", "0 (so far)", 1]] },
-      { line: 2, note: "The loop ends with i = 2: range(3) yields 0, 1, 2 and i is never 3.", binds: [["fns[0]", "lambda: reads i", 2], ["fns[1]", "lambda: reads i", 3], ["fns[2]", "lambda: reads i", 4], ["i", "2", 1]] },
-      { line: 4, note: "Only now are the lambdas called. Each looks up i and finds 2.", binds: [["f() for fns[0]", "2", 1], ["f() for fns[1]", "2", 1], ["f() for fns[2]", "2", 1]] },
+      { line: 3, note: "There are three separate functions, but all of them read the one name i.", binds: [["fns[0]", "lambda: reads i", 2], ["fns[1]", "lambda: reads i", 3], ["fns[2]", "lambda: reads i", 4], ["i", "0 (so far)", 1]] },
+      { line: 2, note: "The loop ends with i = 2. range(3) gives 0, 1, 2, so i is never 3.", binds: [["fns[0]", "lambda: reads i", 2], ["fns[1]", "lambda: reads i", 3], ["fns[2]", "lambda: reads i", 4], ["i", "2", 1]] },
+      { line: 4, note: "Only now are the functions called. Each looks up i and finds 2.", binds: [["f() for fns[0]", "2", 1], ["f() for fns[1]", "2", 1], ["f() for fns[2]", "2", 1]] },
     ],
   },
   {
@@ -67,13 +67,13 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["[[1, 2], [3, 4]]", "[[1, 2], [3, 4], [5]]", "[[1, 2, 9], [3, 4], [5]]", "[[1, 2, 9], [3, 4]]"],
     answer: 3,
     out: "[[1, 2, 9], [3, 4]]",
-    why: "copy() builds a new outer list but fills it with the same inner lists. Mutating an inner list shows through both names; appending to the outer list does not.",
-    fix: "Use copy.deepcopy(a) when the elements are mutable and you need full independence.",
+    why: "copy() builds a new outer list with the same inner lists. Changing an inner list shows through both names. Adding to the outer list does not.",
+    fix: "Use copy.deepcopy(a) when the items can change and you need your own copy.",
     frames: [
-      { line: 1, note: "One outer list holding two inner lists.", binds: [["a", "outer list", 0], ["a[0]", "[1, 2]", 1], ["a[1]", "[3, 4]", 2]] },
+      { line: 1, note: "One outer list holds two inner lists.", binds: [["a", "outer list", 0], ["a[0]", "[1, 2]", 1], ["a[1]", "[3, 4]", 2]] },
       { line: 2, note: "b is a new outer list, but b[0] and b[1] point at the same inner lists as a.", binds: [["a", "outer list", 0], ["b", "new outer list", 3], ["a[0] and b[0]", "[1, 2]", 1], ["a[1] and b[1]", "[3, 4]", 2]] },
-      { line: 3, note: "b[0] is the shared inner list, so the 9 appears for a too.", binds: [["a", "outer list", 0], ["b", "new outer list", 3], ["a[0] and b[0]", "[1, 2, 9]", 1], ["a[1] and b[1]", "[3, 4]", 2]] },
-      { line: 4, note: "append on b changes only b's outer list. a has no third element.", binds: [["a", "outer list (2 items)", 0], ["b", "new outer list (3 items)", 3], ["a[0] and b[0]", "[1, 2, 9]", 1], ["a[1] and b[1]", "[3, 4]", 2], ["b[2]", "[5]", 4]] },
+      { line: 3, note: "b[0] is a shared inner list, so a shows the 9 too.", binds: [["a", "outer list", 0], ["b", "new outer list", 3], ["a[0] and b[0]", "[1, 2, 9]", 1], ["a[1] and b[1]", "[3, 4]", 2]] },
+      { line: 4, note: "append on b changes only b's outer list. a has no third item.", binds: [["a", "outer list (2 items)", 0], ["b", "new outer list (3 items)", 3], ["a[0] and b[0]", "[1, 2, 9]", 1], ["a[1] and b[1]", "[3, 4]", 2], ["b[2]", "[5]", 4]] },
       { line: 5, note: "print(a) shows the 9 but not the [5].", binds: [["a", "[[1, 2, 9], [3, 4]]", 0]] },
     ],
   },
@@ -84,11 +84,11 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["True True", "True False", "False False", "False True"],
     answer: 1,
     out: "True False",
-    why: "is compares object identity. CPython pre-builds one object for each int from -5 to 256, so those are shared; larger ints are allocated fresh. It is an implementation detail, not a language rule.",
-    fix: "Use == for values. Reserve is for singletons: x is None, x is True.",
+    why: "is asks for the same object. CPython (the usual Python) keeps one object for each int from -5 to 256. Here each larger int is made new. This is an inner detail, not a language rule.",
+    fix: "Use == for values. Keep is for one-of-a-kind objects: x is None, x is True.",
     frames: [
-      { line: 1, note: "int('256') returns the cached small-int object, so a and b are the same object.", binds: [["a", "int 256 (cached)", 0], ["b", "int 256 (cached)", 0]] },
-      { line: 2, note: "257 is outside the cache: each call allocates a new int. Equal value, different identity.", binds: [["c", "int 257 (object #1)", 1], ["d", "int 257 (object #2)", 2]] },
+      { line: 1, note: "int('256') hands back the ready-made 256, so a and b are the same object.", binds: [["a", "int 256 (cached)", 0], ["b", "int 256 (cached)", 0]] },
+      { line: 2, note: "257 has no ready-made object, so each call makes a new one. Same value, two objects.", binds: [["c", "int 257 (object #1)", 1], ["d", "int 257 (object #2)", 2]] },
       { line: 3, note: "a is b is True, c is d is False. Meanwhile c == d is True.", binds: [["a is b", "True", 5], ["c is d", "False", 3], ["c == d", "True", 5]] },
     ],
   },
@@ -99,14 +99,14 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["[7]", "[]", "[4, 7]", "RuntimeError"],
     answer: 2,
     out: "[4, 7]",
-    why: "A list iterator walks by index. Removing an element shifts the rest left, so the next element is skipped. Dicts and sets raise RuntimeError here; lists fail silently.",
-    fix: "Iterate over a copy (for n in nums[:]) or build a new list: [n for n in nums if n % 2].",
+    why: "The loop walks by position number. Removing an item shifts the rest left, so the next one is skipped. Dicts and sets raise RuntimeError here. Lists give no warning.",
+    fix: "Loop over a copy (for n in nums[:]) or build a new list: [n for n in nums if n % 2].",
     frames: [
-      { line: 2, note: "The loop will visit index 0, 1, 2, ... of the same list object.", binds: [["nums", "[2, 4, 6, 7]", 0], ["index", "0", 1], ["n", "2", 2]] },
-      { line: 4, note: "2 is even and is removed. Everything shifts left: 4 now sits at index 0.", binds: [["nums", "[4, 6, 7]", 0], ["index", "0", 1], ["n", "2", 2]] },
-      { line: 2, note: "The iterator moves to index 1 and finds 6. The 4 was jumped over.", binds: [["nums", "[4, 6, 7]", 0], ["index", "1", 1], ["n", "6", 2]] },
+      { line: 2, note: "The loop will visit position 0, 1, 2 and so on of this one list.", binds: [["nums", "[2, 4, 6, 7]", 0], ["index", "0", 1], ["n", "2", 2]] },
+      { line: 4, note: "n % 2 is what is left after dividing by 2, so 0 means even. 2 is removed. 4 moves to position 0.", binds: [["nums", "[4, 6, 7]", 0], ["index", "0", 1], ["n", "2", 2]] },
+      { line: 2, note: "The loop moves to position 1 and finds 6. The 4 was jumped over.", binds: [["nums", "[4, 6, 7]", 0], ["index", "1", 1], ["n", "6", 2]] },
       { line: 4, note: "6 is removed, leaving [4, 7].", binds: [["nums", "[4, 7]", 0], ["index", "1", 1], ["n", "6", 2]] },
-      { line: 2, note: "Next index is 2 but the list has length 2, so the loop ends. The 4 survived.", binds: [["nums", "[4, 7]", 0], ["index", "2 (out of range)", 1]] },
+      { line: 2, note: "The next position is 2, but the list has 2 items, so the loop ends. The 4 survived.", binds: [["nums", "[4, 7]", 0], ["index", "2 (out of range)", 1]] },
     ],
   },
   {
@@ -116,27 +116,27 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["False False False", "True True False", "True False False", "SyntaxError"],
     answer: 1,
     out: "True True False",
-    why: "a op1 b op2 c means (a op1 b) and (b op2 c), with b evaluated once. It is not (a op1 b) op2 c, which would compare a bool to a number.",
-    fix: "Chaining is a feature: 0 <= x < n reads like maths. Just do not chain unrelated operators like a == b in c.",
+    why: "a < b < c means (a < b) and (b < c), with b worked out once. Python does not compare the first True or False with c.",
+    fix: "Chaining is useful: 0 <= x < n reads like maths. Do not chain unrelated signs, as in a == b in c.",
     frames: [
-      { line: 1, note: "5 > 3 > 1 expands to (5 > 3) and (3 > 1): True and True.", binds: [["5 > 3", "True", 5], ["3 > 1", "True", 5], ["5 > 3 > 1", "True", 5]] },
-      { line: 1, note: "1 < 3 > 2 expands to (1 < 3) and (3 > 2): True and True. The operators need not agree.", binds: [["1 < 3", "True", 5], ["3 > 2", "True", 5], ["1 < 3 > 2", "True", 5]] },
-      { line: 1, note: "3 > 2 > 2 expands to (3 > 2) and (2 > 2): True and False.", binds: [["3 > 2", "True", 5], ["2 > 2", "False", 3], ["3 > 2 > 2", "False", 3]] },
+      { line: 1, note: "5 > 3 > 1 means (5 > 3) and (3 > 1): True and True.", binds: [["5 > 3", "True", 5], ["3 > 1", "True", 5], ["5 > 3 > 1", "True", 5]] },
+      { line: 1, note: "1 < 3 > 2 means (1 < 3) and (3 > 2): True and True. The two signs can differ.", binds: [["1 < 3", "True", 5], ["3 > 2", "True", 5], ["1 < 3 > 2", "True", 5]] },
+      { line: 1, note: "3 > 2 > 2 means (3 > 2) and (2 > 2): True and False.", binds: [["3 > 2", "True", 5], ["2 > 2", "False", 3], ["3 > 2 > 2", "False", 3]] },
     ],
   },
   {
     id: "round-and-floats",
-    title: "round() and float repr",
+    title: "round() and decimals",
     code: ["print(round(0.5), round(1.5), round(2.5), 0.1 + 0.2)"],
     options: ["1 2 3 0.3", "0 2 2 0.3", "1 2 3 0.30000000000000004", "0 2 2 0.30000000000000004"],
     answer: 3,
     out: "0 2 2 0.30000000000000004",
-    why: "Python 3 round() sends exact ties to the nearest even integer (banker's rounding). And 0.1, 0.2 are binary approximations, so their sum is the double just above the one that 0.3 gives.",
-    fix: "Use math.isclose for float comparison, and decimal.Decimal when you need decimal rounding rules.",
+    why: "round() sends an exact half to the even neighbour. This is banker's rounding. Also, 0.1 and 0.2 are stored only nearly, so their sum lands just above the stored 0.3.",
+    fix: "Compare decimals with math.isclose. Use decimal.Decimal when you need school-style rounding rules.",
     frames: [
-      { line: 1, note: "0.5, 1.5 and 2.5 are exact ties (they are exactly representable), so round goes to the even neighbour.", binds: [["round(0.5)", "0 (0 is even)", 0], ["round(1.5)", "2 (2 is even)", 1], ["round(2.5)", "2 (2 is even)", 1]] },
-      { line: 1, note: "0.1 is stored as 0.1000000000000000055..., 0.2 as 0.2000000000000000111.... Their sum lands on a different double than the literal 0.3 (0.29999999999999998889...).", binds: [["0.1", "0.1000000000000000055...", 2], ["0.2", "0.2000000000000000111...", 3], ["0.1 + 0.2", "0.3000000000000000444...", 4], ["0.3", "0.2999999999999999889...", 5]] },
-      { line: 1, note: "repr prints the shortest string that round-trips that double, so the extra digit shows up.", binds: [["0.1 + 0.2", "0.30000000000000004", 4], ["0.1 + 0.2 == 0.3", "False", 3]] },
+      { line: 1, note: "0.5, 1.5 and 2.5 are stored exactly, so each is a true half. round goes to the even neighbour.", binds: [["round(0.5)", "0 (0 is even)", 0], ["round(1.5)", "2 (2 is even)", 1], ["round(2.5)", "2 (2 is even)", 1]] },
+      { line: 1, note: "0.1 and 0.2 are stored a little high. Their sum is not the number stored for 0.3, which is a little low.", binds: [["0.1", "0.1000000000000000055...", 2], ["0.2", "0.2000000000000000111...", 3], ["0.1 + 0.2", "0.3000000000000000444...", 4], ["0.3", "0.2999999999999999889...", 5]] },
+      { line: 1, note: "Python prints enough digits to tell this number apart from 0.3, so the extra 4 shows.", binds: [["0.1 + 0.2", "0.30000000000000004", 4], ["0.1 + 0.2 == 0.3", "False", 3]] },
     ],
   },
   {
@@ -146,15 +146,15 @@ const GOTCHAS: readonly Gotcha[] = [
     options: ["([1], 2)", "([1, 99], 2)", "([99], 2)", "TypeError traceback, prints nothing"],
     answer: 1,
     out: "([1, 99], 2)",
-    why: "t[0] += x is read, in-place add, then store. The list's in-place add succeeds and mutates the list; the final store into the tuple raises TypeError. Both happen.",
-    fix: "Call t[0].extend([99]) instead: it mutates the list and never tries to assign into the tuple.",
+    why: "t[0] += x reads, adds, then stores. The adding changes the list. The storing into the tuple raises TypeError. Both happen.",
+    fix: "Use t[0].extend([99]). It adds to the list and never stores into the tuple.",
     frames: [
-      { line: 1, note: "A tuple holding a list and an int. The tuple itself cannot change, the list inside can.", binds: [["t", "tuple (2 items)", 0], ["t[0]", "[1]", 1], ["t[1]", "2", 2]] },
-      { line: 3, note: "Step 1 of t[0] += [99]: read t[0]. We now hold a reference to the list.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1]", 1], ["t[1]", "2", 2]] },
-      { line: 3, note: "Step 2: list.__iadd__ extends the list in place. The mutation is already done.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1, 99]", 1], ["t[1]", "2", 2]] },
-      { line: 3, note: "Step 3: store temp back as t[0]. Tuples do not support item assignment: TypeError.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1, 99]", 1], ["error", "TypeError raised", 3]] },
-      { line: 5, note: "The except block swallows the error, but it cannot undo the mutation.", binds: [["t", "tuple (2 items)", 0], ["t[0]", "[1, 99]", 1], ["t[1]", "2", 2]] },
-      { line: 6, note: "print(t) shows the mutated list inside the unchanged tuple.", binds: [["t", "([1, 99], 2)", 0]] },
+      { line: 1, note: "A tuple holds a list and a number. The tuple cannot change, but the list inside can.", binds: [["t", "tuple (2 items)", 0], ["t[0]", "[1]", 1], ["t[1]", "2", 2]] },
+      { line: 3, note: "Step 1 of t[0] += [99]: read t[0]. Python now holds the list under a spare name, temp.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1]", 1], ["t[1]", "2", 2]] },
+      { line: 3, note: "Step 2: the list's += (called __iadd__) adds 99 to the list itself. The change is done.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1, 99]", 1], ["t[1]", "2", 2]] },
+      { line: 3, note: "Step 3: store temp back as t[0]. A tuple does not allow that: TypeError.", binds: [["t", "tuple (2 items)", 0], ["t[0] and temp", "[1, 99]", 1], ["error", "TypeError raised", 3]] },
+      { line: 5, note: "The except block catches the error, but it cannot undo the change.", binds: [["t", "tuple (2 items)", 0], ["t[0]", "[1, 99]", 1], ["t[1]", "2", 2]] },
+      { line: 6, note: "print(t) shows the changed list inside the same tuple.", binds: [["t", "([1, 99], 2)", 0]] },
     ],
   },
 ];
@@ -162,7 +162,7 @@ const GOTCHAS: readonly Gotcha[] = [
 function BindPanel({ binds }: { binds: readonly Bind[] }) {
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3">
-      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Names and objects (same colour = same object)</div>
+      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Names and things (same colour = same thing)</div>
       <div className="space-y-1.5">
         {binds.map(([name, text, col], k) => (
           <div key={`${name}-${k}`} className="flex items-center gap-2 font-mono text-[12.5px]">
@@ -227,7 +227,7 @@ export function PredictGame() {
   return (
     <Figure
       title="Predict the output"
-      caption="Read the snippet, commit to an answer, then step through what CPython actually does."
+      caption="Read the code, pick an answer, then step through what Python does."
       controls={
         <div className="flex flex-wrap items-center gap-1.5">
           {GOTCHAS.map((x, k) => {
@@ -292,7 +292,7 @@ export function PredictGame() {
         {done && (
           <span className="text-sm text-zinc-700">
             Finished: {score} of {GOTCHAS.length}.{" "}
-            {score === GOTCHAS.length ? "Interview ready." : score >= 5 ? "Solid. Re-read the ones you missed." : "Step through the red ones again."}
+            {score === GOTCHAS.length ? "Interview ready." : score >= 5 ? "Good. Read again the ones you missed." : "Step through the red ones again."}
           </span>
         )}
       </div>
@@ -321,11 +321,11 @@ export function MutableDefaultCalls() {
   return (
     <Figure
       title="One default list, many calls"
-      caption="With bag=[] every call returns the same list object. Tick the box to see what your saved results look like later."
+      caption="With bag=[] every call hands back the same list. Tick the box to see your saved results later."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
-            label="Definition"
+            label="Function"
             options={[
               { value: "bug", label: "bag=[]" },
               { value: "fix", label: "bag=None" },
@@ -345,9 +345,9 @@ export function MutableDefaultCalls() {
     >
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-3">
-          <CodePane lines={bug ? BUG_CODE : FIX_CODE} active={null} title="Definition" />
+          <CodePane lines={bug ? BUG_CODE : FIX_CODE} active={null} title="The function" />
           <Readouts cols={2}>
-            <Readout label="add.__defaults__" value={defaults} color={bug ? C.orange : C.green} sub={bug ? "one list, lives on the function" : "immutable, safe to share"} />
+            <Readout label="add.__defaults__" value={defaults} color={bug ? C.orange : C.green} sub={bug ? "one list, kept on the function" : "cannot change, safe to share"} />
             <Readout label="Calls so far" value={String(n)} />
           </Readouts>
         </div>
@@ -370,7 +370,7 @@ export function MutableDefaultCalls() {
           </div>
           {rows.length > 1 && (
             <div className="mt-3 text-[13px] text-zinc-600">
-              {bug ? "Every r is a name for the same list, so they all drift together." : "Each call builds a fresh list, so results stay independent."}
+              {bug ? "Every r is a name for the same list, so they all change together." : "Each call builds a new list, so the results stay separate."}
             </div>
           )}
         </div>
@@ -439,7 +439,7 @@ export function CopyDiagram() {
   return (
     <Figure
       title="Names, outer lists, inner lists"
-      caption="Pick how b was made, then mutate through b and watch what a sees."
+      caption="Pick how b was made. Then change things through b and watch a."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
@@ -470,7 +470,7 @@ export function CopyDiagram() {
         </div>
       }
     >
-      <svg viewBox="0 0 780 290" className="w-full" role="img" aria-label="Memory diagram of lists a and b and the inner lists they reference">
+      <svg viewBox="0 0 780 290" className="w-full" role="img" aria-label="Picture of lists a and b and the inner lists they point at">
         <defs>
           <marker id={`${mid}-arr`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" fill={C.muted} />
@@ -512,7 +512,7 @@ export function CopyDiagram() {
       <Readouts cols={3}>
         <Readout label="a" value={aText} />
         <Readout label="b" value={bText} />
-        <Readout label="a[0] is b[0]" value={sharedFirst ? "True" : "False"} color={sharedFirst ? C.orange : C.green} sub={alias ? "b is a: one outer list" : sharedFirst ? "shared inner list" : "independent"} />
+        <Readout label="a[0] is b[0]" value={sharedFirst ? "True" : "False"} color={sharedFirst ? C.orange : C.green} sub={alias ? "b is a: one outer list" : sharedFirst ? "shared inner list" : "two different lists"} />
       </Readouts>
     </Figure>
   );
@@ -538,17 +538,17 @@ export function IsExplorer() {
   return (
     <Figure
       title="When is  is  True?"
-      caption="CPython keeps one shared object for each int from -5 to 256. Beyond that, identity depends on how the values were created."
+      caption="CPython keeps one shared object for each int from -5 to 256. Outside that, it depends on how the numbers were made."
       controls={
         <div className="flex flex-wrap items-center gap-4">
           <div className="min-w-[220px] flex-1">
             <Slider label="n" value={n} onChange={setN} min={lo} max={hi} step={1} />
           </div>
           <Segmented
-            label="Created by"
+            label="Made by"
             options={[
-              { value: "runtime", label: "int(str) at runtime" },
-              { value: "literal", label: "same literal, one line" },
+              { value: "runtime", label: "int(text), while running" },
+              { value: "literal", label: "typed twice on one line" },
             ]}
             value={how}
             onChange={(v) => setHow(v as "runtime" | "literal")}
@@ -557,7 +557,7 @@ export function IsExplorer() {
       }
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <CodePane lines={code} active={null} title="Snippet" />
+        <CodePane lines={code} active={null} title="Code" />
         <OutputPane lines={[`True ${same ? "True" : "False"}`]} label="Output (CPython)" />
       </div>
       <div className="mt-4">
@@ -567,16 +567,16 @@ export function IsExplorer() {
         </div>
         <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
           <span>{lo}</span>
-          <span>small-int cache: -5 to 256 (shaded)</span>
+          <span>ready-made ints: -5 to 256 (shaded)</span>
           <span>{hi}</span>
         </div>
       </div>
       <Narration>
         {how === "literal"
-          ? "Inside one code block the compiler stores equal constants once, so both names get the same object. That is a compiler optimisation, not a promise."
+          ? "In one piece of code, Python stores equal typed numbers once, so both names get that object. It is a shortcut, not a promise."
           : cached
-            ? `${n} is inside the cache, so both calls hand back the same object.`
-            : `${n} is outside the cache, so each call allocates a new int: equal, but not identical.`}
+            ? `${n} is in the ready-made range, so both calls hand back the same object.`
+            : `${n} is outside the range, so each call makes a new int: equal, but not the same object.`}
       </Narration>
     </Figure>
   );

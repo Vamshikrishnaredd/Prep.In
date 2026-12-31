@@ -54,9 +54,9 @@ type Sim = { n: number; copyK: number | null; pending: number; wait: number };
 const SIM0: Sim = { n: 0, copyK: null, pending: 0, wait: 0 };
 
 const POLICY_TEXT: Record<Policy, string> = {
-  cpython: "CPython: new capacity = n + n/8 + 6, rounded down to a multiple of 4 → 4, 8, 16, 24, 32, 40, 52, 64, 76 …",
-  double: "Textbook doubling: 1, 2, 4, 8, 16, 32, 64 … Total copies stay below 2n, so the average cost stays below 3.",
-  plus4: "Grow by a fixed +4: a copy every 4 appends, and each copy is bigger than the last. Average cost grows with n: O(n²) total.",
+  cpython: "CPython: new size = n + n/8 + 6, rounded down to a multiple of 4. Sizes: 4, 8, 16, 24, 32, 40, 52, 64, 76 …",
+  double: "Doubling: 1, 2, 4, 8, 16, 32, 64 … All copies stay below 2n, so the average cost stays below 3.",
+  plus4: "Add 4 slots each time: a copy every 4 appends, and each copy is bigger than the last. The average cost grows with n: O(n²) in total.",
 };
 
 function Slot({ kind, label }: { kind: "empty" | "full" | "new" | "copied" | "src"; label?: string }) {
@@ -147,12 +147,12 @@ export function DynamicArrayGrowth() {
 
   const narration =
     copyK !== null
-      ? `Full! All ${caps[n]} slots are used. Python asks for a new block of ${caps[n + 1]} slots and copies the ${n} existing pointers across (${Math.min(n, Math.floor(copyK))}/${n} copied) before writing the new one.`
+      ? `Full! All ${caps[n]} slots are used. Python gets a new block of ${caps[n + 1]} slots and copies the ${n} pointers into it (${Math.min(n, Math.floor(copyK))}/${n} copied). Then it writes the new one.`
       : n === 0
-        ? "An empty list has no storage yet. Press append and watch the spare slots: most appends are a single write, a few are expensive copies."
+        ? "An empty list has no slots yet. Press append. Most appends are one write, and a few are costly copies."
         : lastResized
-          ? `Append #${n} hit a full block: ${n - 1} pointers copied + 1 write = ${lastCost} units. That buys ${cap - n} free appends before the next copy.`
-          : `Append #${n} found a spare slot: 1 write. ${cap - n} spare slot${cap - n === 1 ? "" : "s"} left before the next resize.`;
+          ? `Append #${n} met a full block: ${n - 1} pointers copied + 1 write = ${lastCost} units. Now ${cap - n} more appends need no copy.`
+          : `Append #${n} found a spare slot: 1 write. ${cap - n} spare slot${cap - n === 1 ? "" : "s"} left before the next copy.`;
 
   const yTop = maxCost + 3;
 
@@ -161,17 +161,17 @@ export function DynamicArrayGrowth() {
       title="Watch a list grow"
       caption={
         <>
-          Each <code>append</code> writes one pointer if a spare slot exists. When the block is full, Python allocates a bigger one and copies every
-          pointer (orange bars). Because capacity grows by a <strong>factor</strong>, copies get rarer as they get bigger, and the average (black line)
-          stays flat: amortized O(1). Switch to <em>+4</em> to see what happens without geometric growth. (We count the worst case; <code>realloc</code>{" "}
-          can sometimes extend a block in place.)
+          Each <code>append</code> writes one pointer if a spare slot exists. When the block is full, Python gets a bigger one and copies every
+          pointer (orange bars). The block grows by a <strong>factor</strong> (a multiple of its size), so copies get rarer. The average (black line)
+          stays flat: amortized O(1). Choose <em>+4</em> to see growth by a fixed amount. (We count the worst case. Sometimes a block can be
+          stretched where it is.)
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Growth policy"
+              label="How it grows"
               value={policy}
               onChange={choosePolicy}
               options={[
@@ -202,11 +202,11 @@ export function DynamicArrayGrowth() {
             </div>
           </ControlGrid>
           <Readouts cols={5}>
-            <Readout label="len(lst)" value={n} />
-            <Readout label="capacity" value={cap} />
+            <Readout label="len(lst): items" value={n} />
+            <Readout label="slots" value={cap} />
             <Readout label="last append" value={n ? `${lastCost} unit${lastCost === 1 ? "" : "s"}` : "—"} color={lastResized ? C.orange : C.blue} />
             <Readout label="average so far" value={n ? fmt(avg, 2) : "—"} />
-            <Readout label="avg at n = 10⁶" value={fmt(bigAvg, policy === "plus4" ? 0 : 2)} sub={policy === "plus4" ? "grows with n" : "stays constant"} />
+            <Readout label="average at n = 10⁶" value={fmt(bigAvg, policy === "plus4" ? 0 : 2)} sub={policy === "plus4" ? "grows with n" : "stays flat"} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500">
             <Toggle label="Animate the copy" checked={animate} onChange={setAnimate} />
@@ -236,7 +236,7 @@ export function DynamicArrayGrowth() {
               {Array.from({ length: Math.max(cap, 1) }, (_, i) =>
                 cap === 0 ? (
                   <span key={i} className="text-xs text-zinc-400">
-                    (no block allocated yet)
+                    (no slots yet)
                   </span>
                 ) : (
                   <Slot key={`${policy}-${i}-${i < n}`} kind={i >= n ? "empty" : i === n - 1 ? "new" : "full"} label={i < n ? String(i) : undefined} />
@@ -246,13 +246,13 @@ export function DynamicArrayGrowth() {
           )}
           <div className="flex flex-wrap gap-3 text-[11px] text-zinc-500">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-sm border border-sky-300 bg-sky-50" /> pointer to an element
+              <span className="size-3 rounded-sm border border-sky-300 bg-sky-50" /> pointer to an item
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-sm border border-dashed border-zinc-300" /> spare (allocated, unused)
+              <span className="size-3 rounded-sm border border-dashed border-zinc-300" /> spare (empty)
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-3 rounded-sm border border-orange-400 bg-orange-100" /> copied on resize
+              <span className="size-3 rounded-sm border border-orange-400 bg-orange-100" /> copied to the new block
             </span>
           </div>
         </div>
@@ -271,7 +271,7 @@ export function DynamicArrayGrowth() {
             className="mt-1"
             items={[
               { label: "cheap append (1 write)", color: C.blue, shape: "box" },
-              { label: "resize: copy everything", color: C.orange, shape: "box" },
+              { label: "full block: copy all", color: C.orange, shape: "box" },
               { label: "running average", color: C.ink },
             ]}
           />
@@ -325,8 +325,8 @@ export function ListOperations() {
         moved: [],
         touched: comps,
         text: hit
-          ? `Found '${scan.target}' after ${comps} comparison${comps === 1 ? "" : "s"}. A list has no index on values, so membership is a left-to-right scan.`
-          : `'${scan.target}' is not there: all ${comps} elements compared. A miss always costs n comparisons.`,
+          ? `Found '${scan.target}' after ${comps} check${comps === 1 ? "" : "s"}. A list has no shortcut by value, so Python checks from left to right.`
+          : `'${scan.target}' is not there: all ${comps} items checked. A missing item costs n checks.`,
       });
     } else setScan({ ...scan, k: scan.k + 1 });
   });
@@ -343,25 +343,25 @@ export function ListOperations() {
       text = "Written into the spare slot at the end. Nothing else moves.";
     } else if (key === "pop") {
       next = items.slice(0, -1);
-      text = "The last slot is simply forgotten. Nothing else moves.";
+      text = "The last slot is dropped. Nothing else moves.";
     } else if (key === "insert0") {
       next = [fresh, ...items];
-      text = `Every one of the ${n} existing pointers shifts one slot right to open slot 0.`;
+      text = `All ${n} pointers move one slot right to free slot 0.`;
     } else if (key === "pop0") {
       next = items.slice(1);
-      text = `Removing slot 0 leaves a hole, so the other ${n - 1} pointers all shift left. Use collections.deque for queues.`;
+      text = `Removing slot 0 leaves a gap, so the other ${n - 1} pointers all move left. For a queue, use a deque.`;
     } else if (key === "insertMid") {
       const i = Math.floor(n / 2);
       next = [...items.slice(0, i), fresh, ...items.slice(i)];
-      text = `Only the ${n - i} pointers after position ${i} shift right. Cost depends on how far from the end you insert.`;
+      text = `Only the ${n - i} pointers from position ${i} onwards move right. The farther from the end, the more work.`;
     } else if (key === "delMid") {
       const i = Math.floor(n / 2);
       next = [...items.slice(0, i), ...items.slice(i + 1)];
-      text = `The ${n - i - 1} pointers after position ${i} close the gap.`;
+      text = `The ${n - i - 1} pointers after position ${i} move left to close the gap.`;
     } else if (key === "index") {
       const i = Math.min(5, n - 1);
       setPeek(items[i].id);
-      setLast({ key, moved: [], touched: 1, text: `Address = start + ${i} × 8 bytes. One multiplication, one read: O(1) no matter how long the list is.` });
+      setLast({ key, moved: [], touched: 1, text: `Address = start + ${i} × 8 bytes. One sum and one read: O(1), however long the list is.` });
       return;
     } else {
       const present = r1 < 0.6;
@@ -384,11 +384,11 @@ export function ListOperations() {
 
   return (
     <Figure
-      title="Which elements have to move?"
+      title="Which items have to move?"
       caption={
         <>
-          A list is one contiguous block of pointers. Anything that changes the <em>front</em> or <em>middle</em> forces every later pointer to shift,
-          which is where O(n) hides. Try <code>insert(0, x)</code> then <code>append(x)</code> and compare the orange counts.
+          A list is one unbroken block of pointers. Adding or removing at the <em>front</em> or <em>middle</em> makes every later pointer move. That
+          is O(n). Try <code>insert(0, x)</code>, then <code>append(x)</code>, and compare the orange counts.
         </>
       }
       controls={
@@ -419,17 +419,17 @@ export function ListOperations() {
             </Button>
           </div>
           <Readouts cols={3}>
-            <Readout label="pointers shifted" value={last ? last.moved.length : "—"} color={C.orange} />
+            <Readout label="pointers moved" value={last ? last.moved.length : "—"} color={C.orange} />
             <Readout label="slots touched" value={scanning && !scan?.done ? scan.k + 1 : last ? last.touched : "—"} />
-            <Readout label="complexity" value={op ? op.big : scanning ? "O(n)" : "—"} />
+            <Readout label="cost (Big-O)" value={op ? op.big : scanning ? "O(n)" : "—"} />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {scanning && !scan?.done
-          ? `Scanning for '${scan.target}': comparing slot ${scan.k} (${items[scan.k]?.label}) …`
-          : (last?.text ?? "Pick an operation. Elements that change position slide and turn orange.")}
+          ? `Looking for '${scan.target}': checking slot ${scan.k} (${items[scan.k]?.label}) …`
+          : (last?.text ?? "Pick an action. Items that change place slide and turn orange.")}
       </Narration>
       <div className="mt-5 overflow-x-auto pb-2">
         <div className="relative" style={{ width: MAX_LEN * CELL + 4, height: 78 }}>
@@ -530,7 +530,7 @@ export function HashTableLab() {
   const [mode, setMode] = useState<Mode>("cpython");
   const [draft, setDraft] = useState("3");
   const [anim, setAnim] = useState<Anim | null>(null);
-  const [msg, setMsg] = useState<string>("Insert 3, then 11, then 19. In an 8-slot table they all want slot 3 (n & 7). Watch where they end up.");
+  const [msg, setMsg] = useState<string>("Add 3, then 11, then 19. In an 8-slot table they all want slot 3 (n & 7). Watch where they end up.");
 
   const base = useMemo(() => buildTable(keys, mode), [keys, mode]);
   // While an insert animates, show the table it probes (already resized if this insert triggers a resize).
@@ -552,14 +552,14 @@ export function HashTableLab() {
     if (anim.kind === "insert") {
       setKeys([...keys, anim.key]);
       setMsg(
-        `${anim.key} stored in slot ${end} after ${total} collision${total === 1 ? "" : "s"}. Its entry goes to the end of the entries array, which is why dicts remember insertion order.`,
+        `${anim.key} stored in slot ${end} after ${total} collision${total === 1 ? "" : "s"}. Its row goes to the end of the rows list, so a dict remembers the order.`,
       );
     } else {
       const found = shown.idx[end] !== -1;
       setMsg(
         found
-          ? `Found ${anim.key} in slot ${end} with ${total + 1} probe${total ? "s" : ""}. Average lookups touch 1–2 slots no matter how big the dict is.`
-          : `Hit an empty slot after ${total + 1} probe${total ? "s" : ""}, so ${anim.key} is not in the dict. An empty slot ends the search.`,
+          ? `Found ${anim.key} in slot ${end} with ${total + 1} look${total ? "s" : ""}. A lookup usually needs only 1 or 2, even in a big dict.`
+          : `Reached an empty slot after ${total + 1} look${total ? "s" : ""}, so ${anim.key} is not in the dict. An empty slot ends the search.`,
       );
     }
     setAnim(null);
@@ -567,17 +567,17 @@ export function HashTableLab() {
 
   function start(kind: "insert" | "lookup", key: number) {
     if (anim || !Number.isInteger(key) || key < 0 || key > 999) {
-      if (!anim) setMsg("Use a whole number between 0 and 999 (for ints, hash(n) == n).");
+      if (!anim) setMsg("Use a whole number from 0 to 999 (for these, hash(n) is n itself).");
       return;
     }
     const exists = keys.includes(key);
     if (kind === "insert" && exists) {
       const slot = base.idx.indexOf(keys.indexOf(key));
-      setMsg(`${key} is already a key (slot ${slot}). Assigning d[${key}] again just replaces the value: no new entry, order unchanged.`);
+      setMsg(`${key} is already a key (slot ${slot}). Setting d[${key}] again only changes the value: no new row, same order.`);
       return;
     }
     if (kind === "insert" && keys.length >= MAX_KEYS) {
-      setMsg("That's enough keys for this picture. Reset to start again.");
+      setMsg("That is enough keys for this picture. Press Reset to start again.");
       return;
     }
     const resize = kind === "insert" && keys.length >= usable(base.size);
@@ -608,18 +608,18 @@ export function HashTableLab() {
     const prev = anim.k > 0 ? anim.seq[anim.k - 1].slot : null;
     const head =
       anim.k === 0
-        ? `${anim.resizedFrom ? `Table was ${usable(anim.resizedFrom)}/${anim.resizedFrom} full, so it was rebuilt with ${shown.size} slots and every key re-inserted. ` : ""}hash(${anim.key}) = ${anim.key}, and ${anim.key} & ${mask} = slot ${cur.slot}.`
+        ? `${anim.resizedFrom ? `The table was ${usable(anim.resizedFrom)}/${anim.resizedFrom} full, so it was rebuilt with ${shown.size} slots and every key placed again. ` : ""}hash(${anim.key}) = ${anim.key}, and ${anim.key} & ${mask} = slot ${cur.slot}.`
         : mode === "linear"
-          ? `Probe ${anim.k}: try the next slot, ${prev} + 1 = ${cur.slot}.`
-          : `Probe ${anim.k}: perturb >>= 5 gives ${cur.perturb}; next slot = (5·${prev} + ${cur.perturb} + 1) & ${mask} = ${cur.slot}.`;
+          ? `Try ${anim.k + 1}: take the next slot after ${prev}: ${cur.slot}.`
+          : `Try ${anim.k + 1}: perturb >>= 5 gives ${cur.perturb}. Next slot = (5·${prev} + ${cur.perturb} + 1) & ${mask} = ${cur.slot}.`;
     const tail =
       occKey === null
         ? anim.kind === "insert"
           ? " Empty: store it here."
-          : " Empty: the key isn't in the dict."
+          : " Empty: the key is not in the dict."
         : occKey === anim.key
           ? " Same key: found it."
-          : ` Taken by ${occKey}: collision, keep probing.`;
+          : ` Taken by ${occKey}: a collision, so try again.`;
     narration = head + tail;
   }
 
@@ -628,12 +628,12 @@ export function HashTableLab() {
 
   return (
     <Figure
-      title="Inside a dict: hash, probe, resize"
+      title="Inside a dict: hash, slot, grow"
       caption={
         <>
-          For an int, <code>hash(n) == n</code>, and the slot is <code>hash &amp; (size − 1)</code>. Colliding keys follow a probe sequence to the next
-          free slot. When the table is 2/3 full, CPython builds a bigger one and re-inserts everything. Real dicts are <em>compact</em>: the slots only
-          hold small indices into a dense entries array kept in insertion order.
+          For a small whole number, <code>hash(n)</code> is n itself. The slot is <code>hash &amp; (size − 1)</code>. A colliding key tries other slots
+          until one is free. The table is kept at most 2/3 full. Past that, CPython builds a bigger one and places every key again. Each slot only
+          holds the number of a row (#0, #1 …). The rows stay in the order you added them.
         </>
       }
       controls={
@@ -694,21 +694,21 @@ export function HashTableLab() {
           </div>
           <ControlGrid cols={2}>
             <Segmented
-              label="Collision strategy"
+              label="How to pick the next slot"
               value={mode}
               onChange={(m) => {
                 if (!anim) setMode(m);
               }}
               options={[
-                { value: "cpython", label: "CPython perturbation" },
-                { value: "linear", label: "Linear probing" },
+                { value: "cpython", label: "CPython way" },
+                { value: "linear", label: "Next one along" },
               ]}
             />
             <Readouts cols={4}>
-              <Readout label="len(d)" value={n} />
-              <Readout label="slots" value={shown.size} sub={`resize at ${usable(shown.size) + 1}`} />
-              <Readout label="load" value={fmt(n / shown.size, 2)} />
-              <Readout label="avg extra probes" value={fmt(avgProbes, 2)} />
+              <Readout label="len(d): keys" value={n} />
+              <Readout label="slots" value={shown.size} sub={`grows at key ${usable(shown.size) + 1}`} />
+              <Readout label="share full" value={fmt(n / shown.size, 2)} />
+              <Readout label="avg extra looks" value={fmt(avgProbes, 2)} />
             </Readouts>
           </ControlGrid>
         </div>
@@ -717,7 +717,7 @@ export function HashTableLab() {
       <Narration>{narration || "…"}</Narration>
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div>
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">index table ({shown.size} slots)</div>
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">slot table ({shown.size} slots)</div>
           <div key={shown.size} className="pi-pop grid grid-cols-8 gap-1.5">
             {shown.idx.map((e, slot) => {
               const k = e === -1 ? null : keys[e];
@@ -751,7 +751,7 @@ export function HashTableLab() {
           </div>
         </div>
         <div>
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">entries array (insertion order)</div>
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">rows, in the order added</div>
           <div className="space-y-1">
             {keys.length === 0 && <div className="text-xs text-zinc-400">empty</div>}
             {keys.map((k, e) => (
@@ -846,8 +846,9 @@ export function MembershipRace() {
       title="Race: x in list vs x in set"
       caption={
         <>
-          The list has to compare <code>x</code> against elements one by one. The set computes <code>hash(x)</code>, jumps straight to one slot and
-          compares there. Then drag n: the list&apos;s cost grows in a straight line on this log-log chart; the set&apos;s stays flat.
+          The list checks items against <code>x</code> one by one. The set computes <code>hash(x)</code>, goes to one slot and checks there. If that
+          slot holds another number, it tries the next. Then drag n. On this chart each step is 10 times bigger. The list&apos;s cost climbs, and the
+          set&apos;s stays flat.
         </>
       }
       controls={
@@ -859,11 +860,11 @@ export function MembershipRace() {
             <Button onClick={() => go(false)}>Race: x is missing</Button>
           </div>
           <ControlGrid cols={2}>
-            <Slider label="n (container size)" value={logN} min={1} max={7} step={1} onChange={setLogN} format={(v) => `${(10 ** v).toLocaleString("en-US")}`} />
+            <Slider label="n (number of items)" value={logN} min={1} max={7} step={1} onChange={setLogN} format={(v) => `${(10 ** v).toLocaleString("en-US")}`} />
             <Readouts cols={3}>
-              <Readout label="list: avg hit" value={`${listHit.toLocaleString("en-US")}`} sub="comparisons" color={C.orange} />
-              <Readout label="list: miss" value={n.toLocaleString("en-US")} sub="comparisons" color={C.orange} />
-              <Readout label="set" value="≈ 1" sub="hash + compare" color={C.blue} />
+              <Readout label="list: found" value={`${listHit.toLocaleString("en-US")}`} sub="checks, average" color={C.orange} />
+              <Readout label="list: missing" value={n.toLocaleString("en-US")} sub="checks" color={C.orange} />
+              <Readout label="set" value="≈ 1" sub="hash + check" color={C.blue} />
             </Readouts>
           </ControlGrid>
         </div>
@@ -871,11 +872,11 @@ export function MembershipRace() {
     >
       <Narration>
         {!race
-          ? "Start a race. Both containers hold the same 24 numbers."
+          ? "Start a race. The list and the set hold the same 24 numbers."
           : done
             ? listAt >= 0
-              ? `Set: ${setSteps} steps (hash, then ${sProbes.length} slot check${sProbes.length > 1 ? "s" : ""}). List: ${listSteps} comparisons, because ${race.target} sits at index ${listAt}.`
-              : `${race.target} is missing. The set knows after ${setSteps} steps (it reached an empty slot); the list had to check all ${RACE_N} elements.`
+              ? `Set: ${setSteps} steps (hash, then ${sProbes.length} slot check${sProbes.length > 1 ? "s" : ""}). List: ${listSteps} checks, because ${race.target} is at position ${listAt}.`
+              : `${race.target} is missing. The set knows after ${setSteps} steps (it reached an empty slot). The list had to check all ${RACE_N} items.`
             : `Looking for ${race.target} …`}
       </Narration>
       <div className="mt-4 space-y-5">
@@ -883,7 +884,7 @@ export function MembershipRace() {
           <div className="mb-1.5 flex items-center gap-2 text-[12px] font-semibold text-zinc-700">
             <span className="font-mono">x in lst</span>
             <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[11px] text-orange-700 ring-1 ring-orange-200">
-              {race ? `${Math.max(0, Math.min(t, listSteps))} comparisons` : "O(n)"}
+              {race ? `${Math.max(0, Math.min(t, listSteps))} checks` : "O(n)"}
             </span>
             {listDone && <span className="pi-pop text-[11px] font-semibold text-zinc-500">{listAt >= 0 ? "found ✓" : "not found ✗"}</span>}
           </div>
@@ -946,9 +947,9 @@ export function MembershipRace() {
             yTicks={[0, 1, 2, 3, 4, 5, 6, 7]}
             formatX={(v) => sup(v)}
             formatY={(v) => sup(v)}
-            xLabel="n (log scale)"
-            yLabel="comparisons (log)"
-            ariaLabel="Operations for list versus set membership as n grows, log-log"
+            xLabel="n (×10 per step)"
+            yLabel="checks (×10 per step)"
+            ariaLabel="Checks needed by a list and by a set as n grows"
           >
             {(s) => (
               <>
@@ -969,7 +970,7 @@ export function MembershipRace() {
             className="mt-1"
             items={[
               { label: "list, x missing (n)", color: C.orange },
-              { label: "list, x present (n/2 on average)", color: C.orange, dash: true },
+              { label: "list, x there (about n/2)", color: C.orange, dash: true },
               { label: "set / dict (≈ 1)", color: C.blue },
             ]}
           />

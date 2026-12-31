@@ -39,18 +39,17 @@ export function TruthTables() {
   const agree = ex.every((e) => e.r === ex[0].r);
 
   const explain: ReactNode = !hasUnknown ? (
-    <>Both inputs are known, so this is ordinary two-valued logic.</>
+    <>Both sides are known, so the answer is a plain yes or no.</>
   ) : agree ? (
     <>
-      Every way of filling in the unknown gives <strong>{ex[0].r ? "TRUE" : "FALSE"}</strong>, so SQL can answer with certainty even though it
-      doesn&apos;t know the missing value.{" "}
-      {op === "AND" && !ex[0].r && <>One FALSE is enough to make AND false.</>}
-      {op === "OR" && ex[0].r && <>One TRUE is enough to make OR true.</>}
+      Try the unknown both ways: you get <strong>{ex[0].r ? "TRUE" : "FALSE"}</strong> each time. So SQL is sure, even with a blank.{" "}
+      {op === "AND" && !ex[0].r && <>One FALSE is enough to sink an AND.</>}
+      {op === "OR" && ex[0].r && <>One TRUE is enough to pass an OR.</>}
     </>
   ) : (
     <>
-      Filling in the unknown as TRUE and as FALSE gives <strong>different answers</strong>, so the honest result is <strong>UNKNOWN</strong>. In a
-      WHERE clause, UNKNOWN behaves like FALSE: the row is dropped.
+      TRUE and FALSE in place of the unknown give <strong>different answers</strong>. So the result is <strong>UNKNOWN</strong>. WHERE drops such a
+      row, like a FALSE one.
     </>
   );
 
@@ -58,16 +57,16 @@ export function TruthTables() {
 
   return (
     <Figure
-      title="Three-valued logic, decoded"
+      title="Yes, no and don’t know"
       caption={
         <>
-          Click any cell. Read UNKNOWN as &quot;TRUE or FALSE, we don&apos;t know which&quot;: the panel tries both values. If every possibility agrees,
-          that&apos;s the answer; if they disagree, the answer is UNKNOWN. That one trick reproduces every entry of the table.
+          Tap any square. Read UNKNOWN as &quot;TRUE or FALSE, we don&apos;t know which&quot;. The panel tries both. If both give the same result,
+          that is the answer. If not, the answer is UNKNOWN.
         </>
       }
       controls={
         <Segmented
-          label="Operator"
+          label="Joining word"
           value={op}
           onChange={(v) => {
             setOp(v);
@@ -149,7 +148,7 @@ export function TruthTables() {
                 </div>
               ))}
               <div className={`pt-1 text-[12.5px] font-semibold ${agree ? "text-emerald-700" : "text-amber-700"}`}>
-                {agree ? "All agree → the result is certain." : "They disagree → UNKNOWN."}
+                {agree ? "Same each time → the answer is sure." : "Different → UNKNOWN."}
               </div>
             </div>
           )}
@@ -157,7 +156,7 @@ export function TruthTables() {
           <div
             className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold ${r === true ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}
           >
-            In <code>WHERE {label.replaceAll("UNKNOWN", "NULL")}</code> the row is {r === true ? "kept" : "filtered out"}.
+            In <code>WHERE {label.replaceAll("UNKNOWN", "NULL")}</code> the row is {r === true ? "kept" : "dropped"}.
           </div>
         </div>
       </div>
@@ -231,29 +230,29 @@ export function WherePlayground() {
 
   const story =
     pa === "eqnull" || (comb !== "none" && pb === "eqnull")
-      ? "age = NULL compares with an unknown value, so it is UNKNOWN for every row, including the rows where age IS NULL. Nothing equals NULL; use IS NULL."
+      ? "age = NULL asks if the age equals an unknown value. The answer is UNKNOWN for every row, even rows with a blank age. To find blanks, use IS NULL."
       : nU === 0
-        ? "Every row evaluates to TRUE or FALSE here, so ordinary logic applies. Now try a predicate on age or country, which contain NULLs."
+        ? "Every row gets TRUE or FALSE here. Now try a condition on age or country, which have blanks."
         : neg
-          ? `NOT flips TRUE and FALSE, but NOT UNKNOWN is still UNKNOWN. The ${nU} amber row${nU === 1 ? "" : "s"} vanish from both WHERE p and WHERE NOT p: ${keptPos} + ${keptNeg} = ${keptPos + keptNeg}, not 7.`
-          : `${nU} row${nU === 1 ? "" : "s"} evaluate${nU === 1 ? "s" : ""} to UNKNOWN (amber). WHERE keeps only TRUE, so they are dropped exactly like FALSE rows. Toggle NOT to see that they don't come back.`;
+          ? `NOT swaps TRUE and FALSE, but NOT UNKNOWN stays UNKNOWN. Amber rows: ${nU}. They are missing with NOT and without it: ${keptPos} + ${keptNeg} = ${keptPos + keptNeg}, not 7.`
+          : `${nU} row${nU === 1 ? "" : "s"} get${nU === 1 ? "s" : ""} UNKNOWN (amber). WHERE keeps only TRUE, so UNKNOWN rows are dropped like FALSE rows. Switch NOT on: they stay out.`;
 
   return (
     <Figure
-      title="WHERE playground: only TRUE survives"
+      title="Try WHERE: only TRUE stays"
       caption={
         <>
-          Build a WHERE clause from two predicates. Each row shows what A, B and the whole condition evaluate to. Red rows are FALSE, amber rows are
-          UNKNOWN; both are removed. The &quot;p + NOT p&quot; readout exposes rows that belong to neither side.
+          Pick one condition, or join two. Each row shows the answer for A, B and the whole WHERE. Red rows are FALSE, amber rows are UNKNOWN. Both
+          are dropped. &quot;p + NOT p&quot; counts the rows kept without NOT plus the rows kept with it.
         </>
       }
       controls={
         <div className="space-y-3">
-          <Segmented size="sm" label="Predicate A" value={pa} onChange={setPa} options={PREDS.map((p) => ({ value: p.id, label: p.sql }))} />
+          <Segmented size="sm" label="Condition A" value={pa} onChange={setPa} options={PREDS.map((p) => ({ value: p.id, label: p.sql }))} />
           <div className="flex flex-wrap items-end gap-4">
             <Segmented
               size="sm"
-              label="Combine with B"
+              label="Join with B"
               value={comb}
               onChange={setComb}
               options={[
@@ -262,10 +261,10 @@ export function WherePlayground() {
                 { value: "OR", label: "OR" },
               ]}
             />
-            <Toggle label="Wrap in NOT ( … )" checked={neg} onChange={setNeg} />
+            <Toggle label="Put NOT ( … ) around it" checked={neg} onChange={setNeg} />
           </div>
           {comb !== "none" && (
-            <Segmented size="sm" label="Predicate B" value={pb} onChange={setPb} options={PREDS.map((p) => ({ value: p.id, label: p.sql }))} />
+            <Segmented size="sm" label="Condition B" value={pb} onChange={setPb} options={PREDS.map((p) => ({ value: p.id, label: p.sql }))} />
           )}
         </div>
       }
@@ -280,7 +279,7 @@ export function WherePlayground() {
         </Readouts>
       </div>
       <div className="mt-4">
-        <SqlTable cols={cols} rows={USERS} state={(r) => tvState(full(r as unknown as U))} title="users" badge={`${nT} of 7 rows returned`} />
+        <SqlTable cols={cols} rows={USERS} state={(r) => tvState(full(r as unknown as U))} title="users" badge={`${nT} of 7 rows kept`} />
       </div>
       <div className="mt-3">
         <Narration>{story}</Narration>
@@ -372,7 +371,7 @@ export function NotInTrap() {
     chain = (
       <div className="space-y-2">
         <div className="text-[13px] text-zinc-700">
-          Does any banned row satisfy <code>b.user_id = {u.user_id}</code>? Only a TRUE match counts.
+          Is there a banned row where <code>b.user_id = {u.user_id}</code>? Only a TRUE match counts.
         </div>
         <div className="flex flex-wrap gap-1.5 font-mono text-[12.5px]">
           {banned.map((b, k) => (
@@ -393,7 +392,7 @@ export function NotInTrap() {
       <div className="space-y-2 text-[13px] text-zinc-700">
         <div>
           LEFT JOIN finds {match.length ? <strong>a matching banned row</strong> : <strong>no matching banned row</strong>} for user {u.user_id}
-          {match.length ? `, so b.user_id = ${u.user_id}.` : ", so the row is padded and b.user_id is NULL."}
+          {match.length ? `, so b.user_id = ${u.user_id}.` : ", so b.user_id is filled with NULL."}
         </div>
         <div className="flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
           b.user_id IS NULL → <TruthBadge v={res} size="sm" />
@@ -404,32 +403,36 @@ export function NotInTrap() {
 
   const story =
     method === "notin" && withNull
-      ? `With a NULL in the list, x NOT IN (…) can never be TRUE: for non-banned users the last comparison, x <> NULL, is UNKNOWN, and TRUE AND UNKNOWN is UNKNOWN. The query returns 0 rows, silently.`
+      ? `With a NULL in the list, x NOT IN (…) is never TRUE. For users who are not banned, x <> NULL is UNKNOWN. TRUE AND UNKNOWN is UNKNOWN. So you get 0 rows and no error.`
       : method === "notin"
-        ? "Without NULLs, NOT IN works as expected: users 1, 3 and 5. Now add the NULL back: one bad row in the subquery wipes out the whole result."
+        ? "With no NULL, NOT IN returns users 1, 3 and 5. Now put the NULL back: one blank row empties the whole result."
         : method === "notexists"
-          ? "NOT EXISTS only asks whether some row matched with TRUE. A NULL row produces UNKNOWN, which isn't a match, so it is harmless. Same 3 users with or without the NULL."
-          : "The anti-join keeps users whose join found no partner (NULL-padded). NULL keys never match, so the NULL in banned is harmless here too.";
+          ? withNull
+            ? "NOT EXISTS only asks if some row matched with TRUE. The NULL row gives UNKNOWN, which is not a match. Same 3 users with or without the NULL."
+            : "NOT EXISTS only asks if some row matched with TRUE. Users 1, 3 and 5 have no match. Now put the NULL back: the answer stays the same."
+          : withNull
+            ? "The anti-join keeps users who found no partner in the join. A NULL key never matches, so the NULL in banned does no harm here either."
+            : "The anti-join keeps users who found no partner in the join: 1, 3 and 5. Now put the NULL back: the answer stays the same.";
 
   return (
     <Figure
       title="The NOT IN trap"
       caption={
         <>
-          Click a user to see how each method evaluates them, and toggle the NULL in <code>banned</code>. With the NULL present, NOT IN returns nothing
-          while NOT EXISTS and the anti-join keep working. Imagine this as &quot;users not in the churned list&quot; in a production dashboard.
+          Tap a user to see how each way judges them. Switch the NULL in <code>banned</code> on and off. With the NULL, NOT IN returns nothing. NOT
+          EXISTS and the anti-join (the LEFT JOIN way) still work.
         </>
       }
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-4">
             <Segmented
-              label="Explain method"
+              label="Show the working for"
               value={method}
               onChange={setMethod}
               options={(["notin", "notexists", "anti"] as Method[]).map((m) => ({ value: m, label: METHOD_LABEL[m] }))}
             />
-            <Toggle label="banned contains a NULL" checked={withNull} onChange={setWithNull} />
+            <Toggle label="banned has a NULL" checked={withNull} onChange={setWithNull} />
           </div>
           <Readouts cols={3}>
             <Readout label="NOT IN returns" value={`${counts[0]} rows`} color={counts[0] === 0 ? C.red : C.green} />
@@ -441,7 +444,7 @@ export function NotInTrap() {
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.7fr)]">
         <SqlTable
-          title="users  (click a row)"
+          title="users  (tap a row)"
           cols={cols}
           rows={NI_USERS}
           onRowClick={setPick}
@@ -502,14 +505,14 @@ REVIEWS.forEach((r, i) => {
 });
 
 const AGGS: AggDef[] = [
-  { id: "countstar", sql: "COUNT(*)", contrib: () => 1, result: String(REVIEWS.length), formula: `counts rows: ${REVIEWS.length}` },
-  { id: "count", sql: "COUNT(rating)", contrib: (r) => (r.rating === null ? "skip" : 1), result: String(nn.length), formula: `counts non-NULL values: ${nn.length}` },
+  { id: "countstar", sql: "COUNT(*)", contrib: () => 1, result: String(REVIEWS.length), formula: `it counts rows: ${REVIEWS.length}` },
+  { id: "count", sql: "COUNT(rating)", contrib: (r) => (r.rating === null ? "skip" : 1), result: String(nn.length), formula: `it counts filled boxes: ${nn.length}` },
   {
     id: "countdistinct",
     sql: "COUNT(DISTINCT rating)",
     contrib: (r, i) => (r.rating === null ? "skip" : firstIdx.get(r.rating) === i ? 1 : "dup"),
     result: String(firstIdx.size),
-    formula: `distinct non-NULL values {${[...firstIdx.keys()].join(", ")}}: ${firstIdx.size}`,
+    formula: `different values {${[...firstIdx.keys()].join(", ")}}: ${firstIdx.size}`,
   },
   { id: "sum", sql: "SUM(rating)", contrib: (r) => (r.rating === null ? "skip" : r.rating), result: String(sumNN), formula: `${nn.join(" + ")} = ${sumNN}` },
   {
@@ -517,7 +520,7 @@ const AGGS: AggDef[] = [
     sql: "AVG(rating)",
     contrib: (r) => (r.rating === null ? "skip" : r.rating),
     result: String(+(sumNN / nn.length).toFixed(2)),
-    formula: `${sumNN} / ${nn.length} non-NULL = ${+(sumNN / nn.length).toFixed(2)}`,
+    formula: `${sumNN} / ${nn.length} filled = ${+(sumNN / nn.length).toFixed(2)}`,
   },
   {
     id: "avgcoalesce",
@@ -526,7 +529,7 @@ const AGGS: AggDef[] = [
     result: String(+(sumNN / REVIEWS.length).toFixed(2)),
     formula: `${sumNN} / ${REVIEWS.length} rows = ${+(sumNN / REVIEWS.length).toFixed(2)}`,
   },
-  { id: "max", sql: "MAX(rating)", contrib: (r) => (r.rating === null ? "skip" : r.rating), result: String(Math.max(...nn)), formula: `largest non-NULL value: ${Math.max(...nn)}` },
+  { id: "max", sql: "MAX(rating)", contrib: (r) => (r.rating === null ? "skip" : r.rating), result: String(Math.max(...nn)), formula: `largest filled value: ${Math.max(...nn)}` },
 ];
 
 type NullMode = "agg" | "order" | "group";
@@ -562,7 +565,7 @@ export function NullAggregates() {
       ...baseCols,
       {
         key: "_c",
-        label: "contributes",
+        label: "used",
         align: "right",
         fresh: true,
         render: (_, r) => {
@@ -585,13 +588,13 @@ export function NullAggregates() {
     story = (
       <>
         <code>{A.sql}</code> = <strong>{A.result}</strong>: {A.formula}.{" "}
-        {aggId === "avg" && <>AVG divides by the number of non-NULL values (5), not by the number of rows (8).</>}
-        {aggId === "avgcoalesce" && <>Treating missing ratings as 0 drags the average down. Only do this if missing really means zero.</>}
-        {aggId === "countstar" && <>COUNT(*) counts rows, NULLs included. It is the only aggregate that doesn&apos;t look at values.</>}
-        {aggId === "count" && <>COUNT(column) skips NULLs. COUNT(*) − COUNT(rating) = 3 is the number of missing ratings.</>}
-        {aggId === "countdistinct" && <>NULL is not counted as a distinct value, and duplicates count once.</>}
-        {aggId === "sum" && <>NULLs are skipped, not treated as 0. (If every value were NULL, or there were no rows, SUM would return NULL, not 0.)</>}
-        {aggId === "max" && <>MIN and MAX also ignore NULLs.</>}
+        {aggId === "avg" && <>AVG divides by the ratings that are filled in (5), not by the rows (8).</>}
+        {aggId === "avgcoalesce" && <>Counting blanks as 0 pulls the average down. Do this only if a blank really means zero.</>}
+        {aggId === "countstar" && <>COUNT(*) counts rows, blank or not. It does not look at the values.</>}
+        {aggId === "count" && <>COUNT(column) skips blanks. COUNT(*) − COUNT(rating) = 3 ratings are missing.</>}
+        {aggId === "countdistinct" && <>NULL is not counted as a value, and repeats count once.</>}
+        {aggId === "sum" && <>Blanks are skipped, not counted as 0. With no rows, or only blanks, SUM gives NULL, not 0.</>}
+        {aggId === "max" && <>MIN and MAX also skip blanks.</>}
       </>
     );
   } else if (mode === "order") {
@@ -613,15 +616,14 @@ export function NullAggregates() {
     const nullsFirst = nulls === "default" ? desc : nulls === "first";
     story = (
       <>
-        NULLs land <strong>{nullsFirst ? "first" : "last"}</strong>.{" "}
+        NULLs come <strong>{nullsFirst ? "first" : "last"}</strong>.{" "}
         {nulls === "default" ? (
           <>
-            PostgreSQL (and Oracle) sort NULL as if it were larger than every value: last in ASC, first in DESC. MySQL, SQLite and SQL Server do the
-            opposite. Write <code>NULLS FIRST/LAST</code> to make it explicit; a &quot;top ratings&quot; query with <code>DESC</code> otherwise shows
-            the unrated items on top.
+            PostgreSQL (and Oracle) sort NULL as if it were bigger than every value: last in ASC, first in DESC. MySQL, SQLite and SQL Server do the
+            opposite. In a &quot;top ratings&quot; query with <code>DESC</code>, add <code>NULLS LAST</code>, or unrated items come on top.
           </>
         ) : (
-          <>An explicit NULLS {nulls.toUpperCase()} overrides the default and makes the query portable in intent.</>
+          <>You asked for NULLS {nulls.toUpperCase()}, so the usual rule no longer applies.</>
         )}
       </>
     );
@@ -643,16 +645,16 @@ export function NullAggregates() {
     );
     story = (
       <>
-        Even though <code>NULL = NULL</code> is UNKNOWN, GROUP BY puts all NULLs into <strong>one</strong> group (as do DISTINCT, UNION and
-        PARTITION BY: they treat NULLs as &quot;not distinct&quot;). Notice <code>n_rated</code> = 0 for that group: COUNT(rating) counts no NULLs.
+        <code>NULL = NULL</code> is UNKNOWN, yet GROUP BY puts all NULLs into <strong>one</strong> pile. DISTINCT, UNION and PARTITION BY do the
+        same. That pile has <code>n_rated</code> = 0, because COUNT(rating) skips blanks.
       </>
     );
   }
 
   return (
     <Figure
-      title="NULLs in aggregates, sorting and grouping"
-      caption="Pick an aggregate and watch which rows contribute (highlighted) and which are skipped (faded). Then switch tabs to see where NULLs sort and how they group."
+      title="Blanks when you total, sort and group"
+      caption="Pick a calculation and see which rows are used (bright) and which are skipped (faded). Then try the ORDER BY and GROUP BY tabs."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -660,12 +662,12 @@ export function NullAggregates() {
             value={mode}
             onChange={setMode}
             options={[
-              { value: "agg", label: "Aggregates" },
+              { value: "agg", label: "Totals" },
               { value: "order", label: "ORDER BY" },
               { value: "group", label: "GROUP BY" },
             ]}
           />
-          {mode === "agg" && <Segmented size="sm" label="Expression" value={aggId} onChange={setAggId} options={AGGS.map((a) => ({ value: a.id, label: a.sql }))} />}
+          {mode === "agg" && <Segmented size="sm" label="Calculation" value={aggId} onChange={setAggId} options={AGGS.map((a) => ({ value: a.id, label: a.sql }))} />}
           {mode === "order" && (
             <div className="flex flex-wrap gap-4">
               <Segmented
@@ -680,7 +682,7 @@ export function NullAggregates() {
               />
               <Segmented
                 size="sm"
-                label="NULL placement"
+                label="Where NULLs go"
                 value={nulls}
                 onChange={setNulls}
                 options={[

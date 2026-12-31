@@ -106,10 +106,10 @@ function foldRows(k: KeyId, a: AggId, phase: number): { rows: MRow[]; cols: ColS
 }
 
 const FOLD_TEXT = [
-  "Ten orders, in storage order. GROUP BY hasn't happened yet: every row is its own thing.",
-  "Step 1: evaluate the grouping key for every row. Rows with the same key get the same color.",
-  "Step 2: rows with equal keys are brought together (the engine uses a hash table or a sort to do this).",
-  "Step 3: each group collapses into exactly one output row. Only the key columns and aggregates survive; the per-row columns are gone.",
+  "Ten orders, as stored. GROUP BY has not happened yet: each row stands alone.",
+  "Step 1: read each row's group key. Rows with the same key get the same color.",
+  "Step 2: rows with the same key move into one pile. The database does this by sorting, or with a lookup table (hashing).",
+  "Step 3: each pile becomes exactly one row. Only the key columns and the totals are left.",
 ];
 
 export function GroupFold() {
@@ -123,11 +123,11 @@ export function GroupFold() {
 
   return (
     <Figure
-      title="Watch rows fold into groups"
+      title="Watch rows fold into piles"
       caption={
         <>
-          Press Play. Rows get colored by their key, glide into buckets, then each bucket folds into one row while the aggregate is computed (the
-          arithmetic appears on the right). Change the key to <code>region, category</code> to see that multi-column grouping just means a longer key.
+          Press Play. Rows get a color, move into piles, and each pile becomes one row. The working shows on the right. Then group by{" "}
+          <code>region, category</code>: the key is now two values.
         </>
       }
       controls={
@@ -149,7 +149,7 @@ export function GroupFold() {
             />
             <Segmented size="sm" label="Aggregate" value={a} onChange={setA} options={(Object.keys(AGG_SQL) as AggId[]).map((x) => ({ value: x, label: AGG_SQL[x] }))} />
           </div>
-          <StepControls stepper={st} label={["Raw rows", "Compute keys", "Bucket rows", "Collapse + aggregate"][st.i]} />
+          <StepControls stepper={st} label={["All rows", "Find keys", "Make piles", "One row each"][st.i]} />
         </div>
       }
     >
@@ -208,9 +208,8 @@ export function WhereVsHaving() {
       title="WHERE filters rows, HAVING filters groups"
       caption={
         <>
-          Raise the WHERE threshold and watch rows disappear <em>before</em> they are summed, which changes the group totals that HAVING sees. Raise
-          the HAVING threshold and whole groups disappear <em>after</em> aggregation. Then move the region filter between WHERE and HAVING: same answer,
-          different amount of work.
+          Slide WHERE up: rows drop out <em>before</em> they are added, so the totals change. Slide HAVING up: whole groups drop out <em>after</em>{" "}
+          adding. Then put the APAC test in WHERE or in HAVING. The answer is the same.
         </>
       }
       controls={
@@ -231,10 +230,10 @@ export function WhereVsHaving() {
             ]}
           />
           <Readouts cols={4}>
-            <Readout label="Rows scanned" value={GB_ORDERS.length} />
-            <Readout label="Rows aggregated" value={surv.length} color={C.blue} />
-            <Readout label="Groups built" value={groups.length} color={C.orange} />
-            <Readout label="Groups returned" value={kept.length} color={C.green} />
+            <Readout label="Rows read" value={GB_ORDERS.length} />
+            <Readout label="Rows added up" value={surv.length} color={C.blue} />
+            <Readout label="Piles made" value={groups.length} color={C.orange} />
+            <Readout label="Piles shown" value={kept.length} color={C.green} />
           </Readouts>
         </div>
       }
@@ -281,12 +280,12 @@ export function WhereVsHaving() {
       <div className="mt-3">
         <Narration>
           {extra === "having"
-            ? "Filtering region in HAVING gives the same result as WHERE, but the APAC rows are first read, grouped and summed, then thrown away. Conditions on plain columns belong in WHERE (most optimizers push them down for you, but write them where they belong)."
+            ? "Testing region in HAVING gives the same answer. But on paper, the APAC rows are piled and added, then thrown away. Put tests on plain columns in WHERE. Databases often move them there for you."
             : extra === "where"
-              ? "Region is filtered in WHERE: APAC rows never reach the aggregation, so there are fewer rows to group and fewer groups to build."
+              ? "The APAC test is in WHERE: those rows never reach a pile. There are fewer rows to add and fewer piles."
               : minAmt > 0
-                ? `WHERE removed ${GB_ORDERS.length - surv.length} small orders before grouping, so the sums HAVING checks are smaller than in the full data. Order of clauses = order of effects.`
-                : "Start by dragging the HAVING slider: whole regions drop out. Then drag WHERE and watch the region totals shrink."}
+                ? `WHERE dropped ${GB_ORDERS.length - surv.length} small orders before piling. So HAVING now checks smaller totals.`
+                : "First drag the HAVING slider: whole regions drop out. Then drag WHERE and watch the totals shrink."}
         </Narration>
       </div>
     </Figure>
@@ -342,8 +341,8 @@ export function GroupByRule() {
       title='"must appear in the GROUP BY clause"'
       caption={
         <>
-          Choose what to SELECT. Each card is one group, i.e. one output row. A grouped column has one value per group (green); an aggregate computes
-          one value (indigo); any other column has several candidate values (red), and SQL refuses to pick one for you.
+          Choose what to SELECT. Each card is one group, so one row of the answer. A grouping column has one value (green). An aggregate gives one
+          value (indigo). Any other column may hold several (red), or one by luck (amber). SQL will not pick for you.
         </>
       }
       controls={
@@ -378,8 +377,8 @@ export function GroupByRule() {
               message={`column "orders.${bad[0].sql}" must appear in the GROUP BY clause or be used in an aggregate function`}
               hint={
                 <>
-                  add <code>{bad[0].sql}</code> to GROUP BY (changing the grain), or wrap it in an aggregate such as <code>MAX({bad[0].sql})</code> or{" "}
-                  <code>STRING_AGG(…)</code>.
+                  add <code>{bad[0].sql}</code> to GROUP BY (one row then means something new), or wrap it in an aggregate such as{" "}
+                  <code>MAX({bad[0].sql})</code> or <code>STRING_AGG(…)</code>, which joins the text values into one.
                 </>
               }
             />
@@ -435,10 +434,10 @@ export function GroupByRule() {
       <div className="mt-3">
         <Narration>
           {bad.length === 0
-            ? "Every SELECT item is either a grouping column or an aggregate, so every group produces exactly one well-defined row."
+            ? "Each SELECT item is a grouping column or an aggregate. So each group gives one clear row."
             : bad.some((b) => groups.every((g) => new Set(g.rows.map((o) => o[b.id as keyof Ord])).size === 1))
-              ? "Some groups happen to contain a single value (amber), but the query still fails: the rule is checked against the query, not the data. Tomorrow's data could break it."
-              : `In most groups ${bad[0].sql} has several values. Which one belongs in the single output row? Rather than guess (as old MySQL did), the database raises an error.`}
+              ? "Each group happens to hold one value (amber), but the query still fails. The rule checks the query, not the data."
+              : `In most groups ${bad[0].sql} has several values. Which one goes in the single row? The database raises an error rather than guess.`}
         </Narration>
       </div>
     </Figure>
@@ -452,12 +451,12 @@ export function GroupByRule() {
 type Metric = "paidrev" | "refunds" | "rate" | "filter";
 const METRICS: Record<Metric, { label: string; expr: string; alias: string; perRow: (o: Ord) => Val; combine: (vs: Val[]) => Val; story: ReactNode }> = {
   paidrev: {
-    label: "paid revenue",
+    label: "paid money",
     expr: "SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END)",
     alias: "paid_revenue",
     perRow: (o) => (o.status === "paid" ? o.amount : 0),
     combine: (vs) => vs.reduce<number>((s, v) => s + (v as number), 0),
-    story: <>CASE turns each row into &quot;the amount if it counts, else 0&quot;; SUM adds them up. One pass over the table computes a filtered total per group.</>,
+    story: <>CASE turns each row into “the amount if it counts, else 0”. SUM adds these up. One read of the table gives a paid total per group.</>,
   },
   refunds: {
     label: "refund count",
@@ -467,7 +466,7 @@ const METRICS: Record<Metric, { label: string; expr: string; alias: string; perR
     combine: (vs) => vs.filter((v) => v !== null).length,
     story: (
       <>
-        No ELSE means non-matching rows produce NULL, and COUNT skips NULLs. (Writing <code>ELSE 0</code> here would be a bug: COUNT counts zeros.)
+        With no ELSE, other rows give NULL (blank), and COUNT skips blanks. Writing <code>ELSE 0</code> here would be a bug: COUNT counts zeros.
       </>
     ),
   },
@@ -477,7 +476,7 @@ const METRICS: Record<Metric, { label: string; expr: string; alias: string; perR
     alias: "refund_rate",
     perRow: (o) => (o.status === "refunded" ? 1 : 0),
     combine: (vs) => round((vs as number[]).reduce((s, v) => s + v, 0) / vs.length, 3),
-    story: <>The average of a 0/1 indicator is a proportion. Use 1.0 (not 1) so integer division never truncates the rate in engines that do it.</>,
+    story: <>The average of 1s and 0s is the share of 1s. Write 1.0, not 1: some databases would drop the decimals.</>,
   },
   filter: {
     label: "FILTER clause",
@@ -487,8 +486,8 @@ const METRICS: Record<Metric, { label: string; expr: string; alias: string; perR
     combine: (vs) => vs.filter((v) => v !== null).length,
     story: (
       <>
-        PostgreSQL (and SQLite, DuckDB) support the standard <code>FILTER (WHERE …)</code> clause: the same idea as CASE inside the aggregate, but
-        clearer. Each aggregate gets its own filter, so one query can compute many differently filtered metrics.
+        <code>FILTER (WHERE …)</code> works in PostgreSQL, SQLite and DuckDB. It does the same job as CASE inside the aggregate, and reads more
+        clearly. Each aggregate gets its own filter.
       </>
     ),
   },
@@ -512,10 +511,10 @@ GROUP BY region;`;
 
   return (
     <Figure
-      title="Conditional aggregation: a filter inside the aggregate"
-      caption="The CASE column shows what each row feeds into the aggregate. Paid rows are green, refunded red, pending yellow. Different metrics, same single GROUP BY."
+      title="A test inside the aggregate"
+      caption="The last column shows what each row feeds into the aggregate. Status labels: paid green, refunded red, pending yellow. Every measure uses the same GROUP BY."
       controls={
-        <Segmented size="sm" label="Metric" value={m} onChange={setM} options={(Object.keys(METRICS) as Metric[]).map((x) => ({ value: x, label: METRICS[x].label }))} />
+        <Segmented size="sm" label="Measure" value={m} onChange={setM} options={(Object.keys(METRICS) as Metric[]).map((x) => ({ value: x, label: METRICS[x].label }))} />
       }
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

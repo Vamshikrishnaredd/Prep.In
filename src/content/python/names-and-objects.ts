@@ -7,7 +7,7 @@ export const namesAndObjectsExamples: Example[] = [
   {
     id: "aliasing",
     title: "Two names, one list",
-    summary: "Assignment never copies. It points another name at the same object.",
+    summary: "b = a does not copy. It puts a second name on the same list.",
     code: [
       "a = [1, 2, 3]",
       "b = a",
@@ -21,7 +21,7 @@ export const namesAndObjectsExamples: Example[] = [
         line: 0,
         names: [],
         objects: [],
-        note: "Nothing has run yet. Before you press Next, guess what each print shows.",
+        note: "Nothing has run yet. Guess what each print will show.",
       },
       {
         line: 1,
@@ -29,7 +29,7 @@ export const namesAndObjectsExamples: Example[] = [
         objects: [
           { id: "L1", kind: "container", type: "list", items: [{ value: "1" }, { value: "2" }, { value: "3" }] },
         ],
-        note: "Python builds a list object, then binds the name a to it. The name doesn't hold the list. It points at it.",
+        note: "Python makes a list, then points the name a at it. The name does not hold the list.",
         changed: ["a", "L1"],
       },
       {
@@ -41,7 +41,7 @@ export const namesAndObjectsExamples: Example[] = [
         objects: [
           { id: "L1", kind: "container", type: "list", items: [{ value: "1" }, { value: "2" }, { value: "3" }] },
         ],
-        note: "b = a copies the arrow, not the list. Both names now point at the same object, so a is b is True.",
+        note: "b = a copies the arrow, not the list. Both names are on one list, so a is b is True.",
         changed: ["b"],
       },
       {
@@ -58,7 +58,7 @@ export const namesAndObjectsExamples: Example[] = [
             items: [{ value: "1" }, { value: "2" }, { value: "3" }, { value: "4" }],
           },
         ],
-        note: "append changes the list object in place (a mutation). There is only one list, so the change shows up through both names.",
+        note: "append adds 4 to the list itself. This is a mutation. Both names see it.",
         changed: ["L1"],
       },
       {
@@ -76,7 +76,7 @@ export const namesAndObjectsExamples: Example[] = [
           },
         ],
         output: ["[1, 2, 3, 4]"],
-        note: "a shows the 4 as well, even though we never touched a directly. This is the classic aliasing surprise.",
+        note: "a shows the 4 too, though we never used a to add it. a and b are aliases: two names, one list.",
       },
       {
         line: 5,
@@ -94,7 +94,7 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "L2", kind: "container", type: "list", items: [{ value: "9" }] },
         ],
         output: ["[1, 2, 3, 4]"],
-        note: "This is rebinding, not mutation: Python creates a new list and moves only the name b to it. a still points at the old list.",
+        note: "This is rebinding: a new list is made and only b moves to it. a stays on the old list.",
         changed: ["b", "L2"],
       },
       {
@@ -113,14 +113,14 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "L2", kind: "container", type: "list", items: [{ value: "9" }] },
         ],
         output: ["[1, 2, 3, 4]", "[1, 2, 3, 4] [9]"],
-        note: "Rule of thumb: mutating changes the object, and every name pointing at it sees the change. Assigning moves one name and affects nothing else.",
+        note: "Changing a list shows through all its names. b = ... moves only the name b.",
       },
     ],
   },
   {
     id: "immutable-int",
-    title: "Ints can't change",
-    summary: "y += 1 can't edit the 10, so Python makes a new int and moves y.",
+    title: "A number cannot change",
+    summary: "y += 1 cannot edit the 10, so y moves to an 11.",
     code: ["x = 10", "y = x", "y += 1", "print(x, y)"],
     steps: [
       {
@@ -133,7 +133,7 @@ export const namesAndObjectsExamples: Example[] = [
         line: 1,
         names: [{ name: "x", ref: "I10" }],
         objects: [{ id: "I10", kind: "value", type: "int", value: "10" }],
-        note: "Even a number is an object in Python. x points at an int object holding 10.",
+        note: "A number is an object too. x points at the int (whole number) 10.",
         changed: ["x", "I10"],
       },
       {
@@ -143,7 +143,7 @@ export const namesAndObjectsExamples: Example[] = [
           { name: "y", ref: "I10" },
         ],
         objects: [{ id: "I10", kind: "value", type: "int", value: "10" }],
-        note: "Just like with the list, y now points at the same object as x. Sharing is safe here because an int can never be modified.",
+        note: "y now points at the same object as x. Sharing is safe: an int can never change.",
         changed: ["y"],
       },
       {
@@ -156,7 +156,7 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "I10", kind: "value", type: "int", value: "10" },
           { id: "I11", kind: "value", type: "int", value: "11" },
         ],
-        note: "ints are immutable, so += cannot change 10 in place. Python computes a new int 11 and rebinds y to it. x still points at 10.",
+        note: "An int is immutable (cannot change). So Python gets an 11 and moves y to it. x stays on 10.",
         changed: ["y", "I11"],
       },
       {
@@ -170,21 +170,21 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "I11", kind: "value", type: "int", value: "11" },
         ],
         output: ["10 11"],
-        note: "x is untouched. Same for str, float, tuple and other immutable types: any \"change\" is really a new object.",
+        note: "x is still 10. Text (str) and tuples cannot change either: a \"change\" gives a new object.",
       },
     ],
   },
   {
     id: "list-iadd",
     title: "+= on a list",
-    summary: "Same += as the int example, opposite result. Lists change in place.",
+    summary: "Same += as with the number, but a different result. The list itself changes.",
     code: ["a = [1, 2]", "b = a", "b += [3]", "print(a)"],
     steps: [
       {
         line: 0,
         names: [],
         objects: [],
-        note: "This looks exactly like the int example. Predict the output before you step through.",
+        note: "This looks like the number example. Guess the output first.",
       },
       {
         line: 1,
@@ -200,7 +200,7 @@ export const namesAndObjectsExamples: Example[] = [
           { name: "b", ref: "L1" },
         ],
         objects: [{ id: "L1", kind: "container", type: "list", items: [{ value: "1" }, { value: "2" }] }],
-        note: "b shares the same list.",
+        note: "b is now a second name on the same list.",
         changed: ["b"],
       },
       {
@@ -217,7 +217,7 @@ export const namesAndObjectsExamples: Example[] = [
             items: [{ value: "1" }, { value: "2" }, { value: "3" }],
           },
         ],
-        note: "For a list, += is extend(): it mutates the existing list. No new object is made and b doesn't move. Compare this with b = b + [3], which would build a new list.",
+        note: "For a list, += adds to the same list, like extend(). b does not move. b = b + [3] would make a new list.",
         changed: ["L1"],
       },
       {
@@ -235,21 +235,21 @@ export const namesAndObjectsExamples: Example[] = [
           },
         ],
         output: ["[1, 2, 3]"],
-        note: "a sees the 3. Whether += mutates or rebinds depends on the type: mutable types change in place, immutable types make a new object.",
+        note: "a sees the 3. A list changes in place under +=. A number cannot, so there you get a new object.",
       },
     ],
   },
   {
     id: "grid-trap",
     title: "The [[0] * 2] * 3 trap",
-    summary: "Multiplying a list copies references, not the inner lists.",
+    summary: "* repeats a list's arrows. It does not copy the inner list.",
     code: ["grid = [[0] * 2] * 3", "grid[0][0] = 5", "print(grid)"],
     steps: [
       {
         line: 0,
         names: [],
         objects: [],
-        note: "A popular way to build a 3x2 grid. What do you expect after setting just one cell?",
+        note: "A grid of 3 rows and 2 columns. We set one cell. What will print?",
       },
       {
         line: 1,
@@ -258,7 +258,7 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "G", kind: "container", type: "list", items: [{ ref: "R" }, { ref: "R" }, { ref: "R" }] },
           { id: "R", kind: "container", type: "list", items: [{ value: "0" }, { value: "0" }] },
         ],
-        note: "[0] * 2 builds one inner list. Then * 3 repeats the reference to that inner list three times. There are three rows on screen but only one row object.",
+        note: "[0] * 2 makes one inner list. * 3 puts three arrows to it. So there are 3 rows but only 1 row list.",
         changed: ["grid", "G", "R"],
       },
       {
@@ -268,7 +268,7 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "G", kind: "container", type: "list", items: [{ ref: "R" }, { ref: "R" }, { ref: "R" }] },
           { id: "R", kind: "container", type: "list", items: [{ value: "5" }, { value: "0" }] },
         ],
-        note: "grid[0] is the shared inner list, so setting [0] on it changes the one row object that all three slots point at.",
+        note: "grid[0] is that one inner list. Changing its first cell changes what all 3 rows show.",
         changed: ["R"],
       },
       {
@@ -279,7 +279,7 @@ export const namesAndObjectsExamples: Example[] = [
           { id: "R", kind: "container", type: "list", items: [{ value: "5" }, { value: "0" }] },
         ],
         output: ["[[5, 0], [5, 0], [5, 0]]"],
-        note: "Every row shows the 5. The fix is grid = [[0] * 2 for _ in range(3)], where the comprehension builds a fresh inner list on each pass.",
+        note: "Every row shows 5. Fix: grid = [[0] * 2 for _ in range(3)]. It makes a new row each time.",
       },
     ],
   },

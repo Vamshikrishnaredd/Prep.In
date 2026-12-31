@@ -101,32 +101,32 @@ export function AttributeLookup() {
   if (attr === "legs") {
     result = "4";
     explain =
-      "legs is a property, a data descriptor (it defines __get__ and __set__). Those win over the instance dict, so Python checks the class chain first, finds the property on Animal and calls its getter. Even rex.__dict__['legs'] = 3 wouldn't hide it.";
+      "legs is a property (a data descriptor). It wins over the object's own dict. So Python checks the classes first, finds it on Animal and runs it. Even rex.__dict__['legs'] = 3 would not hide it.";
   } else if (hitBox === null) {
     error = `AttributeError: 'Dog' object has no attribute '${attr}'`;
-    explain = "Not in the instance, not in Dog, Animal or object. As a last resort Python would call __getattr__ if the class defined one.";
+    explain = "Not on the object, and not in Dog, Animal or object. As a last step Python would call __getattr__, if the class had one.";
   } else {
     const val = dicts[hitBox].find(([key]) => key === attr)?.[1] ?? "";
     if (attr === "speak") {
       result = `<bound method Dog.speak of <Dog object at 0x…>>`;
-      explain = "Found on Dog first, so Dog.speak overrides Animal.speak. Because a function is a (non-data) descriptor, accessing it through an instance returns a bound method with self filled in.";
+      explain = "Found on Dog first, so Dog.speak beats Animal.speak. You get a bound method: the function with self already filled in.";
     } else if (attr === "__repr__") {
       result = `<method-wrapper '__repr__' of Dog object at 0x…>`;
-      explain = "Neither Dog nor Animal defines __repr__, so the search reaches object, the root of every class. That's where default behavior comes from.";
+      explain = "Dog and Animal have no __repr__, so the search reaches object, the class under every class. Default behavior comes from there.";
     } else {
       result = val;
       if (attr === "sound")
         explain =
           hitBox === "inst"
-            ? "rex has its own sound in its instance __dict__, which shadows Dog.sound. fido still sees 'woof'. Assignment through an instance always creates or changes an instance attribute; it never touches the class."
-            : "Not in the instance dict, so Python moves on to the class: Dog.sound. Every Dog shares it.";
+            ? "rex has its own sound, which hides Dog.sound. fido still sees 'woof'. Writing rex.sound = … changed rex only, not the class."
+            : "Not on the object itself, so Python moves on to the class: Dog.sound. Every Dog shares it.";
       else if (attr === "tricks")
         explain =
           hitBox === "inst"
-            ? "rex.tricks = [...] created an instance attribute that now shadows the class list. rex and fido no longer share."
-            : `tricks lives on the class: rex.tricks is fido.tricks is Dog.tricks. Appending through any instance mutates that one shared list (${listRepr(tricksNow)}). The fix: create the list in __init__ (self.tricks = []).`;
-      else if (attr === "kind") explain = "Not on the instance, not on Dog: found one level up on Animal. Inheritance is just a longer search path.";
-      else explain = "Found right away in the instance's own __dict__, set by __init__.";
+            ? "rex.tricks = [...] gave rex a list of its own, which hides the class list. rex and fido no longer share."
+            : `tricks lives on the class: rex and fido see the very same list. Adding through any dog changes that one list (${listRepr(tricksNow)}). The fix: create it in __init__ (self.tricks = []).`;
+      else if (attr === "kind") explain = "Not on the object, not on Dog: found one level up on Animal. A parent class makes the search path longer.";
+      else explain = "Found right away in the object's own dict. __init__ put it there.";
     }
   }
 
@@ -141,19 +141,19 @@ export function AttributeLookup() {
 
   return (
     <Figure
-      title="Attribute lookup, one dict at a time"
+      title="Where Python finds a name, one box at a time"
       caption={
         <>
-          <code>obj.attr</code> searches the instance&apos;s own <code>__dict__</code>, then the class, then each base class in MRO order, and stops
-          at the first hit. Assigning <code>obj.attr = v</code> always writes to the instance dict. The exception: data descriptors such as{" "}
-          <code>property</code> on the class take priority over the instance. Use the buttons to mutate things, then look again.
+          <code>obj.attr</code> searches the object&apos;s own <code>__dict__</code>, then the class, then each parent class, and stops at the first
+          hit. <code>obj.attr = v</code> usually writes on the object. One exception: a <code>property</code> on the class wins over the object. Press
+          the buttons to change things, then look again.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Instance"
+              label="Object"
               value={who}
               onChange={(v) => {
                 setWho(v);
@@ -176,7 +176,7 @@ export function AttributeLookup() {
             </div>
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-medium text-zinc-600">Mutate:</span>
+            <span className="text-[12px] font-medium text-zinc-600">Change:</span>
             <Button
               size="sm"
               onClick={() => {
@@ -265,7 +265,7 @@ export function AttributeLookup() {
                           v === "hit" ? "bg-emerald-600 text-white" : v === "skip" ? "bg-zinc-100 text-zinc-500" : "bg-zinc-200 text-zinc-600"
                         }`}
                       >
-                        {v === "hit" ? `found .${attr}` : v === "skip" ? "skipped: data descriptor wins" : `no .${attr}`}
+                        {v === "hit" ? `found .${attr}` : v === "skip" ? "skipped: the property wins" : `no .${attr}`}
                       </span>
                     )}
                     {v === "checking" && <span className="ml-auto animate-pulse text-[10.5px] font-semibold text-orange-600">checking…</span>}
@@ -389,16 +389,16 @@ export function MroLab() {
   const lists = step ? step.lists : atEnd ? [] : [...parents.map((p) => linearize(p, h.bases) ?? []), parents];
   const full = atEnd && trace.result ? [h.target, ...trace.result] : [h.target, ...out];
 
-  let note = `Python computes ${h.target}.__mro__ once, when the class statement runs, with the C3 rule: L[${h.target}] = ${h.target} + merge(${labels.join(", ")}). Each parent's list is already linearized.`;
+  let note = `Python builds ${h.target}.__mro__ (the search order) once, when the class is created. It is ${h.target}, then a merge of these lists: ${labels.join(", ")}. L[X] means the search order of class X.`;
   if (step) {
     note =
       step.blocker === -1
-        ? `${step.cand} is the head of ${labels[step.from]} and appears in no list's tail, so nothing must come before it: take it.`
-        : `${step.cand} is the head of ${labels[step.from]}, but it also sits in the tail of ${labels[step.blocker]}, meaning something must come before it. Skip; try the next list's head.`;
+        ? `${step.cand} is at the front of ${labels[step.from]} and waits behind nothing in any list, so take it.`
+        : `${step.cand} is at the front of ${labels[step.from]}, but in ${labels[step.blocker]} something is ahead of it. Skip it and try the front of the next list.`;
   } else if (atEnd) {
     note = trace.result
-      ? `${h.target}.__mro__ = (${full.join(", ")}). Every class appears before its bases, and base order from each class statement is preserved.${hk.startsWith("diamond") ? " Note A comes only once, after both B and C." : ""}`
-      : `No head is acceptable: X(A, B) asks for A before B, but B(A) needs B before A. Python refuses: TypeError: Cannot create a consistent method resolution order (MRO) for bases A, B.`;
+      ? `${h.target}.__mro__ = (${full.join(", ")}). Each class comes before its parents, and parents stay in the order you wrote them.${hk.startsWith("diamond") ? " Note A comes only once, after both B and C." : ""}`
+      : `No front item can be taken: X(A, B) asks for A before B, but B(A) needs B before A. Python refuses: TypeError: Cannot create a consistent method resolution order (MRO) for bases A, B.`;
   }
 
   const edges: [string, string][] = [];
@@ -407,12 +407,12 @@ export function MroLab() {
 
   return (
     <Figure
-      title="C3 linearization: how Python orders the bases"
+      title="C3: how Python orders the parent classes"
       caption={
         <>
-          Merge rule: repeatedly take the first head (leftmost list first) that does <strong>not</strong> appear in the tail of any list. It
-          guarantees children come before parents and preserves the order you wrote the bases in. <code>super()</code> then simply means &quot;the
-          next class in <code>type(self).__mro__</code>&quot;, not &quot;my parent&quot;.
+          The rule: take the first front item (top list first) that is <strong>not</strong> further back in any list. Repeat. So children come
+          before parents, in the order you wrote them. <code>super()</code> means &quot;the next class in this order&quot;, not &quot;my
+          parent&quot;.
         </>
       }
       controls={
@@ -518,7 +518,7 @@ export function MroLab() {
             <div className="pi-pop mx-2 mb-2 rounded-lg bg-white px-3 py-2 text-[12.5px] text-zinc-700 ring-1 ring-zinc-200">
               If each <code>hi()</code> prints its class and calls <code>super().hi()</code>, then <code>D().hi()</code> prints{" "}
               <strong className="font-mono">{full.filter((c) => c !== "object").join(" ")}</strong>. From inside{" "}
-              <code>{full[1]}</code>, <code>super()</code> goes to <code>{full[2]}</code>, a class it doesn&apos;t even inherit from.
+              <code>{full[1]}</code>, <code>super()</code> goes to <code>{full[2]}</code>, a class that is not its parent.
             </div>
           )}
         </div>
@@ -603,11 +603,11 @@ export function OperatorDispatch() {
   const steps: DStep[] = [];
   steps.push({ label: `${OPERANDS[a]}.${fn}(${OPERANDS[b]})`, value: fwd === "MISSING" ? `${TYPE_NAMES[a]} has no ${fn}` : fwd, tone: isResult(fwd) ? "ok" : fwd === "MISSING" ? "missing" : "ni" });
   if (!isResult(fwd)) {
-    if (same && !cmp) steps.push({ label: `${OPERANDS[b]}.${rfn}(${OPERANDS[a]})`, value: "not tried: both operands have the same type", tone: "skip" });
+    if (same && !cmp) steps.push({ label: `${OPERANDS[b]}.${rfn}(${OPERANDS[a]})`, value: "not tried: both values have the same type", tone: "skip" });
     else steps.push({ label: `${OPERANDS[b]}.${rfn}(${OPERANDS[a]})`, value: refl === "MISSING" ? `${TYPE_NAMES[b]} has no ${rfn}` : refl, tone: isResult(refl) ? "ok" : refl === "MISSING" ? "missing" : "ni" });
     const second = steps[1];
     if (second.tone !== "ok") {
-      if (op === "==") steps.push({ label: `fallback: ${OPERANDS[a]} is ${OPERANDS[b]}`, value: final, tone: "ok" });
+      if (op === "==") steps.push({ label: `last check: ${OPERANDS[a]} is ${OPERANDS[b]}`, value: final, tone: "ok" });
       else steps.push({ label: "nobody could do it", value: final, tone: "err" });
     }
   }
@@ -630,31 +630,31 @@ export function OperatorDispatch() {
   let explain = "";
   if (finished) {
     const s0 = steps[0];
-    if (s0.tone === "ok") explain = `${TYPE_NAMES[a]}.${fn} knew how to handle a ${TYPE_NAMES[b]}, so Python used its answer directly.`;
+    if (s0.tone === "ok") explain = `${TYPE_NAMES[a]}.${fn} knows how to handle a ${TYPE_NAMES[b]}, so Python used its answer.`;
     else if (steps[1].tone === "ok")
-      explain = `${TYPE_NAMES[a]}.${fn} returned NotImplemented ("I don't know this type"), so Python gave the right operand a turn with the reflected method ${rfn}, which succeeded.`;
-    else if (op === "==") explain = "Both sides returned NotImplemented, so == falls back to identity: different objects are simply unequal. No error, unlike < or +.";
-    else if (steps[1].tone === "skip") explain = `Same type on both sides, so Python doesn't try ${rfn}: ${TYPE_NAMES[a]}.${fn} already had its chance. The result is a TypeError.`;
-    else explain = "Both sides declined (NotImplemented or no method), so Python raises TypeError. Returning NotImplemented, not raising, is what lets the other operand try.";
+      explain = `The left side could not do it ("I don't know this type"), so Python asked the right side with ${rfn}, and that worked.`;
+    else if (op === "==") explain = "Both sides said NotImplemented, so == asks: is it the very same object? Two different objects are unequal. No error, unlike < or +.";
+    else if (steps[1].tone === "skip") explain = `Same type on both sides, so Python does not try ${rfn}: ${TYPE_NAMES[a]}.${fn} already had its chance. You get a TypeError.`;
+    else explain = "Both sides declined (NotImplemented or no method), so Python raises TypeError. Returning NotImplemented, not raising, lets the other side try.";
   }
 
   return (
     <Figure
-      title="Operator → dunder playground"
+      title="Which method does a sign call?"
       caption={
         <>
-          <code>a + b</code> calls <code>a.__add__(b)</code>. If that returns the special value <code>NotImplemented</code>, Python tries the
-          reflected <code>b.__radd__(a)</code>. Comparisons reflect too (<code>a &lt; b</code> falls back to <code>b &gt; a</code>), and{" "}
-          <code>==</code> finally falls back to identity. Every cell here was produced by real CPython. (One more rule: if <code>b</code>&apos;s type
-          is a <em>subclass</em> of <code>a</code>&apos;s that overrides the reflected method, it goes first.)
+          <code>a + b</code> calls <code>a.__add__(b)</code>. If that returns <code>NotImplemented</code>, Python tries <code>b.__radd__(a)</code>.
+          For <code>a &lt; b</code> it tries <code>b &gt; a</code>. At the end, <code>==</code> asks &quot;same object?&quot;. Every answer here came
+          from real CPython, the usual Python. (One more rule: if <code>b</code>&apos;s class is a <em>child</em> of <code>a</code>&apos;s and
+          redefines the reflected method, <code>b</code> goes first.)
         </>
       }
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
-            <Segmented label="left operand a" size="sm" value={a} onChange={(v) => pick(setA, v)} options={OPERANDS.map((o, i) => ({ value: i, label: o }))} />
+            <Segmented label="left value a" size="sm" value={a} onChange={(v) => pick(setA, v)} options={OPERANDS.map((o, i) => ({ value: i, label: o }))} />
             <Segmented
-              label="operator"
+              label="sign"
               value={op}
               onChange={(v) => {
                 setOp(v);
@@ -662,7 +662,7 @@ export function OperatorDispatch() {
               }}
               options={(["+", "*", "==", "<"] as Op[]).map((o) => ({ value: o, label: o }))}
             />
-            <Segmented label="right operand b" size="sm" value={b} onChange={(v) => pick(setB, v)} options={OPERANDS.map((o, i) => ({ value: i, label: o }))} />
+            <Segmented label="right value b" size="sm" value={b} onChange={(v) => pick(setB, v)} options={OPERANDS.map((o, i) => ({ value: i, label: o }))} />
           </ControlGrid>
         </div>
       }
@@ -696,7 +696,7 @@ export function OperatorDispatch() {
         </details>
       </div>
       <div className="mt-4">
-        <Narration>{finished ? explain : "Python is trying the methods in order…"}</Narration>
+        <Narration>{finished ? explain : "Python is trying the methods one by one…"}</Narration>
       </div>
     </Figure>
   );
@@ -822,37 +822,41 @@ export function HashContract() {
   const stale = valueBased && p1 && p1.x !== 1;
 
   let explain =
-    "Add Point(1, 2) twice, look it up, then mutate p1 and look again. Switch class definitions to compare. Equal objects must have equal hashes, and the hash must never change while the object is in a set or dict.";
+    "Add Point(1, 2) twice and search for it. Then change p1 and search again. Try each class version. Equal objects need equal hashes, and a hash must not change while the object is in a set.";
   if (last) {
     if (last.out.startsWith("TypeError"))
-      explain = "Defining __eq__ (by hand or via @dataclass) sets __hash__ to None: Python refuses to let value-equal objects use identity hashes, which would break the contract. Add frozen=True (or unsafe_hash=True, or your own __hash__).";
-    else if (last.out.startsWith("FrozenInstanceError")) explain = "frozen=True makes the dataclass immutable, so its hash can never go stale. This is the safe way to put value objects in sets and dict keys.";
+      explain = "Writing __eq__ (by hand or with @dataclass) sets __hash__ to None. Equal objects with different hashes would break the set. Add frozen=True (or unsafe_hash=True, or your own __hash__).";
+    else if (last.out.startsWith("FrozenInstanceError")) explain = "frozen=True stops changes to the fields, so the hash does not go out of date. This is the safe way to use such objects in sets and as dict keys.";
     else if (mode === "plain" && last.cmd.startsWith("s.add") && s.pts.length > 1)
-      explain = "Without __eq__/__hash__, equality is identity. Two Point(1, 2) objects are different objects, so the set holds both.";
+      explain = "Without __eq__ and __hash__, equal means the very same object. Two Point(1, 2) are two objects, so the set holds both.";
     else if (mode === "plain" && last.cmd.startsWith("Point(1, 2) in"))
-      explain = "A brand-new Point(1, 2) has a new id, so a new hash and a different slot, and identity equality fails anyway: False, though an 'equal' point is in the set.";
+      explain = "A new Point(1, 2) is a different object, with a different hash, and it is not equal to the old one: False, though a look-alike is in the set.";
     else if (stale && last.cmd.includes(" in s"))
       explain = last.cmd.startsWith("p1")
-        ? "p1 now hashes like (5, 2), so the lookup starts at slot 7, which is empty: False, although p1 is physically in the set at slot 3. Mutating a hashed field corrupted the set."
-        : "Slot 3 holds p1 with the old hash of (1, 2), so the hashes match, but p1 == Point(1, 2) is now False. The probe moves on, hits an empty slot: False. The object is unreachable both ways.";
-    else if (valueBased && last.out.startsWith("already")) explain = "Same hash → same slot → stored hash matches → __eq__ says equal: it's a duplicate, so the set keeps one copy.";
-    else if (valueBased && last.out === "True") explain = "hash(Point(1, 2)) leads to slot 3, the stored hash matches, and __eq__ confirms: True.";
+        ? "p1 now hashes like (5, 2), so the search starts at slot 7, which is empty: False, though p1 sits in slot 3. Changing a hashed field broke the set."
+        : last.out === "True"
+          ? `Slot 3 holds p1, but p1 is (5, 2) now, so __eq__ says no. The search moves on and finds the newer Point(1, 2) in slot ${s.hit}: True. p1 itself is still lost.`
+          : "Slot 3 holds p1 with the old hash of (1, 2), so the hashes match, but p1 == Point(1, 2) is now False. The search moves on, hits an empty slot: False. p1 cannot be found either way.";
+    else if (stale && last.out.startsWith("added"))
+      explain = `Slot 3 holds p1, but p1 is (5, 2) now, so __eq__ says it is not a repeat. The new point goes into the next free slot, ${s.hit}.`;
+    else if (valueBased && last.out.startsWith("already")) explain = "Same hash, so same slot. The stored hash matches and __eq__ says equal: it is a repeat, so the set keeps one copy.";
+    else if (valueBased && last.out === "True") explain = "hash(Point(1, 2)) leads to slot 3, the stored hash matches, and __eq__ agrees: True.";
   }
 
   return (
     <Figure
-      title="The __eq__ / __hash__ contract, inside a set"
+      title="__eq__ and __hash__ inside a set"
       caption={
         <>
-          A set files each object in the slot given by its hash and stores that hash next to it. Lookups jump to the slot, compare stored hashes, then
-          call <code>__eq__</code>. Toy table of 8 slots with linear probing; the value-based slots are the real <code>hash((x, y)) &amp; 7</code>{" "}
-          from CPython.
+          A set puts each object in a slot (a box) chosen by its hash, and notes the hash there. To search, it jumps to the slot, compares hashes,
+          then calls <code>__eq__</code>. If a slot is taken, it tries the next one. This is a toy with 8 slots. The slots for x, y values are the real{" "}
+          <code>hash((x, y)) &amp; 7</code> (the hash cut down to 0–7) from CPython.
         </>
       }
       controls={
         <div className="space-y-3">
           <Segmented
-            label="Class definition"
+            label="Class version"
             value={mode}
             onChange={(v) => {
               setMode(v);
@@ -885,7 +889,7 @@ export function HashContract() {
           </div>
           <Readouts cols={3}>
             <Readout label="len(s)" value={s.pts.length} />
-            <Readout label="__eq__" value={mode === "plain" ? "identity" : "compares x, y"} />
+            <Readout label="__eq__" value={mode === "plain" ? "same object?" : "compares x, y"} />
             <Readout label="__hash__" value={mode === "plain" ? "from id()" : mode === "dataclass" ? "None" : "hash((x, y))"} color={stale ? C.red : undefined} />
           </Readouts>
         </div>
@@ -906,7 +910,7 @@ export function HashContract() {
           </div>
         </div>
         <div className="min-w-0">
-          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">set&apos;s hash table (8 slots)</div>
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">the set&apos;s 8 slots</div>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
             {Array.from({ length: 8 }, (_, slot) => {
               const p = s.pts.find((q) => q.slot === slot);
@@ -949,7 +953,7 @@ export function HashContract() {
             })}
           </div>
           <div className="mt-2 text-[11px] text-zinc-500">
-            orange numbers = probe order of the last operation · green = where it stopped and matched
+            orange numbers = order in which slots were checked · green = where it stopped
           </div>
         </div>
       </div>
