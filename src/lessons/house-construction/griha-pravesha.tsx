@@ -5,15 +5,19 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, Ste
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { ELECTRICAL_RULES, ftToM, OCCUPANCY, PERMISSION_NOTE, PLUMBING_RULES, READY_CHECKS, RITES, SQFT_PER_M2, TERRACE, VASTU_AT_STAGE, VASTU_PRAYER } from "@/lib/build/rules";
+import { electricalRules, ftToM, OCCUPANCY, PERMISSION_NOTE, plumbingRules, READY_CHECKS, RITES, SQFT_PER_M2, TERRACE, VASTU_AT_STAGE, VASTU_PRAYER } from "@/lib/build/rules";
 import { LEVELS, PLOT, STRUCT_NOTE } from "@/lib/build/sample";
 
 const PLOT_M2 = Math.round((PLOT.w * PLOT.d) / SQFT_PER_M2);
 import { DefectWalk, FiveRites, ReadyToEnter, WhichEntry } from "./widgets/griha-pravesha";
 
 const HANDOVER_TESTS = [
-  ...PLUMBING_RULES.filter((r) => r.rule.startsWith("Water lines") || r.rule.startsWith("Each toilet floor")),
-  ...ELECTRICAL_RULES.filter((r) => r.rule.includes("RCCB") || r.cite?.startsWith("IS 3043:1987")),
+  ...plumbingRules("supply-test").filter((r) => r.rule.startsWith("Water lines")),
+  ...plumbingRules("toilet").filter((r) => r.rule.startsWith("Each toilet floor")),
+  ...plumbingRules("drain-test").filter((r) => r.rule.startsWith("Nothing is covered")),
+  ...electricalRules("guards").filter((r) => r.rule.startsWith("An MCB")),
+  ...electricalRules("test").filter((r) => r.rule.startsWith("The finished wiring") || r.rule.startsWith("The contractor")),
+  ...electricalRules("earth").filter((r) => r.cite?.startsWith("IS 3043:1987")),
   { rule: TERRACE.ponding.text, src: TERRACE.ponding.src },
   { rule: TERRACE.parapet.text, src: TERRACE.parapet.src },
 ];

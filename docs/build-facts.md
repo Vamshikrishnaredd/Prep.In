@@ -44,6 +44,7 @@ Marks used here and in code:
 - **Editions.** Standards were read in the editions published online: IS 456:2000 (with its amendments), IS 2212:1991,
   IS 1661:1972, IS 4082:1996, IS 1904:1986, IS 3764:1992, IS 6313 part 2:2001, IS 13920:1993 (with its amendment),
   IS 1077:1992, IS 1172:1993, IS 1786:2008, IS 3043:1987, IS 383:1970, IS 12894:2002, IS 1489 part 1:1991,
+  IS 1742:1983, IS 5329:1983, IS 2065:1983, IS 732:1989, IS 11353:1985,
   IS 2470 parts 1 and 2:1985 and IS 1893 part 1:2002 (its list of towns only). Newer editions exist for some. Say "the engineer follows the edition in
   force" where it matters (`COLUMN_NOTE`, `ANTI_TERMITE_NOTE`).
 - **Units.** Feet and inches for the house (`ftIn` from `@/lib/vastu/rules`). Millimetres for steel, cover and thin
@@ -799,13 +800,35 @@ day to "finish the room". Trap: fixing door frames later by breaking the wall.
 **Point.** Water in, water out. Everything is fixed and tested while the walls are still bare.
 
 **Facts.**
+- Rules come in groups: `plumbingRules("inside" | "drain" | "rain" | "supply" | "supply-test" | "drain-test" |
+  "toilet")`. Each row carries its own mark and clause.
 - Supply: sump, pump, overhead tank, pipes down to the taps. `WATER_DEMAND`, `dailyWater`, `headBar`;
-  `SUPPLY_PIPES` [one]. Pipes are never cut into columns, beams or slabs; they run straight up or straight across;
-  they are pressure-tested before plaster (`PLUMBING_RULES`) [one].
-- Drainage: `DRAIN_PIPES` [one], `DRAIN_SLOPE`, `DRAIN_SLOPE_NOTE` [IS-2nd; one], `PLUMBING_RULES`. Soil (from
-  toilets) and waste (from basins, baths, sinks) in separate pipes; a trap with a water seal under every fixture; a
-  vent open above the roof; inspection chambers at the junctions and bends; the toilet slab sunk and waterproofed;
-  each toilet floor flooded for a day or two (one guide asks for 48 to 72 hours) before any tile is laid.
+  `SUPPLY_PIPES` [one]. The roof tank holds at least half a day's need where water comes at irregular hours
+  [IS 2065:1983 cl. 11.11]. Pipes are never cut into columns, beams or slabs; they run straight up or straight across;
+  they are pumped above working pressure for an hour or more before plaster [one]. The service pipe is watertight with
+  every tap shut [IS 2065 cl. 14.3]; a water pipe keeps away from sewers and drains [IS 2065 cl. 7.6].
+- Soil (from toilets) and waste (from basins, baths, sinks) may come down in two pipes, or in one shared pipe, with every
+  trap vented or as a single 100 mm stack for up to 5 storeys [IS 5329:1983 cl. 2.20, 6.1.1].
+- Trap seals: toilets and floor traps 50 mm; other fixtures 40 mm, or 75 mm on a single stack where the branch is under
+  75 mm; none needed for a fixture that drains through a floor trap [IS 5329 Table 2].
+- Vent pipe: ends 1.5 m above the flat roof or its parapet, or above a window within 3 m, with a cowl [IS 5329 cl.
+  6.8.4]. Indoor branches fall 1 in 50 to 1 in 10 [IS 5329 cl. 6.2.2].
+- Sizes: `DRAIN_PIPES` has the standard's size beside one guide's.
+- Slope (`DRAIN_SLOPE`, `DRAIN_SPEED`): 100 mm at 1 in 57, 150 mm at 1 in 100, for 0.75 m/s with the pipe half full;
+  flatter only where that is not possible, and never below 0.61 m/s; slopes above 2.4 m/s (1 in 5.6; 1 in 9.7) are
+  undesirable. A bigger pipe is not a reason for a flatter slope [IS 1742:1983 cl. 4.6.1.2 to 4.6.1.4]. The flattest slope
+  (`flattestOneIn`: about 1 in 86; 1 in 151) is our arithmetic [calc]. `DRAIN_SLOPE_NOTE`: one guide's other figures.
+- Chambers at every turn and at every change of slope or size; joints at not more than 60°; inside sizes; drains under a
+  building only when unavoidable, in cast iron with a chamber just outside at each end [IS 1742 cl. 4.3.4, 4.9].
+- Tests: nothing is covered before it is inspected; the trench is filled after the test; water at 1.5 m for ten minutes
+  (written for stoneware and concrete pipes); smoke at 25 mm of water for 15 minutes [IS 1742 cl. 5.14.1, 8.1.4.2,
+  8.2.2, 8.2.3.1].
+- Rainwater pipes: `RAIN_PIPES`, `rainPipesFor` [IS 1742 Table 5]; never joined to a soil, waste or vent pipe
+  [cl. 4.10.3.6]. Which rainfall to design for is local: the lesson does not choose one.
+- The toilet slab is sunk and waterproofed; each toilet floor is flooded for a day or two (one guide asks for 48 to 72
+  hours) before any tile is laid [guides].
+- `SEPTIC_USE`: a septic tank is normally made for toilet water only, and its outflow never runs untreated into an open
+  drain [IS 2470 (part 1):1985 cl. 3.1.2, 3.1.3].
 - Septic tank: sized from the number of users (the Vastu track's water lesson has the sizes). Where the street has
   a sewer the house connects to it.
 - Septic tank and soak pit place (`SEPTIC_LOCATION`, `SOAK_PIT_DISTANCE`): IS 2470 (part 1):1985 cl. 3.3.1 gives no
@@ -832,23 +855,24 @@ why the street
 sewer, where there is one, is the better answer. 8 users, 1,080 litres a day; sump
 2,430 litres; tank 1,500 litres.
 
-**Owner's checks.** Photographs of every pipe before plaster; the pressure gauge holding steady; water standing in
-the toilet floors and a dry ceiling below; a bucket of water poured in each drain; the vent above the roof.
+**Owner's checks.** Photographs of every pipe before plaster; the pressure gauge holding steady; the drain tested in its
+open trench; water standing in the toilet floors and a dry ceiling below; a bucket of water poured in each drain; the
+vent 1.5 m above the terrace wall.
 
 **Sections.** The road of clean water → pipes in the walls and the test → the road of used water → slope, traps
 and vents → septic tank, sewer and rainwater.
 
 **Figures.**
-1. *Enough fall?* Length of the drain and a slope; fall in mm and inches (`fallMm`); verdict against the range the
-   guides give; the sample's 36 ft run as a preset.
+1. *Enough fall?* Pipe size, length and slope; fall in mm and inches (`fallMm`), water speed; verdict against the slopes and
+   speeds of IS 1742; the sample's 36 ft run as a preset.
 2. *Trace the pipes.* `<HousePlan plot site />` with the supply, waste, soil and rain lines as children; tapping a
    kind lights its path and explains it.
 3. *A day of water.* People and litres a head; tank and sump sizes; how long each lasts.
 4. *Pressure at the tap.* Height of the tank above the tap; pressure in bar (`headBar`); the first-floor shower of
    the sample marked, its head taken at `SHOWER_HEAD_FT` (6 ft 6 in above the floor: an assumption, labelled so).
 
-**Quick checks and traps.** Predict: a 36 ft drain at 1 in 57: about how much fall? Trap: a drain laid "nice and
-steep". Trap: tiling the toilet before the flood test. Trap: cutting a beam for a pipe.
+**Quick checks and traps.** Predict: a 36 ft drain at 1 in 57: about how much fall? Trap: a bigger pipe in place of
+the slope. Trap: tiling the toilet before the flood test. Trap: cutting a beam for a pipe.
 
 **Connections.** `/vastu/water-and-drainage`, `/house-construction/upper-floors-and-terrace`,
 `/house-construction/electrical-work`, `/house-construction/finishes`.
@@ -859,15 +883,34 @@ steep". Trap: tiling the toilet before the flood test. Trap: cutting a beam for 
 the board protects, and where points should be.
 
 **Facts.**
-- Order: conduits and boxes in the slab before the pour; chases and conduits in the walls before plaster; wires
-  pulled after plaster (`ELECTRICAL_RULES`) [one]; switches and fittings also after plaster. No source that was read
-  says whether they come before or after the paint (`FINISH_ORDER`, `FINISH_ORDER_NOTE`) [guides].
-- Circuits: `WIRE_SIZES`, `WIRE_NOTE` [one]; colours `WIRE_COLOURS` with `WIRE_COLOURS_NOTE` [one: a builders' guide, citing
-  IS 732:2019; the standard was not read]; heights `POINT_HEIGHTS`, `POINT_HEIGHTS_NOTE` [one].
-- Protection: an MCB switches off when a circuit carries too much current; an RCCB of about 30 mA switches off when
-  current leaks, as through a person [one]. An earth wire runs to every socket and every appliance with a metal body
-  [guides]; a plate electrode is at least 60 cm square, at least 6.3 mm thick in galvanised iron or steel and 3.15 mm
-  in copper [IS 3043:1987 cl. 9.2.1].
+- Rules come in groups: `electricalRules("order" | "conduit" | "circuits" | "board" | "guards" | "bath" | "earth" |
+  "points" | "test")`. IS 732 was read in its 1989 edition; a 2019 edition is in force and could not be read, and the
+  lesson says so.
+- Order: conduits and boxes in the slab before the pour; those in the walls before plaster; wires after plaster [one];
+  all conduits of a circuit before any wire [IS 732:1989 cl. 8.1.5.2]; fan hooks cast into the slab [C-8.1 (c)];
+  switches and fittings after plaster. No source that was read says whether they come before or after the paint
+  (`FINISH_ORDER`, `FINISH_ORDER_NOTE`) [guides].
+- Conduits: chases made while the walls go up, fixings every 60 cm, wide bends, not more than four quarter turns between
+  boxes, boxes at every joint, inspection boxes at least 75 mm square [IS 732 B-5, cl. 8.7.10].
+- Circuits: each on its own way in the board; no fixed number of points and no table of wire sizes [IS 732 cl. 3.1.5,
+  6.1.5]. `WIRE_SIZES`, `WIRE_NOTE` and the list of circuits are one guide's [one].
+- Colours: `WIRE_COLOURS`, `WIRE_COLOURS_NOTE`. Older set: red (yellow, blue), black neutral, green and yellow [IS
+  11353:1985]. Newer set: brown (black, grey), blue neutral [guides, which name IS 732:2019 or IS 11353:2023; not read].
+  Blue and black swap meaning between the sets.
+- Protection: main switch; switches and fuses in the phase wire only [IS 732 cl. 5.6.4.2, 6.1.7.1]. An MCB acts on too
+  much current, an RCCB on a leak [one]. 30 mA or less in a home: regulation 44 of the 2023 safety regulations [quoted
+  second-hand]; IS 732:1989 cl. 5.1.3.1 (c) asks for it on socket circuits where the earthing is not effective or the
+  house has its own earth electrode. Never the only guard.
+- Bathroom: no socket in a room with a fixed bath or shower, no switch within reach, extra bonding [IS 732:1989
+  cl. 5.1.6.1]. The geyser is therefore wired in, with its switch outside the door: our reading of cl. 5.1.6.1 and
+  5.6.4.4.
+- Earth: a separate earth wire, three-pin sockets [IS 732 E-1.1.4, C-2.5]; a plate electrode at least 60 cm square, at
+  least 6.3 mm thick in galvanised iron or steel and 3.15 mm in copper [IS 3043:1987 cl. 9.2.1]; pipes bonded, never
+  used as the earth.
+- Heights: `POINT_HEIGHTS` [one]; `POINT_LIMITS`: a socket more than 200 mm above the floor, a fan at least 2.4 m, a lamp
+  at least 2.5 m [IS 732 appendix C]. The standard gives no height for switches and no place for the board.
+- Tests before the power is on, insulation at least 1 megohm, a completion certificate from the contractor [IS 732
+  cl. 12, E-2.1.5].
 - Walk the rooms with the furniture plan before plaster [ours].
 
 **Vastu.** `<VastuRules lesson="electrical-work" />`. No old text speaks of electricity. Meter in the south-east, or
@@ -882,10 +925,11 @@ on that wall: the exact spot, where the meter reader can see and reach it, is fi
 electrician [sample; our note, not a source's rule].
 
 **Owner's checks.** Conduits in the slab before the pour; a drawing or photographs of every conduit; one circuit
-for each heavy appliance; the RCCB's test button pressed; earth wire at every socket.
+for each heavy appliance; the RCCB's test button pressed; earth wire at every socket; the test results and the
+completion certificate.
 
-**Sections.** The order of the work → circuits and wire sizes → what protects whom → earthing → where the
-points go.
+**Sections.** The order of the work → circuits and wire sizes → what protects whom → the bathroom → earthing →
+where the points go.
 
 **Figures.**
 1. *Wire and breaker.* Pick a circuit or an appliance; the figure shows the wire size and the breaker from
@@ -897,8 +941,8 @@ points go.
 4. *The board of one home.* Tick the appliances of the sample home; the figure counts circuits and breaker ways and
    adds spares.
 
-**Quick checks and traps.** Predict: which device protects a person from a shock? Trap: one circuit for the whole
-kitchen and the geyser. Trap: chasing a column for a conduit.
+**Quick checks and traps.** Predict: which device protects a person from a shock? Trap: trusting the colour of a wire.
+Trap: a socket near the bathroom mirror. Trap: chasing a column for a conduit.
 
 **Connections.** `/house-construction/slab-and-beams`, `/house-construction/plumbing-and-drainage`,
 `/house-construction/finishes`, `/vastu/interiors`.
@@ -1012,11 +1056,13 @@ are closed.
 - **Indian Standards, read in their own text** (editions published online): IS 456:2000 with amendments;
   IS 1786:2008; IS 383:1970; IS 12894:2002; IS 1077:1992; IS 1489 (part 1):1991; IS 1661:1972; IS 2212:1991;
   IS 4082:1996; IS 3043:1987; IS 13920:1993 with its amendment; IS 1904:1986; IS 3764:1992; IS 1172:1993;
-  IS 6313 (part 2):2001; IS 2470 (parts 1 and 2):1985; IS 1893 (part 1):2002 (Annex E, the list of towns, only).
+  IS 6313 (part 2):2001; IS 2470 (parts 1 and 2):1985; IS 1893 (part 1):2002 (Annex E, the list of towns, only);
+  IS 1742:1983; IS 5329:1983; IS 2065:1983; IS 732:1989; IS 11353:1985.
 - **Builders' guides** (cement makers' home-building guides, civil engineering practice sites, a paint maker's sheet):
   used for practice, thumb rules and the order of work, and marked [guides] or [one].
 - **Vastu guides in English and Telugu newspaper columns** (Oneindia Telugu, Namasthe Telangana, Eenadu and others):
   used for present-day practice, and marked [common], [two], [Telugu] or [one].
 - **Not done.** No practising pandit and no structural engineer has reviewed these lessons. The Mayamata's chapters
-  on the foundation deposit and on entering the house were not read. Not read: IS 4926, IS 1742, IS 732, IS 269,
-  IS 455, the National Building Code, and the current editions of IS 13920, IS 6313 and IS 1893.
+  on the foundation deposit and on entering the house were not read. Not read: IS 4926, IS 269, IS 455, the National
+  Building Code, the electricity safety regulations of 2023, and the current editions of IS 732, IS 11353, IS 13920,
+  IS 6313 and IS 1893.

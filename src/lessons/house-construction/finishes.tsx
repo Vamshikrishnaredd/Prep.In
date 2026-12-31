@@ -5,7 +5,7 @@ import { Callout, CompareTable, InterviewQuestions, KeyIdeas, Lead, Section, Ste
 import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
-import { COST_SHARE, FINISH_RULES, PLASTER, PLUMBING_RULES, STAGES, STAGE_NOTE } from "@/lib/build/rules";
+import { COST_SHARE, FINISH_RULES, PLASTER, plumbingRules, STAGES, STAGE_NOTE } from "@/lib/build/rules";
 import { STRUCT_NOTE } from "@/lib/build/sample";
 import { PaintWait, PlasterCalc, TileCalc, TradeOrder } from "./widgets/finishes";
 
@@ -104,7 +104,7 @@ export default function Lesson() {
           Start with the toilets. The <strong>flood test</strong> means filling the waterproofed toilet floor with water and watching the ceiling below. No tile is laid until nothing shows damp below.
           The plumbing lesson explains the pipes under this floor.
         </p>
-        <EngRules title="Before and during tiling" rules={[...PLUMBING_RULES.filter((r) => r.rule.startsWith("Each toilet floor")), ...FINISH_RULES.filter((r) => /floor|tiles/i.test(r.rule))]} />
+        <EngRules title="Before and during tiling" rules={[...plumbingRules("toilet").filter((r) => r.rule.startsWith("Each toilet floor")), ...FINISH_RULES.filter((r) => /floor|tiles/i.test(r.rule))]} />
         <p>
           Tiles are laid on a <strong>screed</strong>, a bed of mortar. One guide lays the screed to the slope and tests the slope by pouring water on it, before the tiles. Now count the tiles for a room of the sample house.
           Change the tile size and see how many places need cutting.

@@ -7,7 +7,7 @@ import { HouseSection, sectionY } from "@/components/build/house-section";
 import { C } from "@/components/viz/colors";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
-import { DRAIN_SLOPE, DRAIN_SLOPE_NOTE, WATER_DEMAND, dailyWater, fallMm, ftToM, headBar, mmToIn, type Src } from "@/lib/build/rules";
+import { DRAIN_SLOPE, DRAIN_SLOPE_NOTE, DRAIN_SPEED, WATER_DEMAND, dailyWater, fallMm, flattestOneIn, ftToM, headBar, mmToIn, type Src } from "@/lib/build/rules";
 import { LEVELS, SHOWER_HEAD_FT, SUMP_LITRES, TANK, USERS } from "@/lib/build/sample";
 import { ftIn } from "@/lib/vastu/rules";
 
@@ -16,9 +16,6 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 
 /* ------------------------------------------------------------------ 1. enough fall? */
 
-/** The range other pages of the same guide give for a 100 to 110 mm pipe (DRAIN_SLOPE_NOTE): 1 in 40 to 1 in 80. */
-const STEEPEST = 40;
-const FLATTEST = 80;
 const SAMPLE_RUN_FT = 36;
 
 export function FallChecker() {
@@ -26,32 +23,32 @@ export function FallChecker() {
   const [run, setRun] = useState(SAMPLE_RUN_FT);
   const [oneIn, setOneIn] = useState(DRAIN_SLOPE[0].oneIn);
 
+  const row = DRAIN_SLOPE[pipe === "100" ? 0 : 1];
+  const flattest = flattestOneIn(row.oneIn);
   const fall = fallMm(ftToM(run), oneIn);
-  const quoted = DRAIN_SLOPE[pipe === "100" ? 0 : 1].oneIn;
+  // Half full, the speed goes with the square root of the slope. The standard's own two slopes for each pipe fit this.
+  const speed = DRAIN_SPEED.keepsClean * Math.sqrt(row.oneIn / oneIn);
+
   let verdict: string;
   let color: string = C.green;
-  if (pipe === "100") {
-    if (oneIn < STEEPEST) {
-      verdict = `Too steep: steeper than the 1 in ${STEEPEST} that other pages of the same guide give. Water can run ahead and leave the solids behind.`;
-      color = C.red;
-    } else if (oneIn > FLATTEST) {
-      verdict = `Too flat: flatter than the 1 in ${FLATTEST} that other pages of the same guide give. Solids can stay behind and block the pipe.`;
-      color = C.red;
-    } else {
-      verdict = `Inside the range of 1 in ${STEEPEST} to 1 in ${FLATTEST} that other pages of the same guide give.`;
-    }
-  } else if (oneIn === quoted) {
-    verdict = `This is the 1 in ${quoted} that one guide quotes for a 150 mm drain.`;
-  } else {
-    verdict = `${oneIn < quoted ? "Steeper" : "Flatter"} than the 1 in ${quoted} that one guide quotes for a 150 mm drain. Ask the plumber why.`;
+  if (oneIn > flattest) {
+    verdict = `Too flat. The water runs slower than ${DRAIN_SPEED.least} metres a second, which the standard never allows. Solids stay in the pipe.`;
+    color = C.red;
+  } else if (oneIn > row.oneIn) {
+    verdict = `Flatter than the standard's 1 in ${row.oneIn}. It lets a drain go this flat only where 1 in ${row.oneIn} is not possible.`;
     color = C.orange;
+  } else if (oneIn < row.steepOneIn) {
+    verdict = `Steeper than the standard likes: the water runs faster than ${DRAIN_SPEED.tooFast} metres a second. Where it cannot be avoided, that part is cast iron.`;
+    color = C.orange;
+  } else {
+    verdict = oneIn === row.oneIn ? `This is the standard's slope for a ${row.pipe}. The pipe keeps itself clean.` : `Good. This is steeper than 1 in ${row.oneIn}, so the pipe keeps itself clean.`;
   }
-  const dropPx = Math.min(95, fall / 10);
+  const dropPx = 95 * (1 - Math.exp(-fall / 500));
 
   return (
     <Figure
       title="Is there enough fall?"
-      caption={`Change the length and the slope. 1 in ${quoted} for this pipe is from IS 1742, as one guide quotes it (the standard itself was not read). ${DRAIN_SLOPE_NOTE}`}
+      caption={`Change the length and the slope. The slopes 1 in ${row.oneIn} and 1 in ${row.steepOneIn} for this pipe are from ${row.cite}. The other speeds, and the flattest slope of about 1 in ${flattest}, are our arithmetic. ${DRAIN_SLOPE_NOTE}`}
       controls={
         <ControlGrid cols={1}>
           <Segmented
@@ -64,7 +61,7 @@ export function FallChecker() {
             onChange={setPipe}
           />
           <Slider label="Length of the drain" value={run} onChange={setRun} min={10} max={60} step={1} format={(v) => `${v} ft`} />
-          <Slider label="Slope" value={oneIn} onChange={setOneIn} min={20} max={150} step={1} format={(v) => `1 in ${v}`} />
+          <Slider label="Slope" value={oneIn} onChange={setOneIn} min={5} max={200} step={1} format={(v) => `1 in ${v}`} />
           <Button
             variant="secondary"
             size="sm"
@@ -83,22 +80,23 @@ export function FallChecker() {
         <line x1={20} y1={25} x2={320} y2={25} stroke={C.faint} strokeWidth={1.5} strokeDasharray="5 4" />
         <line x1={20} y1={25} x2={320} y2={r2(25 + dropPx)} stroke={color} strokeWidth={9} strokeLinecap="round" />
         <line x1={320} y1={25} x2={320} y2={r2(25 + dropPx)} stroke={C.ink} strokeWidth={1.5} />
-        <text x={20} y={15} fontSize={11} fill={C.text}>
+        <text x={20} y={15} fontSize={12} fill={C.text}>
           Start (toilet end)
         </text>
-        <text x={320} y={15} fontSize={11} fill={C.text} textAnchor="end">
+        <text x={320} y={15} fontSize={12} fill={C.text} textAnchor="end">
           Level line
         </text>
-        <text x={320} y={r2(dropPx + 46)} fontSize={12} fontWeight={700} fill={C.ink} textAnchor="end">
+        <text x={320} y={r2(dropPx + 46)} fontSize={13} fontWeight={700} fill={C.ink} textAnchor="end">
           fall about {Math.round(fall)} mm
         </text>
-        <text x={20} y={144} fontSize={10} fill={C.muted}>
-          The drop is drawn much bigger than life.
+        <text x={20} y={144} fontSize={11} fill={C.muted}>
+          Not drawn to scale.
         </text>
       </svg>
-      <Readouts cols={2}>
-        <Readout label="Fall, end to end" value={`about ${Math.round(fall)} mm`} sub={`about ${inchText(fall)}`} />
+      <Readouts cols={3}>
+        <Readout label="Fall, end to end" value={`${Math.round(fall)} mm`} sub={`about ${inchText(fall)}`} />
         <Readout label="Fall on every 10 ft" value={`${Math.round(fallMm(ftToM(10), oneIn))} mm`} sub={`about ${inchText(fallMm(ftToM(10), oneIn))}`} />
+        <Readout label="Water speed, pipe half full" value={`${(Math.floor(speed * 100 + 1e-6) / 100).toFixed(2)} m/s`} sub="metres a second" />
       </Readouts>
       <Narration>
         <strong style={{ color }}>{verdict}</strong>
@@ -111,7 +109,7 @@ export function FallChecker() {
 
 type Kind = "supply" | "soil" | "waste" | "rain";
 
-const PIPES: Record<Kind, { label: string; color: string; paths: string[]; text: string; src: Src }> = {
+const PIPES: Record<Kind, { label: string; color: string; paths: string[]; text: string; src: Src; cite?: string }> = {
   supply: {
     label: "Clean water",
     color: C.blue,
@@ -124,26 +122,29 @@ const PIPES: Record<Kind, { label: string; color: string; paths: string[]; text:
     label: "Soil",
     color: "#8b5a2b",
     paths: ["1.8,15.4 -0.3,15.4 -0.3,21.75", "1.8,21.75 -0.3,21.75 -1.6,21.75", "-1.6,21.75 -1.6,-11 0.5,-11"],
-    text: "Soil is water from the toilets. The toilets of both floors are on the west, one above the other, so one soil pipe on the west wall serves them. The drain then runs north, about 36 ft, to the septic tank. It passes under the stair landing, so an inspection chamber stands before that point, where it can be reached. The small squares are chambers.",
+    text: "Soil is water from the toilets. The toilets of both floors are on the west, one above the other, so one soil pipe on the west wall serves them. The drain then runs north, about 36 ft, to the septic tank. The stairs fill the open space there, so it has to pass under the landing. For such a part the standard asks for cast-iron pipe and a chamber just outside at each end. The small squares are the inspection chambers.",
     src: "sample",
   },
   waste: {
     label: "Waste",
     color: C.violet,
     paths: ["2.5,17 0.9,17 0.9,23.6 -0.9,23.6", "2.5,23.6 0.9,23.6"],
-    text: "Waste is water from basins, baths and sinks. It goes down in its own pipe, apart from the soil pipe. Where it goes after it reaches the ground, and how the kitchen sink drains, is for your plumbing drawing.",
-    src: "one",
+    text: "Waste is water from basins, baths and sinks. Here it comes down in its own pipe and empties into a gully trap (the small circle). With a street sewer it then joins the drain. With a septic tank the standard normally keeps it out of the tank: it may go to the garden, or to a seepage pit of its own. How the kitchen sink drains is for your plumbing drawing.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 2.20 and IS 2470 (part 1):1985 cl. 3.1.2",
   },
   rain: {
     label: "Rain",
     color: C.aqua,
     paths: ["20,-0.4 24.8,-3 24.8,-12.7", "23.4,2 24.8,2 24.8,-3"],
-    text: "Rain from the terrace comes down in its own pipes to a recharge pit near the borewell, so that it soaks back into the ground. It does not go into the septic tank drain in this sketch.",
+    text: "Rain from the terrace comes down in its own pipes to a recharge pit near the borewell, so that it soaks back into the ground. The standard never lets a rainwater pipe join a soil or waste pipe (IS 1742:1983 cl. 4.10.3.6).",
     src: "sample",
   },
 };
 
 const KINDS = Object.keys(PIPES) as Kind[];
+/** Inspection chambers on the soil drain: at its start, just outside the stair landing at each end, and at its last turn. */
+const CHAMBERS = [21.75, 1, -7.7, -11];
 
 export function PipeTracer() {
   const [kind, setKind] = useState<Kind>("soil");
@@ -153,11 +154,13 @@ export function PipeTracer() {
       <Segmented options={KINDS.map((k) => ({ value: k, label: PIPES[k].label }))} value={kind} onChange={setKind} size="sm" />
       <HousePlan width={320} plot site={["gate", "sump", "borewell", "septic", "stair"]} ariaLabel={`Plan of the plot with the ${sel.label} pipes lit`}>
         <rect x={1} y={32.25} width={5} height={4} fill="#dbeafe" stroke={C.blue} strokeWidth={0.15} />
-        <text x={3.5} y={31.7} textAnchor="middle" fontSize={0.95} fill={C.blue}>
-          Roof tank
-        </text>
+        {["Roof", "tank"].map((word, i) => (
+          <text key={word} x={3.5} y={r2(34 + i * 1.35)} textAnchor="middle" fontSize={1.15} fill={C.blue}>
+            {word}
+          </text>
+        ))}
         <rect x={23.2} y={-12.7} width={3.3} height={3.3} fill="#ccfbf1" stroke={C.aqua} strokeWidth={0.15} />
-        <text x={24.8} y={-8.2} textAnchor="middle" fontSize={0.95} fill={C.text}>
+        <text x={24.8} y={-8.1} textAnchor="middle" fontSize={1.15} fill={C.text}>
           Pit
         </text>
         {KINDS.map((k) =>
@@ -169,15 +172,21 @@ export function PipeTracer() {
           )),
         )}
         {kind === "waste" && (
-          <text x={-0.7} y={24.7} fontSize={0.95} fill={PIPES.waste.color}>
-            to the drain
-          </text>
+          <>
+            <circle cx={-1.3} cy={23.6} r={0.7} fill="#ffffff" stroke={PIPES.waste.color} strokeWidth={0.25} />
+            {["gully", "trap"].map((word, i) => (
+              <text key={word} x={-3} y={r2(25.6 + i * 1.3)} fontSize={1.15} fill={PIPES.waste.color}>
+                {word}
+              </text>
+            ))}
+          </>
         )}
         {kind === "soil" &&
-          [21.75, 1, -11].map((y) => <rect key={y} x={-2.3} y={r2(y - 0.7)} width={1.4} height={1.4} fill="#ffffff" stroke={PIPES.soil.color} strokeWidth={0.25} />)}
+          CHAMBERS.map((y) => <rect key={y} x={-2.3} y={r2(y - 0.7)} width={1.4} height={1.4} fill="#ffffff" stroke={PIPES.soil.color} strokeWidth={0.25} />)}
       </HousePlan>
       <Narration>
         <strong style={{ color: sel.color }}>{sel.label}.</strong> {sel.text} <SrcChip src={sel.src} />
+        {sel.cite && <span className="ml-1.5 text-xs text-zinc-500">{sel.cite}</span>}
       </Narration>
     </Figure>
   );
@@ -232,7 +241,11 @@ export function WaterDay() {
         <strong style={{ color: sumpDays >= 1 ? C.green : C.red }}>
           {sumpDays >= 1 ? "The sump holds a day's need or more, as one guide says it usually does." : "The sump holds less than one day's need. One guide says it usually holds a day's need or more."}
         </strong>{" "}
-        {tankDays < 1 ? "The tank has to be filled more than once a day." : "A full tank covers at least one day."}
+        {tankDays >= 1
+          ? "A full tank covers at least one day."
+          : tankDays >= WATER_DEMAND.tank.days
+            ? "The tank has to be filled more than once a day, but it holds the half day the standard asks for where water comes at irregular hours."
+            : "The tank holds less than half a day's need. The standard asks for at least that where water comes at irregular hours (IS 2065:1983)."}
         {low ? ` You are planning below ${WATER_DEMAND.perHeadL.value} litres a head, the standard's reduced figure.` : ""}
       </Narration>
     </Figure>

@@ -916,6 +916,8 @@ export const WATER_DEMAND = {
     src: "IS" as Src,
   },
   sump: { text: "In practice the sump holds about one day's need or more.", src: "one" as Src },
+  /** IS 2065:1983 cl. 11.11: half a day's supply at least in the overhead tank where the hours of supply are irregular. */
+  tank: { days: 0.5, text: "Where water comes only at some hours, and not at fixed ones, the standard wants the roof tank to hold at least half a day's need.", cite: "IS 2065:1983 cl. 11.11", src: "IS" as Src },
   head: { text: "Every 10.2 m of height gives 1 bar of pressure, so a tank 3 m above a tap gives about 0.3 bar.", src: "calc" as Src },
 };
 
@@ -937,33 +939,205 @@ export const SUPPLY_PIPES: { use: string; size: string }[] = [
   { use: "To each tap, toilet and geyser", size: "½ inch" },
 ];
 
-export const DRAIN_PIPES_NOTE = "Sizes from one builders' guide. The plumbing drawing gives the sizes for your house.";
-/** Drain pipe sizes, from one builders' guide. */
-export const DRAIN_PIPES: { use: string; size: string }[] = [
-  { use: "Toilet (WC) branch and the soil stack", size: "110 mm, never reduced" },
-  { use: "Wash basin waste", size: "32 to 40 mm" },
-  { use: "Sink, shower and bath waste", size: "40 to 50 mm" },
-  { use: "Floor trap", size: "50 to 75 mm" },
-  { use: "Vent pipe, open above the roof", size: "75 to 110 mm" },
+export const DRAIN_PIPES_NOTE =
+  "The standard's sizes: IS 5329:1983 (cl. 6.6.1, 6.7.1, 6.8.6 and Table 1) and IS 1742:1983 (cl. 4.6.2). The other sizes: one builders' guide. The plumbing drawing gives the sizes for your house.";
+/** Drain pipe sizes: what the standards ask for, beside the sizes one builders' guide gives. */
+export const DRAIN_PIPES: { use: string; standard: string; guide: string }[] = [
+  { use: "Toilet (WC) branch and the soil pipe", standard: "At least 100 mm", guide: "110 mm, never reduced" },
+  { use: "Wash basin waste", standard: "32 to 50 mm", guide: "32 to 40 mm" },
+  { use: "Sink, shower and bath waste", standard: "40 to 50 mm", guide: "40 to 50 mm" },
+  { use: "Floor trap outlet", standard: "At least 65 mm", guide: "50 to 75 mm" },
+  { use: "Upright waste pipe", standard: "At least 75 mm", guide: "Not given" },
+  { use: "Vent pipe of the drain", standard: "At least 75 mm", guide: "75 to 110 mm" },
+  { use: "Drain under the ground", standard: "At least 100 mm", guide: "Not given" },
 ];
 
-export const DRAIN_SLOPE: { pipe: string; oneIn: number; src: Src; note: string }[] = [
-  { pipe: "100 mm drain", oneIn: 57, src: "IS2", note: "IS 1742, as one guide quotes it" },
-  { pipe: "150 mm drain", oneIn: 100, src: "IS2", note: "IS 1742, as one guide quotes it" },
+/** How fast the water runs in a drain that is half full, in metres a second. IS 1742:1983 cl. 4.6.1.2 to 4.6.1.4. */
+export const DRAIN_SPEED = { keepsClean: 0.75, least: 0.61, tooFast: 2.4 };
+/**
+ * `oneIn` is the slope that keeps the pipe clean (0.75 m/s, half full); `steepOneIn` is the slope at which the water
+ * reaches 2.4 m/s, above which the standard calls the slope undesirable.
+ */
+export const DRAIN_SLOPE: { pipe: string; oneIn: number; steepOneIn: number; src: Src; cite: string }[] = [
+  { pipe: "100 mm drain", oneIn: 57, steepOneIn: 5.6, src: "IS", cite: "IS 1742:1983 cl. 4.6.1.2 and 4.6.1.4" },
+  { pipe: "150 mm drain", oneIn: 100, steepOneIn: 9.7, src: "IS", cite: "IS 1742:1983 cl. 4.6.1.2 and 4.6.1.4" },
 ];
-export const DRAIN_SLOPE_NOTE = "Other pages of the same guide give 1 in 40, and 1 in 40 to 1 in 80, for a 100 to 110 mm pipe.";
+export const DRAIN_SLOPE_NOTE = "One builders' guide gives 1 in 40 on one page, and 1 in 40 to 1 in 80 on another, for a 100 to 110 mm pipe.";
 
-export const PLUMBING_RULES: { rule: string; src: Src }[] = [
-  { rule: "Soil (from toilets) and waste (from basins, baths and sinks) run in separate pipes to the ground.", src: "one" },
-  { rule: "A trap is a bend that stays full of water and keeps drain gas out of the room. One guide, quoting a standard, gives a water seal of 50 mm for toilets and floor traps and 40 mm for other fixtures.", src: "IS2" },
-  { rule: "The vent pipe carries on above the roof and stays open, with a cowl on top.", src: "one" },
-  { rule: "Inspection chambers stand at the junctions and bends of the underground drain.", src: "one" },
-  { rule: "CPVC pipe is used for hot and cold water under pressure; uPVC only for cold water. Pipes are never chased into columns, beams or slabs.", src: "one" },
-  { rule: "Pipes in walls run straight up or straight across, never on a slant, and are photographed before plaster.", src: "one" },
-  { rule: "Water lines are capped, filled, pumped above working pressure and watched on a gauge for an hour or more, before any plaster.", src: "one" },
-  { rule: "Each toilet floor is flooded 25 to 50 mm deep after waterproofing and watched for 24 to 48 hours; one guide asks for 48 to 72. No tile is laid until nothing shows damp below.", src: "guides" },
-  { rule: "The toilet slab is sunk below the room floor to take the pipes, and waterproofed before it is filled.", src: "guides" },
+/**
+ * The flattest slope at which the water still runs at 0.61 m/s, the least the standard allows. Arithmetic, not a figure
+ * the standard prints: at the same depth of water the speed goes with the square root of the slope.
+ */
+export function flattestOneIn(oneIn: number): number {
+  return Math.round(oneIn * (DRAIN_SPEED.keepsClean / DRAIN_SPEED.least) ** 2);
+}
+
+/** Which list of the plumbing lesson a rule belongs to. */
+export type PlumbGroup = "inside" | "drain" | "rain" | "supply" | "supply-test" | "drain-test" | "toilet";
+
+export const PLUMBING_RULES: { group: PlumbGroup; rule: string; src: Src; cite?: string }[] = [
+  {
+    group: "inside",
+    rule: "Soil and waste may come down in two separate pipes: soil goes straight to the drain, and waste enters it through a gully trap. The standard also allows one shared pipe: either with every trap vented, or a single 100 mm pipe for up to 5 storeys.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 2.20 and 6.1.1",
+  },
+  {
+    group: "inside",
+    rule: "The soil pipe is at least 100 mm in diameter. It carries on upwards at full size to an open end, and it has no trap in it.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 6.6.1 to 6.6.3",
+  },
+  {
+    group: "inside",
+    rule: "Every basin, bath and sink has a trap right under it, unless it drains through a floor trap. The water in a toilet's trap or a floor trap stands at least 50 mm deep. In other traps it is at least 40 mm, or 75 mm where a thin branch pipe (under 75 mm) joins a single shared pipe.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 6.7.1 and Table 2",
+  },
+  {
+    group: "inside",
+    rule: "The vent pipe ends at least 1.5 m above the flat roof or its parapet, whichever is higher, or above the top of any window within 3 m of it. A cowl covers its open end.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 6.8.4",
+  },
+  {
+    group: "inside",
+    rule: "A branch pipe that runs sideways inside the house falls at least 1 in 50 and at most 1 in 10.",
+    src: "IS",
+    cite: "IS 5329:1983 cl. 6.2.2",
+  },
+  {
+    group: "drain",
+    rule: "The drainage plan is approved along with the building plan, before any drain is laid. A licensed plumber does the work.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.4 and IS 5329:1983 cl. 3.2",
+  },
+  {
+    group: "drain",
+    rule: "The drain is at least 100 mm in diameter. It runs in straight lines at an even slope.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.6.2 and 4.3.4",
+  },
+  {
+    group: "drain",
+    rule: "An inspection chamber stands wherever the drain turns, or changes its slope or its size. Pipes join at a slant of not more than 60°, never square.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.9 and 4.3.4.2",
+  },
+  {
+    group: "drain",
+    rule: "A chamber up to 1 m deep is at least 0.8 m by 0.8 m inside. One that is 1 to 1.5 m deep is at least 1.2 m by 0.9 m.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.9.2",
+  },
+  {
+    group: "drain",
+    rule: "A drain runs under a building only when it cannot be avoided. That part is cast iron, in one straight line, with a chamber just outside at each end. Under a staircase or a passage is better than under a living room or kitchen.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.3.4.3 and 4.3.4.4",
+  },
+  {
+    group: "rain",
+    rule: "A rainwater pipe is never joined to a soil pipe, a waste pipe or their vent pipes. It never empties straight into a closed drain.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.10.3.3 and 4.10.3.6",
+  },
+  {
+    group: "rain",
+    rule: "The first wash from the roof is led away, because it carries dirt. A mosquito-proof net covers the mouth of every pipe.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 4.10.5.5",
+  },
+  {
+    group: "supply",
+    rule: "CPVC pipe is used for hot and cold water under pressure; uPVC only for cold water. Pipes are never chased into columns, beams or slabs.",
+    src: "one",
+  },
+  {
+    group: "supply",
+    rule: "A PVC pipe is not laid on a hot surface or close to a hot water pipe.",
+    src: "IS",
+    cite: "IS 2065:1983 cl. 6.2.6",
+  },
+  {
+    group: "supply",
+    rule: "Pipes in walls run straight up or straight across, never on a slant, and are photographed before plaster.",
+    src: "one",
+  },
+  {
+    group: "supply",
+    rule: "A water pipe never passes through or beside a sewer, a drain or a drain's chamber.",
+    src: "IS",
+    cite: "IS 2065:1983 cl. 7.6",
+  },
+  {
+    group: "supply-test",
+    rule: "Water lines are capped, filled, pumped above working pressure and watched on a gauge for an hour or more, before any plaster.",
+    src: "one",
+  },
+  {
+    group: "supply-test",
+    rule: "The standard's check for the pipe that brings water to the house: fill it slowly so that all the air escapes, then look at it at its working pressure. With every tap shut it must be completely watertight.",
+    src: "IS",
+    cite: "IS 2065:1983 cl. 14.3",
+  },
+  {
+    group: "drain-test",
+    rule: "Nothing is covered or set in concrete before it has been inspected and approved. The trench is filled only after its pipes have been tested and passed.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 8.1.4.2 and 5.14.1",
+  },
+  {
+    group: "drain-test",
+    rule: "Water test of the drain in the ground: plug the ends and fill it, with the water standing at least 1.5 m above its highest point, for ten minutes. The standard writes this for stoneware and concrete pipes.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 8.2.3.1",
+  },
+  {
+    group: "drain-test",
+    rule: "Smoke test of the soil, waste and vent pipes above ground: fill every trap, then press smoke into the pipes at 25 mm of water for 15 minutes. None may escape.",
+    src: "IS",
+    cite: "IS 1742:1983 cl. 8.2.2",
+  },
+  {
+    group: "toilet",
+    rule: "The toilet slab is sunk below the room floor to take the pipes, and waterproofed before it is filled.",
+    src: "guides",
+  },
+  {
+    group: "toilet",
+    rule: "Each toilet floor is flooded 25 to 50 mm deep after waterproofing and watched for 24 to 48 hours; one guide asks for 48 to 72. No tile is laid until nothing shows damp below.",
+    src: "guides",
+  },
 ];
+/** The rules of one list, in order. */
+export const plumbingRules = (group: PlumbGroup) => PLUMBING_RULES.filter((r) => r.group === group);
+
+/** What a septic tank is made for, and where its outflow may not go. */
+export const SEPTIC_USE: { rule: string; src: Src; cite: string }[] = [
+  {
+    rule: "A septic tank is normally made for the water from toilets only. Water from basins, baths and sinks may go to the garden, or to a seepage pit or trench placed so that it cannot spoil the ground water.",
+    src: "IS",
+    cite: "IS 2470 (part 1):1985 cl. 3.1.2",
+  },
+  {
+    rule: "The water that leaves a septic tank never runs untreated into an open drain, a stream or a pond.",
+    src: "IS",
+    cite: "IS 2470 (part 1):1985 cl. 3.1.3",
+  },
+];
+
+/** Roof area, in square metres, that one rainwater pipe can drain, by its size and by how hard it rains. */
+export const RAIN_PIPES = {
+  cite: "IS 1742:1983 cl. 4.10.3.8 and Table 5",
+  src: "IS" as Src,
+  mmAnHour: [50, 75, 100, 125, 150, 200],
+  roofM2: { 75: [40.8, 27.0, 20.4, 16.3, 13.6, 10.2], 100: [85.4, 57.0, 42.7, 34.2, 28.5, 21.3] } as Record<75 | 100, number[]>,
+};
+/** Rainwater pipes a roof needs, from the standard's table. `mmAnHour` must be one of the table's columns. */
+export function rainPipesFor(roofM2: number, pipe: 75 | 100, mmAnHour: number): number {
+  return Math.ceil(roofM2 / RAIN_PIPES.roofM2[pipe][RAIN_PIPES.mmAnHour.indexOf(mmAnHour)]);
+}
 
 /* ------------------------------------------------------------------ electrical */
 
@@ -976,31 +1150,180 @@ export const WIRE_SIZES: { circuit: string; wire: string; breaker: string }[] = 
 export const WIRE_NOTE = "Copper wire sizes and breaker ratings from two pages of one builders' guide. The electrician sizes each circuit from its load and the length of the run.";
 
 export const WIRE_COLOURS: { wire: string; colour: string; old: string }[] = [
-  { wire: "Phase (live)", colour: "Brown", old: "Red" },
-  { wire: "Neutral", colour: "Light blue", old: "Black" },
-  { wire: "Earth", colour: "Green, or green and yellow", old: "not given" },
+  { wire: "Phase (live)", colour: "Brown. With a three-phase supply, also black and grey", old: "Red. With a three-phase supply, also yellow and blue" },
+  { wire: "Neutral", colour: "Blue", old: "Black" },
+  { wire: "Earth", colour: "Green, or green and yellow", old: "Green and yellow stripes only" },
 ];
 export const WIRE_COLOURS_NOTE =
-  "Colours as one builders' guide gives them, citing IS 732:2019; the standard itself was not read. Older houses still have the older colours.";
+  "Newer set: several guides, which name IS 732:2019 or IS 11353:2023; neither was read. Older set: IS 11353:1985 (cl. 2.1, 2.2 and Table 1), read in its text.";
 
 export const POINT_HEIGHTS_NOTE = "From one builders' guide. Your own height and habit may differ.";
 /** Heights above the finished floor, from one builders' guide. */
-export const POINT_HEIGHTS: { point: string; mm: [number, number] }[] = [
-  { point: "Switches", mm: [1200, 1350] },
-  { point: "Ordinary sockets", mm: [300, 450] },
-  { point: "Kitchen counter sockets", mm: [1220, 1370] },
-  { point: "Air-conditioner point", mm: [2100, 2400] },
+export const POINT_HEIGHTS: { point: string; mm: [number, number]; standard: string }[] = [
+  { point: "Switches", mm: [1200, 1350], standard: "Gives no height" },
+  { point: "Ordinary sockets", mm: [300, 450], standard: "More than 200 mm" },
+  { point: "Kitchen counter sockets", mm: [1220, 1370], standard: "Gives no other height" },
+  { point: "Air-conditioner point", mm: [2100, 2400], standard: "Gives no height" },
 ];
+/** The heights that the wiring standard itself gives, in mm: IS 732:1989 appendix C (C-2.4, C-7.1 and C-8.1). */
+export const POINT_LIMITS = { socketAbove: 200, fanLowest: 2400, fanBelowCeiling: 300, lampLowest: 2500 };
 
-export const ELECTRICAL_RULES: { rule: string; src: Src; cite?: string }[] = [
-  { rule: "Conduits and boxes in the slab go in before the pour; those in walls go in before plaster. Wires are pulled after plaster.", src: "one" },
-  { rule: "Lights, sockets, the kitchen, the geyser, the air conditioners and the pump have circuits of their own, each with its own breaker (MCB).", src: "one" },
-  { rule: "An MCB protects the wiring. An RCCB of about 30 mA protects people: it has a test button, and it is pressed to test it.", src: "one" },
-  { rule: "The main board stands in a dry place that is easy to reach, with spare ways.", src: "one" },
-  { rule: "A plate electrode for earthing is at least 600 mm square; of galvanised iron or steel it is at least 6.3 mm thick, of copper 3.15 mm.", src: "IS", cite: "IS 3043:1987 cl. 9.2.1" },
-  { rule: "Walk every room with the furniture plan before plaster: a switch behind a door or a wardrobe is found then, not later.", src: "ours" },
-  { rule: "An earth wire runs to every socket and to every appliance with a metal body.", src: "guides" },
+/** Which list of the electrical lesson a rule belongs to. */
+export type ElecGroup = "order" | "conduit" | "circuits" | "board" | "guards" | "bath" | "earth" | "points" | "test";
+
+export const ELECTRICAL_RULES: { group: ElecGroup; rule: string; src: Src; cite?: string }[] = [
+  {
+    group: "order",
+    rule: "Conduits and boxes in the slab go in before the pour; those in walls go in before plaster. Wires are pulled after plaster.",
+    src: "one",
+  },
+  { group: "order", rule: "The hooks for ceiling fans (fan clamps) are buried in a concrete roof when it is cast.", src: "IS", cite: "IS 732:1989 C-8.1 (c)" },
+  { group: "order", rule: "All the conduits of a circuit are in place before any wire is drawn into them.", src: "IS", cite: "IS 732:1989 cl. 8.1.5.2" },
+  { group: "order", rule: "Walk every room with the furniture plan before plaster: a switch behind a door or a wardrobe is found then, not later.", src: "ours" },
+  {
+    group: "conduit",
+    rule: "In a new building the chases are made while the walls go up, wide enough for the pipe. The pipe is held at least every 60 cm, and the chase is then filled up neatly.",
+    src: "IS",
+    cite: "IS 732:1989 B-5.2.1, B-5.2.2 and B-5.3.8",
+  },
+  {
+    group: "conduit",
+    rule: "Bends are wide, so that wires pull through easily. From one box to the next there are not more than four quarter turns. (The standard writes the count for steel conduit.)",
+    src: "IS",
+    cite: "IS 732:1989 B-5.1.7 and B-5.2.2",
+  },
+  {
+    group: "conduit",
+    rule: "Wherever wires are joined there is a box with enough room. Inspection boxes of at least 75 by 75 mm, level with the wall, let the wires be checked and replaced later.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 8.7.10 and B-5.2.3",
+  },
+  {
+    group: "circuits",
+    rule: "The wiring is divided into circuits, so that a fault in one does not put the others out. Each circuit has its own way in the board. The standard gives no fixed number of points for a circuit.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 3.1.5",
+  },
+  {
+    group: "circuits",
+    rule: "Lights, sockets, the kitchen, the geyser, the air conditioners and the pump have circuits of their own, each with its own breaker (MCB).",
+    src: "one",
+  },
+  {
+    group: "circuits",
+    rule: "The standard has no table of wire sizes for each kind of circuit. The size follows from how hot the wire may get, the voltage lost along it, and what the breaker needs in order to work.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 6.1.5",
+  },
+  { group: "board", rule: "One main switch or breaker can cut off the whole house.", src: "IS", cite: "IS 732:1989 cl. 5.6.4.2" },
+  {
+    group: "board",
+    rule: "A fuse, an MCB or a one-pole switch sits in the phase wire only, never in the neutral.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 6.1.7.1",
+  },
+  { group: "board", rule: "The board can be reached for use, testing and repair. Boards and switches carry clear, permanent labels.", src: "IS", cite: "IS 732:1989 cl. 6.1.11 and E-1.1.4 (9)" },
+  { group: "board", rule: "The main board stands in a dry place and has spare ways.", src: "one" },
+  {
+    group: "guards",
+    rule: "An MCB protects the wiring. An RCCB of about 30 mA protects people: it has a test button, and it is pressed to test it.",
+    src: "one",
+  },
+  {
+    group: "guards",
+    rule: "The law asks for one in every home: a residual current device of not more than 30 mA. (The regulation is given here as one guide quotes it. It was not read.)",
+    src: "IS2",
+    cite: "Central Electricity Authority safety regulations, 2023, regulation 44",
+  },
+  {
+    group: "guards",
+    rule: "The older wiring standard asks for one of 30 mA or less on every socket circuit where the earthing is not effective, or where the house relies on an earth electrode of its own.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.3.1, application (c)",
+  },
+  {
+    group: "guards",
+    rule: "Such a device is an extra guard, never the only one. Live parts must still be insulated or covered.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.3.1, note, and 5.1.2.0",
+  },
+  {
+    group: "bath",
+    rule: "A room with a fixed bath or shower has no socket, and nothing to plug a movable appliance into. Only a shaver unit made for the purpose is allowed.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.6.1 (a) and (d)",
+  },
+  {
+    group: "bath",
+    rule: "A person using the bath or shower cannot reach any switch. A switch worked by a cord, and the controls on an instant water heater, are allowed.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.6.1 (f)",
+  },
+  {
+    group: "bath",
+    rule: "Metal parts there that can be touched at the same time, such as pipes and the body of a water heater, are joined together by an extra bonding wire.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.6.1 (b)",
+  },
+  {
+    group: "earth",
+    rule: "A plate electrode for earthing is at least 600 mm square; of galvanised iron or steel it is at least 6.3 mm thick, of copper 3.15 mm.",
+    src: "IS",
+    cite: "IS 3043:1987 cl. 9.2.1",
+  },
+  {
+    group: "earth",
+    rule: "A separate earth wire serves the sockets, the light fittings and the appliances. Every socket has three pins, and the third is joined to the earth.",
+    src: "IS",
+    cite: "IS 732:1989 E-1.1.4 (3) and (6), and C-2.5",
+  },
+  {
+    group: "earth",
+    rule: "The main water pipe, the gas pipe and the bare metal of the building are joined to the main earth terminal. But a gas or water pipe is never used as the earth itself.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 5.1.3.1 (a) and B-5.1.10",
+  },
+  {
+    group: "points",
+    rule: "An ordinary socket sits more than 200 mm above the floor, safe from knocks. Where a child can reach it, it has a shutter that closes when the plug comes out, or a plug that is locked with its switch.",
+    src: "IS",
+    cite: "IS 732:1989 C-2.4",
+  },
+  { group: "points", rule: "Every socket has a switch, best right beside it or built into it.", src: "IS", cite: "IS 732:1989 C-2.2" },
+  {
+    group: "points",
+    rule: "The lowest part of a ceiling fan is at least 2.4 m above the floor, unless something else is specified. Its blades are at least 300 mm below the ceiling.",
+    src: "IS",
+    cite: "IS 732:1989 C-8.1 (f)",
+  },
+  { group: "points", rule: "A lamp hangs at least 2.5 m above the floor, unless it has to be lower and is protected.", src: "IS", cite: "IS 732:1989 C-7.1" },
+  {
+    group: "test",
+    rule: "The finished wiring is inspected and tested before the power is switched on. The tests cover the earth wires, the earth electrode, the insulation, the switches (all in the phase wire) and the RCCB.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 12.1.1 and 12.3",
+  },
+  {
+    group: "test",
+    rule: "The insulation measures at least 1 megohm (a million ohms). An appendix of the same standard accepts less on a circuit with more than 50 points.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 12.3.5 and E-2.1.5",
+  },
+  {
+    group: "test",
+    rule: "The RCCB is also tested with an instrument, apart from its own test button.",
+    src: "IS",
+    cite: "IS 732:1989 cl. 12.3.12",
+  },
+  {
+    group: "test",
+    rule: "The contractor gives a completion certificate, signed also by the certified supervisor, in the form the electricity company asks for.",
+    src: "IS",
+    cite: "IS 732:1989 E-2.1.5",
+  },
 ];
+/** The rules of one list, in order. */
+export const electricalRules = (group: ElecGroup) => ELECTRICAL_RULES.filter((r) => r.group === group);
 
 /* ------------------------------------------------------------------ finishes */
 

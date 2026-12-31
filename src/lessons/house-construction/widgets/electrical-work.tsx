@@ -6,7 +6,7 @@ import { Button, Slider, Toggle } from "@/components/viz/controls";
 import { DragPoint } from "@/components/viz/drag";
 import { Figure, Readout, Readouts } from "@/components/viz/figure";
 import { HLine, Label, Plot, Rect } from "@/components/viz/plot";
-import { MM_PER_FT, POINT_HEIGHTS, WIRE_NOTE, WIRE_SIZES } from "@/lib/build/rules";
+import { MM_PER_FT, POINT_HEIGHTS, POINT_LIMITS, WIRE_NOTE, WIRE_SIZES } from "@/lib/build/rules";
 import { LEVELS } from "@/lib/build/sample";
 import { ftIn } from "@/lib/vastu/rules";
 
@@ -116,7 +116,7 @@ const EVENTS: { short: string; story: string; answer: "MCB" | "RCCB"; why: strin
     short: "Wet hand",
     story: "A wet hand touches a live part, and current leaks through the person.",
     answer: "RCCB",
-    why: "Current is leaking, here through a person. The RCCB, of about 30 mA, switches off when current leaks.",
+    why: "Current is leaking, here through a person. The RCCB, of 30 mA, switches off when current leaks.",
   },
 ];
 
@@ -142,7 +142,7 @@ export function WhichOneTrips() {
               className={`rounded-xl border-2 px-2 py-3 text-center ${right ? "border-emerald-500 bg-emerald-50" : chosen === d ? "border-rose-400 bg-rose-50" : "border-zinc-200 bg-white"}`}
             >
               <span className="block text-lg font-semibold text-zinc-900">{d}</span>
-              <span className="block text-xs text-zinc-500">{d === "MCB" ? "too much current" : "leaking current, about 30 mA"}</span>
+              <span className="block text-xs text-zinc-500">{d === "MCB" ? "too much current" : "leaking current, 30 mA"}</span>
               <span className="mt-2 block text-xs font-semibold text-zinc-700">{right ? "switches OFF" : chosen === null ? "tap to choose" : "not its job here"}</span>
             </button>
           );
@@ -171,16 +171,19 @@ const SPOTS = [
   { short: "AC", at: 8.6, start: 1700, color: C.magenta },
 ];
 const DOOR_TOP_MM = Math.round((LEVELS.lintel - LEVELS.floor) * MM_PER_FT);
+/** The two sockets among the spots: the standard keeps a socket more than 200 mm above the floor. */
+const IS_SOCKET = [false, true, true, false];
 
 export function HowHigh() {
   const [h, setH] = useState<number[]>(SPOTS.map((p) => p.start));
   const verdicts = POINT_HEIGHTS.map((p, i) => (h[i] < p.mm[0] ? "low" : h[i] > p.mm[1] ? "high" : "ok"));
   const good = verdicts.filter((v) => v === "ok").length;
+  const tooNearFloor = IS_SOCKET.map((socket, i) => socket && h[i] <= POINT_LIMITS.socketAbove);
 
   return (
     <Figure
       title="How high? Drag each point"
-      caption="A wall seen from the front, heights in millimetres above the floor. Drag each dot up or down (or use the arrow keys). Heights are from one guide: fix your own with the electrician."
+      caption={`A wall seen from the front, heights in millimetres above the floor. Drag each dot up or down (or use the arrow keys). The bands are from one guide: fix your own heights with the electrician. The red line is the standard's: a socket sits more than ${POINT_LIMITS.socketAbove} mm above the floor (IS 732:1989 C-2.4).`}
     >
       <Plot x={[0, 10]} y={[0, 2800]} ariaLabel="A wall with four electrical points at adjustable heights" axes="frame" grid xTicks={[]}>
         {(s) => (
@@ -190,6 +193,7 @@ export function HowHigh() {
               door
             </Label>
             <HLine s={s} y={0} color={C.ink} />
+            <HLine s={s} y={POINT_LIMITS.socketAbove} color={C.red} />
             {SPOTS.map((p, i) => (
               <g key={p.short}>
                 {verdicts[i] === "ok" && <Rect s={s} x0={p.at - 0.6} y0={POINT_HEIGHTS[i].mm[0]} x1={p.at + 0.6} y1={POINT_HEIGHTS[i].mm[1]} fill="#86efac" opacity={0.55} />}
@@ -204,11 +208,17 @@ export function HowHigh() {
       </Plot>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {POINT_HEIGHTS.map((p, i) => (
-          <div key={p.point} className={`rounded-xl border px-3 py-2 text-sm ${verdicts[i] === "ok" ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+          <div key={p.point} className={`rounded-xl border px-3 py-2 text-sm ${verdicts[i] === "ok" ? "border-emerald-200 bg-emerald-50" : tooNearFloor[i] ? "border-rose-200 bg-rose-50" : "border-amber-200 bg-amber-50"}`}>
             <div className="font-semibold text-zinc-900">{p.point}</div>
             <div className="text-zinc-700">
               {h[i]} mm (about {ftIn(h[i] / MM_PER_FT)}):{" "}
-              {verdicts[i] === "ok" ? `inside ${p.mm[0]} to ${p.mm[1]} mm` : verdicts[i] === "low" ? "too low. Drag it up." : "too high. Drag it down."}
+              {verdicts[i] === "ok"
+                ? `inside ${p.mm[0]} to ${p.mm[1]} mm`
+                : tooNearFloor[i]
+                  ? `too near the floor. The standard keeps a socket more than ${POINT_LIMITS.socketAbove} mm above it.`
+                  : verdicts[i] === "low"
+                    ? "below the guide's band. Drag it up."
+                    : "above the guide's band. Drag it down."}
             </div>
           </div>
         ))}
@@ -247,13 +257,14 @@ export function HomeBoard() {
         <Toggle label="Sump pump fed from this board" checked={pump} onChange={setPump} />
       </div>
       <div className="mt-4 rounded-xl border-2 border-zinc-300 bg-zinc-50 p-3">
-        <div className="mb-2 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-center text-xs font-semibold text-emerald-900">RCCB, about 30 mA (guards people, has a test button)</div>
+        <div className="mb-2 rounded-lg border border-zinc-400 bg-white px-2 py-1.5 text-center text-xs font-semibold text-zinc-800">Main switch (cuts off the whole home)</div>
+        <div className="mb-2 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-center text-xs font-semibold text-emerald-900">RCCB, 30 mA (guards people, has a test button)</div>
         <div className="flex flex-wrap justify-center gap-1.5">
           {circuits.map((c) => (
             <div key={c.short} className="flex h-16 w-11 flex-col items-center justify-between rounded-md border border-zinc-300 bg-white py-1">
               <span className="h-1.5 w-7 rounded" style={{ backgroundColor: c.color }} />
               <span className="text-xs font-semibold text-zinc-900">{c.short}</span>
-              <span className="text-[9px] text-zinc-500">MCB</span>
+              <span className="text-[10px] text-zinc-500">MCB</span>
             </div>
           ))}
           {Array.from({ length: spares }, (_, i) => (
@@ -266,7 +277,7 @@ export function HomeBoard() {
       <Readouts cols={3}>
         <Readout label="Circuits" value={circuits.length} color={C.blue} />
         <Readout label="Spare ways" value={spares} />
-        <Readout label="MCB ways" value={ways} color={C.orange} sub="RCCB space is extra" />
+        <Readout label="MCB ways" value={ways} color={C.orange} sub="main switch and RCCB are extra" />
       </Readouts>
       <ul className="mt-3 space-y-1 text-[13px] text-zinc-600">
         {circuits.map((c) => (
@@ -280,7 +291,7 @@ export function HomeBoard() {
       </ul>
       <Verdict good={spares > 0}>
         {spares > 0
-          ? `Ask for a board with room for at least ${ways} MCBs, plus the RCCB.`
+          ? `Ask for a board with room for at least ${ways} MCBs, plus the main switch and the RCCB.`
           : "No spare way: a circuit added later has no place in the board. Ask for spares."}
       </Verdict>
     </Figure>
