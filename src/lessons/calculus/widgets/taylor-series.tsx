@@ -235,14 +235,14 @@ export function TaylorExplorer() {
 
   return (
     <Figure
-      title="Taylor polynomial explorer"
-      caption="Drag the dot (or use the slider) to move the expansion point a. Raise the order and watch the orange polynomial hug the blue curve near a. For ln(1+x), 1/(1−x) and the sigmoid the green band is the radius of convergence: outside it, adding terms makes things worse."
+      title="Try a Taylor polynomial"
+      caption="Drag the dot (or use the slider) to move the start point a. Raise the order: the orange copy follows the blue curve near a. For ln(1+x), 1/(1−x) and the sigmoid, the green band is within R of a. Outside it, adding terms makes things worse in the long run."
       controls={
         <div className="space-y-3">
           <Segmented options={FN_OPTIONS} value={fid} onChange={setFid} label="Function" size="sm" />
           <Slider label="Order n" value={n} onChange={setN} min={0} max={12} step={1} format={(v) => String(v)} />
           <Slider
-            label="Expansion point a"
+            label="Start point a"
             value={a}
             onChange={setA}
             min={fn.aMin}
@@ -302,9 +302,9 @@ export function TaylorExplorer() {
           label="Radius R"
           value={Number.isFinite(R) ? num(R, 3) : "∞"}
           color={C.green}
-          sub={Number.isFinite(R) ? "series converges for |x−a| < R" : "converges everywhere"}
+          sub={Number.isFinite(R) ? "series works for |x−a| < R" : "works for every x"}
         />
-        <Readout label="Max error, |x−a| ≤ 1" value={maxErr < 1e-4 ? maxErr.toExponential(1) : num(maxErr, 3)} color={C.red} />
+        <Readout label="Biggest error within 1 of a" value={maxErr < 1e-4 ? maxErr.toExponential(1) : num(maxErr, 3)} color={C.red} />
       </Readouts>
       <div className="mt-4">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
@@ -350,8 +350,8 @@ export function BuildUp() {
 
   return (
     <Figure
-      title="Build the polynomial one term at a time"
-      caption="Step (or press play) to add the next Maclaurin term. The dashed magenta curve is the new term c·xᵏ; the orange curve is the running sum. Notice sin and cos skip every other term, and that the sum for ln(1+x), 1/(1−x) and the sigmoid refuses to follow the curve past the green lines."
+      title="Add one term at a time"
+      caption="Step (or press play) to add the next term, starting at 0. The dashed magenta curve is the new term c·xᵏ. The orange curve is the sum so far. sin and cos skip every other term. For ln(1+x), 1/(1−x) and the sigmoid, the sum cannot follow the curve past the green lines."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -395,10 +395,10 @@ export function BuildUp() {
       </Readouts>
       <Narration>
         {k === 0
-          ? `Start with the constant f(0) = ${num(c[0], 4)}: the best flat guess.`
+          ? `Start with the fixed number f(0) = ${num(c[0], 4)}: a flat line through the right value at 0.`
           : zero
-            ? `The order-${k} coefficient is exactly 0 (the ${k}th derivative of ${fn.name} vanishes at 0), so this step changes nothing.`
-            : `Add ${num(ck, 4)}·x^${k}. It is tiny near 0 (x^${k} is flat there) but grows fast away from 0, bending the sum to follow the curve a bit farther out.`}
+            ? `The number in front of x^${k} is exactly 0, because derivative number ${k} of ${fn.name} is 0 at 0. This step changes nothing.`
+            : `Add ${num(ck, 4)}·x^${k}. This term is small near 0 and grows as you move away, so it changes the sum mostly farther out.`}
       </Narration>
     </Figure>
   );
@@ -437,8 +437,8 @@ export function LinearVsQuadratic() {
 
   return (
     <Figure
-      title="First-order vs second-order: gradient descent and Newton"
-      caption="The orange line is the first-order Taylor polynomial of the loss at w; it has no bottom, so gradient descent has to pick a step size η by hand. The magenta parabola is the second-order polynomial; it has a vertex, and Newton's method jumps straight to it. Try both buttons from the same start, then drag the point to a flat region and compare."
+      title="Straight copy or curved copy: gradient descent and Newton"
+      caption="The orange line is the first-order copy of the loss at w. It has no bottom, so you must choose a step size η for gradient descent. The magenta parabola is the second-order copy. It has a lowest point, and Newton's method jumps to it. Try both buttons from the same start, then drag the point to a flat part and compare."
       controls={
         <div className="space-y-3">
           <Slider label="Learning rate η" value={eta} onChange={setEta} min={0.05} max={3} step={0.05} format={(v) => v.toFixed(2)} />
@@ -472,7 +472,7 @@ export function LinearVsQuadratic() {
         </div>
       }
     >
-      <Plot x={[LO, HI]} y={[-0.5, 7]} ariaLabel="Loss curve with linear and quadratic Taylor approximations" axes="frame" grid xLabel="w" yLabel="loss L(w)">
+      <Plot x={[LO, HI]} y={[-0.5, 7]} ariaLabel="Loss curve with a straight copy and a curved copy at w" axes="frame" grid xLabel="w" yLabel="loss L(w)">
         {(s) => (
           <>
             <FnPath s={s} f={loss} color={C.blue} width={2.75} />
@@ -482,7 +482,7 @@ export function LinearVsQuadratic() {
             {path.slice(0, -1).map((p, i) => (
               <Dot key={i} s={s} x={p.w} y={loss(p.w)} r={4} color={p.kind === "newton" ? C.magenta : p.kind === "gd" ? C.orange : C.muted} />
             ))}
-            <Dot s={s} x={clamp(wNewtonRaw, LO, HI)} y={quad(clamp(wNewtonRaw, LO, HI))} r={5} color={C.magenta} title="Vertex of the parabola (Newton target)" />
+            <Dot s={s} x={clamp(wNewtonRaw, LO, HI)} y={quad(clamp(wNewtonRaw, LO, HI))} r={5} color={C.magenta} title="Bottom of the parabola (where Newton jumps)" />
             <Dot s={s} x={clamp(wGdRaw, LO, HI)} y={lin(clamp(wGdRaw, LO, HI))} r={5} color={C.orange} title="Gradient step target" />
             <DragPoint
               s={s}
@@ -501,18 +501,18 @@ export function LinearVsQuadratic() {
       <Legend
         items={[
           { label: "loss L(w)", color: C.blue },
-          { label: "linear (1st order)", color: C.orange },
-          { label: "quadratic (2nd order)", color: C.magenta, dash: true },
+          { label: "straight copy (1st order)", color: C.orange },
+          { label: "curved copy (2nd order)", color: C.magenta, dash: true },
         ]}
       />
       <Readouts cols={4}>
         <Readout label="w" value={num(w, 4)} sub={`L = ${num(L0, 4)}`} color={C.blue} />
-        <Readout label="L′(w), L″(w)" value={`${num(g, 3)}, ${num(h, 3)}`} sub="slope, curvature" />
-        <Readout label="GD target" value={num(wGdRaw, 3)} sub="w − η L′(w)" color={C.orange} />
-        <Readout label="Newton target" value={num(wNewtonRaw, 3)} sub="w − L′(w) / L″(w)" color={C.magenta} />
+        <Readout label="L′(w), L″(w)" value={`${num(g, 3)}, ${num(h, 3)}`} sub="slope, bend" />
+        <Readout label="Gradient step to" value={num(wGdRaw, 3)} sub="w − η L′(w)" color={C.orange} />
+        <Readout label="Newton step to" value={num(wNewtonRaw, 3)} sub="w − L′(w) / L″(w)" color={C.magenta} />
       </Readouts>
       <Narration>
-        {`Steps taken: ${path.length - 1}. Gradient descent treats curvature as 1/η everywhere; Newton measures the real curvature L″(w) = ${num(h, 3)} and divides by it. Where the loss is nearly flat, L″ is tiny and Newton takes a huge leap; where it is bent, it takes a small careful one.`}
+        {`Steps taken: ${path.length - 1}. Gradient descent acts as if the bend were 1/η everywhere. Newton measures the real bend, L″(w) = ${num(h, 3)}, and divides by it. Where L″ is tiny, Newton can leap very far. Where the curve bends sharply, it takes a small step.`}
       </Narration>
     </Figure>
   );
@@ -539,25 +539,26 @@ export function ErrorVsOrder() {
     const err = Math.abs(truth - sum);
     pts.push([k, Math.log10(Math.max(err, 1e-17))]);
   }
-  const inside = Math.abs(x) < R;
+  // ln(1+x) still settles at x = 1 itself (the edge of its radius), only very slowly.
+  const inside = Math.abs(x) < R || (fn.id === "ln" && Math.abs(x - 1) < 1e-9);
   const first = pts[0][1];
   const last = pts[12][1];
 
   return (
     <Figure
-      title="How fast does the error shrink? (log scale)"
-      caption="Error |f(x) − Pₙ(x)| of the Maclaurin polynomial at a fixed x, against the order n. Inside the radius of convergence the points fall along a line (geometric or faster). Slide x past the radius of ln(1+x), 1/(1−x) or σ and the line turns upward."
+      title="How fast does the error shrink?"
+      caption="The error |f(x) − Pₙ(x)| at one x, for each order n, starting at 0. The scale is log: equal gaps mean equal times bigger. Inside the radius the error heads down in the long run. Slide x past the radius of ln(1+x), 1/(1−x) or σ and it heads up."
       controls={
         <div className="space-y-3">
           <Segmented options={FN_OPTIONS} value={fid} onChange={setFid} label="Function" size="sm" />
-          <Slider label="Evaluate at x" value={x} onChange={setX} min={fn.eMin} max={fn.eMax} step={0.05} format={(v) => v.toFixed(2)} />
+          <Slider label="Measure at x" value={x} onChange={setX} min={fn.eMin} max={fn.eMax} step={0.05} format={(v) => v.toFixed(2)} />
         </div>
       }
     >
       <Plot
         x={[-0.5, 12.5]}
-        y={[-17, 3]}
-        ariaLabel={`Log10 of the error versus polynomial order for ${fn.name} at x = ${x.toFixed(2)}`}
+        y={[-17, 6]}
+        ariaLabel={`Log10 of the error for each polynomial order for ${fn.name} at x = ${x.toFixed(2)}`}
         axes="frame"
         grid
         xLabel="order n"
@@ -576,7 +577,7 @@ export function ErrorVsOrder() {
       </Plot>
       <Readouts cols={3}>
         <Readout label="x" value={num(x, 2)} sub={`f(x) = ${num(truth, 5)}`} />
-        <Readout label="Radius R (about 0)" value={Number.isFinite(R) ? num(R, 3) : "∞"} color={C.green} />
+        <Readout label="Radius R (from 0)" value={Number.isFinite(R) ? num(R, 3) : "∞"} color={C.green} />
         <Readout
           label="Verdict"
           value={inside ? "converging" : "diverging"}

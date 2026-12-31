@@ -99,19 +99,19 @@ export function RiemannSums() {
   const order = METHOD_ORDER[method];
   const measured = Number.isFinite(ratio) && ratio > 0 ? Math.log2(ratio) : NaN;
   const power = Math.abs(measured - 2) < 0.35 ? "²" : Math.abs(measured - 1) < 0.35 ? "" : null;
-  const special = key === "sin" && order === 1 ? " Here f(0) = f(π) = 0, so the left sum, the right sum and the trapezoid rule are identical, and the endpoint error cancels." : "";
+  const special = key === "sin" && order === 1 ? " sin is 0 at both ends here, so left, right and trapezoid give the same answer. The edge errors cancel." : "";
   const msg =
     n === 1
-      ? "One strip is a crude guess. Increase n: each strip gets narrower and the staircase hugs the curve."
-      : `With n = ${n} strips the ${METHODS.find((m) => m.value === method)?.label.toLowerCase()} sum is off by ${fmt(Math.abs(err), 5)}. Doubling n divides the error by about ${Number.isFinite(ratio) ? fmt(ratio, 2) : "∞"}${power !== null ? `: the signature of an error ∝ 1/n${power}` : ""}.${special}`;
+      ? "One strip is a rough guess. Add strips: each one gets thinner and fits the curve better."
+      : `With n = ${n} strips the ${METHODS.find((m) => m.value === method)?.label.toLowerCase()} sum is off by ${fmt(Math.abs(err), 5)}. Twice the strips divides the error by about ${Number.isFinite(ratio) ? fmt(ratio, 2) : "∞"}${power !== null ? `, so the error shrinks like 1/n${power}` : ""}.${special}`;
 
   return (
     <Figure
-      title="Riemann sums converge to the area"
+      title="Thin strips close in on the area"
       caption={
         <>
-          Approximate the area under the curve with n strips. Left and right sums use one endpoint per strip (error ∝ 1/n); the midpoint and
-          trapezoid rules cancel the first-order error (∝ 1/n²). The right panel is the error against n on log-log axes: slope −1 vs slope −2.
+          Add up n strips under the curve. Left and right read the height at one edge (error like 1/n). Midpoint and trapezoid usually do better
+          (like 1/n²). The right chart shows error against n. Both axes jump by equal factors, so a steeper line means a faster rule.
         </>
       }
       controls={
@@ -161,17 +161,17 @@ export function RiemannSums() {
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Riemann sum" value={fmt(approx, 6)} color={METHOD_COLOR[method]} />
+            <Readout label="Sum of strips" value={fmt(approx, 6)} color={METHOD_COLOR[method]} />
             <Readout label="Exact area" value={fmt(F.exact, 6)} sub={F.exactLabel} />
             <Readout label="Error" value={fmt(err, 6)} />
-            <Readout label="err(n) / err(2n)" value={Number.isFinite(ratio) ? fmt(ratio, 2) : "∞"} sub="2 means 1/n, 4 means 1/n²" />
+            <Readout label="Error n ÷ error 2n" value={Number.isFinite(ratio) ? fmt(ratio, 2) : "∞"} sub="error cut: 2× is 1/n, 4× is 1/n²" />
           </Readouts>
         </div>
       }
     >
       <Narration>{msg}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Plot x={[F.a - (F.b - F.a) * 0.06, F.b + (F.b - F.a) * 0.06]} y={F.y} height={340} width={520} xLabel="x" ariaLabel="Curve with Riemann strips">
+        <Plot x={[F.a - (F.b - F.a) * 0.06, F.b + (F.b - F.a) * 0.06]} y={F.y} height={340} width={520} xLabel="x" ariaLabel="Curve with strips under it">
           {(s) => (
             <>
               <Area s={s} f={F.f} from={F.a} to={F.b} color={C.blue} opacity={0.08} />
@@ -227,7 +227,7 @@ export function RiemannSums() {
           formatX={(v) => String(2 ** v)}
           yTicks={[-12, -9, -6, -3, 0]}
           formatY={(v) => `1e${v}`.replace("-", "−")}
-          ariaLabel="Error against number of strips on log-log axes"
+          ariaLabel="Error falls as the number of strips grows"
         >
           {(s) => (
             <>
@@ -280,7 +280,7 @@ const AC: Record<AcKey, { label: string; f: Fn1; A: Fn1; a: number; b: number; y
     ay: [-1.25, 0.75],
   },
   bell: {
-    label: "standard normal density φ(t)",
+    label: "standard bell curve",
     f: (t) => normalPdf(t),
     A: (x) => normalCdf(x) - normalCdf(-3.5),
     a: -3.5,
@@ -313,26 +313,25 @@ export function AccumulationFTC() {
   const neg = (t: number) => Math.min(0, F.f(t));
   const msg =
     Math.abs(fx) < 0.03
-      ? `f(x) ≈ 0 here, so A(x) is momentarily flat: adding a thin strip adds almost no area. This is a peak or valley of A.`
+      ? `f(x) is about 0 here, so A(x) is flat for a moment: a thin strip adds almost no area. This is usually a peak or valley of A.`
       : fx > 0
-        ? `f(x) = ${fmt(fx, 3)} > 0: each extra sliver of width Δx adds about f(x)·Δx of area, so A(x) is climbing with slope exactly f(x).`
-        : `f(x) = ${fmt(fx, 3)} < 0: the curve is below the axis, so new area counts as negative and A(x) is going down.`;
+        ? `f(x) = ${fmt(fx, 3)} is above 0: a thin strip of width Δx adds about f(x)·Δx of area. So A(x) is rising, with slope f(x).`
+        : `f(x) = ${fmt(fx, 3)} is below 0: new area counts as minus, so A(x) is going down.`;
 
   return (
     <Figure
-      title="The accumulated area A(x), and why its slope is f(x)"
+      title="The area so far, A(x), has slope f(x)"
       caption={
         <>
-          Drag the upper limit x (or press Play). Top: the signed area from {F.a} to x, blue above the axis and orange below it. Bottom: A(x), the
-          running total. The tangent to A always has slope f(x): the fundamental theorem of calculus, seen live. The thin dark strip is the next
-          ΔA ≈ f(x)·Δx.
+          Drag the right end x, or press Play. Top: the area from {F.a} to x, blue above the axis and orange below it. Bottom: A(x), the running
+          total. The short line touching A has slope f(x). That is the fundamental theorem. The thin dark strip is the next bit of area.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Integrand f(t)"
+              label="Curve f(t)"
               value={key}
               onChange={(k) => {
                 setKey(k);
@@ -359,17 +358,17 @@ export function AccumulationFTC() {
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Upper limit x" value={fmt(x, 3)} />
-            <Readout label="A(x) = ∫ f" value={fmt(Ax, 4)} color={C.violet} />
+            <Readout label="Right end x" value={fmt(x, 3)} />
+            <Readout label="Area so far A(x)" value={fmt(Ax, 4)} color={C.violet} />
             <Readout label="Height f(x)" value={fmt(fx, 4)} color={C.blue} />
-            <Readout label="Slope of A at x" value={fmt(slopeA, 4)} color={C.orange} sub="numerically" />
+            <Readout label="Slope of A at x" value={fmt(slopeA, 4)} color={C.orange} sub="measured from A" />
           </Readouts>
         </div>
       }
     >
       <Narration>{msg}</Narration>
       <div className="mt-3 space-y-1">
-        <Plot x={[F.a, F.b]} y={F.y} height={240} axes="origin" yLabel={`f(t) = ${F.label}`} ariaLabel="Integrand with the signed area up to x shaded">
+        <Plot x={[F.a, F.b]} y={F.y} height={240} axes="origin" yLabel={`f(t) = ${F.label}`} ariaLabel="Curve with the area up to x shaded">
           {(s) => (
             <>
               <Area s={s} f={pos} from={F.a} to={x} color={C.blue} opacity={0.28} />
@@ -377,14 +376,14 @@ export function AccumulationFTC() {
               <Area s={s} f={F.f} from={x} to={Math.min(F.b, x + STRIP)} color={C.ink} opacity={0.55} />
               <FnPath s={s} f={F.f} color={C.blue} width={2.5} />
               <VLine s={s} x={x} color={C.muted} />
-              <DragPoint s={s} x={x} y={fx} color={C.blue} label="Upper limit x" step={0.05} onChange={(nx) => {
+              <DragPoint s={s} x={x} y={fx} color={C.blue} label="Right end x" step={0.05} onChange={(nx) => {
                   setPlaying(false);
                   setX(clamp(nx, F.a, F.b));
                 }} />
             </>
           )}
         </Plot>
-        <Plot x={[F.a, F.b]} y={F.ay} height={210} axes="origin" xLabel="x" yLabel="A(x)" ariaLabel="Accumulation function with tangent line">
+        <Plot x={[F.a, F.b]} y={F.ay} height={210} axes="origin" xLabel="x" yLabel="A(x)" ariaLabel="Running total of area with a touching line">
           {(s) => {
             const t = 55 / Math.hypot(s.kx, fx * s.ky);
             return (
@@ -403,10 +402,10 @@ export function AccumulationFTC() {
         className="mt-2"
         items={[
           { label: "f(t)", color: C.blue },
-          { label: "Positive area", color: C.blue, shape: "box" },
-          { label: "Negative area", color: C.orange, shape: "box" },
+          { label: "Area counted plus", color: C.blue, shape: "box" },
+          { label: "Area counted minus", color: C.orange, shape: "box" },
           { label: "A(x) = ∫ f(t) dt", color: C.violet },
-          { label: "Tangent to A, slope f(x)", color: C.orange },
+          { label: "Touching line, slope f(x)", color: C.orange },
         ]}
       />
     </Figure>
@@ -453,11 +452,11 @@ export function AreaUnderDensity() {
 
   return (
     <Figure
-      title="Probability is area under a density"
+      title="Chance is the area under a density"
       caption={
         <>
-          Drag the two handles on the axis. P(a &lt; X &lt; b) is the shaded area, and it equals F(b) − F(a), the rise of the CDF (bottom). The CDF is
-          the accumulation function of the density: the fundamental theorem again. Try the uniform density, whose height is 2.
+          Drag the two handles on the axis. The shaded area is the chance of landing between a and b. It equals F(b) − F(a), the rise of the
+          running total (the CDF, bottom). Try the flat (uniform) density, whose height is 2.
         </>
       }
       controls={
@@ -475,18 +474,18 @@ export function AreaUnderDensity() {
           <Readouts cols={4}>
             <Readout label="Interval" value={`[${fmt(lo, 2)}, ${fmt(hi, 2)}]`} />
             <Readout label="P(a < X < b)" value={fmt(p, 4)} color={C.blue} sub="area = F(b) − F(a)" />
-            <Readout label="Density at b" value={fmt(peak, 3)} sub={peak > 1 ? "> 1 is fine: not a probability" : "height, not probability"} />
-            <Readout label="P(X = b)" value="0" sub="a line has no area" />
+            <Readout label="Density at b" value={fmt(peak, 3)} sub={peak > 1 ? "above 1 is fine: not a chance" : "a height, not a chance"} />
+            <Readout label="P(X = b)" value="0" sub="zero width, no area" />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {key === "uniform"
-          ? "The density is 2 on [0, 0.5]: a height above 1 is perfectly legal, because only areas are probabilities. The total area is 2 × 0.5 = 1."
+          ? "The density is 2 from 0 to 0.5. A height above 1 is fine, because only areas are chances. The total area is 2 × 0.5 = 1."
           : p > 0.95
-            ? `This interval holds ${fmt(p * 100, 1)}% of the probability: almost all of the area.`
-            : `The shaded area is ${fmt(p, 4)}, so a random draw lands in [${fmt(lo, 2)}, ${fmt(hi, 2)}] about ${fmt(p * 100, 1)}% of the time.`}
+            ? `This stretch holds ${fmt(p * 100, 1)}% of the chance: almost all of the area.`
+            : `The shaded area is ${fmt(p, 4)}, so a random value lands in [${fmt(lo, 2)}, ${fmt(hi, 2)}] about ${fmt(p * 100, 1)}% of the time.`}
       </Narration>
       <div className="mt-3 space-y-1">
         <Plot x={D.x} y={D.y} height={240} yLabel="density f(x)" ariaLabel="Density with the area between a and b shaded">
@@ -499,7 +498,7 @@ export function AreaUnderDensity() {
             </>
           )}
         </Plot>
-        <Plot x={D.x} y={[-0.05, 1.08]} height={200} xLabel="x" yLabel="CDF F(x)" ariaLabel="Cumulative distribution function with F(b) − F(a) marked">
+        <Plot x={D.x} y={[-0.05, 1.08]} height={200} xLabel="x" yLabel="CDF F(x)" ariaLabel="Running total of chance with F(b) − F(a) marked">
           {(s) => (
             <>
               <FnPath s={s} f={D.cdf} color={C.violet} width={2.5} samples={600} />
@@ -578,11 +577,11 @@ export function MonteCarloIntegration() {
 
   return (
     <Figure
-      title="Monte Carlo: integrate by throwing darts"
+      title="Monte Carlo: find an area by throwing darts"
       caption={
         <>
-          Throw random points into the box. The fraction that lands under the curve, times the box area, estimates the integral. The right panel
-          tracks the estimate as darts accumulate (log scale): it wanders, then tightens inside the ±2 standard-error band, which narrows like 1/√n.
+          Throw random points into the box. The share under the curve, times the box area, estimates the integral. The right chart follows the
+          estimate (each step on the bottom axis is 10× more darts). The band is ±2 standard errors (the wobble), and it narrows like 1/√n.
         </>
       }
       controls={
@@ -625,7 +624,7 @@ export function MonteCarloIntegration() {
           <Readouts cols={4}>
             <Readout label="Darts n" value={st.n.toLocaleString("en-US")} />
             <Readout label="Under the curve" value={st.n ? `${st.k.toLocaleString("en-US")} (${fmt((100 * st.k) / st.n, 1)}%)` : "—"} color={C.blue} />
-            <Readout label="Estimate" value={st.n ? fmt(est, 4) : "—"} sub={st.n ? `± ${fmt(2 * se(st.n), 3)} (2 SE)` : "box area × hit rate"} />
+            <Readout label="Estimate" value={st.n ? fmt(est, 4) : "—"} sub={st.n ? `± ${fmt(2 * se(st.n), 3)} (2 standard errors)` : "box area × share under"} />
             <Readout label="Exact" value={fmt(F.exact, 4)} sub={st.n ? `error ${fmt(est - F.exact, 4)}` : undefined} />
           </Readouts>
         </div>
@@ -633,10 +632,10 @@ export function MonteCarloIntegration() {
     >
       <Narration>
         {st.n === 0
-          ? `The box has area ${fmt(box, 3)}. Throw darts uniformly into it; the hit rate estimates what fraction of the box lies under the curve.`
+          ? `The box has area ${fmt(box, 3)}. Throw darts anywhere in it. The share that lands under the curve tells you how much of the box is under it.`
           : st.n < 50
-            ? `Only ${st.n} darts: the estimate ${fmt(est, 3)} is still very noisy. Keep throwing.`
-            : `After ${st.n.toLocaleString("en-US")} darts, ${fmt((100 * st.k) / st.n, 1)}% landed under the curve, giving ${fmt(est, 4)}. To halve the error you need 4× as many darts.`}
+            ? `Only ${st.n} darts: the estimate ${fmt(est, 3)} is still very shaky. Keep throwing.`
+            : `After ${st.n.toLocaleString("en-US")} darts, ${fmt((100 * st.k) / st.n, 1)}% landed under the curve, giving ${fmt(est, 4)}. To halve the usual error you need 4× as many darts.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <Plot x={[F.a, F.b]} y={[0, F.top]} width={420} height={320} xLabel="x" ariaLabel="Random darts in a box under a curve">
@@ -658,7 +657,7 @@ export function MonteCarloIntegration() {
           yLabel="estimate"
           xTicks={[0, 1, 2, 3, 4]}
           formatX={(v) => (v === 0 ? "1" : v === 1 ? "10" : v === 2 ? "100" : v === 3 ? "1k" : "10k")}
-          ariaLabel="Running Monte Carlo estimate with standard error band"
+          ariaLabel="Running estimate with its wobble band"
         >
           {(s) => (
             <>
@@ -685,7 +684,7 @@ export function MonteCarloIntegration() {
           { label: "Dart above", color: C.faint, shape: "dot" },
           { label: "Running estimate", color: C.blue },
           { label: "Exact value", color: C.ink, dash: true },
-          { label: "±2 standard errors", color: C.aqua, shape: "box" },
+          { label: "wobble band (±2 standard errors)", color: C.aqua, shape: "box" },
         ]}
       />
     </Figure>

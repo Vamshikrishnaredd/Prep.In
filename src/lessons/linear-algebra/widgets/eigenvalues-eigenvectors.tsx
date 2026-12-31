@@ -76,21 +76,21 @@ export function EigenHunt() {
   const total = dirs.length;
   const story =
     pid === "rot"
-      ? "A 90° rotation turns every vector, so Av is never along v. Try as you might: there is no real eigenvector. (Its eigenvalues are ±i.)"
+      ? "A quarter turn moves every arrow, so Av never lies on v's line. There is no real eigenvector. (Its eigenvalues are ±i, complex numbers.)"
       : aligned
-        ? `Eigenvector! Av = ${fmt(lam ?? 0, 2)}·v: the matrix only ${lam !== null && lam < 0 ? "flips and " : ""}stretches this direction, by λ = ${fmt(lam ?? 0, 2)}.`
+        ? `Eigenvector! Av = ${fmt(lam ?? 0, 2)}·v: the matrix only ${lam !== null && lam < 0 ? "flips and " : ""}stretches this arrow, by λ = ${fmt(lam ?? 0, 2)}.`
         : nFound === total
-          ? `You found ${total === 1 ? "the only eigen-direction" : "both eigen-directions"}. ${pid === "shear" ? "A shear has a repeated eigenvalue 1 but just one direction: it's defective (not diagonalizable)." : "Every other direction gets knocked off its own line."}`
-          : "Drag v. Most vectors get knocked off their line: Av points somewhere else. Hunt for directions where Av lands exactly on v's dashed line.";
+          ? `You found ${total === 1 ? "the only eigen-direction" : "both eigen-directions"}. ${pid === "shear" ? "This shear has eigenvalue 1 twice but only one direction. It is called defective." : "Every other arrow turns off its own line."}`
+          : "Drag v. Usually Av points somewhere else. Look for places where Av lands on v's dashed line.";
 
   return (
     <Figure
-      title="Game: find the eigenvectors"
+      title="Game: find the arrows that do not turn"
       tag="Game"
       caption={
         <>
-          An eigenvector is a direction the matrix doesn&apos;t turn: <strong>Av = λv</strong>. Drag the black v and watch the purple Av. When they line up
-          (same or opposite direction) the picture lights up. Find every eigen-direction for each matrix, then reveal them to check.
+          Drag the black arrow v and watch the purple arrow Av. When both lie on one line (same or opposite way), the picture lights up:{" "}
+          <strong>Av = λv</strong>. Find every such direction for each matrix, then reveal them to check.
         </>
       }
       controls={
@@ -108,12 +108,12 @@ export function EigenHunt() {
             <MatrixView data={m2rows(M)} size="sm" format={(x) => num(x)} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Toggle label="Reveal eigen-directions" checked={reveal} onChange={setReveal} />
+            <Toggle label="Show the eigen-directions" checked={reveal} onChange={setReveal} />
           </div>
           <Readouts cols={4}>
             <Readout label="v" value={vecStr(v, 1)} color={V_COLOR} />
             <Readout label="Av" value={vecStr(Av, 1)} color={AV_COLOR} />
-            <Readout label="angle v → Av" value={`${toDeg(Math.atan2(cross(v, Av), dot(v, Av))).toFixed(1)}°`} sub={aligned ? `λ = ${fmt(lam ?? 0, 2)}` : "0° or 180° = eigen"} color={aligned ? C.green : undefined} />
+            <Readout label="turn from v to Av" value={`${toDeg(Math.atan2(cross(v, Av), dot(v, Av))).toFixed(1)}°`} sub={aligned ? `λ = ${fmt(lam ?? 0, 2)}` : "0° or 180° = eigen"} color={aligned ? C.green : undefined} />
             <Readout label="found" value={`${nFound} / ${total}`} sub={total === 0 ? "none exist" : "eigen-directions"} />
           </Readouts>
         </div>
@@ -200,12 +200,12 @@ export function EigenSweep() {
 
   return (
     <Figure
-      title="Sweep every direction at once"
+      title="Send v all the way round"
       caption={
         <>
-          Left: v runs around the unit circle and Av traces the ellipse. Right: the angle from v to Av for every direction. Eigenvectors are exactly where
-          that curve hits 0° (same direction, λ &gt; 0) or ±180° (flipped, λ &lt; 0). Pick the rotation, or push b and c to opposite signs, and the curve
-          lifts off zero entirely: complex eigenvalues.
+          Left: v (length 1) goes round a circle and Av draws an oval. Right: how far Av is turned from v, for every direction. Eigenvectors sit where
+          the curve hits 0° (same way, λ &gt; 0) or ±180° (flipped, λ &lt; 0). Press Rotation, or set a = 1, b = −1, c = 1, d = 1. The curve never
+          reaches 0° or 180°: the eigenvalues are complex.
         </>
       }
       controls={
@@ -224,7 +224,7 @@ export function EigenSweep() {
             <Slider label="d" value={M[1][1]} min={-3} max={3} step={0.1} onChange={(x) => setEntry(1, 1, x)} format={(x) => fmt(x, 1)} />
           </ControlGrid>
           <ControlGrid cols={2}>
-            <Slider label="direction θ of v" value={th} min={0} max={359.5} step={0.5} onChange={(x) => { setPlaying(false); setTh(x); }} format={(x) => `${x.toFixed(1)}°`} />
+            <Slider label="direction of v (θ, “theta”)" value={th} min={0} max={359.5} step={0.5} onChange={(x) => { setPlaying(false); setTh(x); }} format={(x) => `${x.toFixed(1)}°`} />
             <div className="flex items-end gap-2">
               <Button variant="primary" onClick={() => setPlaying(!playing)}>
                 {playing ? "Pause" : "▶ Sweep"}
@@ -232,9 +232,9 @@ export function EigenSweep() {
             </div>
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="angle v → Av" value={`${phi.toFixed(1)}°`} />
+            <Readout label="turn from v to Av" value={`${phi.toFixed(1)}°`} />
             <Readout label="eigenvalues" value={eigText(M)} />
-            <Readout label="real eigen-directions" value={dirs.length} sub={!e.real ? "complex pair: none" : undefined} />
+            <Readout label="eigen-directions" value={dirs.length} sub={!e.real ? "complex pair: none" : undefined} />
           </Readouts>
         </div>
       }
@@ -266,7 +266,7 @@ export function EigenSweep() {
           formatX={(x) => `${x}°`}
           formatY={(y) => `${y}°`}
           xLabel="direction θ of v"
-          yLabel="angle from v to Av"
+          yLabel="turn from v to Av"
           ariaLabel="Angle between v and Av as v sweeps around the circle"
         >
           {(s) => (
@@ -290,8 +290,8 @@ export function EigenSweep() {
       <Legend
         className="mt-2"
         items={[
-          { label: "v (on the unit circle)", color: V_COLOR },
-          { label: "Av and its ellipse", color: AV_COLOR },
+          { label: "v (length 1)", color: V_COLOR },
+          { label: "Av and its oval", color: AV_COLOR },
           { label: "eigen-directions", color: C.green, dash: true },
         ]}
       />
@@ -310,10 +310,10 @@ function symWith(thDeg: number, l1: number, l2: number): Mat2 {
 }
 
 const POWER_PRESETS: { id: string; label: string; l1: number; l2: number; note: string }[] = [
-  { id: "fast", label: "Big gap", l1: 2, l2: 0.5, note: "|λ₂/λ₁| = 0.25: the error shrinks 4× per step." },
-  { id: "slow", label: "Small gap", l1: 2, l2: 1.8, note: "|λ₂/λ₁| = 0.9: each step only removes 10% of the error. Convergence crawls." },
-  { id: "negdom", label: "λ₁ < 0", l1: -2, l2: 1, note: "λ₁ = −2 dominates, so the vector flips sign every step while its line converges." },
-  { id: "tie", label: "|λ₁| = |λ₂|", l1: 2, l2: -2, note: "λ = 2 and −2 tie in magnitude: no dominant direction, so the iterates bounce forever." },
+  { id: "fast", label: "Big gap", l1: 2, l2: 0.5, note: "|λ₂/λ₁| = 0.25: in the long run the error gets 4× smaller each step." },
+  { id: "slow", label: "Small gap", l1: 2, l2: 1.8, note: "|λ₂/λ₁| = 0.9: in the long run each step removes only 10% of the error. Very slow." },
+  { id: "negdom", label: "λ₁ < 0", l1: -2, l2: 1, note: "λ₁ = −2 is the biggest in size, so the arrow flips every step while its line settles." },
+  { id: "tie", label: "|λ₁| = |λ₂|", l1: 2, l2: -2, note: "λ = 2 and −2 are equal in size. No direction wins, so the arrow keeps bouncing." },
 ];
 const EV_ANGLE = 35;
 const MAX_IT = 30;
@@ -355,12 +355,12 @@ export function PowerIteration() {
   const recent = iters.slice(Math.max(0, k - 6), k + 1);
   return (
     <Figure
-      title="Power iteration: multiply, normalize, repeat"
+      title="Power iteration: multiply, shrink to length 1, repeat"
       caption={
         <>
-          Start anywhere (drag the gray start vector while at step 0) and keep applying A. Each step multiplies the component along eigenvector k by λₖ, so
-          the dominant direction wins at rate <strong>|λ₂/λ₁|</strong> per step. Right: the error on a log scale falls on a straight line with exactly that
-          slope (dashed). This is how PageRank finds its ranking vector.
+          At step 0, drag the gray start arrow anywhere. Then apply A again and again. Each step multiplies the part along each eigenvector by its own λ,
+          so the biggest one wins. The error is multiplied by about <strong>|λ₂/λ₁|</strong> per step. Right: the error on a log scale (equal steps down mean equally many times smaller) follows
+          the dashed line. PageRank finds its scores this way.
         </>
       }
       controls={
@@ -391,9 +391,9 @@ export function PowerIteration() {
           </div>
           <Readouts cols={4}>
             <Readout label="step k" value={k} />
-            <Readout label="Rayleigh quotient xᵀAx" value={fmt(rq, 4)} sub={`→ λ₁ = ${fmt(P.l1, 2)}`} />
+            <Readout label="stretch estimate xᵀAx" value={fmt(rq, 4)} sub={`→ λ₁ = ${fmt(P.l1, 2)}`} />
             <Readout label="angle to v₁" value={`${toDeg(Math.asin(Math.min(1, err(cur)))).toFixed(pid === "tie" ? 1 : 3)}°`} />
-            <Readout label="|λ₂ / λ₁|" value={fmt(Math.abs(ratio), 2)} sub="convergence rate" />
+            <Readout label="|λ₂ / λ₁|" value={fmt(Math.abs(ratio), 2)} sub="error factor per step" />
           </Readouts>
         </div>
       }
@@ -441,8 +441,8 @@ export function PowerIteration() {
       <Legend
         className="mt-2"
         items={[
-          { label: "iterates xₖ (newest darkest)", color: C.blue },
-          { label: "dominant eigenvector v₁", color: C.green, dash: true },
+          { label: "arrows xₖ (newest darkest)", color: C.blue },
+          { label: "biggest eigenvector v₁", color: C.green, dash: true },
           { label: "theory: tan θₖ = tan θ₀ · |λ₂/λ₁|ᵏ", color: C.muted, dash: true },
         ]}
       />
@@ -474,9 +474,9 @@ export function CharPolyLab() {
       title="The characteristic polynomial, live"
       caption={
         <>
-          Eigenvalues are the roots of <strong>det(A − λI) = λ² − (tr A)λ + det A</strong>. Change the entries and watch the parabola: two crossings mean two
-          real eigenvalues; when it lifts off the axis, the eigenvalues become a complex pair. Then turn on “symmetric”: whatever you do, the eigenvalues stay
-          real and the eigenvectors stay perpendicular.
+          Eigenvalues are where the curve <strong>λ² − (tr A)λ + det A</strong> crosses zero. Change the four numbers. Two crossings mean two real
+          eigenvalues. If the curve misses the axis, they are a complex pair. Turn on “Force symmetric”: now they stay real, and the eigenvectors stay at
+          a right angle.
         </>
       }
       controls={
@@ -502,8 +502,8 @@ export function CharPolyLab() {
     >
       <Narration>
         {e.real
-          ? `p(λ) = λ² − ${num(tr)}λ + ${num(det)} crosses zero at λ = ${eigText(M)}. Check: they add to the trace (${num(tr)}) and multiply to the determinant (${num(det)}).`
-          : `tr² − 4·det = ${fmt(disc, 2)} < 0, so the parabola never touches the axis: λ = ${eigText(M)}. No real direction stays on its own line: in a suitable basis A is a rotation (by φ with tan φ = ${fmt(e.im, 2)}/${fmt(e.re, 2)}) times a scaling by √det = ${fmt(Math.sqrt(det), 2)}.`}
+          ? `p(λ) = λ² ${tr < 0 ? "+" : "−"} ${num(Math.abs(tr))}λ ${det < 0 ? "−" : "+"} ${num(Math.abs(det))} crosses zero at λ = ${eigText(M)}. Check: they add to the trace (${num(tr)}) and multiply to the determinant (${num(det)}).`
+          : `tr² − 4·det = ${fmt(disc, 2)} < 0, so the parabola never touches the axis: λ = ${eigText(M)}. No real direction stays on its own line. With the right choice of axes, A is a rotation (by φ with tan φ = ${fmt(e.im, 2)}/${fmt(e.re, 2)}) times a scaling by √det = ${fmt(Math.sqrt(det), 2)}.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <Plot x={[-5, 6]} y={[-7, 10]} width={420} height={360} xLabel="λ" yLabel="p(λ)" ariaLabel="Characteristic polynomial">

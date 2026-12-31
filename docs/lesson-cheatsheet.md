@@ -159,7 +159,7 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
-## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`)
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`)
 
 Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
 term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
@@ -222,6 +222,37 @@ term again in each lesson that uses it: readers don't come in order.
 - quantile or percentile: the value that a given share of the data lies below. Φ “phi”: the share of a bell curve to the left of
   a point.
 - confounder: a third thing that affects both. likelihood: how probable the data would be if this were the true value.
+
+**Probability words** (`probability`): as above, plain word first, proper term in bold right after.
+
+- outcome: one thing that can happen. sample space (Ω “omega”): all the outcomes. event: a group of outcomes you care about.
+- P(A): the chance of A, from 0 to 1. The bar | means “given”: P(A | B) looks only at the cases where B happened.
+- A ∩ B: both happen. A ∪ B: at least one happens. Aᶜ: A does not happen (the complement).
+- random variable: a number that luck decides. distribution: which values turn up, and how often.
+- expected value E[X] or μ “mu”: the average over very many tries. variance: the average squared distance from it. SD (σ
+  “sigma”): the square root of the variance, a typical distance from the average.
+- density: chance per unit of width. The area under a stretch of the curve is the chance of landing there; the height is not.
+- independent: one tells you nothing about the other. Σ “sigma”: add them up. n! “n factorial”: n × (n − 1) × … × 1.
+
+**Linear algebra words** (`linear-algebra`)
+
+- vector: a list of numbers, or an arrow from (0, 0) to that point. scalar: a single number. norm: the length of an arrow.
+- matrix: a table of numbers, and also a rule that moves every arrow. column: where a unit arrow lands.
+- dot product: multiply matching entries, then add. perpendicular (orthogonal): at a right angle, dot product 0.
+- transpose (ᵀ): rows become columns. inverse: the matrix that undoes the move. identity: the matrix that changes nothing.
+- determinant: how many times bigger an area becomes. rank: how many directions survive. null space: what is squashed to 0.
+- eigenvector: an arrow that keeps its direction. eigenvalue λ “lambda”: how many times longer it gets.
+- projection: the closest point, the shadow. span: every point you can reach with these arrows.
+
+**Calculus words** (`calculus`)
+
+- slope: how much the output changes when the input goes up by 1. derivative f′(x) or df/dx: the slope at one point.
+- h or Δ “delta”: a small step. limit: the value you get closer and closer to.
+- partial derivative ∂f/∂x: the slope when only x moves. gradient ∇f “nabla f”: all those slopes in one list; it points straight
+  uphill. contour line: points at the same height.
+- integral ∫: a sum of very many thin strips, the area under a curve. second derivative: how fast the slope itself changes.
+- minimum: the lowest point. learning rate η “eta”: how big a step you take. convex: bowl-shaped, so there is one valley.
+- Hessian: the table of all second derivatives. constraint: a rule the answer must obey. converge: settle down to one value.
 
 ## Model interpretability track (`interpretability`)
 

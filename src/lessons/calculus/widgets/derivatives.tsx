@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Dot, FnPath, HLine, Label, Legend, Plot, Polyline, Seg, VLine } from "@/components/viz/plot";
 import { DragPoint } from "@/components/viz/drag";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -66,17 +66,16 @@ export function SecantToTangent() {
 
   const small = Math.abs(h) < 0.02;
   const msg = small
-    ? `h = ${fmt(h, 3)}: Q has merged with P and the secant has become the tangent. Its slope ${fmt(m, 3)} is the derivative f′(${fmt(x0, 2)}) = ${fmt(exact, 3)}.`
-    : `The secant through P and Q rises Δy = ${fmt(y1 - y0, 2)} over a run of h = ${fmt(h, 2)}, so its slope is ${fmt(m, 3)}. The tangent at P has slope ${fmt(exact, 3)}. Shrink h and watch the gap close.`;
+    ? `h = ${fmt(h, 3)}: Q is almost on P, so the secant is almost the tangent. Its slope ${fmt(m, 3)} is very close to the derivative f′(${fmt(x0, 2)}) = ${fmt(exact, 3)}.`
+    : `The line through P and Q rises Δy = ${fmt(y1 - y0, 2)} over a run of h = ${fmt(h, 2)}. So its slope is ${fmt(m, 3)}. The tangent at P has slope ${fmt(exact, 3)}. Shrink h and watch the gap close.`;
 
   return (
     <Figure
       title="From secant to tangent"
       caption={
         <>
-          Drag <strong>P</strong> along the curve and <strong>Q</strong> toward it, or press <em>Animate h → 0</em>. The secant slope is an
-          average rate over [x, x + h]; as h shrinks it settles on one number, the instantaneous rate. The table shows the same limit numerically:
-          green digits already agree with the true derivative.
+          Drag <strong>P</strong> along the curve and <strong>Q</strong> towards it, or press <em>Animate h → 0</em>. The secant slope is the average
+          rate between P and Q. As h shrinks it heads for one number, the rate at P. In the table, green digits already match the true slope.
         </>
       }
       controls={
@@ -173,7 +172,7 @@ export function SecantToTangent() {
         </Plot>
         <div className="self-start overflow-hidden rounded-xl border border-zinc-200 text-[13px]">
           <div className="border-b border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-            The limit, numerically (x = {fmt(x0, 2)})
+            Slopes for smaller h (x = {fmt(x0, 2)})
           </div>
           <table className="w-full">
             <thead>
@@ -270,7 +269,7 @@ export function DerivativeTracer() {
   const tracePts = useMemo(() => trace.map((q) => [q * TRACE_STEP, F.df(q * TRACE_STEP)] as Pt), [trace, F]);
   const flat = Math.abs(slope) < 0.06;
   const msg = flat
-    ? `Slope ≈ 0 at x = ${fmt(x, 2)}: the tangent is flat. Peaks, valleys and flat spots of f are exactly the zeros of f′.`
+    ? `Slope ≈ 0 at x = ${fmt(x, 2)}: the tangent is flat. Look for peaks, valleys and flat stretches of f where f′ is 0.`
     : slope > 0
       ? `Slope ${fmt(slope, 2)}: f is rising here, so the derivative plot sits above zero${Math.abs(slope) > 1.5 ? ", far above, because f is steep" : ""}.`
       : `Slope ${fmt(slope, 2)}: f is falling here, so the derivative plot sits below zero.`;
@@ -280,8 +279,8 @@ export function DerivativeTracer() {
       title="Trace the derivative"
       caption={
         <>
-          Drag the point along f (top). Each position drops one dot onto the bottom panel at height f′(x), the slope of the tangent. Predict the
-          shape of f′ before you press <em>Reveal</em>. For softplus, the derivative you trace is the sigmoid.
+          Drag the point along f (top). Each spot drops a dot below, at the height of the slope f′(x). Guess the shape of f′ before you press{" "}
+          <em>Reveal</em>. For softplus, the dots draw the sigmoid.
         </>
       }
       controls={
@@ -391,7 +390,7 @@ const FAIL: Record<
     L: 0,
     R: 0,
     verdict: "Differentiable: f′(0) = 0",
-    detail: "Both one-sided slopes shrink to the same number, 0. One tangent line exists.",
+    detail: "The slopes from both sides head for the same number, 0. There is one tangent line.",
   },
   abs: {
     label: "|x|",
@@ -400,7 +399,7 @@ const FAIL: Record<
     L: -1,
     R: 1,
     verdict: "Not differentiable: corner",
-    detail: "Left slope −1, right slope +1, for every h. The limits exist but disagree, so there is no single tangent.",
+    detail: "Left slope −1, right slope +1, for every h. The two sides disagree, so there is no single tangent.",
   },
   relu: {
     label: "ReLU max(0, x)",
@@ -409,7 +408,7 @@ const FAIL: Record<
     L: 0,
     R: 1,
     verdict: "Not differentiable: corner",
-    detail: "Left slope 0, right slope 1. Frameworks simply define ReLU′(0) = 0 (any value in [0, 1] is a valid subgradient).",
+    detail: "Left slope 0, right slope 1. ML libraries usually choose ReLU′(0) = 0. Any value from 0 to 1 is a valid subgradient (stand-in slope).",
   },
   jump: {
     label: "step + 0.3x",
@@ -421,7 +420,7 @@ const FAIL: Record<
     L: null,
     R: 0.3,
     verdict: "Not differentiable: jump",
-    detail: "From the left the secant has to climb the jump, so its slope ≈ 1/h → ∞. A function that is not continuous cannot be differentiable.",
+    detail: "From the left the line has to climb the jump, so its slope ≈ 1/h grows without limit. A function with a jump has no derivative there.",
   },
   cbrt: {
     label: "∛x",
@@ -430,7 +429,7 @@ const FAIL: Record<
     L: null,
     R: null,
     verdict: "Not differentiable: vertical tangent",
-    detail: "Both slopes equal h^(−2/3) and grow without bound. The tangent is vertical, so the slope is not a finite number.",
+    detail: "Both slopes equal h^(−2/3) and grow without limit. The tangent stands straight up, so the slope is not an ordinary number.",
   },
 };
 
@@ -458,8 +457,8 @@ export function WhereDerivativesFail() {
       title="Where the derivative does not exist"
       caption={
         <>
-          The derivative at 0 exists only if the slope from the left and the slope from the right approach the <em>same finite</em> number. Shrink h
-          and compare the two secants (left) and their slopes as h → 0 (right, h on a log scale).
+          At 0, a derivative exists only if the left slope and the right slope head for the <em>same finite</em> number. Shrink h. Compare the two
+          lines (left chart) and their slopes (right chart). On the right, each step on the h axis is 10 times smaller.
         </>
       }
       controls={
@@ -572,6 +571,9 @@ const FD: Record<FdKey, { label: string; f: Fn1; df: number; f0: number; f2: num
 const EPS = 2.220446049250313e-16;
 const LOG_FLOOR = -17;
 
+// The rounding errors themselves differ in the last digit between server and browser, so those two lines are drawn in the browser only.
+const noChange = () => () => {};
+
 function logErr(e: number) {
   return e > 0 ? Math.max(LOG_FLOOR, Math.log10(e)) : LOG_FLOOR;
 }
@@ -579,6 +581,7 @@ function logErr(e: number) {
 export function FiniteDifferenceError() {
   const [key, setKey] = useState<FdKey>("sin");
   const [k, setK] = useState(-3);
+  const inBrowser = useSyncExternalStore(noChange, () => true, () => false);
   const F = FD[key];
 
   const curves = useMemo(() => {
@@ -603,19 +606,18 @@ export function FiniteDifferenceError() {
 
   const msg =
     k > -4.5
-      ? "Truncation error dominates: the secant is not the tangent yet. Each 10× smaller h cuts the forward error 10× (slope 1) and the central error 100× (slope 2)."
+      ? "h is still large, so the error comes from h itself (truncation). Each 10× smaller h usually cuts the forward error 10× and the central error 100×."
       : k < -10
-        ? "Round-off dominates: f(x + h) and f(x) agree in almost every digit, so their difference keeps only a few significant bits, and dividing by a tiny h amplifies that noise. Smaller h is now worse."
-        : "Near the sweet spot. Forward differences bottom out around h ≈ 1e−8 (√ε); central differences around h ≈ 1e−5 (∛ε), with a far smaller error.";
+        ? "h is too small. f(x + h) and f(x) agree in almost every digit, so their difference keeps few correct ones (round-off). Dividing by a tiny h blows that up."
+        : "Near the best range. Forward differences do best around h ≈ 1e−8. Central differences do best around h ≈ 1e−5, with a far smaller error.";
 
   return (
     <Figure
-      title="How small should h be? Floating point says: not too small"
+      title="How small should h be? Not too small"
       caption={
         <>
-          Real float64 arithmetic, computed live in your browser: error of the forward difference (f(x+h) − f(x))/h and the central difference (f(x+h)
-          − f(x−h))/(2h) against the true derivative, for h from 10⁻¹⁶ to 1. The dashed lines are the theory: truncation ∝ h or h², round-off ∝
-          ε/h.
+          Your browser works these out now. The chart shows the error of the forward difference (f(x+h) − f(x))/h and the central difference
+          (f(x+h) − f(x−h))/(2h), for h from 10⁻¹⁶ to 1. The dotted lines are what theory predicts.
         </>
       }
       controls={
@@ -652,8 +654,8 @@ export function FiniteDifferenceError() {
               <FnPath s={s} f={(kk) => Math.log10((Math.abs(F.f2) * 10 ** kk) / 2)} color={C.orange} dash="3 5" width={1.25} opacity={0.6} />
               <FnPath s={s} f={(kk) => Math.log10((Math.abs(F.f3) * 10 ** (2 * kk)) / 6)} color={C.aqua} dash="3 5" width={1.25} opacity={0.6} />
               <FnPath s={s} f={(kk) => Math.log10((EPS * Math.abs(F.f0)) / 10 ** kk)} color={C.muted} dash="3 5" width={1.25} opacity={0.7} />
-              <Polyline s={s} points={curves.fwd} color={C.orange} width={1.75} />
-              <Polyline s={s} points={curves.cen} color={C.aqua} width={1.75} />
+              {inBrowser && <Polyline s={s} points={curves.fwd} color={C.orange} width={1.75} />}
+              {inBrowser && <Polyline s={s} points={curves.cen} color={C.aqua} width={1.75} />}
               <VLine s={s} x={k} color={C.ink} dash="2 3" />
               <Dot s={s} x={k} y={logErr(ef)} r={5.5} color={C.orange} />
               <Dot s={s} x={k} y={logErr(ec)} r={5.5} color={C.aqua} />
@@ -675,7 +677,7 @@ export function FiniteDifferenceError() {
         items={[
           { label: "Forward difference error", color: C.orange },
           { label: "Central difference error", color: C.aqua },
-          { label: "Theory", color: C.muted, dash: true },
+          { label: "What theory predicts", color: C.muted, dash: true },
         ]}
       />
     </Figure>

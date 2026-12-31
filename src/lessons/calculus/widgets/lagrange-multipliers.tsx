@@ -43,8 +43,8 @@ const R10 = Math.sqrt(10);
 const PROBLEMS: Record<PId, Problem> = {
   line: {
     id: "line",
-    label: "max xy on a line",
-    title: "Maximize xy on the line x + y = c",
+    label: "biggest xy on a line",
+    title: "Make xy big on the line x + y = c",
     fText: "f = xy",
     gText: "g = x + y",
     goal: "max",
@@ -68,7 +68,7 @@ const PROBLEMS: Record<PId, Problem> = {
   circle: {
     id: "circle",
     label: "closest point on a circle",
-    title: "Minimize distance² to (3, 1) on the circle x² + y² = c",
+    title: "Get closest to (3, 1) on the circle x² + y² = c",
     fText: "f = (x−3)² + (y−1)²",
     gText: "g = x² + y²",
     goal: "min",
@@ -91,8 +91,8 @@ const PROBLEMS: Record<PId, Problem> = {
   },
   sum: {
     id: "sum",
-    label: "x + y on the unit circle",
-    title: "Maximize x + y on the circle x² + y² = c",
+    label: "x + y on a circle",
+    title: "Make x + y big on the circle x² + y² = c",
     fText: "f = x + y",
     gText: "g = x² + y²",
     goal: "max",
@@ -286,8 +286,8 @@ export function ParallelGradients() {
 
   return (
     <Figure
-      title="Drag the point along the constraint"
-      caption="Blue curves are level sets of f; the orange curve is the constraint g = c. Gradients are drawn at unit length so you can compare directions. Watch the angle: it only hits 0° (or 180°) where f stops changing along the curve."
+      title="Drag the point along the rule"
+      caption="The blue and grey curves are contours of the score f (same value all along). The orange curve is the rule g = c. Both gradient arrows are drawn the same length, so compare only their directions. The angle is 0° or 180° only where f stops changing along the rule."
       controls={
         <div className="space-y-3">
           <Segmented options={PICKER} value={pid} onChange={pick} label="Problem" size="sm" />
@@ -303,10 +303,10 @@ export function ParallelGradients() {
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="f(x, y)" value={fmt(fv, 3)} color={C.blue} sub={`best on curve: ${fmt(fOpt, 3)}`} />
-            <Readout label="angle ∠(∇f, ∇g)" value={Number.isNaN(angle) ? "n/a" : `${fmt(angle, 1)}°`} color={parallel ? C.green : C.red} sub={parallel ? "parallel" : "not parallel"} />
-            <Readout label="λ = ∇f·∇g / |∇g|²" value={Number.isNaN(lambda) ? "n/a" : fmt(lambda, 3)} color={C.violet} sub={parallel ? "exact ratio" : "best-fit ratio"} />
-            <Readout label="df/dt along curve" value={fmt(slope, 3)} color={Math.abs(slope) < 0.05 ? C.green : C.orange} sub="0 means stationary" />
+            <Readout label="f(x, y)" value={fmt(fv, 3)} color={C.blue} sub={`best on the rule: ${fmt(fOpt, 3)}`} />
+            <Readout label="angle between arrows" value={Number.isNaN(angle) ? "n/a" : `${fmt(angle, 1)}°`} color={parallel ? C.green : C.red} sub={parallel ? "parallel" : "not parallel"} />
+            <Readout label="λ = ∇f·∇g / |∇g|²" value={Number.isNaN(lambda) ? "n/a" : fmt(lambda, 3)} color={C.violet} sub={parallel ? "the multiplier" : "closest match only"} />
+            <Readout label="slope along the rule" value={fmt(slope, 3)} color={Math.abs(slope) < 0.05 ? C.green : C.orange} sub="0 means f stops changing" />
           </Readouts>
           <div
             className="rounded-lg px-3 py-2 text-sm font-medium"
@@ -314,20 +314,20 @@ export function ParallelGradients() {
           >
             {parallel
               ? isOpt
-                ? `Gradients are parallel and this is the constrained ${p.goal === "max" ? "maximum" : "minimum"}: ∇f = λ∇g with λ ≈ ${fmt(lambda, 3)}.`
-                : "Parallel gradients again, but this is the other stationary point (the opposite extreme). Lagrange finds all candidates; you still compare their f values."
-              : "Not parallel: part of ∇f points along the curve, so sliding that way still changes f. Keep dragging."}
+                ? `Arrows are parallel, and this is the ${p.goal === "max" ? "maximum" : "minimum"} on the rule: ∇f = λ∇g with λ ≈ ${fmt(lambda, 3)}.`
+                : "Parallel again, but this is the other candidate (the opposite extreme). The method finds all candidates. You still compare their f values."
+              : "Not parallel: part of ∇f points along the rule, so sliding that way still changes f. Keep dragging."}
           </div>
         </div>
       }
     >
       <div className="grid gap-3 p-3 md:grid-cols-[1.25fr_1fr]">
-        <Plot x={p.view} y={p.view} equal width={440} height={420} ariaLabel={`Contours of f with the constraint curve and the gradients at the point (${fmt(x, 2)}, ${fmt(y, 2)})`}>
+        <Plot x={p.view} y={p.view} equal width={440} height={420} ariaLabel={`Contours of the score, the rule curve and both gradient arrows at the point (${fmt(x, 2)}, ${fmt(y, 2)})`}>
           {(s) => (
             <>
               <ContourSet s={s} p={p} highlight={Math.abs(fv) > 1e-9 ? fv : null} />
               <Polyline s={s} points={constraintPath(p, c)} color={C.orange} width={3.5} />
-              <Dot s={s} x={xo} y={yo} r={4} color={C.green} opacity={0.6} title="Constrained optimum" />
+              <Dot s={s} x={xo} y={yo} r={4} color={C.green} opacity={0.6} title="Best point on the rule" />
               {nf > 1e-9 && <Arrow s={s} from={[x, y]} to={[x + unit(gf, p.arrow)[0], y + unit(gf, p.arrow)[1]]} color={C.blue} label="∇f" />}
               {ng > 1e-9 && <Arrow s={s} from={[x, y]} to={[x + unit(gg, p.arrow)[0], y + unit(gg, p.arrow)[1]]} color={C.orange} label="∇g" />}
               <DragPoint
@@ -335,7 +335,7 @@ export function ParallelGradients() {
                 x={x}
                 y={y}
                 color={C.magenta}
-                label="Point on the constraint"
+                label="Point on the rule"
                 step={0.1}
                 onChange={(nx, ny) => {
                   setAnim(null);
@@ -350,9 +350,9 @@ export function ParallelGradients() {
           y={[fMin - pad, fMax + pad]}
           width={300}
           height={420}
-          xLabel={p.periodic ? "angle t on the circle" : "position t along the line"}
-          yLabel="f along the constraint"
-          ariaLabel="f restricted to the constraint as a function of position along it"
+          xLabel={p.periodic ? "angle t on the circle" : "position t on the line"}
+          yLabel="f along the rule"
+          ariaLabel="The score f at each position along the rule"
         >
           {(s) => (
             <>
@@ -360,7 +360,7 @@ export function ParallelGradients() {
                 const [px, py] = p.pt(tt, c);
                 return p.f(px, py);
               }} color={C.blue} />
-              <Dot s={s} x={wrapForPlot(p, tOpt)} y={fOpt} r={4} color={C.green} opacity={0.6} title="Optimum" />
+              <Dot s={s} x={wrapForPlot(p, tOpt)} y={fOpt} r={4} color={C.green} opacity={0.6} title="Best point" />
               <Dot s={s} x={tShown} y={fv} color={C.magenta} r={6} />
               <Label s={s} x={tShown} y={fv} dy={-12} anchor="middle" size={11}>{`slope ${fmt(slope, 2)}`}</Label>
             </>
@@ -421,36 +421,36 @@ export function ShadowPrice() {
 
   return (
     <Figure
-      title="Relax the constraint: λ is the exchange rate"
-      caption="Slide c. The right plot is the best achievable f for each c; the dashed tangent has slope exactly λ, the multiplier from the left plot's parallel gradients. For c where λ = 0 in the circle problem, the constraint is not hurting you at all."
+      title="Change the limit: λ is the exchange rate"
+      caption="Slide the limit c. The right plot shows the best f for each c. The dashed line has slope λ, the multiplier from the left plot. In the closest-point problem, λ = 0 at c = 10: there the circle passes through (3, 1), so the rule costs nothing."
       controls={
         <div className="space-y-3">
           <Segmented options={PICKER} value={pid} onChange={pick} label="Problem" size="sm" />
           <ControlGrid cols={1}>
-            <Slider label={`Constraint level c (${p.gText} = c)`} value={c} onChange={setC} min={p.cMin} max={p.cMax} step={p.cStep} format={(v) => fmt(v, 2)} />
+            <Slider label={`Limit c (${p.gText} = c)`} value={c} onChange={setC} min={p.cMin} max={p.cMax} step={p.cStep} format={(v) => fmt(v, 2)} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="optimal value f*(c)" value={fmt(fv, 3)} color={C.blue} />
+            <Readout label="best value f*(c)" value={fmt(fv, 3)} color={C.blue} />
             <Readout label="λ from ∇f = λ∇g" value={fmt(lambda, 3)} color={C.violet} />
-            <Readout label="slope df*/dc (numeric)" value={fmt(slope, 3)} color={C.green} sub="matches λ" />
-            <Readout label={`gain if c rises by ${fmt(delta, 2)}`} value={fmt(gain, 3)} color={C.orange} sub={`first-order λΔ = ${fmt(lambda * delta, 3)}`} />
+            <Readout label="slope df*/dc (measured)" value={fmt(slope, 3)} color={C.green} sub="matches λ" />
+            <Readout label={`change in f* if c rises ${fmt(delta, 2)}`} value={fmt(gain, 3)} color={C.orange} sub={`estimate λ × step = ${fmt(lambda * delta, 3)}`} />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-3 p-3 md:grid-cols-[1fr_1fr]">
-        <Plot x={p.view} y={p.view} equal width={380} height={380} ariaLabel="Contours, the constraint at level c and its optimum">
+        <Plot x={p.view} y={p.view} equal width={380} height={380} ariaLabel="Contours, the rule at limit c and the best point on it">
           {(s) => (
             <>
               <ContourSet s={s} p={p} highlight={level} />
               <Polyline s={s} points={constraintPath(p, c)} color={C.orange} width={3.5} />
               {norm(gf) > 1e-9 && <Arrow s={s} from={[xo, yo]} to={[xo + unit(gf, p.arrow)[0], yo + unit(gf, p.arrow)[1]]} color={C.blue} label="∇f" />}
               <Arrow s={s} from={[xo, yo]} to={[xo + unit(gg, p.arrow)[0], yo + unit(gg, p.arrow)[1]]} color={C.orange} label="∇g" />
-              <Dot s={s} x={xo} y={yo} color={C.green} r={6} title="Constrained optimum" />
+              <Dot s={s} x={xo} y={yo} color={C.green} r={6} title="Best point on the rule" />
             </>
           )}
         </Plot>
-        <Plot x={[p.cMin, p.cMax]} y={[lo - pad, hi + pad]} width={380} height={380} xLabel="constraint level c" yLabel="optimal value f*(c)" ariaLabel="Optimal value as a function of the constraint level, with its tangent line of slope lambda">
+        <Plot x={[p.cMin, p.cMax]} y={[lo - pad, hi + pad]} width={380} height={380} xLabel="limit c" yLabel="best value f*(c)" ariaLabel="Best value for each limit c, with a tangent line of slope lambda">
           {(s) => (
             <>
               <Polyline s={s} points={curve} color={C.blue} width={3} />
@@ -501,32 +501,32 @@ export function KktActiveInactive() {
 
   return (
     <Figure
-      title="Inequality constraint: x² + y² ≤ R²  (KKT)"
-      caption="Drag the violet dot, the unconstrained minimum of f = (x−a)² + (y−b)². Inside the shaded disk the constraint is irrelevant (inactive, μ = 0). Outside, the answer is pinned to the boundary and the wall pushes back with μ > 0."
+      title="An “at most” rule: x² + y² ≤ R²  (KKT)"
+      caption="Drag the violet dot (a, b): the lowest point of f = (x−a)² + (y−b)² if there were no rule. Inside the shaded disk the rule does nothing (inactive, μ = 0). Outside, the answer is stuck on the edge and the multiplier μ is above 0."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="Radius R of the feasible disk" value={R} onChange={setR} min={0.5} max={4} step={0.05} format={(v) => fmt(v, 2)} />
+            <Slider label="Radius R of the allowed disk" value={R} onChange={setR} min={0.5} max={4} step={0.05} format={(v) => fmt(v, 2)} />
             <div className="flex items-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => { setA(0.8); setB(0.6); }}>
-                Optimum inside
+                Dot inside
               </Button>
               <Button variant="secondary" size="sm" onClick={() => { setA(3); setB(1); }}>
-                Optimum outside
+                Dot outside
               </Button>
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="constraint status" value={active ? "ACTIVE" : "INACTIVE"} color={active ? C.red : C.green} sub={active ? "solution on the boundary" : "solution in the interior"} />
+            <Readout label="rule status" value={active ? "ACTIVE" : "INACTIVE"} color={active ? C.red : C.green} sub={active ? "answer on the edge" : "answer inside"} />
             <Readout label="multiplier μ" value={fmt(mu, 3)} color={C.violet} sub={active ? "μ = |p|/R − 1 > 0" : "μ = 0"} />
-            <Readout label="slack h(x*) = |x*|² − R²" value={fmt(hv, 3)} color={C.orange} sub={`μ · h = ${fmt(mu * hv, 3)} (complementary)`} />
-            <Readout label="optimal f*" value={fmt(fstar, 3)} color={C.blue} sub={`x* = (${fmt(xs, 2)}, ${fmt(ys, 2)})`} />
+            <Readout label="h(x*) = |x*|² − R²" value={fmt(hv, 3)} color={C.orange} sub={`μ · h = ${fmt(mu * hv, 3)}`} />
+            <Readout label="best value f*" value={fmt(fstar, 3)} color={C.blue} sub={`x* = (${fmt(xs, 2)}, ${fmt(ys, 2)})`} />
           </Readouts>
         </div>
       }
     >
       <div className="p-3">
-        <Plot x={[-5, 5]} y={[-5, 5]} equal width={460} height={440} ariaLabel="Feasible disk, contours of the objective, the unconstrained minimum and the constrained solution">
+        <Plot x={[-5, 5]} y={[-5, 5]} equal width={460} height={440} ariaLabel="Allowed disk, contours of the score, the lowest point without the rule and the answer with it">
           {(s) => (
             <>
               <Polyline s={s} points={disk} closed color={C.orange} width={3} fill={C.orange} fillOpacity={0.12} />
@@ -536,9 +536,9 @@ export function KktActiveInactive() {
               {through > 1e-6 && <Polyline s={s} points={ring(through)} color={C.blue} width={2.5} />}
               {active && <Arrow s={s} from={[xs, ys]} to={[xs + pull[0], ys + pull[1]]} color={C.blue} label="−∇f" />}
               {active && <Arrow s={s} from={[xs, ys]} to={[xs + wall[0], ys + wall[1]]} color={C.red} label="∇h" />}
-              <Dot s={s} x={xs} y={ys} color={C.green} r={6} title="Constrained solution" />
+              <Dot s={s} x={xs} y={ys} color={C.green} r={6} title="Answer with the rule" />
               <Label s={s} x={xs} y={ys} dy={active ? 22 : -14} anchor="middle" size={11} color={C.green}>x*</Label>
-              <DragPoint s={s} x={a} y={b} color={C.violet} label="Unconstrained minimum" step={0.1} onChange={(nx, ny) => { setA(nx); setB(ny); }} />
+              <DragPoint s={s} x={a} y={b} color={C.violet} label="Lowest point without the rule" step={0.1} onChange={(nx, ny) => { setA(nx); setB(ny); }} />
             </>
           )}
         </Plot>
@@ -624,33 +624,33 @@ export function RidgeConstraint() {
   return (
     <Figure
       title="Ridge regression, two ways"
-      caption="Left: least-squares loss contours (blue ellipses, minimum at the unregularized fit) and the ball ‖w‖ ≤ t. The constrained solution touches the ball where the gradients are parallel. Right: the penalty λ that produces the same weights. Switch which one you control; the other follows."
+      caption="Left: ovals of equal squared error around the plain fit (no limit), and the round region ‖w‖ ≤ √t of allowed weights. The answer touches the circle where the gradients are parallel. Right: the length of the weights for each penalty λ. Choose which one you control and the other follows."
       controls={
         <div className="space-y-3">
           <Segmented
             options={[
-              { value: "budget", label: "I set the budget t (constrained form)" },
-              { value: "penalty", label: "I set the penalty λ (penalized form)" },
+              { value: "budget", label: "I set the limit √t" },
+              { value: "penalty", label: "I set the penalty λ" },
             ]}
             value={mode}
             onChange={setMode}
             size="sm"
           />
           <ControlGrid cols={2}>
-            <Slider label="Weight-norm budget √t = ‖w‖" value={mode === "budget" ? rho : wn} onChange={setRho} min={0.1} max={3} step={0.02} format={(v) => fmt(v, 2)} disabled={mode !== "budget"} />
+            <Slider label="Length limit √t on the weights" value={mode === "budget" ? rho : wn} onChange={setRho} min={0.1} max={3} step={0.02} format={(v) => fmt(v, 2)} disabled={mode !== "budget"} />
             <Slider label="Penalty λ in loss + λ‖w‖²" value={lam} onChange={setLamIn} min={0} max={LAM_MAX} step={0.05} format={(v) => fmt(v, 2)} disabled={mode !== "penalty"} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="weights w" value={`(${fmt(w[0], 2)}, ${fmt(w[1], 2)})`} color={C.green} sub={`unregularized: (${fmt(W0[0], 1)}, ${fmt(W0[1], 1)})`} />
-            <Readout label="multiplier λ" value={fmt(lam, 3)} color={C.violet} sub={slack ? "budget slack, λ = 0" : "ridge penalty"} />
-            <Readout label="‖w‖" value={fmt(wn, 3)} color={C.orange} sub={`vs ${fmt(W0N, 2)} unregularized`} />
-            <Readout label="training loss" value={fmt(loss, 3)} color={C.blue} sub="rises as the ball shrinks" />
+            <Readout label="weights w" value={`(${fmt(w[0], 2)}, ${fmt(w[1], 2)})`} color={C.green} sub={`no limit: (${fmt(W0[0], 1)}, ${fmt(W0[1], 1)})`} />
+            <Readout label="multiplier λ" value={fmt(lam, 3)} color={C.violet} sub={slack ? "limit has room, λ = 0" : "ridge penalty"} />
+            <Readout label="‖w‖" value={fmt(wn, 3)} color={C.orange} sub={`vs ${fmt(W0N, 2)} with no limit`} />
+            <Readout label="squared error" value={fmt(loss, 3)} color={C.blue} sub="rises as the circle shrinks" />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-3 p-3 md:grid-cols-[1.25fr_1fr]">
-        <Plot x={[-1.5, 3.5]} y={[-1.5, 3.5]} equal width={440} height={420} xLabel="w₁" yLabel="w₂" ariaLabel="Loss contours, the weight-norm ball and the ridge solution">
+        <Plot x={[-1.5, 3.5]} y={[-1.5, 3.5]} equal width={440} height={420} xLabel="w₁" yLabel="w₂" ariaLabel="Error contours, the circle of allowed weights and the ridge answer">
           {(s) => (
             <>
               <Polyline s={s} points={circle} closed color={C.orange} width={3} fill={C.orange} fillOpacity={0.12} />
@@ -658,13 +658,13 @@ export function RidgeConstraint() {
                 <Polyline key={k} s={s} points={ellipse(k)} color={C.grid} width={1.2} />
               ))}
               {loss > 1e-6 && <Polyline s={s} points={ellipse(loss)} color={C.blue} width={2.5} />}
-              <Dot s={s} x={W0[0]} y={W0[1]} color={C.muted} r={5} title="Unregularized least squares" />
-              <Label s={s} x={W0[0]} y={W0[1]} dx={8} dy={-8} size={11} color={C.muted}>OLS</Label>
-              <Dot s={s} x={w[0]} y={w[1]} color={C.green} r={6.5} title="Ridge solution" />
+              <Dot s={s} x={W0[0]} y={W0[1]} color={C.muted} r={5} title="Plain fit with no limit" />
+              <Label s={s} x={W0[0]} y={W0[1]} dx={8} dy={-8} size={11} color={C.muted}>plain fit</Label>
+              <Dot s={s} x={w[0]} y={w[1]} color={C.green} r={6.5} title="Ridge answer" />
             </>
           )}
         </Plot>
-        <Plot x={[0, LAM_MAX]} y={[0, 3]} width={300} height={420} xLabel="penalty λ" yLabel="‖w(λ)‖" ariaLabel="Weight norm of the ridge solution as the penalty grows">
+        <Plot x={[0, LAM_MAX]} y={[0, 3]} width={300} height={420} xLabel="penalty λ" yLabel="‖w(λ)‖" ariaLabel="Length of the ridge weights as the penalty grows">
           {(s) => (
             <>
               <Polyline s={s} points={NORM_CURVE} color={C.violet} width={3} />

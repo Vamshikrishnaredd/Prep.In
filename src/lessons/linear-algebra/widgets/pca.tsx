@@ -140,8 +140,8 @@ export function BestDirectionGame() {
 
   return (
     <Figure
-      title="Find the direction that keeps the most information"
-      caption="Drag the handle (or use the slider). Every point is dropped straight onto your line. Watch how the two numbers trade off."
+      title="Find the line where the shadows spread out most"
+      caption="Drag the handle (or use the slider). Each dot drops a shadow straight onto your line. Watch one number rise as the other falls."
       controls={
         <ControlGrid cols={2}>
           <Slider
@@ -163,7 +163,7 @@ export function BestDirectionGame() {
                 setAnimating(true);
               }}
             >
-              Reveal PC1
+              Show PC1
             </Button>
             <Button
               variant="secondary"
@@ -179,7 +179,7 @@ export function BestDirectionGame() {
         </ControlGrid>
       }
     >
-      <Plot x={[-5.5, 5.5]} y={[-3.3, 3.3]} ariaLabel="Centered 2D cloud with a rotatable line, projections and perpendicular errors" grid>
+      <Plot x={[-5.5, 5.5]} y={[-3.3, 3.3]} ariaLabel="A cloud of dots around the middle, a line you can turn, the shadow of each dot on it and the gap to the shadow" grid>
         {(s) => (
           <>
             {revealed && <Seg s={s} x1={-7 * E1.vectors[0][0]} y1={-7 * E1.vectors[0][1]} x2={7 * E1.vectors[0][0]} y2={7 * E1.vectors[0][1]} color={C.green} width={6} opacity={0.3} />}
@@ -212,17 +212,17 @@ export function BestDirectionGame() {
       <Legend
         className="mt-2"
         items={[
-          { label: "your line (a unit direction u)", color: C.blue },
-          { label: "projection onto the line", color: C.blue, shape: "dot" },
-          { label: "reconstruction error (perpendicular)", color: C.orange },
-          ...(revealed ? [{ label: "PC1 = top eigenvector of the covariance", color: C.green }] : []),
+          { label: "your line (direction u)", color: C.blue },
+          { label: "shadow (projection)", color: C.blue, shape: "dot" },
+          { label: "miss (reconstruction error)", color: C.orange },
+          ...(revealed ? [{ label: "PC1: the best line (top eigenvector)", color: C.green }] : []),
         ]}
       />
       <Readouts cols={4}>
-        <Readout label="Projected variance" value={fmt(v, 2)} color={C.blue} sub={`${pctStr(v / T1)} of total`} />
-        <Readout label="Mean squared error" value={fmt(e, 2)} color={C.orange} sub={`${pctStr(e / T1)} of total`} />
-        <Readout label="Sum (always)" value={fmt(v + e, 2)} sub="= trace of covariance" />
-        <Readout label="Off from the best" value={`${off.toFixed(1)}°`} color={off < 3 ? C.green : undefined} sub={revealed ? `PC1 variance ${fmt(best, 2)}` : "reveal to compare"} />
+        <Readout label="Spread of shadows" value={fmt(v, 2)} color={C.blue} sub={`${pctStr(v / T1)} of total`} />
+        <Readout label="Squared error" value={fmt(e, 2)} color={C.orange} sub={`${pctStr(e / T1)} of total`} />
+        <Readout label="Sum (stays put)" value={fmt(v + e, 2)} sub="= total variance" />
+        <Readout label="Angle from best" value={`${off.toFixed(1)}°`} color={off < 3 ? C.green : undefined} sub={revealed ? `PC1 spread ${fmt(best, 2)}` : "press Show PC1"} />
       </Readouts>
       <div className="mt-3">
         <Plot
@@ -232,8 +232,8 @@ export function BestDirectionGame() {
           axes="frame"
           xTicks={[0, 45, 90, 135, 180]}
           formatX={(t) => `${t}°`}
-          xLabel="line angle (a line at 10° and at 190° is the same line)"
-          ariaLabel="Projected variance and error as a function of line angle"
+          xLabel="line angle (10° and 190° are the same line)"
+          ariaLabel="Spread of the shadows and squared error at each line angle"
         >
           {(s) => (
             <>
@@ -246,7 +246,7 @@ export function BestDirectionGame() {
             </>
           )}
         </Plot>
-        <Legend className="mt-1" items={[{ label: "projected variance (maximize)", color: C.blue }, { label: "reconstruction error (minimize)", color: C.orange }]} />
+        <Legend className="mt-1" items={[{ label: "spread of shadows (make it big)", color: C.blue }, { label: "squared error (make it small)", color: C.orange }]} />
       </div>
     </Figure>
   );
@@ -288,8 +288,8 @@ export function CovarianceEllipse() {
 
   return (
     <Figure
-      title="The covariance matrix as an ellipse"
-      caption="Eigenvectors of the covariance point along the ellipse axes; each axis has length proportional to the square root of its eigenvalue."
+      title="The covariance matrix drawn as an ellipse"
+      caption="The eigenvectors point along the long and short axes of the ellipse. Each arrow is √λ long: the typical distance that way."
       controls={
         <ControlGrid cols={3}>
           <Slider label="Spread along main axis" value={s1} onChange={setS1} min={0.4} max={3} step={0.1} format={(x) => x.toFixed(1)} />
@@ -298,7 +298,7 @@ export function CovarianceEllipse() {
         </ControlGrid>
       }
     >
-      <Plot x={[-8, 8]} y={[-4.8, 4.8]} ariaLabel="Point cloud with covariance ellipse and eigenvector arrows" grid>
+      <Plot x={[-8, 8]} y={[-4.8, 4.8]} ariaLabel="A cloud of dots with an ellipse around it and two arrows along its axes" grid>
         {(s) => (
           <>
             {pts.map((p, i) => (
@@ -314,15 +314,15 @@ export function CovarianceEllipse() {
       <Legend
         className="mt-2"
         items={[
-          { label: "1 standard-deviation ellipse", color: C.violet },
+          { label: "ellipse at 1 standard deviation", color: C.violet },
           { label: "2 standard deviations", color: C.violet, dash: true },
           { label: "PC1 direction", color: C.blue },
           { label: "PC2 direction", color: C.orange },
         ]}
       />
       <Readouts cols={3}>
-        <Readout label="Covariance matrix" value={`[${fmt(S[0][0], 2)}, ${fmt(S[0][1], 2)}; ${fmt(S[1][0], 2)}, ${fmt(S[1][1], 2)}]`} sub="sample, divides by n−1" />
-        <Readout label="Eigenvalues λ₁, λ₂" value={`${fmt(l1, 2)}, ${fmt(l2, 2)}`} sub={`trace = ${fmt(S[0][0] + S[1][1], 2)} = λ₁ + λ₂`} />
+        <Readout label="Covariance matrix" value={`[${fmt(S[0][0], 2)}, ${fmt(S[0][1], 2)}; ${fmt(S[1][0], 2)}, ${fmt(S[1][1], 2)}]`} sub="divides by n−1" />
+        <Readout label="Eigenvalues λ₁, λ₂ (spreads)" value={`${fmt(l1, 2)}, ${fmt(l2, 2)}`} sub={`trace = ${fmt(S[0][0] + S[1][1], 2)} = λ₁ + λ₂`} />
         <Readout label="PC1 explains" value={pctStr(l1 / (l1 + l2))} color={C.blue} sub={`PC1 angle ${((Math.atan2(v1[1], v1[0]) * 180) / Math.PI + 360) % 180 < 0.05 ? "0" : (((Math.atan2(v1[1], v1[0]) * 180) / Math.PI + 360) % 180).toFixed(0)}°`} />
       </Readouts>
     </Figure>
@@ -368,8 +368,8 @@ export function ScreePlot() {
 
   return (
     <Figure
-      title="Scree plot and cumulative explained variance"
-      caption="240 samples of 8 correlated features, built from 3 hidden factors plus noise. Pick k and see what you keep."
+      title="Scree plot: how much does each component hold?"
+      caption="240 rows and 8 columns that move together, made from 3 hidden causes plus random noise. Pick k and see what you keep."
       controls={<Slider label="Components kept (k)" value={k} onChange={setK} min={1} max={D3} step={1} format={(x) => `${x}`} />}
     >
       <Plot
@@ -380,7 +380,7 @@ export function ScreePlot() {
         formatX={(t) => `PC${t}`}
         formatY={(t) => `${Math.round(t * 100)}%`}
         axes="frame"
-        ariaLabel="Bars of explained variance ratio per component and a cumulative line"
+        ariaLabel="One bar for the share of each component and a line for the running total"
       >
         {(s) => (
           <>
@@ -403,12 +403,12 @@ export function ScreePlot() {
           </>
         )}
       </Plot>
-      <Legend className="mt-2" items={[{ label: "variance ratio λᵢ / Σλ (kept in blue)", color: C.blue, shape: "box" }, { label: "cumulative explained variance", color: C.orange }]} />
+      <Legend className="mt-2" items={[{ label: "share of each, λ ÷ all λ (blue = kept)", color: C.blue, shape: "box" }, { label: "running total", color: C.orange }]} />
       <Readouts cols={4}>
-        <Readout label="Variance kept" value={pctStr(CUM3[k - 1])} color={C.orange} />
-        <Readout label="Variance discarded" value={fmt(E3.values.slice(k).reduce((a, b) => a + b, 0), 2)} sub={`of ${fmt(TOT3, 2)} total`} />
-        <Readout label="Reconstruction MSE" value={fmt(err, 2)} sub="per sample, from actual x̂" />
-        <Readout label="Smallest k for 90%" value={`${k90}`} color={C.green} sub={`of ${D3} features`} />
+        <Readout label="Spread kept" value={pctStr(CUM3[k - 1])} color={C.orange} />
+        <Readout label="Spread dropped" value={fmt(E3.values.slice(k).reduce((a, b) => a + b, 0), 2)} sub={`of ${fmt(TOT3, 2)} total`} />
+        <Readout label="Squared error" value={fmt(err, 2)} sub="from the rebuilt rows" />
+        <Readout label="Smallest k for 90%" value={`${k90}`} color={C.green} sub={`of ${D3} columns`} />
       </Readouts>
     </Figure>
   );
@@ -444,8 +444,8 @@ export function StandardizeHijack() {
 
   return (
     <Figure
-      title="Units decide who wins PC1"
-      caption="Raw PCA chases whichever column has the biggest numbers. Standardizing puts every feature on the same footing before looking for structure."
+      title="Units can decide who wins PC1"
+      caption="Without standardizing, PCA follows the column with the biggest numbers. Standardizing gives every column the same spread first."
       controls={
         <div className="flex flex-wrap items-center gap-4">
           <Segmented
@@ -459,8 +459,8 @@ export function StandardizeHijack() {
         </div>
       }
     >
-      <div className="space-y-2" role="img" aria-label="PC1 loadings per feature">
-        <div className="text-xs font-medium text-zinc-600">PC1 loadings (the entries of v₁)</div>
+      <div className="space-y-2" role="img" aria-label="Weight of each column in PC1">
+        <div className="text-xs font-medium text-zinc-600">Weight of each column in PC1 (loadings, the entries of v₁)</div>
         {FEATS.map((f, i) => {
           const w = Math.abs(v1[i]) * 50;
           const pos = v1[i] >= 0;
@@ -484,7 +484,7 @@ export function StandardizeHijack() {
         <Readout label="PC1 explains" value={pctStr(share(0))} color={C.blue} />
         <Readout label="PC2 explains" value={pctStr(share(1))} />
         <Readout label="PC3 explains" value={pctStr(share(2))} />
-        <Readout label="Income's loading on PC1" value={fmt(Math.abs(v1[0]), 3)} color={Math.abs(v1[0]) > 0.9 ? C.red : C.green} sub={Math.abs(v1[0]) > 0.9 ? "hijacked by units" : "just one voice among four"} />
+        <Readout label="Income's weight in PC1" value={fmt(Math.abs(v1[0]), 3)} color={Math.abs(v1[0]) > 0.9 ? C.red : C.green} sub={Math.abs(v1[0]) > 0.9 ? "units took over" : "one voice of four"} />
       </Readouts>
     </Figure>
   );

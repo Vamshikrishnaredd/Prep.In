@@ -320,19 +320,19 @@ export function WeatherChain() {
   const row = P[hop.cur];
   const narr =
     hop.hops === 0 && !running
-      ? "Press Play. The token's next move depends only on where it is now, using that state's row of the matrix. That's the Markov property: the past is irrelevant once you know the present."
-      : `It's ${WEATHER_NAMES[hop.cur]} now, so tomorrow follows the ${WEATHER_NAMES[hop.cur]} row: ${WEATHER_NAMES.map((nm, j) => `${nm} ${pct(row[j], 0)}`).join(", ")}. After ${hop.hops.toLocaleString(
+      ? "Press Play. The orange dot's next move depends only on where it is now. It uses that state's row of the table. Older days don't count: that is the Markov property."
+      : `It's ${WEATHER_NAMES[hop.cur]} now, so tomorrow uses the ${WEATHER_NAMES[hop.cur]} row: ${WEATHER_NAMES.map((nm, j) => `${nm} ${pct(row[j], 0)}`).join(", ")}. After ${hop.hops.toLocaleString(
           "en-US",
-        )} days the time spent in each state is ${pi ? `within ${pct(gap, 1)} (total variation) of the stationary distribution` : "settling"}.`;
+        )} days the shares are ${pi ? `${pct(gap, 1)} away from the stationary ones (half the sum of the gaps)` : "settling"}.`;
 
   return (
     <Figure
-      title="A Markov chain you can steer"
+      title="A weather chain you can change"
       caption={
         <>
-          Arrows show the transition probabilities (thicker = likelier). The token hops once per day. Edit any weight in the matrix: each row is
-          re-normalized to sum to 1 automatically. The bars compare the share of days spent in each state with the stationary distribution (black ticks),
-          which the long-run frequencies converge to.
+          Arrows show the chances of each move (thicker = likelier). The orange dot moves once a day. Change any number in the table: each row is
+          rescaled to add up to 1. The bars show the share of days in each state. The black ticks show the stationary distribution, where the shares
+          head in the long run.
         </>
       }
       controls={
@@ -362,7 +362,7 @@ export function WeatherChain() {
               onChange={setSpeed}
               size="sm"
               options={[
-                { value: "slow", label: "1 day / step" },
+                { value: "slow", label: "One by one" },
                 { value: "fast", label: "Fast" },
                 { value: "turbo", label: "Turbo" },
               ]}
@@ -396,22 +396,22 @@ export function WeatherChain() {
           R={34}
           token={running || hop.hops > 0 ? { from: hop.cur, to: hop.nxt, t: hop.t } : null}
           idle={hop.cur}
-          ariaLabel="State diagram of the weather chain with a token hopping between states"
+          ariaLabel="Three weather states joined by arrows, with a dot jumping between them"
         />
         <div>
           <div className="mb-2 text-[13px] font-semibold text-zinc-700">
             Share of days in each state <span className="font-normal text-zinc-500">({hop.hops.toLocaleString("en-US")} days)</span>
           </div>
           <FreqBars names={WEATHER_NAMES} colors={WEATHER_COLORS} freq={freq} target={pi} />
-          <div className="mt-3 text-[12px] text-zinc-500">Black tick: stationary π, solved exactly from πP = π.</div>
+          <div className="mt-3 text-[12px] text-zinc-500">Black tick: stationary π, the mix that one step leaves unchanged.</div>
         </div>
       </div>
       <Legend
         className="mt-3"
         items={[
-          { label: "Token (today's weather)", color: C.orange, shape: "dot" },
-          { label: "Transition currently being taken", color: C.orange },
-          { label: "Other transitions", color: C.muted },
+          { label: "Dot (today's weather)", color: C.orange, shape: "dot" },
+          { label: "Move happening now", color: C.orange },
+          { label: "Other moves", color: C.muted },
         ]}
       />
     </Figure>
@@ -427,7 +427,7 @@ const PRESETS: Record<Preset, { names: string[]; P: Mat; text: string }> = {
   weather: {
     names: WEATHER_NAMES,
     P: WEATHER0,
-    text: "From any start the bars slide to π within a handful of steps: the distance to π shrinks by about |λ₂| ≈ 0.46 per step.",
+    text: "From any start the bars reach π in a few steps. Each step the gap shrinks to about 0.46 of what it was (that is |λ₂|).",
   },
   sticky: {
     names: ["A", "B", "C"],
@@ -436,7 +436,7 @@ const PRESETS: Record<Preset, { names: string[]; P: Mat; text: string }> = {
       [0.025, 0.95, 0.025],
       [0, 0.05, 0.95],
     ],
-    text: "States rarely change, so |λ₂| = 0.95 and the distance to π shrinks only 5% per step. Slow mixing: the chain needs ~100 steps to forget its start.",
+    text: "States rarely change, so |λ₂| = 0.95. The gap to π shrinks only about 5% per step. The chain needs about 100 steps to forget its start.",
   },
   periodic: {
     names: ["A", "B", "C"],
@@ -445,7 +445,7 @@ const PRESETS: Record<Preset, { names: string[]; P: Mat; text: string }> = {
       [0.5, 0, 0.5],
       [0, 1, 0],
     ],
-    text: "Period 2: the chain alternates between B and {A, C} forever. An eigenvalue of −1 keeps π_t flipping, so it never converges, even though a unique π = (0.25, 0.5, 0.25) exists and long-run time averages still match it.",
+    text: "A beat of 2: the chain goes between B and {A, C} for ever. From these starts the bars keep flipping and never settle. Yet one π = (0.25, 0.5, 0.25) exists, and the share of time matches it.",
   },
   reducible: {
     names: ["A", "B", "C"],
@@ -454,7 +454,7 @@ const PRESETS: Record<Preset, { names: string[]; P: Mat; text: string }> = {
       [0.5, 0.5, 0],
       [0, 0, 1],
     ],
-    text: "Reducible: {A, B} and {C} never talk to each other. The limit depends on where you start and the stationary distribution is not unique (eigenvalue 1 appears twice).",
+    text: "Reducible: {A, B} and {C} never reach each other. Where you end depends on where you start. There are many stationary mixes (eigenvalue 1 appears twice).",
   },
 };
 const SERIES3 = [C.blue, C.orange, C.aqua];
@@ -478,11 +478,11 @@ export function DistributionEvolution() {
 
   return (
     <Figure
-      title="Watch the distribution flow to the stationary π"
+      title="Watch the chances move toward π"
       caption={
         <>
-          Instead of one token, track the whole probability distribution: π<sub>t+1</sub> = π<sub>t</sub>P. Press Play and see where the probability mass
-          goes. Then try the chains that break the convergence theorem: one that sticks, one that is periodic, one that is reducible.
+          Don&apos;t follow one dot. Follow the chance of every state: π<sub>t+1</sub> = π<sub>t</sub>P. Press Play and watch. Then try the other
+          chains: one is very slow, one flips back and forth, one is split into two groups.
         </>
       }
       controls={
@@ -504,7 +504,7 @@ export function DistributionEvolution() {
               ]}
             />
             <Segmented
-              label="Start with all probability in"
+              label="Where you start"
               value={startAt}
               onChange={(v) => {
                 setStartAt(v);
@@ -519,9 +519,9 @@ export function DistributionEvolution() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Step t" value={st.i} />
-            <Readout label="Distance to π (TV)" value={pi ? fmt(gap, 4) : "π not unique"} color={C.ink} />
-            <Readout label="Exact π" value={pi ? pi.map((v) => fmt(v, 3)).join(" · ") : "not unique"} />
+            <Readout label="Step number t" value={st.i} />
+            <Readout label="Gap to π" value={pi ? fmt(gap, 4) : "π not unique"} color={C.ink} />
+            <Readout label="Stationary π" value={pi ? pi.map((v) => fmt(v, 3)).join(" · ") : "not unique"} />
             <Readout label="Other eigenvalues" value={eig.text} sub={`|λ₂| = ${fmt(eig.mod, 3)}`} />
           </Readouts>
           <StepControls stepper={st} label={`t = ${st.i} of ${T_MAX}`} />
@@ -542,7 +542,7 @@ export function DistributionEvolution() {
             </div>
           ))}
         </div>
-        <Plot x={[0, T_MAX]} y={[0, 1]} height={260} xLabel="step t" yLabel="P(state at t)" ariaLabel="Probability of each state over time">
+        <Plot x={[0, T_MAX]} y={[0, 1]} height={260} xLabel="step t" yLabel="chance of state" ariaLabel="Chance of each state over time">
           {(s) => (
             <>
               {pi && pi.map((v, k) => <HLine key={`h${k}`} s={s} y={v} color={SERIES3[k]} dash="5 4" opacity={0.8} />)}
@@ -635,28 +635,28 @@ export function PageRankLab() {
 
   const narr =
     sel >= 0
-      ? `Page ${PAGES[sel]} selected. Click another page to add or remove a link ${PAGES[sel]} → that page (click ${PAGES[sel]} again to cancel).`
+      ? `Page ${PAGES[sel]} picked. Click another page to add or remove a link from ${PAGES[sel]} to it. Click ${PAGES[sel]} again to cancel.`
       : k === 0
-        ? `Every page starts with rank 1/${n}. Each power-iteration step sends each page's rank along its out-links (share d = ${fmt(d, 2)}) and spreads the rest evenly (the teleport). Press Iterate.`
-        : `After ${k} step${k === 1 ? "" : "s"} the ranks are within ${fmt(err, 4)} (total variation) of the exact stationary distribution. Top page: ${PAGES[order[0][1]]} with ${pct(order[0][0], 1)}.${
-            dangling.length ? ` Page ${dangling.map((i) => PAGES[i]).join(", ")} has no out-links, so its surfer jumps to a random page.` : ""
+        ? `Every page starts with rank 1/${n}. In each step a page shares a part d = ${fmt(d, 2)} of its rank among its links. The rest is spread over all pages (the random jump). Press Iterate once.`
+        : `After ${k} step${k === 1 ? "" : "s"} the gap to the exact ranks is ${fmt(err, 4)}. Top page: ${PAGES[order[0][1]]} with ${pct(order[0][0], 1)}.${
+            dangling.length ? ` Page ${dangling.map((i) => PAGES[i]).join(", ")} has no links out, so a surfer there jumps to a random page.` : ""
           }`;
 
   return (
     <Figure
-      title="PageRank: the stationary distribution of a random surfer"
+      title="PageRank: where a random surfer spends time"
       caption={
         <>
-          A surfer clicks a random out-link with probability d and teleports to a random page otherwise. PageRank is the long-run share of time spent on
-          each page: the stationary distribution of that chain. Node size shows the current iterate. <strong>Click a page, then another</strong> to add or
-          remove a link and see how ranks shift.
+          With chance d the surfer clicks a random link on the page. Otherwise they jump to a random page. PageRank is the long-run share of time on
+          each page (the stationary distribution). A bigger circle means a higher rank so far. <strong>Click a page, then another</strong> to add or
+          remove a link.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="Damping d (probability of following a link)"
+              label="Damping d (chance of following a link)"
               value={d}
               min={0.5}
               max={0.99}
@@ -683,13 +683,13 @@ export function PageRankLab() {
               </Button>
               <Button onClick={stepOnce}>Iterate once</Button>
               <Button variant="primary" onClick={() => setPlaying(!playing)}>
-                {playing ? "Pause" : "Iterate to convergence"}
+                {playing ? "Pause" : "Run until settled"}
               </Button>
             </div>
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Iterations" value={k} />
-            <Readout label="Distance to exact" value={fmt(err, 4)} sub="shrinks about ×d per step" />
+            <Readout label="Steps done" value={k} />
+            <Readout label="Gap to exact" value={fmt(err, 4)} sub="×d or less each step" />
             <Readout label="Ranking" value={order.map((o) => PAGES[o[1]]).join(" > ")} />
           </Readouts>
         </div>
@@ -709,12 +709,12 @@ export function PageRankLab() {
           selected={sel}
           onNode={clickNode}
           sizes={sizes}
-          ariaLabel="A small web of five pages with links; node size shows PageRank"
+          ariaLabel="Five web pages joined by links; a bigger circle means a higher rank"
         />
         <div>
-          <div className="mb-2 text-[13px] font-semibold text-zinc-700">Current iterate vs exact PageRank</div>
+          <div className="mb-2 text-[13px] font-semibold text-zinc-700">Ranks now and exact PageRank</div>
           <FreqBars names={PAGES.map((p) => `Page ${p}`)} colors={PAGES.map(() => C.blue)} freq={iter} target={exact} />
-          <div className="mt-3 text-[12px] text-zinc-500">Black tick: exact solution of r = r·G with G = dM + (1 − d)/N.</div>
+          <div className="mt-3 text-[12px] text-zinc-500">Black tick: the exact answer of r = r·G, where G = dM + (1 − d)/N.</div>
         </div>
       </div>
     </Figure>
@@ -790,22 +790,22 @@ export function GamblersRuin() {
   const tMax = Math.max(...ex.t);
   const done = !game.running && (pos === 0 || pos === N);
   const narr = game.running
-    ? `Bet ${game.path.length - 1}: you have $${pos}. Each bet moves you up with probability ${fmt(p, 2)} or down with ${fmt(1 - p, 2)}, regardless of history.`
+    ? `Bet ${game.path.length - 1}: you have $${pos}. Each bet moves you up with chance ${fmt(p, 2)} or down with chance ${fmt(1 - p, 2)}. Earlier bets don't count.`
     : done
       ? pos === N
         ? `Reached $${N} after ${game.path.length - 1} bets. The exact chance from $${s0} was ${pct(ex.h[s0], 1)}.`
         : `Broke after ${game.path.length - 1} bets. The exact chance of reaching $${N} from $${s0} was ${pct(ex.h[s0], 1)}.`
       : p === 0.5
-        ? `A fair game: P(reach $${N}) = i/N = ${s0}/${N} and the expected number of bets is i(N − i) = ${s0 * (N - s0)}. Play a game or simulate a thousand.`
-        : `With p = ${fmt(p, 2)} the walk drifts ${p < 0.5 ? "down" : "up"}. Solving the absorbing-chain equations gives P(reach $${N}) = ${pct(ex.h[s0], 1)} and E[bets] = ${fmt(ex.t[s0], 1)} from $${s0}.`;
+        ? `A fair game: the chance of reaching $${N} is i/N = ${s0}/${N}. The average number of bets is i(N − i) = ${s0 * (N - s0)}. Play a game or simulate a thousand.`
+        : `With p = ${fmt(p, 2)} your money tends to go ${p < 0.5 ? "down" : "up"}. From $${s0}, the chance of reaching $${N} is ${pct(ex.h[s0], 1)}. The average number of bets is ${fmt(ex.t[s0], 1)}.`;
 
   return (
     <Figure
-      title="Absorbing chain: the gambler's ruin"
+      title="The gambler's ruin: play until a trap"
       caption={
         <>
-          You bet $1 at a time until you reach ${N} or go broke. States $0 and ${N} are <strong>absorbing</strong>: once in, you never leave. The chart
-          below the walk shows the exact answer from <em>every</em> starting state, from solving one linear system; compare it with simulation.
+          You bet $1 at a time until you reach ${N} or go broke. States $0 and ${N} are <strong>absorbing</strong>: once in, you never leave. One chart
+          shows the exact answer from <em>every</em> starting amount. Compare it with simulated games.
         </>
       }
       controls={
@@ -824,7 +824,7 @@ export function GamblersRuin() {
               format={(v) => `$${v}`}
             />
             <Slider
-              label="P(win a bet) p"
+              label="Chance to win a bet, p"
               value={p}
               min={0.3}
               max={0.7}
@@ -849,10 +849,10 @@ export function GamblersRuin() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="P(reach N), exact" value={pct(ex.h[s0], 1)} color={C.green} />
-            <Readout label="E[bets], exact" value={fmt(ex.t[s0], 1)} color={C.blue} />
+            <Readout label="Chance to reach N" value={pct(ex.h[s0], 1)} color={C.green} />
+            <Readout label="Average bets" value={fmt(ex.t[s0], 1)} color={C.blue} />
             <Readout label="Simulated win rate" value={sim.games ? pct(sim.wins / sim.games, 1) : "—"} sub={`${sim.games.toLocaleString("en-US")} games`} />
-            <Readout label="Simulated mean bets" value={sim.games ? fmt(sim.steps / sim.games, 1) : "—"} />
+            <Readout label="Simulated average bets" value={sim.games ? fmt(sim.steps / sim.games, 1) : "—"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => setGame({ path: [s0], running: true })} disabled={game.running}>
@@ -868,7 +868,7 @@ export function GamblersRuin() {
       }
     >
       <Narration>{narr}</Narration>
-      <svg viewBox={`0 0 ${W} 70`} className="mt-3 block h-auto w-full" role="img" aria-label="States from broke to the target with the gambler's current position">
+      <svg viewBox={`0 0 ${W} 70`} className="mt-3 block h-auto w-full" role="img" aria-label="Amounts from zero to the target, with a dot at your money now">
         <line x1={sx(0)} x2={sx(N)} y1={35} y2={35} stroke={C.grid} strokeWidth={3} />
         {Array.from({ length: N + 1 }, (_, i) => {
           const absorbing = i === 0 || i === N;
@@ -898,14 +898,14 @@ export function GamblersRuin() {
         </div>
         <div>
           <div className="mb-1 flex items-center justify-between gap-2 text-[13px] font-semibold text-zinc-700">
-            <span>Exact, from every start</span>
+            <span>Exact, for each start</span>
             <Segmented
               value={view}
               onChange={setView}
               size="sm"
               options={[
-                { value: "t", label: "E[bets]" },
-                { value: "h", label: "P(reach N)" },
+                { value: "t", label: "Bets" },
+                { value: "h", label: "Chance" },
               ]}
             />
           </div>
@@ -915,8 +915,8 @@ export function GamblersRuin() {
             width={420}
             height={230}
             xLabel="starting money ($)"
-            yLabel={view === "h" ? "P(reach N)" : "expected bets"}
-            ariaLabel="Exact absorption probability or expected duration for each starting state"
+            yLabel={view === "h" ? "chance to reach N" : "average bets"}
+            ariaLabel="Exact chance of winning, or average number of bets, for each starting amount"
           >
             {(s) => (
               <Bars

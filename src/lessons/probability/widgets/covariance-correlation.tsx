@@ -83,33 +83,33 @@ export function QuadrantCovariance() {
 
   const verdict =
     Math.abs(r) < 0.15
-      ? "Blue and red contributions nearly cancel: covariance ≈ 0, no linear trend."
+      ? "Blue and red areas nearly cancel. Covariance is close to 0: no straight-line trend."
       : r > 0
-        ? `Blue (same-side) products outweigh red ones, so covariance is positive: when x is above its mean, y tends to be too. r = ${fmt(r, 2)}.`
-        : `Red (opposite-side) products win, so covariance is negative: above-average x goes with below-average y. r = ${fmt(r, 2)}.`;
+        ? `Blue wins, so covariance is positive. When x is above its average, y tends to be too. r = ${fmt(r, 2)}.`
+        : `Red wins, so covariance is negative. When x is above its average, y tends to be below. r = ${fmt(r, 2)}.`;
 
   return (
     <Figure
       title="What covariance adds up"
       caption={
         <>
-          The crosshair sits at the mean point (x̄, ȳ). Each rectangle spans from it to a data point, so its signed area is (xᵢ − x̄)(yᵢ − ȳ).{" "}
-          <strong>Blue</strong> rectangles (top-right, bottom-left) add to the covariance, <strong>red</strong> ones (top-left, bottom-right) subtract. Drag
-          points, or click empty space to add one, and watch the tug of war.
+          The dashed lines cross at the two averages (x̄, ȳ). Each rectangle goes from there to one point. Its area is the product of the two gaps.{" "}
+          <strong>Blue</strong> ones (top right, bottom left) add to the covariance. <strong>Red</strong> ones (top left, bottom right) take away. Drag a
+          point, or click empty space to add one.
         </>
       }
       controls={
         <div className="space-y-4">
           <Readouts cols={4}>
-            <Readout label="Cov(x, y)" value={fmt(cov, 3)} sub="Σ products / (n − 1)" />
+            <Readout label="Cov(x, y)" value={fmt(cov, 3)} sub="total ÷ (n − 1)" />
             <Readout label="Correlation r" value={showR(r, 3)} color={C.ink} />
-            <Readout label="Σ blue products" value={fmt(pos, 2)} color={diverging(0.9)} />
-            <Readout label="Σ red products" value={fmt(-neg, 2)} color={diverging(-0.9)} />
+            <Readout label="Blue total" value={fmt(pos, 2)} color={diverging(0.9)} />
+            <Readout label="Red total" value={fmt(-neg, 2)} color={diverging(-0.9)} />
           </Readouts>
           <div>
             <div className="flex justify-between text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <span>positive pull</span>
-              <span>negative pull</span>
+              <span>plus side</span>
+              <span>minus side</span>
             </div>
             <div className="mt-1 flex h-3 overflow-hidden rounded-full bg-zinc-200">
               <div className="h-full transition-[width] duration-200" style={{ width: `${share * 100}%`, background: diverging(0.85) }} />
@@ -121,7 +121,7 @@ export function QuadrantCovariance() {
               Add a top-left point
             </Button>
             <Button size="sm" onClick={() => setPts(pts.map(([x, y]) => [x, 10 - y] as Pt))}>
-              Flip the trend
+              Turn it upside down
             </Button>
             <Button size="sm" onClick={() => setPts(makeCloud(newSeed(), 0))}>
               Unrelated cloud
@@ -136,7 +136,7 @@ export function QuadrantCovariance() {
     >
       <Narration>{verdict}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 10]} y={[0, 10]} equal height={400} xLabel="x" yLabel="y" ariaLabel="Scatter plot with signed rectangles from the mean point to each data point">
+        <Plot x={[0, 10]} y={[0, 10]} equal height={400} xLabel="x" yLabel="y" ariaLabel="Dots with blue and red rectangles from the point of averages to each dot">
           {(s) => (
             <>
               <rect x={s.left} y={s.top} width={s.right - s.left} height={s.bottom - s.top} fill="transparent" style={{ cursor: "crosshair" }} onClick={(e) => addAt(e, s)} />
@@ -172,9 +172,9 @@ export function QuadrantCovariance() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Positive contribution", color: diverging(0.8), shape: "box" },
-          { label: "Negative contribution", color: diverging(-0.8), shape: "box" },
-          { label: "Mean point (x̄, ȳ)", color: C.yellow, shape: "dot" },
+          { label: "Adds (plus)", color: diverging(0.8), shape: "box" },
+          { label: "Takes away (minus)", color: diverging(-0.8), shape: "box" },
+          { label: "Point of averages (x̄, ȳ)", color: C.yellow, shape: "dot" },
         ]}
       />
     </Figure>
@@ -240,16 +240,16 @@ export function CorrelationExplorer() {
   const narr =
     mode === "explore"
       ? Math.abs(rho) > 0.97
-        ? "Near ±1 the points collapse onto a line: one variable is (almost) an exact linear function of the other."
+        ? "Near +1 or −1 the points almost form one straight line. Knowing x nearly tells you y."
         : Math.abs(rho) < 0.1
-          ? "A round, patternless cloud. Knowing x tells you nothing (linear) about y."
-          : `r = ${fmt(rho, 2)}. Notice how ${Math.abs(rho) < 0.5 ? "weak" : "strong"}-looking ${fmt(Math.abs(rho), 1)} is: correlations below about 0.5 look like blobs. ${
+          ? "A round cloud with no pattern. A straight line in x does not help you guess y."
+          : `r = ${fmt(rho, 2)}. See how ${Math.abs(rho) < 0.5 ? "weak" : "strong"} ${fmt(Math.abs(rho), 1)} looks. Below about 0.5 the cloud looks like a blob. ${
               both
-                ? "The two regression lines differ: predicting y from x (blue) is flatter than the 45° SD line, and so is predicting x from y. That is regression to the mean."
+                ? "Blue predicts y from x, and is flatter than the 45° line. Orange predicts x from y, and leans the other way from it. That is regression to the mean."
                 : ""
             }`
       : !revealed
-        ? "Move the slider to your guess for this cloud's correlation, then press Check."
+        ? "Set the slider to your guess for this cloud, then press Check."
         : `${verdictFor(Math.abs(guess - hidden))} You said ${fmt(guess, 2)}; the cloud's r is ${fmt(hidden, 2)} (off by ${fmt(Math.abs(guess - hidden), 2)}).`;
 
   return (
@@ -257,9 +257,8 @@ export function CorrelationExplorer() {
       title="Correlation: slide it, then guess it"
       caption={
         <>
-          150 points from a bivariate normal with both standard deviations equal to 1. In <strong>Explore</strong>, drag ρ and watch the cloud stretch along
-          a diagonal. In <strong>Guess r</strong>, you see a fresh cloud and must estimate its correlation by eye; most people overestimate weak ones and
-          underestimate strong ones.
+          150 points from a bell-shaped cloud; x and y both have SD 1. In <strong>Explore</strong>, move ρ and watch the cloud stretch along a slanted
+          line. In <strong>Guess r</strong>, you get a new cloud and judge its correlation by eye.
         </>
       }
       controls={
@@ -285,7 +284,7 @@ export function CorrelationExplorer() {
           </ControlGrid>
           {mode === "explore" ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Toggle label="Show both regression lines and the SD line" checked={both} onChange={setBoth} />
+              <Toggle label="Show both regression lines and the 45° line" checked={both} onChange={setBoth} />
               <div className="flex-1" />
               <Button size="sm" variant="ghost" onClick={() => setSeed(newSeed())}>
                 New sample
@@ -314,7 +313,7 @@ export function CorrelationExplorer() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3">
-        <Plot x={[-3.6, 3.6]} y={[-3.6, 3.6]} equal height={380} xLabel="x (standardized)" yLabel="y (standardized)" ariaLabel="Scatter of a bivariate normal sample">
+        <Plot x={[-3.6, 3.6]} y={[-3.6, 3.6]} equal height={380} xLabel="x (in SDs)" yLabel="y (in SDs)" ariaLabel="Dots from a bell-shaped cloud">
           {(s) => (
             <>
               {pts.map(([x, y], i) => (
@@ -336,11 +335,11 @@ export function CorrelationExplorer() {
         <Legend
           className="mt-2"
           items={[
-            { label: "Regression of y on x (slope r)", color: C.blue },
+            { label: "Best line for y from x (slope r)", color: C.blue },
             ...(both
               ? [
-                  { label: "Regression of x on y", color: C.orange, dash: true },
-                  { label: "SD line (slope ±1)", color: C.faint, dash: true },
+                  { label: "Best line for x from y", color: C.orange, dash: true },
+                  { label: "45° line (slope ±1)", color: C.faint, dash: true },
                 ]
               : []),
           ]}
@@ -368,12 +367,12 @@ const DATA: Record<Quartet, Pt[]> = {
 };
 
 const SET_TEXT: Record<Quartet, string> = {
-  I: "A noisy linear relationship: exactly the situation r = 0.816 and a straight line are meant to summarize.",
-  II: "A smooth curve. The relationship is perfect but not linear, so the line misses systematically and r understates how tightly y depends on x.",
-  III: "A perfect line plus one outlier, which drags r down from 1 to 0.816 and tilts the fit. Click the outlier to drop it.",
-  IV: "Ten points share the same x, so there's no information about a trend at all. One high-leverage point manufactures r = 0.817. Click it to drop it.",
-  parabola: "y is an exact function of x, yet r = 0: the rising and falling halves cancel. Correlation measures linear association only.",
-  circle: "Points on a circle: knowing x pins y down to two values, so x and y are strongly dependent. Still r = 0.",
+  I: "A roughly straight cloud. Here r = 0.816 and a straight line describe it well.",
+  II: "A smooth curve. The link is very tight but not straight. So the line misses in a pattern, and r makes the link look weaker.",
+  III: "A straight line of points plus one outlier. It pulls r down from 1 to 0.816 and tilts the line. Click the outlier to drop it.",
+  IV: "Ten points share one x, so they show no trend. One far-off point alone creates r = 0.817. Click it to drop it.",
+  parabola: "y is decided exactly by x, yet r = 0. The rising half and the falling half cancel. Correlation only sees straight-line links.",
+  circle: "Points on a circle: x leaves at most two choices for y, so they are strongly linked. Still r = 0.",
 };
 
 export function AnscombeLab() {
@@ -403,12 +402,11 @@ export function AnscombeLab() {
 
   return (
     <Figure
-      title="Same correlation, different stories"
+      title="Same correlation, different pictures"
       caption={
         <>
-          Anscombe&apos;s quartet (1973): four datasets with the same means, variances, correlation (0.816) and regression line (y = 3.00 + 0.500x), but
-          completely different pictures. The last two sets have r = 0 despite perfect dependence. <strong>Click a point</strong> to drop it from the
-          calculations. Always plot your data.
+          Anscombe&apos;s four sets (1973) have almost the same averages, variances, correlation (0.816) and best line (y = 3.00 + 0.500x). Their pictures
+          differ a lot. The two extra shapes have r = 0, yet x and y are clearly linked. <strong>Click a point</strong> to leave it out of the numbers.
         </>
       }
       controls={
@@ -434,7 +432,7 @@ export function AnscombeLab() {
             <Readout label="x̄ · ȳ" value={`${fmt(mean(xs), 2)} · ${fmt(mean(ys), 2)}`} />
             <Readout label="s²ₓ · s²ᵧ" value={`${fmt(vx, 2)} · ${fmt(variance(ys, 1), 2)}`} />
             <Readout label="Pearson r" value={showR(r, 3)} color={C.blue} />
-            <Readout label="Spearman ρ" value={showR(rs, 3)} color={C.orange} sub="rank correlation" />
+            <Readout label="Spearman ρ" value={showR(rs, 3)} color={C.orange} sub="uses ranks" />
             <Readout label="Fitted line" value={fitOk ? `${fmt(fit.intercept, 2)} + ${fmt(fit.slope, 3)}x` : "undefined"} />
           </Readouts>
         </div>
@@ -445,7 +443,7 @@ export function AnscombeLab() {
         {dropped.length > 0 && ` With ${dropped.length} point${dropped.length > 1 ? "s" : ""} dropped: r = ${showR(r, 3)}${Number.isFinite(r) ? "" : " (x no longer varies)"}.`}
       </Narration>
       <div className="mt-3">
-        <Plot x={[2, 20]} y={[2, 14]} height={360} xLabel="x" yLabel="y" ariaLabel="Scatter plot of the selected dataset with its regression line">
+        <Plot x={[2, 20]} y={[2, 14]} height={360} xLabel="x" yLabel="y" ariaLabel="Dots of the chosen dataset with its best straight line">
           {(s) => (
             <>
               {fitOk && <FnPath s={s} f={(x) => fit.intercept + fit.slope * x} color={C.blue} width={2.25} />}
@@ -477,7 +475,7 @@ export function AnscombeLab() {
         className="mt-2"
         items={[
           { label: "Data (click to drop)", color: C.ink, shape: "dot" },
-          { label: "Least-squares line", color: C.blue },
+          { label: "Best straight line", color: C.blue },
         ]}
       />
     </Figure>
@@ -535,20 +533,19 @@ export function CovarianceEllipse() {
     cov < 0 ? " (Cov is negative)" : ""
   } → ${fmt(varTheory, 2)}. ${
     sign * cov > 0.05
-      ? `The cloud is stretched along the ${opName} direction, so the two variables reinforce each other and ${opName} varies more than with independence.`
+      ? `The cloud stretches along the ${opName} line. The two swing the same way there, so ${opName} varies more than if they were independent.`
       : sign * cov < -0.05
-        ? `The cloud runs across the ${opName} direction, so deviations cancel: ${opName} varies less than either variable would add up to independently. That is hedging and diversification.`
-        : "With no covariance, variances simply add."
+        ? `The cloud runs across the ${opName} line, so the swings partly cancel. ${opName} varies less than if they were independent. This is why mixing investments lowers risk.`
+        : "With covariance near 0, the two variances add."
   }`;
 
   return (
     <Figure
-      title="The covariance matrix as an ellipse, and the variance of a sum"
+      title="The covariance table as an oval, and the variance of a sum"
       caption={
         <>
-          Left: 300 draws with the covariance matrix Σ shown below, its 1σ and 2σ ellipses, and the principal axes (eigenvectors of Σ scaled by √eigenvalue:
-          the directions PCA would find). Right: the distribution of {opName}, whose variance is exactly the formula on the right, for the population and
-          (with the same n − 1 convention) for the sample too.
+          Left: 300 random points made from the table Σ shown below, with two ovals (1σ and 2σ) and two arrows for the oval&apos;s main directions, as
+          PCA finds them. Right: how often each value of {opName} turns up. Its variance matches the formula, both in theory and in this sample.
         </>
       }
       controls={
@@ -582,14 +579,14 @@ export function CovarianceEllipse() {
             <Readout label="s²ᵧ" value={fmt(svy, 2)} sub={`theory ${fmt(sy * sy, 2)}`} />
             <Readout label={sign > 0 ? "+2·Cov" : "−2·Cov"} value={signed(2 * sign * scov, 2)} sub={`theory ${signed(2 * sign * cov, 2)}`} />
             <Readout label={`Sum of the three`} value={fmt(svx + svy + 2 * sign * scov, 3)} color={C.orange} />
-            <Readout label={`Sample Var(${opName})`} value={fmt(svs, 3)} color={C.orange} sub="identical, always" />
+            <Readout label={`Sample Var(${opName})`} value={fmt(svs, 3)} color={C.orange} sub="always equal" />
           </Readouts>
         </div>
       }
     >
       <Narration>{narr}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[-6, 6]} y={[-6, 6]} equal width={420} height={380} axes="origin" xTicks={[-4, -2, 2, 4]} yTicks={[-4, -2, 2, 4]} xLabel="X" yLabel="Y" ariaLabel="Scatter with covariance ellipses and principal axes">
+        <Plot x={[-6, 6]} y={[-6, 6]} equal width={420} height={380} axes="origin" xTicks={[-4, -2, 2, 4]} yTicks={[-4, -2, 2, 4]} xLabel="X" yLabel="Y" ariaLabel="Dots with two ovals and two arrows for the main directions">
           {(s) => (
             <>
               <FnPath s={s} f={(x) => sign * x} color={C.orange} width={1.5} dash="6 5" />
@@ -618,10 +615,10 @@ export function CovarianceEllipse() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Draws (X, Y)", color: C.blue, shape: "dot" },
-          { label: "1σ ellipse (solid) and 2σ ellipse (dashed)", color: C.ink },
-          { label: "Principal axes", color: C.aqua },
-          { label: `${opName} direction and its distribution`, color: C.orange, dash: true },
+          { label: "Random points (X, Y)", color: C.blue, shape: "dot" },
+          { label: "1σ oval (solid) and 2σ oval (dashed)", color: C.ink },
+          { label: "Main directions", color: C.aqua },
+          { label: `${opName} line and its values`, color: C.orange, dash: true },
         ]}
       />
     </Figure>

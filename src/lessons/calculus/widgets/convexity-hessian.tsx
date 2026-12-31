@@ -147,8 +147,8 @@ export function ChordTest() {
 
   return (
     <Figure
-      title={"Chord test: does the chord stay above the curve?"}
-      caption="Drag the two dots along the curve. Convex means the chord between ANY two points never dips below the graph. Red shading marks where the curve pokes above the chord."
+      title={"String test: does the chord stay above the curve?"}
+      caption="Drag the two dots along the curve. The chord is the straight string between them. Convex means NO string ever dips below the curve. Red shading shows where the curve pokes above it."
       controls={
         <Segmented
           label={"Function"}
@@ -159,7 +159,7 @@ export function ChordTest() {
         />
       }
     >
-      <Plot x={xr} y={base.yr} ariaLabel="Curve with a chord between two draggable points" axes="origin" grid>
+      <Plot x={xr} y={base.yr} ariaLabel="Curve with a string (chord) between two points you can drag" axes="origin" grid>
         {(s) => {
           const xa = xr[0];
           const xb = xr[1];
@@ -208,10 +208,10 @@ export function ChordTest() {
         }}
       </Plot>
       <Readouts cols={4}>
-        <Readout label={"Chord vs curve"} value={violated ? "curve pokes above" : "chord on top"} color={violated ? C.red : C.green} sub={violated ? "not convex on [p, q]" : "consistent with convex"} />
-        <Readout label="Worst violation" value={fmt(info.maxViol, 3)} sub="max of f − chord" />
-        <Readout label={"f″ at midpoint"} value={id === "abs" && Math.abs(mid) < 1e-9 ? "kink" : fmt(d2(mid), 3)} />
-        <Readout label={"min f″ on [p, q]"} value={id === "abs" ? "0 (kink at 0)" : fmt(info.minD2, 3)} color={info.minD2 >= -1e-9 ? C.green : C.red} sub={info.minD2 >= -1e-9 ? "≥ 0 throughout" : "dips below 0"} />
+        <Readout label={"String vs curve"} value={violated ? "curve pokes above" : "string on top"} color={violated ? C.red : C.green} sub={violated ? "not convex on [p, q]" : "this string passes"} />
+        <Readout label="Biggest poke" value={fmt(info.maxViol, 3)} sub="curve minus string" />
+        <Readout label={"f″ in the middle"} value={id === "abs" && Math.abs(mid) < 1e-9 ? "corner" : fmt(d2(mid), 3)} />
+        <Readout label={"lowest f″ on [p, q]"} value={id === "abs" ? "0 (corner at 0)" : fmt(info.minD2, 3)} color={info.minD2 >= -1e-9 ? C.green : C.red} sub={info.minD2 >= -1e-9 ? "never below 0" : "goes below 0"} />
       </Readouts>
     </Figure>
   );
@@ -227,11 +227,11 @@ function classifyEig(l1: number, l2: number): Verdict {
   const tol = 0.08;
   const z1 = Math.abs(l1) < tol;
   const z2 = Math.abs(l2) < tol;
-  if (z1 && z2) return { name: "Flat plane", color: C.muted, note: "H ≈ 0: no curvature at all" };
-  if (z2) return l1 > 0 ? { name: "Flat valley", color: C.aqua, note: "convex, but a whole line of minima" } : { name: "Flat ridge", color: C.magenta, note: "concave, a whole line of maxima" };
-  if (l1 > 0 && l2 > 0) return { name: "Bowl", color: C.blue, note: "H positive definite: unique minimum" };
-  if (l1 < 0 && l2 < 0) return { name: "Dome", color: C.magenta, note: "H negative definite: unique maximum" };
-  return { name: "Saddle", color: C.orange, note: "eigenvalues of opposite sign: up one way, down another" };
+  if (z1 && z2) return { name: "Flat plane", color: C.muted, note: "H ≈ 0: no bending at all" };
+  if (z2) return l1 > 0 ? { name: "Flat valley", color: C.aqua, note: "convex, with a whole line of lowest points" } : { name: "Flat ridge", color: C.magenta, note: "a whole line of highest points" };
+  if (l1 > 0 && l2 > 0) return { name: "Bowl", color: C.blue, note: "both λ positive: one lowest point" };
+  if (l1 < 0 && l2 < 0) return { name: "Dome", color: C.magenta, note: "both λ negative: one highest point" };
+  return { name: "Saddle", color: C.orange, note: "opposite signs: up one way, down another" };
 }
 
 function Wireframe({ a, b, c, az }: { a: number; b: number; c: number; az: number }) {
@@ -269,7 +269,7 @@ function Wireframe({ a, b, c, az }: { a: number; b: number; c: number; az: numbe
     return out;
   }, [a, b, c, az]);
   return (
-    <svg viewBox="0 0 300 250" className="w-full rounded-lg border border-zinc-200 bg-white" role="img" aria-label={"Pseudo-3D wireframe of the quadratic surface"}>
+    <svg viewBox="0 0 300 250" className="w-full rounded-lg border border-zinc-200 bg-white" role="img" aria-label={"3D-style net drawing of the surface"}>
       {lines.map((l, i) => (
         <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.col} strokeWidth={1.2} />
       ))}
@@ -305,7 +305,7 @@ export function QuadraticExplorer() {
   return (
     <Figure
       title="Hessian explorer: f(x, y) = ½ (a x² + 2b xy + c y²)"
-      caption="The Hessian is H = [[a, b], [b, c]]. Its eigenvalues are the curvatures along the principal axes (dashed lines): blue = curves up, orange = curves down."
+      caption="The Hessian is H = [[a, b], [b, c]]. Its eigenvalues λ (“lambda”) say how the surface bends along the dashed lines: blue = bends up, orange = bends down."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -328,13 +328,13 @@ export function QuadraticExplorer() {
             <Slider label="a  (H₁₁)" value={a} onChange={setA} min={-3} max={3} step={0.1} format={(v) => fmt(v, 1)} />
             <Slider label="b  (H₁₂)" value={b} onChange={setB} min={-3} max={3} step={0.1} format={(v) => fmt(v, 1)} />
             <Slider label="c  (H₂₂)" value={c} onChange={setC} min={-3} max={3} step={0.1} format={(v) => fmt(v, 1)} />
-            <Slider label="3D view angle" value={az} onChange={setAz} min={-90} max={90} step={1} format={(v) => `${Math.round(v)}°`} />
+            <Slider label="Turn the 3D view" value={az} onChange={setAz} min={-90} max={90} step={1} format={(v) => `${Math.round(v)}°`} />
           </ControlGrid>
         </div>
       }
     >
       <div className="grid gap-3 md:grid-cols-2">
-        <Plot x={[-2, 2]} y={[-2, 2]} equal axes="origin" ariaLabel="Contour plot of the quadratic with eigenvector directions" width={400} height={400}>
+        <Plot x={[-2, 2]} y={[-2, 2]} equal axes="origin" ariaLabel="Height rings of the surface with its two main directions" width={400} height={400}>
           {(s) => (
             <g>
               <Contours s={s} data={data} color={(lv) => (Math.abs(lv) < 1e-9 ? C.muted : diverging(clamp(lv / 3, -1, 1)))} />
@@ -359,8 +359,8 @@ export function QuadraticExplorer() {
       <Readouts cols={4}>
         <Readout label="Shape" value={verdict.name} color={verdict.color} sub={verdict.note} />
         <Readout label={"λ₁, λ₂"} value={`${fmt(l1, 2)}, ${fmt(l2, 2)}`} sub={`det H = ${fmt(det, 2)}, tr H = ${fmt(a + c, 2)}`} />
-        <Readout label="Convex?" value={l2 >= -1e-9 ? "yes" : "no"} color={l2 >= -1e-9 ? C.green : C.red} sub={"convex ⇔ smallest λ ≥ 0"} />
-        <Readout label={"Condition number"} value={kappa === null ? "n/a" : fmt(kappa, 1)} sub={kappa === null ? "needs both λ of one sign" : "|λ|max / |λ|min"} />
+        <Readout label="Convex?" value={l2 >= -1e-9 ? "yes" : "no"} color={l2 >= -1e-9 ? C.green : C.red} sub={"yes if no λ is below 0"} />
+        <Readout label={"Condition number"} value={kappa === null ? "n/a" : fmt(kappa, 1)} sub={kappa === null ? "needs both λ of one sign" : "bigger |λ| ÷ smaller |λ|"} />
       </Readouts>
     </Figure>
   );
@@ -485,26 +485,26 @@ export function CriticalPointClassifier() {
   const z1 = Math.abs(l1) < 1e-9;
   const z2 = Math.abs(l2) < 1e-9;
   let verdict: Verdict;
-  if (!isCrit) verdict = { name: "Not critical", color: C.muted, note: "∇f ≠ 0: you can still go downhill" };
-  else if (z1 && z2) verdict = { name: "Test is silent", color: C.violet, note: "H = 0: look at higher-order terms (here: still a min)" };
-  else if (z2 || z1) verdict = { name: "Inconclusive", color: C.violet, note: "a zero eigenvalue: test cannot decide" };
-  else if (l1 > 0 && l2 > 0) verdict = { name: "Local minimum", color: C.blue, note: "H positive definite" };
-  else if (l1 < 0 && l2 < 0) verdict = { name: "Local maximum", color: C.magenta, note: "H negative definite" };
-  else verdict = { name: "Saddle point", color: C.orange, note: "eigenvalues of opposite sign" };
+  if (!isCrit) verdict = { name: "Not critical", color: C.muted, note: "the ground still slopes here" };
+  else if (z1 && z2) verdict = { name: "No verdict", color: C.violet, note: "H = 0: look further (here it is still a minimum)" };
+  else if (z2 || z1) verdict = { name: "No verdict", color: C.violet, note: "a zero λ: this test cannot decide" };
+  else if (l1 > 0 && l2 > 0) verdict = { name: "Local minimum", color: C.blue, note: "both λ positive" };
+  else if (l1 < 0 && l2 < 0) verdict = { name: "Local maximum", color: C.magenta, note: "both λ negative" };
+  else verdict = { name: "Saddle point", color: C.orange, note: "λ of opposite signs" };
   const cond = isCrit && !z1 && !z2 && l1 > 0 && l2 > 0 ? l1 / l2 : null;
 
   return (
     <Figure
-      title="Critical point classifier"
-      caption="Drag the probe (or click) anywhere. Near a critical point it snaps on: the gradient becomes exactly zero and the Hessian's eigenvalues decide what kind of point it is."
+      title="What kind of flat point is it?"
+      caption="Drag the red probe, or click. Near a flat (critical) point it snaps on: the gradient becomes exactly zero. Then the Hessian's eigenvalues λ tell you what kind of point it is."
       controls={
         <div className="flex flex-wrap items-center gap-4">
           <Segmented label={"Function"} size="sm" value={fi} onChange={pick} options={FNS.map((q) => ({ value: q.id, label: q.label }))} />
-          <Toggle label="Reveal critical points" checked={reveal} onChange={setReveal} />
+          <Toggle label="Show critical points" checked={reveal} onChange={setReveal} />
         </div>
       }
     >
-      <Plot x={fn.dx} y={fn.dy} axes="frame" ariaLabel="Contour plot with a draggable probe point" grid>
+      <Plot x={fn.dx} y={fn.dy} axes="frame" ariaLabel="Height rings with a probe point you can drag" grid>
         {(s) => (
           <g>
             <Contours s={s} data={data} color={(_lv, idx) => mix(C.blue, C.orange, data.length > 1 ? idx / (data.length - 1) : 0)} />
@@ -534,8 +534,8 @@ export function CriticalPointClassifier() {
       </Plot>
       <Readouts cols={4}>
         <Readout label="Probe (x, y)" value={`${fmt(px, 2)}, ${fmt(py, 2)}`} />
-        <Readout label={"‖∇f‖"} value={fmtSmall(gn)} color={isCrit ? C.green : C.red} sub={isCrit ? "gradient is zero" : "still sloping"} />
-        <Readout label={"Hessian λ₁, λ₂"} value={`${fmtSmall(l1)}, ${fmtSmall(l2)}`} sub={cond ? `condition number ${fmt(cond, 0)}` : "eigenvalues of H at the probe"} />
+        <Readout label={"Steepness ‖∇f‖"} value={fmtSmall(gn)} color={isCrit ? C.green : C.red} sub={isCrit ? "flat here" : "still sloping"} />
+        <Readout label={"Hessian λ₁, λ₂"} value={`${fmtSmall(l1)}, ${fmtSmall(l2)}`} sub={cond ? `condition number ${fmt(cond, 0)}` : "curvatures at the probe"} />
         <Readout label="Verdict" value={verdict.name} color={verdict.color} sub={verdict.note} />
       </Readouts>
     </Figure>
@@ -581,12 +581,12 @@ export function IllConditioning() {
   const cur = path[Math.min(st.i, STEPS)];
   const loss = f(cur[0], cur[1]);
   const shown = path.slice(0, st.i + 1);
-  const stepsNeeded = rho < 1 ? Math.ceil(Math.log(1e-3) / Math.log(rho)) : null;
+  const stepsNeeded = rho < 1 ? Math.max(1, Math.ceil(Math.log(1e-3) / Math.log(rho))) : null;
 
   return (
     <Figure
-      title="Ill-conditioning: gradient descent vs Newton"
-      caption={"f(x, y) = ½ (x² + κ y²). Gradient descent must keep its step below 2/L to stay stable in the steep direction, so it crawls along the shallow one. Newton rescales by H⁻¹ and lands on the minimum in one step."}
+      title="A narrow valley: gradient descent vs Newton"
+      caption={"f(x, y) = ½ (x² + κ y²). Gradient descent must keep its step below 2/L, or the steep direction blows up. So it crawls along the flat one. Newton divides by the curvature and reaches the bottom in one step."}
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
@@ -603,7 +603,7 @@ export function IllConditioning() {
               format={(v) => fmt(v, 0)}
             />
             <Slider
-              label={"GD step size, as a fraction of 2/L"}
+              label={"Step size, as a share of 2/L"}
               value={frac}
               onChange={(v) => {
                 setFrac(v);
@@ -613,7 +613,7 @@ export function IllConditioning() {
               max={1.1}
               step={0.01}
               format={(v) => fmt(v, 2)}
-              hint={"above 1.0 the steep direction diverges"}
+              hint={"above 1.0 the steep direction blows up"}
             />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-3">
@@ -632,7 +632,7 @@ export function IllConditioning() {
         </div>
       }
     >
-      <Plot x={[-5, 5]} y={[-3, 3]} axes="origin" ariaLabel="Gradient descent zig-zag versus Newton step on an elongated bowl">
+      <Plot x={[-5, 5]} y={[-3, 3]} axes="origin" ariaLabel="Zig-zag path of gradient descent and the single Newton step on a stretched bowl">
         {(s) => (
           <g>
             <Contours s={s} data={data} color={(_l, idx) => mix(C.blue, C.aqua, idx / 5)} />
@@ -651,10 +651,10 @@ export function IllConditioning() {
         )}
       </Plot>
       <Readouts cols={4}>
-        <Readout label="GD iteration" value={`${st.i} / ${STEPS}`} color={C.orange} sub={`f = ${fmtSmall(loss)}`} />
+        <Readout label="Steps taken" value={`${st.i} / ${STEPS}`} color={C.orange} sub={`f = ${fmtSmall(loss)}`} />
         <Readout label="Step size η" value={fmt(eta, 4)} sub={`L = ${fmt(kappa, 0)}, m = 1`} />
-        <Readout label="Per-step contraction" value={rho < 1 ? fmt(rho, 3) : "≥ 1"} color={rho < 1 ? undefined : C.red} sub={rho < 1 ? "error shrinks by this factor" : "diverges"} />
-        <Readout label={"Steps to cut error 1000x"} value={stepsNeeded === null ? "never" : `GD ${stepsNeeded}`} color={C.orange} sub="Newton: 1" />
+        <Readout label="Shrink per step" value={rho < 1 ? fmt(rho, 3) : "≥ 1"} color={rho < 1 ? undefined : C.red} sub={rho < 1 ? "error is multiplied by this" : "error does not shrink"} />
+        <Readout label={"Steps to cut error 1000×"} value={stepsNeeded === null ? "never" : `GD ${stepsNeeded}`} color={C.orange} sub="Newton: 1" />
       </Readouts>
     </Figure>
   );

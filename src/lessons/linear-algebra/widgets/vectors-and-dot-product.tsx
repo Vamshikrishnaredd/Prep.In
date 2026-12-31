@@ -51,20 +51,20 @@ export function VectorSum() {
 
   const story =
     mode === "sum"
-      ? `u + v = (${num(u[0])} + ${num(v[0])}, ${num(u[1])} + ${num(v[1])}) = ${vecStr(w)}. Walk along u then v, or v then u: both routes end at the same corner of the parallelogram, so u + v = v + u.`
+      ? `u + v = (${num(u[0])} + ${num(v[0])}, ${num(u[1])} + ${num(v[1])}) = ${vecStr(w)}. Go along u then v, or v then u. Both ways end at the same corner, so u + v = v + u.`
       : showSpan
         ? parallel
-          ? "u and v lie on the same line, so every combination a·u + b·v stays on that line. Their span is a line, not the plane: this is what “linearly dependent” looks like."
-          : "Each dot is a combination i·u + j·v with whole numbers i, j. Slide a and b to reach anything in between: any two non-parallel vectors span the whole plane."
-        : `${num(a, 1)}·u + ${num(b, 1)}·v = ${num(a, 1)}·${vecStr(u)} + ${num(b, 1)}·${vecStr(v)} = ${vecStr(w)}. Scaling stretches (or flips, if negative) along the vector's own line; adding chains arrows tip to tail.`;
+          ? "u and v lie on one line, so every a·u + b·v stays on that line. Their span (all the points you can reach) is not the whole sheet. This is “linearly dependent”."
+          : "Each dot is i·u + j·v with whole numbers i and j. Slide a and b to reach the points in between. Two arrows on different lines can reach every point."
+        : `${num(a, 1)}·u + ${num(b, 1)}·v = ${num(a, 1)}·${vecStr(u)} + ${num(b, 1)}·${vecStr(v)} = ${vecStr(w)}. A number stretches an arrow along its own line, and a negative one flips it. Adding puts one arrow at the tip of the other.`;
 
   return (
     <Figure
-      title="Add, scale and combine vectors"
+      title="Add, stretch and combine arrows"
       caption={
         <>
-          Drag the tips of <strong style={{ color: U_COLOR }}>u</strong> and <strong style={{ color: V_COLOR }}>v</strong>. In “a·u + b·v” mode, try making
-          u and v parallel with the span turned on and watch the grid of reachable points collapse onto one line.
+          Drag the tips of <strong style={{ color: U_COLOR }}>u</strong> and <strong style={{ color: V_COLOR }}>v</strong>. In “a·u + b·v” mode, turn on “Show span”.
+          Then put u and v on one line and watch the dots collapse onto it.
         </>
       }
       controls={
@@ -73,8 +73,8 @@ export function VectorSum() {
             value={mode}
             onChange={setMode}
             options={[
-              { value: "sum", label: "u + v (parallelogram)" },
-              { value: "combo", label: "a·u + b·v (linear combination)" },
+              { value: "sum", label: "u + v (add)" },
+              { value: "combo", label: "a·u + b·v (stretch, then add)" },
             ]}
           />
           {mode === "combo" && (
@@ -97,7 +97,7 @@ export function VectorSum() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-6, 6]} y={[-4.5, 4.5]} equal axes="origin" width={600} height={430} ariaLabel="Two draggable vectors with their sum or linear combination">
+        <Plot x={[-6, 6]} y={[-4.5, 4.5]} equal axes="origin" width={600} height={430} ariaLabel="Two arrows you can drag, with their sum or a stretched sum">
           {(s) => (
             <>
               {mode === "sum" && (
@@ -175,20 +175,20 @@ export function DotProductExplorer() {
 
   const story =
     nu < 1e-9 || nv < 1e-9
-      ? "A zero vector has no direction, so the angle is undefined (and every dot product with it is 0)."
+      ? "An arrow of length 0 has no direction, so there is no angle. Every dot product with it is 0."
       : Math.abs(d) < 1e-9
-        ? "u·v = 0 exactly: u and v are perpendicular (orthogonal). u casts no shadow on v's line."
+        ? "u·v = 0: u and v are at a right angle (perpendicular). u has no shadow on the line of v."
         : d > 0
-          ? `u·v = ${num(d)} > 0: the angle is acute (${deg(th).toFixed(1)}° < 90°), so u's shadow on v's line points the same way as v (green).`
-          : `u·v = ${num(d)} < 0: the angle is obtuse (${deg(th).toFixed(1)}° > 90°), so u's shadow points backwards, against v (red).`;
+          ? `u·v = ${num(d)} > 0: the angle is ${deg(th).toFixed(1)}°, less than 90°. The shadow of u points the same way as v (green).`
+          : `u·v = ${num(d)} < 0: the angle is ${deg(th).toFixed(1)}°, more than 90°. The shadow of u points backwards, against v (red).`;
 
   return (
     <Figure
       title="The dot product is a shadow"
       caption={
         <>
-          Drag <strong style={{ color: U_COLOR }}>u</strong> across the dotted perpendicular line and watch the sign flip: the green half-plane is every
-          vector with a positive dot product with v. Turn on “unit v” to see that u·v̂ is exactly the signed length of u&apos;s shadow.
+          Drag <strong style={{ color: U_COLOR }}>u</strong> across the dotted line and watch the sign flip. In the green half, u·v is
+          positive. Make v length 1: then u·v is the length of u&apos;s shadow, with its sign.
         </>
       }
       controls={
@@ -199,13 +199,13 @@ export function DotProductExplorer() {
             <Readout label="angle θ" value={`${deg(th).toFixed(1)}°`} sub={`cos θ = ${fmt(cos, 3)}`} />
             <Readout label="shadow of u on v" value={nv > 0 ? fmt(d / nv, 2) : "—"} sub="u·v / |v|" />
           </Readouts>
-          <Toggle label="Make v a unit vector (v̂ = v / |v|)" checked={unit} onChange={setUnit} />
+          <Toggle label="Make v length 1 (v̂ = v / |v|)" checked={unit} onChange={setUnit} />
         </div>
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-5, 5]} y={[-4, 4]} equal axes="origin" width={600} height={430} ariaLabel="Dot product as a projection shadow">
+        <Plot x={[-5, 5]} y={[-4, 4]} equal axes="origin" width={600} height={430} ariaLabel="Dot product shown as a shadow">
           {(s) => (
             <>
               <DotOverlay s={s} u={u} v={vv} />
@@ -235,8 +235,8 @@ export function DotProductExplorer() {
         items={[
           { label: "u·v > 0 region", color: POS_BG, shape: "box" },
           { label: "u·v < 0 region", color: NEG_BG, shape: "box" },
-          { label: "shadow (projection of u onto v)", color: POS },
-          { label: "perpendicular drop", color: C.muted, dash: true },
+          { label: "shadow of u on v", color: POS },
+          { label: "right-angle drop", color: C.muted, dash: true },
         ]}
       />
     </Figure>
@@ -304,9 +304,9 @@ export function DotSignGame() {
 
   return (
     <Figure
-      title="Game: predict the sign of u · v"
+      title="Game: guess the sign of u · v"
       tag="Game"
-      caption="No calculator: decide from the picture whether the angle is acute, right or obtuse. Near-perpendicular pairs are the hard ones: count grid squares to check whether the vectors really meet at 90°."
+      caption="Decide from the picture: is the angle under 90°, exactly 90°, or over 90°? Pairs close to 90° are hard, so count grid squares."
       controls={
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2">
@@ -357,12 +357,12 @@ export function DotSignGame() {
           <>
             <strong className={ok ? "text-emerald-700" : "text-rose-700"}>{ok ? "Correct!" : "Not this time."}</strong> u·v = {calc}, so it is{" "}
             {SIGN_WORD[truth]}. The angle is {th.toFixed(1)}°
-            {truth === "0" ? ": exactly perpendicular." : truth === "+" ? ", acute." : ", obtuse."}
+            {truth === "0" ? ": a right angle." : truth === "+" ? ", less than 90°." : ", more than 90°."}
           </>
         )}
       </Narration>
       <div className="mt-3">
-        <Plot x={[-5, 5]} y={[-4.6, 4.6]} equal axes="origin" width={560} height={400} xTicks={10} yTicks={9} ariaLabel="Two vectors for the dot product sign game">
+        <Plot x={[-5, 5]} y={[-4.6, 4.6]} equal axes="origin" width={560} height={400} xTicks={10} yTicks={9} ariaLabel="Two arrows for the sign game">
           {(s) => (
             <>
               {guess !== null && <DotOverlay s={s} u={u} v={v} arcR={0.9} />}
@@ -420,13 +420,13 @@ function ballPts(k: NormKind, r: number, pe: number): Vec2[] {
 
 const NORM_TEXT: Record<NormKind, (p: Vec2, pe: number) => string> = {
   l1: (p) =>
-    `L1 (Manhattan): walk along the grid. |${num(p[0])}| + |${num(p[1])}| = ${num(pNorm(p, "l1", 1))}. Its unit ball is a diamond whose corners sit on the axes: remember those corners, they are why L1 regularization zeroes out weights.`,
-  l2: (p) => `L2 (Euclidean): straight-line length √(${num(p[0])}² + ${num(p[1])}²) = ${num(pNorm(p, "l2", 2))}. Its unit ball is the familiar circle, with no corners anywhere.`,
-  linf: (p) => `L∞ (max norm): only the biggest coordinate counts, max(|${num(p[0])}|, |${num(p[1])}|) = ${num(pNorm(p, "linf", 1))}. Its unit ball is a square.`,
+    `L1 (street distance): walk along the grid. |${num(p[0])}| + |${num(p[1])}| = ${num(pNorm(p, "l1", 1))}. Its unit ball is a diamond with corners on the axes. Those corners are why L1 can set weights to zero.`,
+  l2: (p) => `L2: the straight-line length √(${num(p[0])}² + ${num(p[1])}²) = ${num(pNorm(p, "l2", 2))}. Its unit ball is a circle, with no corners.`,
+  linf: (p) => `L∞: only the biggest entry counts, max(|${num(p[0])}|, |${num(p[1])}|) = ${num(pNorm(p, "linf", 1))}. Its unit ball is a square.`,
   lp: (p, pe) =>
     pe < 1
-      ? `p = ${pe.toFixed(1)} < 1: the “ball” caves in and is no longer convex, so the triangle inequality fails and this isn't a true norm. Still, it shows the trend: smaller p means pointier corners on the axes.`
-      : `Lp with p = ${pe.toFixed(1)}: ‖x‖ₚ = (|x₁|ᵖ + |x₂|ᵖ)^(1/p) = ${num(pNorm(p, "lp", pe), 3)}. Slide p from 1 (diamond) through 2 (circle) toward ∞ (square).`,
+      ? `p = ${pe.toFixed(1)} < 1: the “ball” caves in. A detour can now be shorter than the direct way, so this is not a true norm. Smaller p means sharper points on the axes.`
+      : `Lp with p = ${pe.toFixed(1)}: ‖x‖ₚ = (|x₁|ᵖ + |x₂|ᵖ)^(1/p) = ${num(pNorm(p, "lp", pe), 3)}. Slide p: 1 is the diamond, 2 is the circle, and a big p is close to the square.`,
 };
 
 export function NormBalls() {
@@ -441,8 +441,8 @@ export function NormBalls() {
       title="Three ways to measure length"
       caption={
         <>
-          Drag the point. The solid shapes are the <strong>unit balls</strong> (all points with norm 1); the dashed shape is the level set through your
-          point. Notice the ordering never changes: ‖x‖∞ ≤ ‖x‖₂ ≤ ‖x‖₁, so the square always contains the circle, which contains the diamond.
+          Drag the point. The solid shapes are the edges of the <strong>unit balls</strong> (length exactly 1). The dashed shape holds all points as
+          long as yours. Always ‖x‖∞ ≤ ‖x‖₂ ≤ ‖x‖₁, so the square holds the circle, and the circle holds the diamond.
         </>
       }
       controls={
@@ -472,7 +472,7 @@ export function NormBalls() {
     >
       <Narration>{NORM_TEXT[kind](p, pe)}</Narration>
       <div className="mt-3">
-        <Plot x={[-2.7, 2.7]} y={[-2.5, 2.5]} equal axes="origin" width={560} height={460} ariaLabel="Unit balls of the L1, L2 and L-infinity norms with a draggable point">
+        <Plot x={[-2.7, 2.7]} y={[-2.5, 2.5]} equal axes="origin" width={560} height={460} ariaLabel="Diamond, circle and square unit balls, with a point you can drag">
           {(s) => (
             <>
               <Polyline s={s} points={ballPts(kind, 1, pe)} fill={col} fillOpacity={0.12} color="none" width={0} />
@@ -526,7 +526,7 @@ export function NormBalls() {
           { label: "L1 unit ball (diamond)", color: NORM_COLOR.l1 },
           { label: "L2 unit ball (circle)", color: NORM_COLOR.l2 },
           { label: "L∞ unit ball (square)", color: NORM_COLOR.linf },
-          { label: "level set through x", color: C.muted, dash: true },
+          { label: "same length as x", color: C.muted, dash: true },
         ]}
       />
     </Figure>
@@ -620,7 +620,7 @@ function ConstraintPanel({
   const sparse = isZero(w[0]) || isZero(w[1]);
   const col = kind === "l1" ? C.blue : C.orange;
   return (
-    <Plot x={[-3, 3]} y={[-3, 3]} equal axes="origin" width={400} height={400} xLabel="w₁" yLabel="w₂" ariaLabel={`Loss contours touching the ${kind === "l1" ? "L1 diamond" : "L2 circle"}`}>
+    <Plot x={[-3, 3]} y={[-3, 3]} equal axes="origin" width={400} height={400} xLabel="w₁" yLabel="w₂" ariaLabel={`Loss rings touching the ${kind === "l1" ? "L1 diamond" : "L2 circle"}`}>
       {(s) => (
         <>
           {trials.map((tr, i) => (
@@ -638,7 +638,7 @@ function ConstraintPanel({
           <Label s={s} x={c[0]} y={c[1]} dx={10} dy={-10} color={C.ink} weight={700}>
             ŵ
           </Label>
-          <DragPoint s={s} x={c[0]} y={c[1]} step={0.1} color={C.ink} xRange={[-2.9, 2.9]} yRange={[-2.9, 2.9]} label="Unregularized optimum ŵ" onChange={(x, y) => onDrag([x, y])} />
+          <DragPoint s={s} x={c[0]} y={c[1]} step={0.1} color={C.ink} xRange={[-2.9, 2.9]} yRange={[-2.9, 2.9]} label="Best weights with no limit, ŵ" onChange={(x, y) => onDrag([x, y])} />
         </>
       )}
     </Plot>
@@ -668,19 +668,18 @@ export function L1VersusL2() {
 
   return (
     <Figure
-      title="Why L1 regularization zeroes out weights"
+      title="Why L1 can set weights to zero"
       caption={
         <>
-          The ellipses are contours of the training loss around its unconstrained minimum ŵ. Regularization says “stay inside the ball”, so the answer
-          w* is where the smallest contour first touches the ball. Drag ŵ around: the diamond is touched at a <strong>corner</strong> (one weight exactly
-          0) far more often than on an edge. The circle has no corners, so L2 only shrinks weights. Press the button to drop random ŵ and map where
-          corners win (green).
+          Each ring is one level of loss around ŵ, the best weights with no limit. The answer w* is where the smallest ring first touches the shape.
+          Drag ŵ. The diamond is often touched at a <strong>corner</strong> (one weight exactly 0), mostly when t is small. The circle has no corners.
+          Press the button to drop random ŵ: green dots are those where a corner wins.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Budget t (smaller = stronger regularization)" value={t} min={0.4} max={2} step={0.05} onChange={(x) => { setT(x); setTrials([]); }} format={(x) => fmt(x, 2)} />
+            <Slider label="Size limit t (smaller = stronger)" value={t} min={0.4} max={2} step={0.05} onChange={(x) => { setT(x); setTrials([]); }} format={(x) => fmt(x, 2)} />
             <div className="flex items-end gap-2">
               <Button onClick={drop}>Drop 100 random ŵ</Button>
               <Button onClick={() => setTrials([])} variant="ghost">
@@ -692,18 +691,18 @@ export function L1VersusL2() {
             <Readout label="L1 solution w*" value={vecStr(w1)} color={C.blue} sub={zeros1 ? `${zeros1} weight exactly 0` : "no zeros"} />
             <Readout label="L2 solution w*" value={vecStr(w2)} color={C.orange} sub={zeros2 ? `${zeros2} weight exactly 0` : "no zeros, just shrunk"} />
             <Readout label="Random ŵ tried" value={trials.length} />
-            <Readout label="L1 gave a zero" value={trials.length ? `${Math.round(pctSparse * 100)}%` : "—"} sub="L2: essentially never" />
+            <Readout label="L1 gave a zero" value={trials.length ? `${Math.round(pctSparse * 100)}%` : "—"} sub="L2: almost never" />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">L1 constraint: |w₁| + |w₂| ≤ t</div>
+          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">L1 limit: |w₁| + |w₂| ≤ t</div>
           <ConstraintPanel kind="l1" c={c} t={t} trials={trials} onDrag={setC} />
         </div>
         <div>
-          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">L2 constraint: w₁² + w₂² ≤ t²</div>
+          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">L2 limit: w₁² + w₂² ≤ t²</div>
           <ConstraintPanel kind="l2" c={c} t={t} trials={trials} onDrag={setC} />
         </div>
       </div>
@@ -784,21 +783,20 @@ export function EmbeddingSimilarity() {
   const agree = cosR[0].w === dotR[0].w && cosR[0].w === distR[0].w;
 
   const story = unitAll
-    ? "Every vector now has length 1. Then u·v = cos θ and ‖u − v‖² = 2 − 2 cos θ, so all three rankings are the same. This is why vector databases normalize embeddings once and then use a fast dot product."
-    : dotR[0].w === "the"
-      ? `Dot product ranks “the” first only because its vector is long (‖the‖ = ${fmt(norm(WORDS[10].v), 1)}), not because it points your way. Cosine divides lengths out and keeps only direction: its top match is “${cosR[0].w}”.`
+    ? "Every arrow now has length 1. Then u·v = cos θ and ‖u − v‖² = 2 − 2 cos θ, so all three rankings match. That is why search tools often set every length to 1 once, then use the fast dot product."
+    : dotR[0].w === "the" && cosR[0].w !== "the"
+      ? `Dot product ranks “the” first only because its vector is long (‖the‖ = ${fmt(norm(WORDS[10].v), 1)}), not because it points your way. Cosine divides the lengths out. Its top match is “${cosR[0].w}”.`
       : agree
-        ? `All three measures agree on “${cosR[0].w}” here. Move the query or shorten it to see them disagree.`
-        : `Cosine picks “${cosR[0].w}” (smallest angle) while Euclidean distance picks “${distR[0].w}”: distance also cares about length, so short vectors near a short query win.`;
+        ? `All three measures agree on “${cosR[0].w}” here. Move or shorten the query to make them disagree.`
+        : `Cosine picks “${cosR[0].w}” (smallest angle), the dot product picks “${dotR[0].w}” and distance picks “${distR[0].w}”. The last two also care about how long the arrows are.`;
 
   return (
     <Figure
-      title="Cosine similarity vs dot product vs distance"
+      title="Cosine vs dot product vs distance"
       caption={
         <>
-          Toy 2-D word embeddings (real ones have hundreds of dimensions, but the geometry is the same). Drag the black query vector, or click a word to
-          search for its neighbors. Watch the over-long filler word “the” hijack the dot-product ranking, then normalize everything and watch all three
-          rankings agree.
+          A toy: each word is an arrow with 2 numbers (real embeddings have hundreds). Drag the black query arrow, or click a word. See how the very
+          long word “the” can top the dot-product ranking. Then set every length to 1 and watch the three rankings agree.
         </>
       }
       controls={
@@ -819,7 +817,7 @@ export function EmbeddingSimilarity() {
               </button>
             ))}
           </div>
-          <Toggle label="Normalize every vector to length 1" checked={unitAll} onChange={setUnitAll} />
+          <Toggle label="Set every arrow to length 1" checked={unitAll} onChange={setUnitAll} />
           <div className="grid gap-2 sm:grid-cols-3">
             <RankList title="Cosine similarity" items={cosR} better="high" fmtV={(v) => fmt(v, 3)} />
             <RankList title="Dot product" items={dotR} better="high" fmtV={(v) => fmt(v, 2)} />
@@ -830,7 +828,7 @@ export function EmbeddingSimilarity() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-R, R]} y={[-R * 0.8, R * 1.0]} equal axes="origin" width={600} height={440} xTicks={unitAll ? 6 : 8} ariaLabel="Word vectors and a draggable query vector">
+        <Plot x={[-R, R]} y={[-R * 0.8, R * 1.0]} equal axes="origin" width={600} height={440} xTicks={unitAll ? 6 : 8} ariaLabel="Word arrows and a query arrow you can drag">
           {(s) => (
             <>
               <Polyline s={s} points={Array.from({ length: 97 }, (_, k) => polar((k / 96) * 360, 1))} color={C.faint} width={1} dash="3 3" />
@@ -850,7 +848,7 @@ export function EmbeddingSimilarity() {
                 y={qv[1]}
                 step={unitAll ? 0.05 : 0.1}
                 color={C.ink}
-                label="Query vector"
+                label="Query arrow"
                 onChange={(x, y) => {
                   if (Math.hypot(x, y) < 1e-6) return;
                   setQ([x, y]);

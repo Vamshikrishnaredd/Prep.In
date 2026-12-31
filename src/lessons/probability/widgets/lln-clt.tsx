@@ -123,26 +123,25 @@ export function LlnPaths() {
 
   const narr =
     src === "cauchy"
-      ? "The Cauchy distribution has no mean. Every so often one enormous draw yanks the running average, no matter how large n is. The law of large numbers needs E|X| < ∞."
+      ? "A Cauchy has no mean. Now and then one huge value yanks the average, however large n is. The law of large numbers needs a finite mean."
       : dev
-        ? `Same runs, but now the y-axis is the total minus its expectation, S_n − nμ. The excess does not shrink: it typically grows like σ√n (≈ ${fmt(
+        ? `Same runs. Now the chart shows the total minus what you expect (nμ). This excess does not shrink. It typically grows like σ√n (≈ ${fmt(
             S.sigma * Math.sqrt(nNow),
             1,
-          )} at n = ${nNow.toLocaleString("en-US")}). The average still converges because dividing by n beats √n. Nothing compensates.`
+          )} at n = ${nNow.toLocaleString("en-US")}). The average still settles because you divide by n. Nothing pays the excess back.`
         : src === "lottery"
-          ? "A ticket pays 100 with probability 1%, so μ = 1 but σ ≈ 9.95. The average sits at 0, then jumps by 100/n at each rare win. Heavy skew makes the LLN slow and lumpy."
-          : `Each line is one person ${src === "coin" ? "flipping a coin" : "rolling a die"} and tracking the running average. Early on it swings wildly; by n = ${nNow.toLocaleString(
+          ? "A ticket pays 100 with a 1% chance. So the true mean μ is 1, but the SD σ is about 9.95. The average stays low, then jumps by 100/n at each rare win. Such lopsided values settle slowly and in jumps."
+          : `Each line is one person ${src === "coin" ? "flipping a coin" : "rolling a die"} and updating the average. Early on it swings a lot. At n = ${nNow.toLocaleString(
               "en-US",
-            )} every run is squeezed into μ ± σ/√n = ${fmt(S.mu, 1)} ± ${fmt(band, 3)}.`;
+            )} most runs (about two in three, once n is large) are within μ ± σ/√n = ${fmt(S.mu, 1)} ± ${fmt(band, 3)}.`;
 
   return (
     <Figure
       title="The law of large numbers, many runs at once"
       caption={
         <>
-          The x-axis is logarithmic: each tick is 10× more data. The shaded funnel is μ ± σ/√n (dark) and μ ± 2σ/√n (light); about 95% of runs should sit
-          inside the light band at any n. Switch to <strong>Total − nμ</strong> to see the gambler&apos;s fallacy die: the raw excess grows, only the average
-          converges.
+          Each step to the right on the bottom axis means 10 times more draws. The dark band is μ ± one wobble (σ/√n), the light band μ ± two. Once n is
+          large, about 95% of runs sit inside the light band. Switch to <strong>Total − nμ</strong>: the excess grows, and only the average settles.
         </>
       }
       controls={
@@ -212,9 +211,9 @@ export function LlnPaths() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="n" value={nNow.toLocaleString("en-US")} />
-            <Readout label="Spread across runs" value={Number.isFinite(spread) ? fmt(spread, dev ? 1 : 3) : "—"} color={C.blue} sub="SD of the current values" />
+            <Readout label="Spread of the runs" value={Number.isFinite(spread) ? fmt(spread, dev ? 1 : 3) : "—"} color={C.blue} sub="their SD right now" />
             <Readout label={dev ? "Theory σ√n" : "Theory σ/√n"} value={finite ? fmt(band, dev ? 1 : 3) : "undefined"} color={C.aqua} />
-            <Readout label="Inside ±2 bands" value={finite ? pct(inside, 0) : "—"} sub="≈ 95% expected" />
+            <Readout label="Inside ±2 bands" value={finite ? pct(inside, 0) : "—"} sub="about 95% for large n" />
           </Readouts>
         </div>
       }
@@ -229,7 +228,7 @@ export function LlnPaths() {
           formatX={(v) => N_LABEL[Math.round(v)] ?? ""}
           xLabel="number of draws n (log scale)"
           yLabel={dev ? "total − nμ" : `running average of ${S.what}`}
-          ariaLabel="Running averages of many independent runs converging inside a shrinking funnel"
+          ariaLabel="Running averages of many separate runs settling inside a shrinking funnel"
         >
           {(s) => (
             <>
@@ -477,34 +476,33 @@ export function CltMachine() {
 
   const narr =
     src === "cauchy"
-      ? `The Cauchy has no mean and infinite variance. The average of n Cauchy draws is again a standard Cauchy, so the histogram does not narrow at all as n grows. Try n = 1 and n = 50: same picture. Finite variance is not a technicality.`
+      ? `A Cauchy has no mean and no variance. The average of n Cauchy draws is again a standard Cauchy. So the chart of averages does not get narrower. Try n = 1 and n = 50: same shape. A finite variance really matters.`
       : n === 1
-        ? "With n = 1 the 'sample mean' is just one draw, so the histogram simply copies the source distribution. Now raise n."
-        : `Each sample averages n = ${n} draws. The means pile up into a bell centered at μ = ${fmt(mom.mu, 2)} with spread σ/√n = ${fmt(se, 3)}${
+        ? "With n = 1 the average is one draw. So the right chart copies the left one. Now raise n."
+        : `Each sample averages n = ${n} draws. As n grows, the averages form a bell around μ = ${fmt(mom.mu, 2)}. Their wobble is σ/√n = ${fmt(se, 3)}${
             src === "exponential" || (src === "die" && Math.abs(mom.skew) > 0.3)
-              ? `, even though the source is skewed. Leftover skew shrinks like γ/√n = ${fmt(mom.skew / Math.sqrt(n), 2)}.`
+              ? `, even though the source is lopsided. The lopsidedness (skew) left is γ/√n = ${fmt(mom.skew / Math.sqrt(n), 2)}.`
               : src === "bimodal"
                 ? n < 12
-                  ? ", but with two far-apart humps it takes a while: small n gives several bumps (how many draws came from each hump)."
+                  ? ". With two far-apart humps this takes a while: small n gives several bumps, one for each mix of draws from the two humps."
                   : ". The bumps have merged into one bell."
                 : "."
           }`;
 
   return (
     <Figure
-      title="The CLT machine"
+      title="The CLT machine: averages of many samples"
       caption={
         <>
-          Left: the population you draw from (for the die, <strong>drag the bar tops</strong> to load it however you like). Each sample takes n draws (teal
-          dots) and records their mean. Right: the histogram of many sample means, with the normal curve the CLT predicts, N(μ, σ²/n). Change n and watch
-          the shape morph.
+          Left: where the values come from (for the die, <strong>drag the bar tops</strong> to load it). Each sample takes n draws (teal dots) and records
+          their average. Right: a chart of many averages, with the bell curve the CLT predicts. Change n and watch the shape change.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Population"
+              label="Values come from"
               value={src}
               onChange={(v) => {
                 setSrc(v);
@@ -529,14 +527,14 @@ export function CltMachine() {
                 setN(v);
                 reset();
               }}
-              hint="Changing n clears the histogram"
+              hint="Changing n clears the chart"
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Sample means" value={N.toLocaleString("en-US")} />
-            <Readout label="Mean of means" value={N ? fmt(mean(means), 3) : "—"} sub={finite ? `theory μ = ${fmt(mom.mu, 3)}` : "μ undefined"} />
-            <Readout label="SD of means" value={Number.isFinite(sdMeans) ? fmt(sdMeans, 3) : "—"} color={C.blue} sub={finite ? `theory σ/√n = ${fmt(se, 3)}` : "σ = ∞"} />
-            <Readout label="Skewness of means" value={Number.isFinite(skMeans) ? fmt(skMeans, 2) : "—"} sub={finite ? `theory γ/√n = ${fmt(mom.skew / Math.sqrt(n), 2)}` : "undefined"} />
+            <Readout label="Samples drawn" value={N.toLocaleString("en-US")} />
+            <Readout label="Average of averages" value={N ? fmt(mean(means), 3) : "—"} sub={finite ? `theory μ = ${fmt(mom.mu, 3)}` : "μ undefined"} />
+            <Readout label="SD of averages" value={Number.isFinite(sdMeans) ? fmt(sdMeans, 3) : "—"} color={C.blue} sub={finite ? `theory σ/√n = ${fmt(se, 3)}` : "σ = ∞"} />
+            <Readout label="Skew of averages" value={Number.isFinite(skMeans) ? fmt(skMeans, 2) : "—"} sub={finite ? `theory γ/√n = ${fmt(mom.skew / Math.sqrt(n), 2)}` : "undefined"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={drawSingle} disabled={N >= MAX_MEANS}>
@@ -559,7 +557,7 @@ export function CltMachine() {
       <Narration>{narr}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-[13px] font-semibold text-zinc-700">Population (one draw)</div>
+          <div className="mb-1 text-[13px] font-semibold text-zinc-700">Where values come from</div>
           <Plot
             x={[d0, d1]}
             y={[0, srcPeak]}
@@ -568,7 +566,7 @@ export function CltMachine() {
             xLabel="x"
             yLabel={src === "die" ? "weight (drag the tops)" : "density"}
             xTicks={src === "die" ? [1, 2, 3, 4, 5, 6] : 6}
-            ariaLabel="The population distribution with the latest sample's draws"
+            ariaLabel="How likely each value is, with the latest sample's draws"
             overlay={
               src === "die"
                 ? (s) => (
@@ -638,8 +636,8 @@ export function CltMachine() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-[13px] font-semibold text-zinc-700">Sample means (n = {n} each)</div>
-          <Plot x={[d0, d1]} y={[0, ymax]} width={420} height={290} xLabel="sample mean x̄" yLabel="density" ariaLabel="Histogram of sample means with the CLT normal curve">
+          <div className="mb-1 text-[13px] font-semibold text-zinc-700">Averages (n = {n} each)</div>
+          <Plot x={[d0, d1]} y={[0, ymax]} width={420} height={290} xLabel="average x̄" yLabel="density" ariaLabel="Chart of sample averages with the bell curve from the CLT">
             {(s) => (
               <>
                 <Bars s={s} data={bars} gap={src === "die" && n * 5 + 1 > 30 ? 0.5 : 1} />
@@ -656,9 +654,9 @@ export function CltMachine() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Histogram of sample means", color: C.blue, shape: "box" },
-          { label: finite ? "CLT prediction N(μ, σ²/n)" : "Standard Cauchy (= one draw)", color: C.orange, dash: !finite },
-          { label: "Latest sample: draws, mean and its bin", color: C.aqua, shape: "dot" },
+          { label: "Averages so far", color: C.blue, shape: "box" },
+          { label: finite ? "CLT prediction N(μ, σ²/n)" : "Standard Cauchy (same as one draw)", color: C.orange, dash: !finite },
+          { label: "Latest sample: draws, average and its bar", color: C.aqua, shape: "dot" },
         ]}
       />
     </Figure>
@@ -715,26 +713,26 @@ export function CltAccuracy() {
   const np = p !== undefined ? n * p : NaN;
 
   const narr = ok
-    ? `Close enough: both tails are within half a percentage point of the promised 5%. Skewness of the mean is down to ${fmt(exact.skew, 2)}.`
-    : `The normal approximation promises 5% beyond each of ±1.645 SE. The exact answer: ${pct(exact.right, 1)} in the right tail and ${pct(exact.left, 1)} in the left. Skewness of the mean is ${fmt(
+    ? `Close enough: both tails are within half a percentage point of 5%. The skew (lopsidedness) of the average is down to ${fmt(exact.skew, 2)}.`
+    : `The bell curve says 5% lies beyond each red line (±1.645 wobbles). The exact answer: ${pct(exact.right, 1)} on the right and ${pct(exact.left, 1)} on the left. The skew of the average is ${fmt(
         exact.skew,
         2,
-      )}${p !== undefined && np < 10 ? `, and np = ${fmt(np, np < 1 ? 2 : 1)}: with so few expected successes the sum is still lumpy and lopsided` : ""}.`;
+      )}${p !== undefined && np < 10 ? `. Also np = ${fmt(np, np < 1 ? 2 : 1)}: so few expected successes leave the count lumpy and lopsided` : ""}.`;
 
   return (
     <Figure
       title="How large is “large enough”?"
       caption={
         <>
-          Exact distribution of the standardized sample mean (no simulation) against the standard normal. Red marks the probability beyond ±1.645, which
-          the normal approximation says is 5% on each side. Skewed sources (exponential, rare events) need far more than the folklore n = 30.
+          Blue: the exact shape of the average, counted in wobbles from the true mean (no simulation). Orange: the bell curve. Red marks what lies beyond
+          ±1.645, which the bell says is 5% on each side. Lopsided sources need far more than 30.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Each observation is"
+              label="Each value is"
               value={src}
               onChange={setSrc}
               size="sm"
@@ -748,9 +746,9 @@ export function CltAccuracy() {
             <Slider label="Sample size n" value={ni} min={0} max={N_LIST.length - 1} step={1} onChange={setNi} format={(v) => String(N_LIST[v])} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Skewness of x̄" value={fmt(exact.skew, 2)} sub="0 for a normal" />
-            <Readout label="Right tail (exact)" value={pct(exact.right, 1)} color={C.red} sub="normal says 5.0%" />
-            <Readout label="Left tail (exact)" value={pct(exact.left, 1)} color={C.red} sub="normal says 5.0%" />
+            <Readout label="Skew of average" value={fmt(exact.skew, 2)} sub="0 for a bell" />
+            <Readout label="Right tail (exact)" value={pct(exact.right, 1)} color={C.red} sub="bell says 5.0%" />
+            <Readout label="Left tail (exact)" value={pct(exact.left, 1)} color={C.red} sub="bell says 5.0%" />
             <Readout label={p !== undefined ? "np (expected successes)" : "n"} value={p !== undefined ? fmt(np, np < 10 ? 2 : 0) : String(n)} />
           </Readouts>
         </div>
@@ -758,7 +756,7 @@ export function CltAccuracy() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3">
-        <Plot x={[-4, 4]} y={[0, ymax]} height={300} xTicks={[-3, -2, -1, 0, 1, 2, 3]} xLabel="standardized mean z = (x̄ − μ) / (σ/√n)" yLabel="density" ariaLabel="Exact distribution of the standardized mean against the standard normal">
+        <Plot x={[-4, 4]} y={[0, ymax]} height={300} xTicks={[-3, -2, -1, 0, 1, 2, 3]} xLabel="wobbles from true mean, z = (x̄ − μ) / (σ/√n)" yLabel="density" ariaLabel="Exact shape of the average, measured in wobbles, against the bell curve">
           {(s) => (
             <>
               {p === undefined ? (
@@ -781,9 +779,9 @@ export function CltAccuracy() {
       <Legend
         className="mt-2"
         items={[
-          { label: `Exact distribution of the mean (${ACC[src].name}, n = ${n})`, color: C.blue, shape: "box" },
-          { label: "Standard normal (CLT)", color: C.orange, dash: true },
-          { label: "Mass beyond ±1.645", color: C.red, shape: "box" },
+          { label: `Exact shape of the average (${ACC[src].name}, n = ${n})`, color: C.blue, shape: "box" },
+          { label: "Bell curve (CLT)", color: C.orange, dash: true },
+          { label: "Chance beyond ±1.645", color: C.red, shape: "box" },
         ]}
       />
     </Figure>
@@ -870,41 +868,41 @@ export function AbTestClt() {
 
   const narr =
     N === 0
-      ? `Variant B truly converts at ${fmt(pB * 100, 2)}% vs A's 10%, with ${n.toLocaleString("en-US")} users per arm. Run experiments and see what lifts you'd actually observe.`
+      ? `In truth, ${fmt(pB * 100, 2)}% act with B and 10% with A. Each version gets ${n.toLocaleString("en-US")} users. Run experiments and see which lifts (B minus A) you measure.`
       : lift === 0
-        ? `No true difference, yet ${pct(share, 1)} of experiments come out "significant". That's the false-positive rate α = 5% the ±1.96 cutoff was built for, and the CLT is what makes 1.96 the right number.`
-        : `Observed lifts scatter around the true +${fmt(lift, 2)} pp with standard error ${fmt(se1, 2)} pp, the bell the CLT predicts for a difference of two means. Only experiments beyond the dashed cutoffs (blue) are declared wins: ${pct(
+        ? `There is no true difference, yet ${pct(share, 1)} of experiments look “significant” (too big for luck). The ±1.96 cutoff allows about 5% such false alarms. The CLT is why 1.96 is the right number.`
+        : `Measured lifts scatter around the true +${fmt(lift, 2)} pp (percentage points) with wobble ${fmt(se1, 2)} pp. That is the bell the CLT predicts. Only results beyond the dashed lines (blue) count as significant: ${pct(
             share,
             1,
-          )} so far, vs ${pct(power, 1)} predicted power.`;
+          )} so far. The predicted chance (power) is ${pct(power, 1)}.`;
 
   return (
     <Figure
       title="Why it matters: the CLT inside every A/B test"
       caption={
         <>
-          Each experiment shows {n.toLocaleString("en-US")} users each variant and records the observed lift p̂_B − p̂_A. Individual users are 0/1, nothing
-          like a bell curve, but the <em>difference of averages</em> is normal by the CLT, centered on the true lift with standard error √(p_A(1−p_A)/n +
-          p_B(1−p_B)/n). That is the whole justification for z-tests and ±1.96·SE confidence intervals.
+          Each experiment shows each version to {n.toLocaleString("en-US")} users and records the lift p̂_B − p̂_A. One user is only 0 or 1, nothing like a
+          bell. But the <em>difference of averages</em> is roughly normal by the CLT, centred on the true lift. Its wobble is √(p_A(1−p_A)/n +
+          p_B(1−p_B)/n). That is why z-tests and ±1.96 × SE intervals work.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="True lift of B (percentage points)" value={lift} min={0} max={3} step={0.25} onChange={(v) => {
+            <Slider label="True lift of B (% points)" value={lift} min={0} max={3} step={0.25} onChange={(v) => {
                 setLift(v);
                 reset();
               }} format={(v) => `+${fmt(v, 2)} pp`} />
-            <Slider label="Users per arm n" value={ni} min={0} max={AB_N.length - 1} step={1} onChange={(v) => {
+            <Slider label="Users per version n" value={ni} min={0} max={AB_N.length - 1} step={1} onChange={(v) => {
                 setNi(v);
                 reset();
               }} format={(v) => AB_N[v].toLocaleString("en-US")} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Experiments" value={N.toLocaleString("en-US")} />
-            <Readout label="SE of the lift" value={`${fmt(se1, 2)} pp`} color={C.orange} />
-            <Readout label="Declared significant" value={Number.isFinite(share) ? pct(share, 1) : "—"} color={C.blue} sub="simulated" />
-            <Readout label={lift === 0 ? "Expected (α)" : "CLT power"} value={pct(power, 1)} sub="from the normal curve" />
+            <Readout label="Wobble of lift" value={`${fmt(se1, 2)} pp`} color={C.orange} />
+            <Readout label="Called significant" value={Number.isFinite(share) ? pct(share, 1) : "—"} color={C.blue} sub="simulated" />
+            <Readout label={lift === 0 ? "Expected (α)" : "Power (CLT)"} value={pct(power, 1)} sub="from the bell curve" />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => run(1)} disabled={N + pending >= MAX_EXP}>
@@ -926,7 +924,7 @@ export function AbTestClt() {
     >
       <Narration>{narr}</Narration>
       <div className="mt-3">
-        <Plot x={[lo, hi]} y={[0, ymax]} height={300} xLabel="observed lift p̂_B − p̂_A (percentage points)" yLabel="density" ariaLabel="Histogram of observed lifts across simulated A/B tests">
+        <Plot x={[lo, hi]} y={[0, ymax]} height={300} xLabel="measured lift p̂_B − p̂_A (% points)" yLabel="density" ariaLabel="Chart of measured lifts across simulated A/B tests">
           {(s) => (
             <>
               {hist.non.map((c, i) => (
@@ -951,9 +949,9 @@ export function AbTestClt() {
         className="mt-2"
         items={[
           { label: "Not significant", color: C.faint, shape: "box" },
-          { label: "Declared significant", color: C.blue, shape: "box" },
+          { label: "Called significant", color: C.blue, shape: "box" },
           { label: "CLT: N(true lift, SE²)", color: C.orange },
-          { label: "If there were no lift (null)", color: C.muted, dash: true },
+          { label: "If there were no lift", color: C.muted, dash: true },
         ]}
       />
     </Figure>

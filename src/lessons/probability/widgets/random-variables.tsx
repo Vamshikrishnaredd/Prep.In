@@ -70,21 +70,21 @@ export function BalanceBeam() {
 
   const reveal = showMean || balanced;
   const narration = balanced
-    ? `Level! The fulcrum sits at ${fmt(f, 2)}, which is E[X] = Σ x·p(x) = ${fmt(mu, 3)}. ${
-        Math.abs(median - mu) > 0.3 ? `Note the median is ${median}: the mean balances the weights, the median splits them in half.` : ""
+    ? `Level! The support sits at ${fmt(f, 2)}. That is the average, E[X] = ${fmt(mu, 3)}. ${
+        Math.abs(median - mu) > 0.3 ? `The median (middle value) is ${median}: the average balances the weights, the median splits them in half.` : ""
       }`
-    : `The ${torque > 0 ? "right" : "left"} side is heavier. Net torque Σ p(x)·(x − f) = E[X] − f = ${fmt(torque, 2)}, which is zero only when the fulcrum is at the mean. Drag the triangle ${
+    : `The ${torque > 0 ? "right" : "left"} side is heavier. The turning push is E[X] − f = ${fmt(torque, 2)}. It is zero only at the average. Drag the triangle ${
         torque > 0 ? "right" : "left"
       }.`;
 
   return (
     <Figure
-      title="Game: balance the distribution"
+      title="Game: balance the rod"
       caption={
         <>
-          Top: a PMF. <strong>Drag any bar</strong> and the others rescale so the total stays 1. Bottom: the same probabilities as weights on a
-          beam. <strong>Drag the fulcrum</strong> until the beam is level. The balance point is exactly E[X]: far-out values have more leverage,
-          which is why a long right tail drags the mean past the median.
+          Top: the chance of each value. <strong>Drag any bar</strong> and the others adjust, so the total stays 1. Bottom: the same chances as
+          weights on a rod. <strong>Drag the triangle</strong> until the rod is level. That point is the average, E[X]. A far value pulls harder, so
+          a long tail of big values usually drags the average above the middle value.
         </>
       }
       controls={
@@ -98,24 +98,24 @@ export function BalanceBeam() {
                 setP(BB_PRESETS[k]);
               }}
               options={[
-                { value: "skew", label: "Skewed" },
-                { value: "uniform", label: "Uniform" },
-                { value: "bimodal", label: "Bimodal" },
-                { value: "binom", label: "Binomial" },
+                { value: "skew", label: "Lopsided" },
+                { value: "uniform", label: "All equal" },
+                { value: "bimodal", label: "Two humps" },
+                { value: "binom", label: "Bell-like" },
               ]}
             />
             <div className="flex flex-wrap items-end gap-3">
-              <Toggle label="Show E[X] and ±σ" checked={showMean} onChange={setShowMean} />
+              <Toggle label="Show average ± SD" checked={showMean} onChange={setShowMean} />
               <Button onClick={() => setSnapping(true)} variant="primary">
                 Find the balance point
               </Button>
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Fulcrum f" value={fmt(f, 2)} />
-            <Readout label="Net torque" value={fmt(torque, 3)} color={balanced ? C.green : C.red} sub="= E[X] − f" />
+            <Readout label="Support at f" value={fmt(f, 2)} />
+            <Readout label="Turning push" value={fmt(torque, 3)} color={balanced ? C.green : C.red} sub="= E[X] − f" />
             <Readout label="E[X]" value={reveal ? fmt(mu, 3) : "?"} color={C.orange} />
-            <Readout label="Median · SD" value={`${median} · ${fmt(sd, 2)}`} />
+            <Readout label="Middle · SD" value={`${median} · ${fmt(sd, 2)}`} />
           </Readouts>
         </div>
       }
@@ -130,7 +130,7 @@ export function BalanceBeam() {
           yTicks={[0, 0.2, 0.4, 0.6]}
           yLabel="P(X = x)"
           margin={BEAM_MARGIN}
-          ariaLabel="Probability mass function with draggable bars"
+          ariaLabel="Bars showing the chance of each value, which you can drag"
         >
           {(s) => (
             <>
@@ -161,7 +161,7 @@ export function BalanceBeam() {
             </>
           )}
         </Plot>
-        <Plot x={[-0.6, 6.6]} y={[-1.1, 1.25]} height={190} axes="none" grid={false} margin={{ ...BEAM_MARGIN, top: 6, bottom: 6 }} ariaLabel="Seesaw with weights" clip={false}>
+        <Plot x={[-0.6, 6.6]} y={[-1.1, 1.25]} height={190} axes="none" grid={false} margin={{ ...BEAM_MARGIN, top: 6, bottom: 6 }} ariaLabel="Rod with weights balancing on a triangle" clip={false}>
           {(s) => {
             const by = s.y(0);
             return (
@@ -196,7 +196,7 @@ export function BalanceBeam() {
                   lock="y"
                   xRange={[0, 6]}
                   step={0.05}
-                  label="Fulcrum position"
+                  label="Support position"
                   color={C.orange}
                   onChange={(x) => {
                     setSnapping(false);
@@ -219,7 +219,7 @@ export function BalanceBeam() {
 const VS_BASE = {
   die: { label: "Fair die", xs: [1, 2, 3, 4, 5, 6], ps: [1, 1, 1, 1, 1, 1].map((v) => v / 6) },
   coin: { label: "0 or 4", xs: [0, 4], ps: [0.5, 0.5] },
-  skew: { label: "Skewed", xs: [0, 1, 2, 5], ps: [0.4, 0.3, 0.2, 0.1] },
+  skew: { label: "Lopsided", xs: [0, 1, 2, 5], ps: [0.4, 0.3, 0.2, 0.1] },
 };
 type VSKey = keyof typeof VS_BASE;
 
@@ -245,21 +245,21 @@ export function VarianceSquares() {
 
   return (
     <Figure
-      title="Variance, drawn as squares"
+      title="Spread, drawn as squares"
       caption={
         <>
-          Each outcome gets a square whose side is its distance from the mean, so its <strong>area is the squared distance</strong>. Variance is the
-          probability-weighted average of those areas. Press <em>Average the squares</em> to merge them into one square of area σ², whose side is the
-          standard deviation σ. Then rescale with a and shift with b: shifting moves nothing relative to the mean; scaling multiplies every area by
-          a².
+          Each value gets a square. Its side is the distance from the average, so its <strong>area is the squared distance</strong>. The variance
+          is the average of these areas, counting likely values more. Press <em>Average the squares</em> to merge them into one square. Its area is
+          the variance σ² and its side is the SD σ. Then stretch with a and slide with b: sliding changes no distance, stretching multiplies
+          every area by a².
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Segmented label="X is" value={base} onChange={setBase} options={(Object.keys(VS_BASE) as VSKey[]).map((k) => ({ value: k, label: VS_BASE[k].label }))} />
-            <Slider label="Scale a" value={a} min={-2} max={2} step={0.1} onChange={setA} format={(v) => fmt(v, 1)} />
-            <Slider label="Shift b" value={b} min={-4} max={4} step={0.5} onChange={setB} format={(v) => fmt(v, 1)} />
+            <Slider label="Multiply by a" value={a} min={-2} max={2} step={0.1} onChange={setA} format={(v) => fmt(v, 1)} />
+            <Slider label="Add b" value={b} min={-4} max={4} step={0.5} onChange={setB} format={(v) => fmt(v, 1)} />
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="E[aX + b]" value={fmt(Y.mu, 3)} sub={`${fmt(a, 1)}·${fmt(X.mu, 3)} + ${fmt(b, 1)}`} color={C.ink} />
@@ -283,7 +283,7 @@ export function VarianceSquares() {
         </div>
       }
     >
-      <Plot x={[-17, 17]} y={[0, 1]} height={240} yTicks={[]} xTicks={13} grid={false} xLabel="value of aX + b" ariaLabel="Outcomes on a number line with squared-distance squares" clip={false}>
+      <Plot x={[-17, 17]} y={[0, 1]} height={240} yTicks={[]} xTicks={13} grid={false} xLabel="value of aX + b" ariaLabel="Values on a number line, each with a square showing its squared distance" clip={false}>
         {(s) => {
           const base0 = s.y(0);
           return (
@@ -325,7 +325,7 @@ export function VarianceSquares() {
       </Plot>
       <div className="mt-3">
         <div className="mb-1 flex justify-between text-xs text-zinc-500">
-          <span>Var = Σ p·(x − μ)², one segment per outcome</span>
+          <span>Variance: one coloured part for each value</span>
           <span className="font-mono font-semibold text-zinc-800">{fmt(Y.v, 3)}</span>
         </div>
         <div className="flex h-6 overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-200">
@@ -345,12 +345,12 @@ export function VarianceSquares() {
         <Narration>
           Y = {fmt(a, 1)}·X {b >= 0 ? "+" : "−"} {fmt(Math.abs(b), 1)}.{" "}
           {Math.abs(a) < 1e-9
-            ? "With a = 0, Y is the constant b: no spread at all, so Var = 0."
-            : `The shift b slides every point and the mean together, so no distance changes. Scaling by a stretches every distance by |a| = ${fmt(Math.abs(a), 1)}, so every square's area by a² = ${fmt(
+            ? "With a = 0, Y is always b: no spread at all, so the variance is 0."
+            : `Adding b slides every point and the average together, so no distance changes. Multiplying by a stretches every distance by |a| = ${fmt(Math.abs(a), 1)}. So every square's area grows by a² = ${fmt(
                 a * a,
                 2,
               )}: Var(Y) = ${fmt(a * a, 2)} × ${fmt(X.v, 3)} = ${fmt(Y.v, 3)}.`}{" "}
-          {base === "skew" ? "Notice how the single far outcome (5) supplies most of the variance even though it has only 10% probability." : ""}
+          {base === "skew" ? "See how the one far value (5) gives the biggest part of the variance, with only a 10% chance." : ""}
         </Narration>
       </div>
     </Figure>
@@ -439,12 +439,12 @@ export function LinearityLab() {
 
   return (
     <Figure
-      title="Linearity of expectation, simulated"
+      title="Averages add: try it"
       caption={
         <>
-          <strong>Hat check:</strong> n people get their hats back in random order; K counts the people who get their own. Write K as a sum of
-          indicators and linearity gives E[K] = 1 for every n, with no messy dependence calculations. <strong>Two dice:</strong> E[sum] = 3.5 + 3.5.
-          Run trials and watch the running average (left) settle on the theory line, and the histogram (right) settle on the exact PMF.
+          <strong>Hat check:</strong> n people get their hats back in random order. K counts the people who get their own. Give each person a 0/1
+          counter and add the chances: the average of K is 1 for every n. <strong>Two dice:</strong> the average sum is 3.5 + 3.5. Run trials and
+          watch the running average (left) settle on the theory line. The bars (right) settle on the exact chances.
         </>
       }
       controls={
@@ -455,7 +455,7 @@ export function LinearityLab() {
               value={exp}
               onChange={(e) => setSt(freshLab(e, n))}
               options={[
-                { value: "hats", label: "Hat check (fixed points)" },
+                { value: "hats", label: "Hat check" },
                 { value: "dice", label: "Sum of two dice" },
               ]}
             />
@@ -468,7 +468,7 @@ export function LinearityLab() {
           <Readouts cols={4}>
             <Readout label="Trials" value={fmtInt(T)} />
             <Readout label="Running average" value={T ? fmt(avg, 3) : "–"} color={C.blue} />
-            <Readout label="Theory E" value={theory} color={C.orange} />
+            <Readout label="True average" value={theory} color={C.orange} />
             <Readout label="Variance" value={T > 1 ? fmt(sVar, 2) : "–"} sub={`theory ${fmt(theoryVar, 2)}`} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -538,7 +538,7 @@ export function LinearityLab() {
           formatX={powLabel}
           xLabel="trials (log scale)"
           yLabel="running average"
-          ariaLabel="Running average converging to the expected value"
+          ariaLabel="Running average getting close to the expected value"
         >
           {(s) => (
             <>
@@ -555,8 +555,8 @@ export function LinearityLab() {
           height={260}
           xTicks={exp === "hats" ? Array.from({ length: n + 1 }, (_, i) => i) : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]}
           xLabel={exp === "hats" ? "people with their own hat" : "sum of two dice"}
-          yLabel="probability"
-          ariaLabel="Histogram of simulated outcomes against the exact distribution"
+          yLabel="chance"
+          ariaLabel="Bars of simulated results compared with the exact chances"
         >
           {(s) => (
             <>
@@ -580,8 +580,8 @@ export function LinearityLab() {
       <div className="mt-3">
         <Narration>
           {exp === "hats"
-            ? `K = I₁ + I₂ + … + I${sub(n)}, where Iᵢ = 1 if person i gets their own hat. Each P(Iᵢ = 1) = 1/${n}, so E[K] = ${n} × 1/${n} = 1. The indicators are dependent (if ${n - 1} people match, the last must too), but linearity doesn't care.`
-            : "E[X + Y] = E[X] + E[Y] = 3.5 + 3.5 = 7. Here the dice are independent, so the variances add as well: 35/12 + 35/12 = 35/6 ≈ 5.83. Linearity of expectation would hold even if they weren't."}
+            ? `K = I₁ + I₂ + … + I${sub(n)}, where Iᵢ is 1 if person i gets their own hat, else 0. Each has chance 1/${n}, so E[K] = ${n} × 1/${n} = 1. The counters affect each other (if ${n - 1} people match, the last must too). Adding averages still works.`
+            : "E[X + Y] = E[X] + E[Y] = 3.5 + 3.5 = 7. The dice do not affect each other, so the variances add too: 35/12 + 35/12 = 35/6 ≈ 5.83. The averages would add even if the dice were linked."}
           {T > 0 ? ` After ${fmtInt(T)} trials the average is ${fmt(avg, 3)}.` : ""}
         </Narration>
       </div>
@@ -641,15 +641,15 @@ export function RerollGame() {
         ? `You rolled ${first}. Keep ${first}, or reroll for a fresh die worth 3.5 on average?`
         : lastChoice === "keep"
           ? `You kept ${first}. ${first <= 3 ? `Rerolling was worth 3.5 on average, more than ${first}.` : `Good call: ${first} beats the 3.5 a reroll is worth.`}`
-          : `You rerolled and got ${second}. ${first >= 4 ? `Keeping ${first} was better on average than a reroll's 3.5.` : `Right decision: ${first} < 3.5, whatever the reroll showed.`}`;
+          : `You rerolled and got ${second}. ${first >= 4 ? `Keeping ${first} was better on average than a reroll's 3.5.` : `Right choice: ${first} is below 3.5, whatever the reroll showed.`}`;
 
   return (
     <Figure
       title="Game: keep or reroll?"
       caption={
         <>
-          Play a few rounds, then look at the chart: each bar is the exact expected payout of the strategy &quot;reroll whenever the first die is ≤ t&quot;.
-          The best rule compares the bird in the hand with the expected value of continuing, 3.5. <strong>Click a bar</strong> and simulate it.
+          Play a few rounds, then look at the chart. Each bar is the exact average payout of one rule: “reroll if the first die is t or less”. The
+          best rule compares the die in your hand with what a reroll is worth, 3.5. <strong>Click a bar</strong>, then simulate it.
         </>
       }
       controls={
@@ -657,8 +657,8 @@ export function RerollGame() {
           <Readouts cols={4}>
             <Readout label="Rounds" value={rounds} />
             <Readout label="Your average" value={rounds ? fmt(yourAvg, 3) : "–"} color={C.orange} />
-            <Readout label="Matched optimal" value={rounds ? `${agree} / ${rounds}` : "–"} />
-            <Readout label={`E[payout], t = ${selT}`} value={fmt(evOf(selT), 4)} color={C.blue} sub={sims[selT] ? `sim ${fmt(sims[selT].sum / sims[selT].n, 3)} (n=${fmtInt(sims[selT].n)})` : ""} />
+            <Readout label="Best choices" value={rounds ? `${agree} / ${rounds}` : "–"} />
+            <Readout label={`Average, t = ${selT}`} value={fmt(evOf(selT), 4)} color={C.blue} sub={sims[selT] ? `sim ${fmt(sims[selT].sum / sims[selT].n, 3)} (n=${fmtInt(sims[selT].n)})` : ""} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => simulate(selT, 10000)}>Simulate 10,000 rounds with t = {selT}</Button>
@@ -715,7 +715,7 @@ export function RerollGame() {
           </div>
           <p className="text-center text-[13px] leading-relaxed text-zinc-700">{feedback}</p>
         </div>
-        <Plot x={[-0.6, 6.6]} y={[3, 4.5]} width={420} height={260} xTicks={THRESH} yTicks={[3, 3.5, 4, 4.5]} xLabel="reroll if first roll ≤ t" yLabel="expected payout" ariaLabel="Expected payout of each threshold strategy">
+        <Plot x={[-0.6, 6.6]} y={[3, 4.5]} width={420} height={260} xTicks={THRESH} yTicks={[3, 3.5, 4, 4.5]} xLabel="reroll if first roll ≤ t" yLabel="average payout" ariaLabel="Average payout of each reroll rule">
           {(s) => (
             <>
               <Bars s={s} base={3} data={THRESH.map((t) => ({ x0: t - 0.38, x1: t + 0.38, y: evOf(t), color: t === selT ? C.blue : "#bcd6f5" }))} />
@@ -739,7 +739,7 @@ export function RerollGame() {
                   style={{ cursor: "pointer" }}
                   onClick={() => setSelT(t)}
                 >
-                  <title>{`Strategy: reroll if first roll ≤ ${t}`}</title>
+                  <title>{`Rule: reroll if first roll ≤ ${t}`}</title>
                 </rect>
               ))}
             </>
@@ -749,16 +749,16 @@ export function RerollGame() {
       <Legend
         className="mt-2"
         items={[
-          { label: "exact E[payout] per strategy", color: C.blue, shape: "box" },
+          { label: "exact average per rule", color: C.blue, shape: "box" },
           { label: "simulated", color: C.ink, shape: "dot" },
           { label: "your average", color: C.orange, dash: true },
         ]}
       />
       <div className="mt-3">
         <Narration>
-          Strategy t: E = (sum of faces above t + t × 3.5) / 6. t = {selT} gives {fmt(evOf(selT), 4)}. The maximum, 4.25 at t = 3, comes from the rule{" "}
-          <strong>keep x only if x &gt; E[reroll] = 3.5</strong>. With two rerolls allowed, apply the same idea backwards: keep the first roll only if
-          it beats 4.25, giving 14/3 ≈ 4.67.
+          Rule t: average = (sum of faces above t + t × 3.5) / 6. t = {selT} gives {fmt(evOf(selT), 4)}. The best is 4.25 at t = 3, which is the
+          rule <strong>keep x only if x is above 3.5</strong>. With two rerolls, work backwards: keep the first roll only if it beats 4.25. That
+          gives 14/3 ≈ 4.67.
         </Narration>
       </div>
     </Figure>

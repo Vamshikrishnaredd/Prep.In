@@ -59,10 +59,10 @@ function draw(d: Dist, rng: () => number, { p, n, lambda }: Params): number {
 }
 
 const STORY: Record<Dist, string> = {
-  bernoulli: "One trial that succeeds with probability p: a single coin flip, one visitor converting or not. X is 1 or 0.",
-  binomial: "Successes in n independent trials with the same p: heads in n flips, conversions among n visitors. A sum of n Bernoullis.",
-  geometric: "Trials up to and including the first success: flips until the first head, cold calls until the first sale.",
-  poisson: "Events in a fixed window when they happen independently at a constant average rate λ: emails per hour, typos per page.",
+  bernoulli: "One try that succeeds with chance p: one coin flip, or one visitor who buys or not. X is 1 or 0.",
+  binomial: "Successes in n independent tries with the same p: toys in n packets, heads in n flips. A sum of n Bernoullis.",
+  geometric: "Tries up to and including the first success: packets until the first toy, flips until the first head.",
+  poisson: "Events in a fixed window, happening independently at a steady average rate λ: emails per hour, typos per page.",
 };
 
 export function DistributionExplorer() {
@@ -112,9 +112,9 @@ export function DistributionExplorer() {
       title="Distribution explorer"
       caption={
         <>
-          Pick a distribution and move its parameters: the bars are the exact PMF, the orange line is the mean and the band is ±1 standard
-          deviation. <strong>Click a bar</strong> to get P(X = k) and P(X ≤ k). Then draw samples and watch the orange dots (simulated frequencies)
-          land on the bars.
+          Pick a story and move its settings. The bars are the exact chances, the orange line is the average, and the band is ±1 standard deviation
+          (a typical distance from it). <strong>Click a bar</strong> to get P(X = k) and P(X ≤ k). Then draw samples: the orange dots show how often
+          each value came up.
         </>
       }
       controls={
@@ -124,6 +124,7 @@ export function DistributionExplorer() {
             value={d}
             onChange={(v) => {
               setD(v);
+              if (v === "geometric") setPrm({ ...prm, p: Math.min(0.95, Math.max(0.08, prm.p)) }); // the wait would not fit on the chart otherwise
               setSelK(null);
               resetSim();
             }}
@@ -135,11 +136,11 @@ export function DistributionExplorer() {
             ]}
           />
           <ControlGrid cols={2}>
-            {d === "binomial" && <Slider label="Trials n" value={prm.n} min={1} max={40} step={1} onChange={(v) => change({ n: v })} />}
+            {d === "binomial" && <Slider label="Tries n" value={prm.n} min={1} max={40} step={1} onChange={(v) => change({ n: v })} />}
             {d !== "poisson" && (
               <Slider
-                label="Success probability p"
-                value={d === "geometric" ? Math.max(0.08, prm.p) : prm.p}
+                label="Success chance p"
+                value={prm.p}
                 min={d === "geometric" ? 0.08 : 0.01}
                 max={d === "geometric" ? 0.95 : 0.99}
                 step={0.01}
@@ -179,9 +180,9 @@ export function DistributionExplorer() {
           y={[0, ymax]}
           height={300}
           xTicks={ks.length <= 21 ? ks : undefined}
-          xLabel={d === "geometric" ? "k = trial of the first success" : "k"}
+          xLabel={d === "geometric" ? "k = try of the first success" : "k"}
           yLabel="P(X = k)"
-          ariaLabel="Probability mass function with simulated frequencies"
+          ariaLabel="Chance of each value, with how often it came up in samples"
         >
           {(s) => (
             <>
@@ -227,9 +228,9 @@ export function DistributionExplorer() {
       <Legend
         className="mt-2"
         items={[
-          { label: "exact PMF", color: "#8fbcef", shape: "box" },
+          { label: "exact chance", color: "#8fbcef", shape: "box" },
           { label: "P(X ≤ k) for the clicked k", color: C.blue, shape: "box" },
-          { label: "simulated frequency", color: C.orange, shape: "dot" },
+          { label: "share of samples", color: C.orange, shape: "dot" },
           { label: "mean ± SD", color: C.orange },
         ]}
       />
@@ -282,19 +283,19 @@ export function PoissonLimit() {
 
   return (
     <Figure
-      title="Rare events: binomial(n, λ/n) becomes Poisson(λ)"
+      title="Rare events: binomial(n, λ/n) gets close to Poisson(λ)"
       caption={
         <>
-          Keep the expected count λ = np fixed while slicing time into more and more trials, each less likely to succeed. Press{" "}
-          <strong>Play</strong> to grow n from {Math.ceil(lam)} to 1,000: the blue binomial bars melt onto the orange Poisson markers, and the distance
-          between them (right) falls roughly like 1/n.
+          The average count λ = np stays fixed while you cut time into more tries, each less likely to succeed. Press{" "}
+          <strong>Play</strong> to grow n up to 1,000 (n can start at {Math.ceil(lam)}). The blue binomial bars move onto the orange Poisson marks. The
+          gap between them (right) shrinks roughly like 1/n.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="λ = np (expected count)"
+              label="λ = np (average count)"
               value={lam}
               min={0.5}
               max={10}
@@ -306,7 +307,7 @@ export function PoissonLimit() {
               format={(v) => fmt(v, 1)}
             />
             <Slider
-              label="Trials n (log scale)"
+              label="Tries n (log scale)"
               value={u}
               min={0}
               max={1}
@@ -339,7 +340,7 @@ export function PoissonLimit() {
       }
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Plot x={[-0.6, K + 0.6]} y={[0, ymax]} width={480} height={290} xTicks={K <= 20 ? ks : undefined} xLabel="k" yLabel="P(X = k)" ariaLabel="Binomial bars against Poisson markers">
+        <Plot x={[-0.6, K + 0.6]} y={[0, ymax]} width={480} height={290} xTicks={K <= 20 ? ks : undefined} xLabel="k" yLabel="P(X = k)" ariaLabel="Binomial bars against Poisson marks">
           {(s) => (
             <>
               <Bars s={s} data={ks.map((k) => ({ x0: k - 0.4, x1: k + 0.4, y: binomialPmf(k, n, p) }))} color={C.blue} opacity={0.75} />
@@ -357,7 +358,7 @@ export function PoissonLimit() {
           xTicks={[0, 1, 2, 3]}
           formatX={(v) => ["1", "10", "100", "1k"][v] ?? ""}
           xLabel="n (log scale)"
-          yLabel="total variation distance"
+          yLabel="total variation (gap)"
           ariaLabel="Distance between binomial and Poisson as n grows"
         >
           {(s) => (
@@ -378,8 +379,8 @@ export function PoissonLimit() {
       <div className="mt-3">
         <Narration>
           {n <= lam * 2
-            ? `With only ${n} trials, each must succeed with probability ${fmtP(p)}: the binomial is squeezed (it can't exceed ${n}) and less spread out than the Poisson, whose variance is λ = ${fmt(lam, 1)}.`
-            : `Binomial variance np(1 − p) = ${fmt(n * p * (1 - p), 3)} vs Poisson variance λ = ${fmt(lam, 1)}: they differ only by the factor (1 − p) = ${fmt(1 - p, 4)}, which goes to 1. That's why "many trials, each rare" is Poisson.`}
+            ? `With only ${n} tries, each succeeds with chance ${fmtP(p)}. The binomial cannot go above ${n}. It is less spread out than the Poisson, whose variance is λ = ${fmt(lam, 1)}.`
+            : `Binomial variance np(1 − p) = ${fmt(n * p * (1 - p), 3)} vs Poisson variance λ = ${fmt(lam, 1)}: they differ only by the factor (1 − p) = ${fmt(1 - p, 4)}, which goes to 1. That's why "many tries, each rare" acts like a Poisson.`}
         </Narration>
       </div>
     </Figure>
@@ -418,12 +419,12 @@ export function Memoryless() {
 
   return (
     <Figure
-      title="Memorylessness: the wait starts over"
+      title="No memory: the wait starts over"
       caption={
         <>
-          Suppose you&apos;ve already failed s times. Press <strong>Condition on X &gt; s</strong>: the first s bars are ruled out, the rest are
-          rescaled by 1/P(X &gt; s) and shifted back by s. For the geometric they land exactly on the original PMF (dashed): the remaining wait has the
-          same distribution as a fresh start. Switch to a uniform wait (a bus due within 12 minutes) and it doesn&apos;t.
+          Say you have already failed s times. Press <strong>Condition on X &gt; s</strong> (look only at that case). The first s bars are ruled out.
+          The rest are divided by P(X &gt; s) and moved back by s. For the geometric they land on the dashed starting chances, so the wait starts fresh.
+          For a uniform wait (a bus due within 12 minutes, each minute equally likely) they do not.
         </>
       }
       controls={
@@ -442,7 +443,7 @@ export function Memoryless() {
               ]}
             />
             {kind === "geo" ? (
-              <Slider label="Success probability p" value={p} min={0.1} max={0.5} step={0.01} onChange={setP} format={(v) => fmt(v, 2)} />
+              <Slider label="Success chance p" value={p} min={0.1} max={0.5} step={0.01} onChange={setP} format={(v) => fmt(v, 2)} />
             ) : (
               <div />
             )}
@@ -458,12 +459,12 @@ export function Memoryless() {
             />
           </Readouts>
           <Button onClick={() => setCond(!cond)} variant="primary">
-            {cond ? "Undo conditioning" : `Condition on X > ${s}`}
+            {cond ? "Undo" : `Condition on X > ${s}`}
           </Button>
         </div>
       }
     >
-      <Plot x={[0.4, KMAX_MEM + 0.6]} y={[0, ymax]} height={290} xLabel="trial number k" yLabel="probability" ariaLabel="Waiting time distribution before and after conditioning">
+      <Plot x={[0.4, KMAX_MEM + 0.6]} y={[0, ymax]} height={290} xLabel="try number k" yLabel="chance" ariaLabel="Chances for the wait, before and after ruling out the first tries">
         {(sc) => (
           <>
             <Bars
@@ -490,8 +491,8 @@ export function Memoryless() {
       <Legend
         className="mt-2"
         items={[
-          { label: "original PMF", color: C.blue, dash: true },
-          { label: e > 0.5 ? "remaining wait, rescaled" : "still possible", color: C.orange, shape: "box" },
+          { label: "chances at the start", color: C.blue, dash: true },
+          { label: e > 0.5 ? "remaining wait, scaled up" : "still possible", color: C.orange, shape: "box" },
           { label: "ruled out", color: "#d4d4d8", shape: "box" },
         ]}
       />
@@ -501,8 +502,8 @@ export function Memoryless() {
             ? `P(X > s + t | X > s) = (1 − p)^(s+t) / (1 − p)^s = (1 − p)^t = P(X > t). Having failed ${s} times changes nothing: you still expect ${fmt(
                 1 / p,
                 2,
-              )} more trials. The coin has no memory, which is exactly the gambler's fallacy in reverse.`
-            : `After waiting ${s} minutes for a bus due within ${UNIF_N}, only ${UNIF_N - s} possibilities remain, so the rest of the wait is uniform on 1–${UNIF_N - s}: shorter than a fresh start. Waiting gives information here, so the distribution is not memoryless.`}
+              )} more tries. Thinking a success is "due" is called the gambler's fallacy.`
+            : `After waiting ${s} minutes for a bus due within ${UNIF_N}, only ${UNIF_N - s} minutes are possible. The rest of the wait is uniform on 1–${UNIF_N - s}, shorter than a fresh start. Waiting tells you something here, so this wait has memory.`}
         </Narration>
       </div>
     </Figure>
@@ -534,7 +535,7 @@ const STORIES: Story[] = [
     text: "The number of heads in 20 fair coin flips.",
     answer: "Binomial",
     params: "Binomial(n = 20, p = 0.5)",
-    why: "A fixed number of independent trials, counting successes.",
+    why: "A fixed number of independent tries, counting successes.",
     pmf: (k) => binomialPmf(k, 20, 0.5),
     ks: [0, 20],
   },
@@ -542,7 +543,7 @@ const STORIES: Story[] = [
     text: "Customers arriving at a coffee shop in one hour, 12 per hour on average.",
     answer: "Poisson",
     params: "Poisson(λ = 12)",
-    why: "Counts of independent arrivals in a time window at a steady rate, with no fixed number of trials.",
+    why: "Independent arrivals counted in a time window at a steady rate, with no fixed number of tries.",
     pmf: (k) => poissonPmf(k, 12),
     ks: [0, 26],
   },
@@ -550,7 +551,7 @@ const STORIES: Story[] = [
     text: "Job applications sent until the first offer, if each succeeds independently with probability 10%.",
     answer: "Geometric",
     params: "Geometric(p = 0.1), mean 10",
-    why: "Counting trials until the first success.",
+    why: "Counting tries until the first success.",
     pmf: (k) => geometricPmf(k, 0.1),
     ks: [1, 30],
   },
@@ -558,15 +559,15 @@ const STORIES: Story[] = [
     text: "The number of aces in a 5-card poker hand.",
     answer: "Hypergeometric",
     params: "Hypergeometric(N = 52, K = 4 aces, n = 5)",
-    why: "Successes in draws without replacement from a finite population: each ace drawn makes the next less likely.",
+    why: "Successes in draws that are not put back, from a finite group: each ace drawn makes the next less likely.",
     pmf: hyper(52, 4, 5),
     ks: [0, 4],
   },
   {
-    text: "Whether a single visitor clicks an ad that has a 3% click-through rate.",
+    text: "Whether a single visitor clicks an ad that 3% of visitors click.",
     answer: "Bernoulli",
     params: "Bernoulli(p = 0.03)",
-    why: "One trial, two outcomes.",
+    why: "One try, two outcomes.",
     pmf: (k) => (k === 1 ? 0.03 : k === 0 ? 0.97 : 0),
     ks: [0, 1],
   },
@@ -574,7 +575,7 @@ const STORIES: Story[] = [
     text: "Rolls of a die needed to see a six three times.",
     answer: "Negative binomial",
     params: "Negative binomial(r = 3, p = 1/6), mean 18",
-    why: "Trials until the r-th success: a sum of r independent geometric waits.",
+    why: "Tries until the r-th success: a sum of r independent geometric waits.",
     pmf: negbin(3, 1 / 6),
     ks: [3, 50],
   },
@@ -583,7 +584,7 @@ const STORIES: Story[] = [
     answer: "Binomial",
     also: "Poisson",
     params: "Binomial(500, 0.004) ≈ Poisson(2)",
-    why: "Exactly binomial (fixed n, independent trials). With n large and p small, Poisson(np = 2) is an excellent approximation, so either answer shows understanding.",
+    why: "Exactly binomial (fixed n, independent tries). With n large and p small, Poisson(np = 2) is very close, so either answer is right.",
     pmf: (k) => binomialPmf(k, 500, 0.004),
     ks: [0, 10],
   },
@@ -591,7 +592,7 @@ const STORIES: Story[] = [
     text: "Women on a 6-person committee chosen at random from 10 women and 15 men.",
     answer: "Hypergeometric",
     params: "Hypergeometric(N = 25, K = 10, n = 6)",
-    why: "Choosing people without replacement from a small pool: the binomial would wrongly let the same person be picked twice.",
+    why: "People are chosen from a small group and not put back: the binomial would wrongly let one person be picked twice.",
     pmf: hyper(25, 10, 6),
     ks: [0, 6],
   },
@@ -599,7 +600,7 @@ const STORIES: Story[] = [
     text: "Typos on one page of a long manuscript averaging 1.5 typos per page.",
     answer: "Poisson",
     params: "Poisson(λ = 1.5)",
-    why: "Many letters, each with a tiny chance of a typo: a rare-events count with a known average rate.",
+    why: "Many letters, each with a tiny chance of a typo: a count of rare events with a known average.",
     pmf: (k) => poissonPmf(k, 1.5),
     ks: [0, 8],
   },
@@ -607,7 +608,7 @@ const STORIES: Story[] = [
     text: "Free throws a 70% shooter attempts until the first miss.",
     answer: "Geometric",
     params: "Geometric(p = 0.3), mean 10/3",
-    why: "Trials until the first 'success', where success here means a miss, with probability 0.3.",
+    why: "Tries until the first 'success'. Here success means a miss, with chance 0.3.",
     pmf: (k) => geometricPmf(k, 0.3),
     ks: [1, 16],
   },
@@ -631,11 +632,11 @@ export function DistributionMatch() {
 
   return (
     <Figure
-      title="Game: name that distribution"
+      title="Game: name that story"
       caption={
         <>
-          The fastest way to solve a probability question is to recognize the story. Ask: one trial or many? Fixed number of trials, or waiting for
-          a success? With or without replacement? Counting events in a window?
+          Spotting the story is a fast way into a probability question. Ask: one try or many? A fixed number of tries, or waiting for a success? Are
+          drawn things put back? Are you counting events in a window?
         </>
       }
       controls={
@@ -693,7 +694,7 @@ export function DistributionMatch() {
             height={170}
             xTicks={ks.length <= 12 ? ks : 6}
             yTicks={3}
-            ariaLabel={`PMF of ${st.params}`}
+            ariaLabel={`Chances for ${st.params}`}
           >
             {(s) => <Bars s={s} data={ks.map((k, i) => ({ x0: k - 0.4, x1: k + 0.4, y: pm[i] }))} color={C.blue} />}
           </Plot>
@@ -702,10 +703,7 @@ export function DistributionMatch() {
       <div className="mt-3">
         <Narration>
           {picked
-            ? `Mean of this story: ${fmt(
-                ks.reduce((a, k, i) => a + k * pm[i], 0),
-                2,
-              )}. Tail beyond the plotted range: ${pct(Math.max(0, 1 - pm.reduce((a, b) => a + b, 0)), 2)}.`
+            ? `The bars are the exact chances for this story. Chance of a value past the bars shown: ${pct(Math.max(0, 1 - pm.reduce((a, b) => a + b, 0)), 2)}.`
             : "Pick the distribution that matches the story."}
         </Narration>
       </div>

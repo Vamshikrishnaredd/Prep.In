@@ -62,17 +62,17 @@ export function GradientExplorer() {
 
   const msg =
     gnorm < 0.03
-      ? `|∇f| ≈ 0 at (${fmt(p[0], 2)}, ${fmt(p[1], 2)}): a critical point. Both slices are flat here; it could be a peak, a pit or a saddle.`
-      : `∂f/∂x = ${fmt(gx, 3)} is the slope of the blue slice; ∂f/∂y = ${fmt(gy, 3)} is the slope of the orange slice. Stack them into ∇f = (${fmt(gx, 2)}, ${fmt(gy, 2)}): it points uphill, at right angles to the contour through the point.`;
+      ? `|∇f| ≈ 0 at (${fmt(p[0], 2)}, ${fmt(p[1], 2)}): a flat (critical) point. Both slices are level here. It may be a peak, a pit or a saddle.`
+      : `∂f/∂x = ${fmt(gx, 3)} is the slope of the blue slice. ∂f/∂y = ${fmt(gy, 3)} is the slope of the orange slice. Together they make ∇f = (${fmt(gx, 2)}, ${fmt(gy, 2)}). It points uphill, at right angles to the contour.`;
 
   return (
     <Figure
-      title="Partial derivatives, the gradient and the contour map"
+      title="Two slopes make one arrow"
       caption={
         <>
-          Drag the point. Darker means higher. The blue dashed line holds y fixed and the orange one holds x fixed; their profiles on the right are
-          ordinary 1D functions whose slopes are the partial derivatives. The gradient (dark arrow) is built from those two slopes and is always
-          perpendicular to the contour through the point (bold line).
+          Drag the point. Darker blue is higher; orange is below zero. Along the blue dashed line only x moves. Along the orange one only y moves.
+          The two small charts show these slices, and their slopes are the partial derivatives. The dark arrow (gradient) is built from them. It
+          crosses the bold contour at a right angle.
         </>
       }
       controls={
@@ -80,7 +80,7 @@ export function GradientExplorer() {
           <ControlGrid cols={2}>
             <Segmented label="Surface f(x, y)" value={key} onChange={setKey} options={surfaceOptions} />
             <div className="flex items-end justify-end">
-              <Toggle label="Show gradient field" checked={quiver} onChange={setQuiver} />
+              <Toggle label="Show many arrows" checked={quiver} onChange={setQuiver} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
@@ -247,23 +247,23 @@ export function DirectionalDial() {
 
   const msg =
     gnorm < 0.03
-      ? "The gradient is zero here, so every direction is flat to first order."
+      ? "The gradient is zero here, so a tiny step in any direction barely changes the height."
       : angle < 0.06
-        ? `u points along ∇f: the directional derivative reaches its maximum, |∇f| = ${fmt(gnorm, 3)}. No direction climbs faster.`
+        ? `u points along ∇f: the slope is at its largest, |∇f| = ${fmt(gnorm, 3)}. No direction climbs faster.`
         : Math.abs(angle - Math.PI / 2) < 0.06
-          ? "u is perpendicular to ∇f, i.e. tangent to the contour: f is not changing to first order (D_u f ≈ 0)."
+          ? "u is at right angles to ∇f, along the contour: for a tiny step the height does not change (D_u f ≈ 0)."
           : angle > Math.PI - 0.06
-            ? `u points along −∇f: steepest descent, D_u f = −|∇f| = ${fmt(-gnorm, 3)}. This is the direction gradient descent steps in.`
+            ? `u points along −∇f: the steepest way down, D_u f = −|∇f| = ${fmt(-gnorm, 3)}. Gradient descent steps this way.`
             : `D_u f = ∇f · u = |∇f| cos(angle) = ${fmt(gnorm, 3)} × cos ${fmt((angle * 180) / Math.PI, 0)}° = ${fmt(Du, 3)}. Turn the dial to find the largest value.`;
 
   return (
     <Figure
-      title="Directional derivatives: which way is steepest?"
+      title="Which way is steepest?"
       caption={
         <>
-          Drag the handle on the dial to choose a unit direction u (purple), and drag the point to move. The orange arrow is the projection of ∇f
-          onto u, whose signed length is the directional derivative ∇f·u. Bottom left: D_u f for every direction, a cosine wave peaking exactly at the
-          gradient direction. Bottom right: the profile of f along the line through the point in direction u; its slope at the point is D_u f.
+          Drag the purple handle to pick a direction u of length 1. Drag the black point to move. The orange arrow is the shadow of ∇f on u; its
+          signed length is the slope D_u f. The first small chart shows D_u f for every direction, a wave with its top at ∇f. The second shows the
+          height along your walking line.
         </>
       }
       controls={
@@ -391,7 +391,7 @@ export function DirectionalDial() {
         items={[
           { label: "Gradient ∇f", color: C.ink },
           { label: "Unit direction u", color: C.violet },
-          { label: "Projection: D_u f = ∇f·u", color: C.orange },
+          { label: "Shadow of ∇f on u: D_u f", color: C.orange },
         ]}
       />
     </Figure>
@@ -434,20 +434,20 @@ export function GuessTheGradient() {
   const avg = errors.length ? errors.reduce((a, e) => a + e, 0) / errors.length : NaN;
 
   const msg = !revealed
-    ? `Round ${errors.length + 1} on “${S.label}”. Drag the purple handle to point where f increases fastest from the black dot, then press Reveal. Clues: darker is higher, and the answer crosses the contours at right angles.`
+    ? `Round ${errors.length + 1} on “${S.label}”. Drag the purple handle to where f rises fastest from the black dot, then press Reveal. Clues: darker blue is higher, orange is below zero, and the answer crosses contours at right angles.`
     : err < 10
       ? `Excellent: only ${fmt(err, 0)}° off. ${points(err)} points.`
       : err < 35
-        ? `Close: ${fmt(err, 0)}° off, ${points(err)} points. Check that your arrow crosses the contour lines at a right angle.`
-        : `${fmt(err, 0)}° off, ${points(err)} points. The gradient points to higher values and is perpendicular to the contour through the point.`;
+        ? `Close: ${fmt(err, 0)}° off, ${points(err)} points. Check that your arrow crosses the contour line at a right angle.`
+        : `${fmt(err, 0)}° off, ${points(err)} points. The gradient points to higher ground, at right angles to the contour through the point.`;
 
   return (
     <Figure
       title="Game: guess the gradient"
       caption={
         <>
-          Reading gradients off a contour map is an interview favorite (and how you sanity-check an optimizer). Score = 100 × cos(angle error), so
-          perpendicular-to-the-truth scores zero. Each new point lands on a random surface.
+          Interviews often ask this. It also helps you check a training method by eye. Score = 100 × cos(angle error), so being 90° or more off
+          scores zero. Each new point lands on a random surface.
         </>
       }
       controls={

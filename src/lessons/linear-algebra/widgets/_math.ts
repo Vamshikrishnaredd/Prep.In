@@ -148,7 +148,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
   const eps = 1e-10;
   const M = A.map((r, i) => [...r, b[i]]);
   const snap = () => M.map((r) => r.map((v) => (Math.abs(v) < eps ? 0 : v)));
-  const steps: ElimStep[] = [{ M: snap(), op: "Start", text: "Write the system as an augmented matrix [A | b]: one row per equation, one column per unknown, b on the right.", rows: [], phase: "start" }];
+  const steps: ElimStep[] = [{ M: snap(), op: "Start", text: "Write the equations as one table, [A | b]: one row for each equation, one column for each unknown, and b on the right.", rows: [], phase: "start" }];
   let row = 0;
   let swaps = 0;
   const pivots: [number, number][] = [];
@@ -166,7 +166,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
       steps.push({
         M: snap(),
         op: `${R(row)} ↔ ${R(pr)}`,
-        text: `The entry in the pivot position is 0, so swap ${R(row)} with ${R(pr)}, the first row below with a nonzero entry in column ${col + 1}. Swapping equations doesn't change the solutions (it flips the sign of the determinant).`,
+        text: `The pivot place holds a 0. So swap ${R(row)} with ${R(pr)}, the first row below that has something other than 0 in column ${col + 1}. Swapping equations does not change the answers. (It does flip the sign of the determinant.)`,
         rows: [row, pr],
         pivot: [row, col],
         phase: "forward",
@@ -181,7 +181,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
       steps.push({
         M: snap(),
         op: `${R(r)} ← ${R(r)} ${f > 0 ? "−" : "+"} ${fs === "1" ? "" : `${fs}·`}${R(row)}`,
-        text: `Use the pivot ${frac(M[row][col])} in ${R(row)} to clear the entry below it: multiplier ${frac(f)}. Subtracting a multiple of one equation from another keeps the solution set (and the determinant) unchanged.`,
+        text: `Use the pivot ${frac(M[row][col])} in ${R(row)} to turn a number below it into 0. Here you take away ${frac(f)} times ${R(row)}. This does not change the answers, or the determinant.`,
         rows: [r],
         pivot: [row, col],
         phase: "forward",
@@ -201,7 +201,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
     steps.push({
       M: snap(),
       op: "Contradiction",
-      text: `${R(bad[0])} now reads 0 = ${frac(M[bad[0]][cols])}. No choice of unknowns can satisfy that, so the system has no solution: b is not in the column space of A.`,
+      text: `${R(bad[0])} now reads 0 = ${frac(M[bad[0]][cols])}. No values of the unknowns can make that true. So there is no solution: b is not in the column space of A.`,
       rows: bad,
       phase: "result",
     });
@@ -212,7 +212,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
     steps.push({
       M: snap(),
       op: "Echelon form",
-      text: `Forward pass done: upper-triangular with ${rank} pivots, so rank ${rank} and a unique solution. Bonus: det A = product of pivots × (−1)^swaps = ${frac(detA ?? 0)}.`,
+      text: `First pass done: a staircase with ${rank} pivots. So the rank is ${rank} and there is exactly one solution. Bonus: multiply the pivots, and flip the sign once for each row swap. That gives det A = ${frac(detA ?? 0)}.`,
       rows: [],
       phase: "forward",
     });
@@ -220,7 +220,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
     steps.push({
       M: snap(),
       op: "Echelon form",
-      text: `Forward pass done with only ${rank} pivots: a row of A became all zeros and its right-hand side is 0 too (0 = 0). The equations were dependent, rank ${rank} < ${cols}, so there will be a free variable.`,
+      text: `First pass done, with only ${rank} pivots. One row became 0 = 0, so that equation told you nothing new. The rank is ${rank}, less than ${cols}, so one unknown stays free.`,
       rows: Array.from({ length: n - rank }, (_, k) => rank + k),
       phase: "forward",
     });
@@ -232,7 +232,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
     if (Math.abs(pv - 1) > eps) {
       for (let c = 0; c <= cols; c++) M[pr][c] /= pv;
       M[pr][pc] = 1;
-      steps.push({ M: snap(), op: `${R(pr)} ← ${R(pr)} ÷ ${frac(pv)}`, text: `Scale ${R(pr)} so its pivot is 1.`, rows: [pr], pivot: [pr, pc], phase: "backward" });
+      steps.push({ M: snap(), op: `${R(pr)} ← ${R(pr)} ÷ ${frac(pv)}`, text: `Divide ${R(pr)} by its pivot, so the pivot becomes 1.`, rows: [pr], pivot: [pr, pc], phase: "backward" });
     }
     for (let r = pr - 1; r >= 0; r--) {
       const f = M[r][pc];
@@ -243,7 +243,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
       steps.push({
         M: snap(),
         op: `${R(r)} ← ${R(r)} ${f > 0 ? "−" : "+"} ${fs === "1" ? "" : `${fs}·`}${R(pr)}`,
-        text: `Back-substitution: clear the entry above the pivot in column ${pc + 1}.`,
+        text: `Now go back up: turn the number above the pivot in column ${pc + 1} into 0.`,
         rows: [r],
         pivot: [pr, pc],
         phase: "backward",
@@ -256,7 +256,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
     steps.push({
       M: snap(),
       op: "Solved",
-      text: `Reduced row echelon form: the left block is the identity, so read the answer off the right column: x = (${solution.map(frac).join(", ")}).`,
+      text: `Done. The left part is now the identity, so read the answer in the right column: x = (${solution.map(frac).join(", ")}).`,
       rows: [],
       phase: "result",
     });
@@ -277,7 +277,7 @@ export function gaussJordanSteps(A: readonly (readonly number[])[], b: readonly 
   steps.push({
     M: snap(),
     op: "Infinitely many",
-    text: `Reduced form: ${desc}, with ${free.map((f) => names[f]).join(", ")} free. Every value of the free variable gives a solution: a whole line of them, one particular solution plus the null space of A.`,
+    text: `Done: ${desc}. You may pick any value for ${free.map((f) => names[f]).join(", ")}, and each one gives a solution. Together they form a whole line: one solution plus anything in the null space of A.`,
     rows: [],
     phase: "result",
   });

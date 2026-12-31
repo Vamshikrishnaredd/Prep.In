@@ -45,19 +45,19 @@ function TransformScene({ s, M, ghost = true, showShape = true }: { s: Scale; M:
 // ------------------------------------------------------------------
 
 const PRESETS: { id: string; label: string; M: Mat2; text: string }[] = [
-  { id: "id", label: "Identity", M: mat2(1, 0, 0, 1), text: "The identity matrix leaves everything in place: î stays at (1, 0) and ĵ stays at (0, 1)." },
+  { id: "id", label: "Identity", M: mat2(1, 0, 0, 1), text: "The identity matrix changes nothing: î stays at (1, 0) and ĵ stays at (0, 1)." },
   {
     id: "rot45",
     label: "Rotate 45°",
     M: rot(Math.PI / 4),
-    text: "Rotation by θ sends î to (cos θ, sin θ) and ĵ to (−sin θ, cos θ). Lengths and angles survive, so the F only turns. det = 1.",
+    text: "A turn by θ sends î to (cos θ, sin θ) and ĵ to (−sin θ, cos θ). Lengths and angles stay the same, so the F only turns. Areas are unchanged (det = 1).",
   },
-  { id: "rot90", label: "Rotate 90°", M: mat2(0, -1, 1, 0), text: "A quarter turn: î goes to (0, 1) and ĵ to (−1, 0). Read the columns and you can write the matrix down instantly." },
-  { id: "shear", label: "Shear", M: mat2(1, 1, 0, 1), text: "A shear keeps î fixed and slides ĵ over to (1, 1). Horizontal lines stay put, vertical lines lean. Area is unchanged (det = 1)." },
-  { id: "scale", label: "Scale", M: mat2(2, 0, 0, 0.5), text: "A diagonal matrix scales each axis on its own: x by 2, y by 0.5. Area is multiplied by 2 × 0.5 = 1." },
-  { id: "reflect", label: "Reflect", M: mat2(-1, 0, 0, 1), text: "Reflection across the y-axis sends î to (−1, 0). The F now reads backwards: orientation is flipped, which shows up as det < 0." },
-  { id: "project", label: "Project", M: mat2(1, 0, 0, 0), text: "Projection onto the x-axis sends ĵ to the zero vector. The whole plane is flattened onto a line, so it can never be undone." },
-  { id: "singular", label: "Singular", M: mat2(1, 2, 0.5, 1), text: "The columns (1, 0.5) and (2, 1) are parallel, so every output lands on a single line through the origin. det = 0, rank 1." },
+  { id: "rot90", label: "Rotate 90°", M: mat2(0, -1, 1, 0), text: "A quarter turn: î goes to (0, 1) and ĵ to (−1, 0). Those two places are the columns." },
+  { id: "shear", label: "Shear", M: mat2(1, 1, 0, 1), text: "A slant (shear) keeps î where it is and slides ĵ to (1, 1). Flat lines stay flat, upright lines lean. Areas are unchanged (det = 1)." },
+  { id: "scale", label: "Scale", M: mat2(2, 0, 0, 0.5), text: "A stretch works on each direction on its own: x times 2, y times 0.5. Areas are multiplied by 2 × 0.5 = 1." },
+  { id: "reflect", label: "Reflect", M: mat2(-1, 0, 0, 1), text: "A mirror in the y-axis sends î to (−1, 0). The F now reads backwards. A flipped picture shows as det below 0." },
+  { id: "project", label: "Project", M: mat2(1, 0, 0, 0), text: "Flattening onto the x-axis sends ĵ to (0, 0). The whole plane becomes one line, so this can never be undone." },
+  { id: "singular", label: "Singular", M: mat2(1, 2, 0.5, 1), text: "The columns (1, 0.5) and (2, 1) point the same way, so every point lands on one line through the origin. det = 0, and only 1 direction survives (rank 1)." },
 ];
 
 export function GridTransform() {
@@ -68,8 +68,8 @@ export function GridTransform() {
   const T = m.target;
   const story = preset
     ? preset.text
-    : `î lands at (${num(T[0][0])}, ${num(T[1][0])}) and ĵ at (${num(T[0][1])}, ${num(T[1][1])}): those are the columns. Every other point follows, (x, y) ↦ x·column 1 + y·column 2.${
-        Math.abs(det2(T)) < 1e-9 ? " The columns are parallel, so the plane collapses onto a line." : det2(T) < 0 ? " The F is mirrored: orientation flipped." : ""
+    : `î lands at (${num(T[0][0])}, ${num(T[1][0])}) and ĵ at (${num(T[0][1])}, ${num(T[1][1])}): those are the columns. Every other point follows: (x, y) goes to x·column 1 + y·column 2.${
+        Math.abs(det2(T)) < 1e-9 ? " The columns lie on one line, so the whole plane is flattened." : det2(T) < 0 ? " The F is mirrored: the picture is flipped." : ""
       }`;
 
   return (
@@ -79,8 +79,8 @@ export function GridTransform() {
       caption={
         <>
           Drag the <strong style={{ color: I_COLOR }}>blue</strong> and <strong style={{ color: J_COLOR }}>orange</strong> tips (where î and ĵ land) or pick a
-          preset. The matrix columns update as you drag: <strong>column 1 is where î lands, column 2 is where ĵ lands</strong>. Grid lines stay straight,
-          parallel and evenly spaced, and the origin never moves: that is what “linear” means.
+          button. The columns of the matrix change as you drag: <strong>column 1 is where î lands, column 2 is where ĵ lands</strong>. Grid lines stay straight,
+          parallel and evenly spaced (unless the grid is flattened), and the origin never moves. This is what a linear rule does.
         </>
       }
       controls={
@@ -96,18 +96,18 @@ export function GridTransform() {
             ))}
           </div>
           <Button onClick={() => m.animateTo(m.target, I2)} className="w-full">
-            ▶ Replay from the identity
+            ▶ Replay from the start
           </Button>
           <Readouts cols={2}>
-            <Readout label="Area scale (det)" value={fmt(d, 2)} />
-            <Readout label="Orientation" value={Math.abs(d) < 1e-9 ? "collapsed" : d > 0 ? "kept" : "flipped"} />
+            <Readout label="Area times (det)" value={fmt(d, 2)} />
+            <Readout label="Picture" value={Math.abs(d) < 1e-9 ? "flattened" : d > 0 ? "not flipped" : "flipped"} />
           </Readouts>
         </div>
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-4.2, 4.2]} y={[-3.6, 3.6]} equal axes="none" grid={false} width={560} height={480} ariaLabel="Grid transformed by a 2 by 2 matrix">
+        <Plot x={[-4.2, 4.2]} y={[-3.6, 3.6]} equal axes="none" grid={false} width={560} height={480} ariaLabel="A grid moved by a 2 by 2 matrix">
           {(s) => (
             <>
               <TransformScene s={s} M={A} />
@@ -120,7 +120,7 @@ export function GridTransform() {
         className="mt-2"
         items={[
           { label: "original grid", color: C.faint },
-          { label: "transformed grid", color: GRID_COLOR },
+          { label: "moved grid", color: GRID_COLOR },
           { label: "î → column 1", color: I_COLOR },
           { label: "ĵ → column 2", color: J_COLOR },
           { label: "the letter F", color: SHAPE_COLOR, shape: "box" },
@@ -144,12 +144,12 @@ export function WhereDoesVLand() {
 
   return (
     <Figure
-      title="Same recipe, new ingredients"
+      title="Same recipe, new arrows"
       caption={
         <>
-          Left: v = x·î + y·ĵ, walked as x steps along î and y steps along ĵ. Right: the matrix replaces î and ĵ by its columns, and Av follows the
-          <em> same recipe</em> with the new arrows. Drag v on the left or the column tips on the right: v keeps its grid coordinates, because the grid
-          is carried along with it.
+          Left: v is x steps of î plus y steps of ĵ. Right: the matrix puts its columns in place of î and ĵ, and Av follows the
+          <em> same recipe</em> with the new arrows. Drag v on the left or the column tips on the right. On the grid, v keeps its address, because the grid
+          moves with it.
         </>
       }
       controls={
@@ -167,13 +167,13 @@ export function WhereDoesVLand() {
       }
     >
       <Narration>
-        Av = {num(v[0])}·{vecStr(c1)} + {num(v[1])}·{vecStr(c2)} = {vecStr(Av)}. Row by row it is the same number: the first entry is{" "}
+        Av = {num(v[0])}·{vecStr(c1)} + {num(v[1])}·{vecStr(c2)} = {vecStr(Av)}. Row by row gives the same: the first number is{" "}
         {num(M[0][0])}·{num(v[0])} + ({num(M[0][1])})·{num(v[1])} = {num(Av[0])}.
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">Input space: v</div>
-          <Plot x={[-3.6, 3.6]} y={[-3.6, 3.6]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Input vector v built from i-hat and j-hat">
+          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">Before: v</div>
+          <Plot x={[-3.6, 3.6]} y={[-3.6, 3.6]} equal axes="none" grid={false} width={400} height={400} ariaLabel="The arrow v built from i-hat and j-hat">
             {(s) => (
               <>
                 <GridLines s={s} M={I2} color={C.faint} opacity={0.45} n={6} />
@@ -188,8 +188,8 @@ export function WhereDoesVLand() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">Output space: Av</div>
-          <Plot x={[-5, 5]} y={[-5, 5]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Output vector Av built from the matrix columns">
+          <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">After: Av</div>
+          <Plot x={[-5, 5]} y={[-5, 5]} equal axes="none" grid={false} width={400} height={400} ariaLabel="The moved arrow Av built from the columns of the matrix">
             {(s) => (
               <>
                 <GridLines s={s} M={I2} color={C.faint} opacity={0.25} n={8} />
@@ -214,14 +214,14 @@ export function WhereDoesVLand() {
 // ------------------------------------------------------------------
 
 const LEVELS: { name: string; M: Mat2; after: string }[] = [
-  { name: "Stretch horizontally by 2", M: mat2(2, 0, 0, 1), after: "Only î changes: it lands at (2, 0). Diagonal matrices scale the axes independently." },
-  { name: "Rotate 90° counterclockwise", M: mat2(0, -1, 1, 0), after: "î → (0, 1) and ĵ → (−1, 0). Rotation matrices have orthonormal columns." },
-  { name: "Mirror left–right", M: mat2(-1, 0, 0, 1), after: "Flip î to (−1, 0). Reflections have det = −1: the F reads backwards." },
+  { name: "Stretch horizontally by 2", M: mat2(2, 0, 0, 1), after: "Only î changes: it lands at (2, 0). A diagonal matrix stretches each direction on its own." },
+  { name: "Rotate 90° counterclockwise", M: mat2(0, -1, 1, 0), after: "î → (0, 1) and ĵ → (−1, 0). The columns of a turn have length 1 and meet at a right angle." },
+  { name: "Mirror left–right", M: mat2(-1, 0, 0, 1), after: "Flip î to (−1, 0). A mirror has det = −1: the F reads backwards." },
   { name: "Shear to the right", M: mat2(1, 1, 0, 1), after: "î stays, ĵ leans over to (1, 1). The base of the F doesn't move." },
-  { name: "Turn upside down (180°)", M: mat2(-1, 0, 0, -1), after: "−I: every vector points the opposite way. Two reflections make this rotation (det = +1)." },
-  { name: "Swap x and y", M: mat2(0, 1, 1, 0), after: "Reflection across the line y = x: î and ĵ trade places. A permutation matrix." },
-  { name: "Flatten onto the x-axis", M: mat2(1, 0, 0, 0), after: "ĵ goes to zero and the F collapses to a segment. A projection: rank 1, no inverse." },
-  { name: "Rotate 45° and grow by √2", M: mat2(1, -1, 1, 1), after: "Columns (1, 1) and (−1, 1): perpendicular and equal length, so it's a rotation times a scale (√2)." },
+  { name: "Turn upside down (180°)", M: mat2(-1, 0, 0, -1), after: "Every arrow now points the opposite way. Two mirrors make this half turn (det = +1)." },
+  { name: "Swap x and y", M: mat2(0, 1, 1, 0), after: "A mirror in the line y = x: î and ĵ trade places. It swaps the two numbers of every point." },
+  { name: "Flatten onto the x-axis", M: mat2(1, 0, 0, 0), after: "ĵ goes to (0, 0) and the F becomes a short line. This projection (shadow) cannot be undone." },
+  { name: "Rotate 45° and grow by √2", M: mat2(1, -1, 1, 1), after: "Columns (1, 1) and (−1, 1): at a right angle and equally long. So it is a turn plus growth by √2." },
 ];
 
 export function MatchTheMatrix() {
@@ -244,7 +244,7 @@ export function MatchTheMatrix() {
     <Figure
       title="Game: build the matrix"
       tag="Game"
-      caption="Drag the column tips (they snap to half-units) until your solid F covers the dashed target. Think in columns: where must î go? where must ĵ go? Then read off the matrix."
+      caption="Drag the column tips (they jump in half steps) until your solid F covers the dashed one. Ask: where must î go? Where must ĵ go? Then read the matrix."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -292,7 +292,7 @@ export function MatchTheMatrix() {
         )}
       </Narration>
       <div className="mt-3">
-        <Plot x={[-3.2, 3.2]} y={[-2.6, 2.6]} equal axes="none" grid={false} width={560} height={440} ariaLabel="Target shape and your transformed shape">
+        <Plot x={[-3.2, 3.2]} y={[-2.6, 2.6]} equal axes="none" grid={false} width={560} height={440} ariaLabel="The target shape and your moved shape">
           {(s) => (
             <>
               <GridLines s={s} M={I2} color={C.faint} opacity={0.4} n={6} />
@@ -345,11 +345,11 @@ function mapFn(kind: MapKind, a: number): (p: Vec2) => Vec2 {
 }
 
 const MAP_TEXT: Record<MapKind, string> = {
-  shear: "Shear: linear. Lines stay straight and evenly spaced, the origin stays put, and T(u + v) lands exactly on T(u) + T(v).",
-  rotate: "Rotation: linear. Every check passes, and it even preserves lengths and angles.",
+  shear: "Slant: linear. Lines stay straight and evenly spaced, the origin stays put, and T(u + v) lands exactly on T(u) + T(v).",
+  rotate: "Turn: linear. Every check passes, and it even keeps lengths and angles.",
   translate:
-    "Translation: lines stay straight and parallel, but the origin moves, so T(u + v) = u + v + b while T(u) + T(v) = u + v + 2b. It's affine, not linear. (Homogeneous coordinates turn it into a 3×3 linear map.)",
-  bend: "A bend: the origin happens to stay fixed, but grid lines curve, so no matrix can do this. Fixing the origin is necessary, not sufficient.",
+    "Shift: lines stay straight and parallel, but the origin moves. With shift b, T(u + v) = u + v + b but T(u) + T(v) = u + v + 2b. So it is affine, not linear. (A 3×3 matrix can still do it.)",
+  bend: "Bend: the origin stays put, but grid lines curve, so no matrix can do this. Keeping the origin is needed, but it is not enough.",
 };
 
 const U_TEST: Vec2 = [2, 0.5];
@@ -417,11 +417,11 @@ export function LinearOrNot() {
 
   return (
     <Figure
-      title="Is it linear? Run the tests"
+      title="Is it linear? Check it"
       caption={
         <>
-          A map is linear when T(u + v) = T(u) + T(v) and T(c·u) = c·T(u). Pick a map and slide its strength. The hollow circle is T(u) + T(v) (built
-          with the dashed parallelogram); the black dot is T(u + v). For a linear map they coincide, whatever u and v are.
+          A rule T is linear when T(u + v) = T(u) + T(v) and T(c·u) = c·T(u). Pick a rule and move the slider. The hollow circle is T(u) + T(v) (built
+          with the dashed lines). The black dot is T(u + v). For a linear rule the two always meet, whatever u and v are.
         </>
       }
       controls={
@@ -430,9 +430,9 @@ export function LinearOrNot() {
             value={kind}
             onChange={setKind}
             options={[
-              { value: "shear", label: "Shear" },
-              { value: "rotate", label: "Rotate" },
-              { value: "translate", label: "Translate" },
+              { value: "shear", label: "Slant" },
+              { value: "rotate", label: "Turn" },
+              { value: "translate", label: "Shift" },
               { value: "bend", label: "Bend" },
             ]}
           />
@@ -443,15 +443,15 @@ export function LinearOrNot() {
             <Check ok={additive}>T(u+v) = T(u) + T(v)</Check>
           </div>
           <Readouts cols={2}>
-            <Readout label="Verdict" value={originFixed && straight && additive ? "linear: it's a matrix" : straight ? "affine, not linear" : "nonlinear"} />
+            <Readout label="Verdict" value={originFixed && straight && additive ? "linear: a matrix" : straight ? "affine, not linear" : "not linear"} />
             <Readout label="gap ‖T(u+v) − T(u) − T(v)‖" value={fmt(gap, 3)} />
           </Readouts>
         </div>
       }
     >
-      <Narration>{MAP_TEXT[kind]}</Narration>
+      <Narration>{a === 0 ? "At strength 0 nothing moves at all. That is the identity, which is linear. Move the slider to see what this rule does." : MAP_TEXT[kind]}</Narration>
       <div className="mt-3">
-        <Plot x={[-4.4, 4.4]} y={[-3.4, 3.4]} equal axes="none" grid={false} width={560} height={430} ariaLabel="A map applied to the grid, with a linearity test">
+        <Plot x={[-4.4, 4.4]} y={[-3.4, 3.4]} equal axes="none" grid={false} width={560} height={430} ariaLabel="A rule applied to the grid, with a check for linearity">
           {(s) => (
             <>
               <GridLines s={s} M={I2} color={C.faint} opacity={0.3} n={6} />

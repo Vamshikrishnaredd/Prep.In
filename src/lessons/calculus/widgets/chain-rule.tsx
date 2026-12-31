@@ -109,23 +109,23 @@ export function ChainNumberLines() {
   const flip = prod < 0;
   const msg =
     phase === 0
-      ? `Press Nudge. x will move by Δx = ${fmt(dx, 2)}. Near x = ${fmt(x0, 2)}, u = ${P.gl} changes ${fmt(Math.abs(du), 2)}× as fast as x, and y = ${P.fl} changes ${fmt(Math.abs(dy), 2)}× as fast as u.`
-      : `x moved ${fmt(dx, 3)}; u moved ${fmt(u1 - u0, 3)} (≈ ${fmt(du, 2)} × Δx); y moved ${fmt(y1 - y0, 4)} (≈ ${fmt(dy, 3)} × Δu). Rates multiply: dy/dx ≈ ${fmt(du, 2)} × ${fmt(dy, 3)} = ${fmt(prod, 3)}.${flip ? " One factor is negative, so the fan lines cross: increasing x decreases y." : ""}`;
+      ? `Press Nudge. x will move by the small step Δx = ${fmt(dx, 2)}. Near x = ${fmt(x0, 2)}, u = ${P.gl} changes ${fmt(Math.abs(du), 2)}× as fast as x, and y = ${P.fl} changes ${fmt(Math.abs(dy), 2)}× as fast as u.`
+      : `x moved ${fmt(dx, 3)}; u moved ${fmt(u1 - u0, 3)} (≈ ${fmt(du, 2)} × Δx); y moved ${fmt(y1 - y0, 4)} (≈ ${fmt(dy, 3)} × Δu). Rates multiply: dy/dx ≈ ${fmt(du, 2)} × ${fmt(dy, 3)} = ${fmt(prod, 3)}.${flip ? " One rate is negative, so the lines cross: when x goes up, y goes down." : ""}`;
 
   return (
     <Figure
       title="Rates multiply along a chain"
       caption={
         <>
-          Three number lines for x, u = g(x) and y = f(u). The thin lines map nearby points from one line to the next: where they spread apart, that
-          stage magnifies changes; where they bunch together, it shrinks them. The colored intervals are one nudge Δx and what it becomes. Shrink Δx
-          and the measured Δy/Δx converges to the product of the two local rates.
+          Three number lines: x, then u = g(x), then y = f(u). Thin lines join each point to where it lands. Where they spread apart, that step
+          stretches changes. Where they bunch up, it shrinks them. The thick bars show one small step Δx and what it becomes. Make Δx smaller: the
+          measured Δy/Δx gets closer to the two rates multiplied.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Chain"
+            label="Which chain"
             value={key}
             onChange={(k) => {
               setKey(k);
@@ -149,7 +149,7 @@ export function ChainNumberLines() {
               }}
             />
             <Slider
-              label="Nudge size Δx"
+              label="Step size Δx"
               value={dx}
               min={0.01}
               max={0.4}
@@ -163,8 +163,8 @@ export function ChainNumberLines() {
           <Readouts cols={4}>
             <Readout label="du/dx at x" value={fmt(du, 3)} color={C.orange} />
             <Readout label="dy/du at u" value={fmt(dy, 3)} color={C.aqua} />
-            <Readout label="Product" value={fmt(prod, 4)} sub="chain rule" />
-            <Readout label="Measured Δy/Δx" value={fmt(secant, 4)} sub="→ product as Δx → 0" />
+            <Readout label="Rates multiplied" value={fmt(prod, 4)} sub="chain rule" />
+            <Readout label="Measured Δy/Δx" value={fmt(secant, 4)} sub="gets close as Δx shrinks" />
           </Readouts>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => {
@@ -188,7 +188,7 @@ export function ChainNumberLines() {
       }
     >
       <Narration>{msg}</Narration>
-      <svg viewBox={`0 0 ${NL.W} 300`} className="mt-3 block h-auto w-full select-none" role="img" aria-label="Three linked number lines showing how a nudge in x propagates to u and y">
+      <svg viewBox={`0 0 ${NL.W} 300`} className="mt-3 block h-auto w-full select-none" role="img" aria-label="Three linked number lines showing how a small step in x moves u and then y">
         {fan.map((p) =>
           inRange(p.xv, P.xr) && inRange(p.uv, P.ur) ? (
             <line
@@ -378,18 +378,18 @@ export function BackpropGraph() {
   const sid = P.slider.id;
 
   let msg: string;
-  if (i === 0) msg = `Inputs: ${Object.entries(leaves).map(([k, v]) => `${k} = ${fmt(v, 2)}`).join(", ")}. The forward pass computes each node from its inputs, left to right, and stores the values.`;
+  if (i === 0) msg = `Inputs: ${Object.entries(leaves).map(([k, v]) => `${k} = ${fmt(v, 2)}`).join(", ")}. The forward pass works out each box from left to right and keeps the values.`;
   else if (i <= F) {
     const n = ops[i - 1];
-    msg = `Forward: ${n.expr} with ${n.inputs.map((id) => `${id} = ${fmt(val[id], 3)}`).join(", ")} gives ${n.id} = ${fmt(val[n.id], 4)}.${i === F ? " The forward pass is done; every intermediate value is cached for the backward pass." : ""}`;
-  } else if (i === F + 1) msg = `Backward pass starts at the output with ∂${P.out}/∂${P.out} = 1. From here we walk the graph right to left, multiplying by one local derivative per edge.`;
+    msg = `Forward: ${n.expr} with ${n.inputs.map((id) => `${id} = ${fmt(val[id], 3)}`).join(", ")} gives ${n.id} = ${fmt(val[n.id], 4)}.${i === F ? " The forward pass is done. All the values are saved for the way back." : ""}`;
+  } else if (i === F + 1) msg = `Backward pass starts at the output with ∂${P.out}/∂${P.out} = 1. Now go right to left. On each arrow, multiply by its local slope.`;
   else {
     const n = reversed[i - F - 2];
     const loc = n.local!(n.inputs.map((id) => val[id]));
     const g = back.grad[n.id] ?? 0;
     const parts = n.inputs.map((id, j) => `∂${P.out}/∂${id} ${back.received[id] > 1 ? "+=" : "="} ${fmt(g, 3)} × ${n.localLabel![j]} (${fmt(loc[j], 3)}) = ${fmt(g * loc[j], 3)}`);
     const multi = n.inputs.filter((id) => back.received[id] > 1);
-    msg = `At ${n.id}: the incoming gradient is ${fmt(g, 3)}. ${parts.join("; ")}.${multi.length ? ` ${multi.join(", ")} is used twice, so the contributions from both paths add up.` : ""}${done ? ` Done: ∂${P.out}/∂${sid} = ${fmt(back.grad[sid] ?? 0, 5)}, matching the numerical derivative ${fmt(numeric, 5)}.` : ""}`;
+    msg = `At ${n.id}: the slope arriving here is ${fmt(g, 3)}. ${parts.join("; ")}.${multi.length ? ` ${multi.join(", ")} is used twice, so add the parts from both paths.` : ""}${done ? ` Done: ∂${P.out}/∂${sid} = ${fmt(back.grad[sid] ?? 0, 5)}, the same as a tiny-step check, ${fmt(numeric, 5)}.` : ""}`;
   }
 
   const byId = Object.fromEntries(P.nodes.map((n) => [n.id, n]));
@@ -397,12 +397,12 @@ export function BackpropGraph() {
 
   return (
     <Figure
-      title="Backprop by hand on a computational graph"
+      title="Backprop step by step on a graph"
       caption={
         <>
-          Every expression is a graph of simple operations. The forward pass (blue) computes values left to right. The backward pass (orange) starts
-          from 1 at the output and multiplies by one <em>local</em> derivative per edge; when a variable feeds two nodes, its gradient is the sum over
-          both paths. This is exactly what PyTorch&apos;s <code>.backward()</code> does.
+          A formula drawn as small boxes. The forward pass (blue) works out values from left to right. The backward pass (orange) starts with 1 at the
+          output and multiplies by one <em>local</em> slope on each arrow. When a value feeds two boxes, add the two paths. PyTorch&apos;s{" "}
+          <code>.backward()</code> does this for you.
         </>
       }
       controls={
@@ -423,16 +423,16 @@ export function BackpropGraph() {
           <Readouts cols={3}>
             <Readout label={`Output ${P.out}`} value={i >= F ? fmt(val[P.out], 5) : "—"} color={C.blue} />
             <Readout label={`Backprop ∂${P.out}/∂${sid}`} value={done ? fmt(back.grad[sid] ?? 0, 5) : "—"} color={C.orange} />
-            <Readout label="Numerical check" value={fmt(numeric, 5)} sub="central difference" />
+            <Readout label="Numerical check" value={fmt(numeric, 5)} sub="tiny steps each way" />
           </Readouts>
-          <StepControls stepper={st} label={i === 0 ? "Inputs" : i <= F ? `Forward step ${i} of ${F}` : i === F + 1 ? "Seed the backward pass" : `Backward step ${i - F - 1} of ${F}`} />
+          <StepControls stepper={st} label={i === 0 ? "Inputs" : i <= F ? `Forward step ${i} of ${F}` : i === F + 1 ? "Start the way back" : `Backward step ${i - F - 1} of ${F}`} />
         </div>
       }
     >
       <Narration>{msg}</Narration>
       <div className="mt-2 text-center text-[13px] text-zinc-500">{P.formula}</div>
       <div className="overflow-x-auto">
-        <svg viewBox="0 0 620 300" className="mt-1 block h-auto w-full min-w-[34rem] select-none" role="img" aria-label="Computational graph with forward values and backward gradients">
+        <svg viewBox="0 0 620 300" className="mt-1 block h-auto w-full min-w-[34rem] select-none" role="img" aria-label="Graph of boxes with forward values and backward slopes">
           <defs>
             <marker id="cr-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0,0L10,5L0,10z" fill={C.faint} />
@@ -501,8 +501,7 @@ export function BackpropGraph() {
         className="mt-2"
         items={[
           { label: "Forward value", color: C.blue },
-          { label: "Gradient of the output", color: C.orange },
-          { label: "Local derivative on an edge", color: C.orange, dash: true },
+          { label: "Slopes: local ones on the arrows, the output’s in the boxes", color: C.orange },
         ]}
       />
     </Figure>
@@ -545,11 +544,11 @@ export function ProductRuleArea() {
 
   return (
     <Figure
-      title="The product rule is a picture of area"
+      title="The product rule as a rectangle"
       caption={
         <>
-          The rectangle has width u(x) = 1 + 0.6x and height v(x) = 0.8 + 0.3x², so its area is u·v. Increase x by Δx and the area grows by two
-          strips (v·Δu and u·Δv) plus a small corner Δu·Δv. Shrink Δx: the corner vanishes like Δx², leaving (uv)′ = u′v + uv′.
+          Width u = 1 + 0.6x and height v = 0.8 + 0.3x², so the area is u·v. Add a small step Δx to x. The area grows by two strips (v·Δu and u·Δv)
+          and a small corner Δu·Δv. Shrink Δx: the corner fades much faster than the strips, leaving (uv)′ = u′v + uv′.
         </>
       }
       controls={
@@ -570,7 +569,7 @@ export function ProductRuleArea() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="ΔA (exact)" value={fmt(dA, 4)} />
+            <Readout label="ΔA: area gained" value={fmt(dA, 4)} />
             <Readout label="Two strips" value={fmt(strips, 4)} color={C.orange} sub="v·Δu + u·Δv" />
             <Readout label="Corner Δu·Δv" value={fmt(corner, 5)} color={C.red} sub={`${fmt((100 * corner) / dA, 2)}% of ΔA`} />
             <Readout label="ΔA/Δx vs (uv)′" value={`${fmt(dA / dx, 3)} vs ${fmt(deriv, 3)}`} />
@@ -585,11 +584,11 @@ export function ProductRuleArea() {
     >
       <Narration>
         {dx < 0.01
-          ? `Δx = ${fmt(dx, 3)}: the corner is ${fmt((100 * corner) / dA, 3)}% of the new area, invisible. ΔA/Δx = ${fmt(dA / dx, 4)} ≈ u′v + uv′ = 0.6·${fmt(v, 3)} + ${fmt(u, 3)}·${fmt(0.6 * x, 3)} = ${fmt(deriv, 4)}.`
-          : `The new area ΔA = ${fmt(dA, 4)} is the orange strip v·Δu = ${fmt(v * du, 4)}, the aqua strip u·Δv = ${fmt(u * dv, 4)}, and the red corner Δu·Δv = ${fmt(corner, 4)}. The corner is a product of two small changes, so it shrinks much faster than the strips.`}
+          ? `Δx = ${fmt(dx, 3)}: the corner is ${fmt((100 * corner) / dA, 3)}% of the new area, too small to see. ΔA/Δx = ${fmt(dA / dx, 4)} ≈ u′v + uv′ = 0.6·${fmt(v, 3)} + ${fmt(u, 3)}·${fmt(0.6 * x, 3)} = ${fmt(deriv, 4)}.`
+          : `The added area ΔA = ${fmt(dA, 4)} is the orange strip v·Δu = ${fmt(v * du, 4)}, the aqua strip u·Δv = ${fmt(u * dv, 4)}, and the red corner Δu·Δv = ${fmt(corner, 4)}. The corner is small × small, so it shrinks much faster than the strips.`}
       </Narration>
       <div className="mx-auto mt-3 max-w-[30rem]">
-        <Plot x={[0, 3]} y={[0, 3]} equal width={440} height={400} ariaLabel="Rectangle u by v with strips for the change in area">
+        <Plot x={[0, 3]} y={[0, 3]} equal width={440} height={400} ariaLabel="Rectangle u by v with strips for the added area">
           {(s) => (
             <>
               <Rect s={s} x0={0} y0={0} x1={u} y1={v} fill={C.blue} opacity={0.18} stroke={C.blue} strokeWidth={1.5} />
@@ -625,7 +624,7 @@ export function ProductRuleArea() {
           { label: "Old area u·v", color: C.blue, shape: "box" },
           { label: "v·Δu", color: C.orange, shape: "box" },
           { label: "u·Δv", color: C.aqua, shape: "box" },
-          { label: "Δu·Δv (vanishes)", color: C.red, shape: "box" },
+          { label: "Δu·Δv (fades)", color: C.red, shape: "box" },
         ]}
       />
     </Figure>
@@ -689,23 +688,22 @@ export function DeepChainGradients() {
 
   return (
     <Figure
-      title="Deep chains: gradients vanish or explode"
+      title="Long chains: the slope can fade or blow up"
       caption={
         <>
-          A chain of {depth} layers, each h ← act(w·h). By the chain rule, the gradient reaching layer k is the product of the local factors w·act′
-          of every layer above it. Bars show that gradient (log scale): below the line it is shrinking, above it is growing. Factors below 1 compound
-          into vanishing gradients, above 1 into explosions.
+          A chain of {depth} layers, where each new h is act(w·h). The slope reaching a layer is all the factors w·act′ from that layer to the end,
+          multiplied. Each bar is that slope. The scale is in powers of ten: below the line at 1 it has shrunk, above it has grown.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Segmented label="Activation" value={act} onChange={setAct} options={(Object.keys(ACTS) as Act[]).map((k) => ({ value: k, label: ACTS[k].label }))} />
+            <Segmented label="Activation (bend)" value={act} onChange={setAct} options={(Object.keys(ACTS) as Act[]).map((k) => ({ value: k, label: ACTS[k].label }))} />
             <Slider label="Weight w" value={w} min={0.25} max={3} step={0.05} onChange={setW} />
-            <Slider label="Depth" value={depth} min={2} max={30} step={1} onChange={setDepth} />
+            <Slider label="Number of layers" value={depth} min={2} max={30} step={1} onChange={setDepth} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-2">
-            <Toggle label="Residual path: h ← h + 0.2·act(w·h)" checked={residual} onChange={setResidual} />
+            <Toggle label="Shortcut (residual): h ← h + 0.2·act(w·h)" checked={residual} onChange={setResidual} />
             <div className="flex-1" />
             {presets.map((p) => (
               <Button
@@ -722,8 +720,8 @@ export function DeepChainGradients() {
             ))}
           </div>
           <Readouts cols={3}>
-            <Readout label="Local factor, last layer" value={fmt(factors[depth - 1], 3)} />
-            <Readout label="Gradient at layer 1" value={grads[0] === 0 ? "0" : grads[0].toExponential(2).replace("-", "−")} color={verdict === "healthy" ? C.aqua : C.red} />
+            <Readout label="Factor, last layer" value={fmt(factors[depth - 1], 3)} />
+            <Readout label="Slope at layer 1" value={grads[0] === 0 ? "0" : grads[0].toExponential(2).replace("-", "−")} color={verdict === "healthy" ? C.aqua : C.red} />
             <Readout label="Verdict" value={verdict} />
           </Readouts>
         </div>
@@ -732,25 +730,25 @@ export function DeepChainGradients() {
       <Narration>
         {verdict === "vanishing"
           ? grads[0] === 0
-            ? "The gradient is exactly zero: some ReLU is inactive (its input is negative), so nothing flows back through it. That unit is dead for this input."
-            : `Vanishing: the first layer receives a gradient ${grads[0].toExponential(1)} times the size at the top. Its weights barely move, so early layers stop learning.${act === "sigmoid" ? " A sigmoid's slope is at most 0.25, so with w = 1 each layer shrinks the gradient by at least 4×." : ""}`
+            ? "The slope is exactly zero: some ReLU is switched off (its input is not above 0), so nothing flows back through it."
+            : `Vanishing: the slope reaching layer 1 is only ${grads[0].toExponential(1)} times what left the end. Its weights barely move, so early layers stop learning.${act === "sigmoid" ? " A sigmoid's slope is at most 0.25, so with w = 1 each layer shrinks it by at least 4×." : ""}`
           : verdict === "exploding"
-            ? `Exploding: each layer multiplies the gradient by about ${fmt(factors[0], 2)}, and ${depth} of those compound to ${grads[0].toExponential(1)}. Training diverges unless you clip gradients or rescale the weights.`
+            ? `Exploding: the first layer multiplies the slope by about ${fmt(factors[0], 2)}, and all ${depth} layers together give ${grads[0].toExponential(1)}. Training is likely to blow up unless you clip the slopes or shrink the weights.`
             : residual
-              ? "With a residual path every local factor is 1 + (something small), so the product stays near 1: the identity path carries the gradient straight to the early layers."
-              : "Healthy: the local factors are close to 1, so the gradient reaches the first layer at a usable size. This is why ReLU with careful initialization trains deep nets."}
+              ? "With the shortcut, each factor is 1 plus something, and here the product stays usable. The straight path carries the slope back to the early layers."
+              : "Healthy: the slope reaches layer 1 at a usable size. ReLU with well-chosen starting weights helps deep networks stay like this."}
       </Narration>
       <div className="mt-3">
         <Plot
           x={[0.3, depth + 0.7]}
           y={[LOG_LO, LOG_HI]}
           height={300}
-          xLabel="layer (1 = closest to the input)"
-          yLabel="|gradient| (log₁₀)"
+          xLabel="layer (1 = nearest the input)"
+          yLabel="size of slope (powers of 10)"
           yTicks={[-12, -9, -6, -3, 0, 3, 6]}
           formatY={(v) => (v === 0 ? "1" : `1e${v}`.replace("-", "−"))}
           xTicks={niceTicks(1, depth, 6).filter((t) => Number.isInteger(t))}
-          ariaLabel="Gradient magnitude by layer on a log scale"
+          ariaLabel="Size of the slope at each layer, in powers of ten"
         >
           {(s) => (
             <>

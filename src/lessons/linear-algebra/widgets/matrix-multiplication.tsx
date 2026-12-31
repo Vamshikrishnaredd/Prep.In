@@ -75,14 +75,14 @@ export function RowColumnProduct() {
   const story =
     k === 0 ? (
       <>
-        A is 3×3 and B is 3×2, so AB is 3×2. Each entry of AB is a dot product: <strong>row i of A</strong> with <strong>column j of B</strong>. Press
-        Play or Next to fill it in, one multiplication at a time.
+        A is 3×3 and B is 3×2, so AB is 3×2. Each entry of AB comes from <strong>row i of A</strong> and <strong>column j of B</strong>. Press Play or
+        Next to fill it in, one multiplication at a time.
       </>
     ) : (
       <>
         Entry ({ci + 1}, {cj + 1}) = row {ci + 1} of A · column {cj + 1} of B. Term {term + 1}: a{sub(ci + 1)}
         {sub(term + 1)} × b{sub(term + 1)}
-        {sub(cj + 1)} = {num(A[ci][term])} × {num(B[term][cj])} = <strong>{num(A[ci][term] * B[term][cj])}</strong>. Running sum: {num(partial)}
+        {sub(cj + 1)} = {num(A[ci][term])} × {num(B[term][cj])} = <strong>{num(A[ci][term] * B[term][cj])}</strong>. Total so far: {num(partial)}
         {term === 2 ? " ✓ done." : "."}
       </>
     );
@@ -90,7 +90,7 @@ export function RowColumnProduct() {
   return (
     <Figure
       title="Row times column, one term at a time"
-      caption="The blue row of A slides across the orange column of B: multiply matching entries, add them up, write the total into AB. Six entries × three multiplications = 18 multiply-adds in total. Use “New numbers” and predict each entry before you step."
+      caption="Take the blue row of A and the orange column of B. Multiply matching numbers, add them, and write the total into AB. 6 entries × 3 multiplications = 18 in all. Press “New numbers” and guess each entry before you step."
       controls={
         <div className="space-y-3">
           <StepControls stepper={st} label={k === 0 ? "Ready" : `Entry ${cell + 1} of 6 · term ${term + 1} of 3`} />
@@ -205,9 +205,9 @@ export function ShapeChecker() {
       title="Do the shapes fit?"
       caption={
         <>
-          An (m×n)·(p×q) product needs <strong>n = p</strong>: each row of A (n numbers) is dotted with a column of B (p numbers). The result takes the
-          outer dimensions, m×q. Click any cell of the result to see which row and column produce it. Then try the presets: the same two vectors give a
-          single number one way round and a whole matrix the other.
+          An (m×n)·(p×q) product needs <strong>n = p</strong>: a row of A (n numbers) must pair up with a column of B (p numbers). The answer is m×q.
+          Click any cell of the answer to see its row and column. Then try the first two buttons. The same two lists give one number one way round, and
+          a whole table the other way.
         </>
       }
       controls={
@@ -215,11 +215,11 @@ export function ShapeChecker() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-wrap gap-3">
               <DimPicker label="A rows m" value={m} onChange={setM} />
-              <DimPicker label="A cols n" value={n} onChange={setN} />
+              <DimPicker label="A columns n" value={n} onChange={setN} />
             </div>
             <div className="flex flex-wrap gap-3">
               <DimPicker label="B rows p" value={p} onChange={setP} />
-              <DimPicker label="B cols q" value={q} onChange={setQ} />
+              <DimPicker label="B columns q" value={q} onChange={setQ} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -239,8 +239,8 @@ export function ShapeChecker() {
           <Readouts cols={4}>
             <Readout label="AB" value={ok ? `${m}×${q}` : "undefined"} color={ok ? C.green : C.red} />
             <Readout label="BA" value={okBA ? `${p}×${n}` : "undefined"} color={okBA ? C.green : C.red} />
-            <Readout label="multiplies for AB" value={ok ? m * n * q : "—"} sub="m · n · q" />
-            <Readout label="adds for AB" value={ok ? m * q * (n - 1) : "—"} sub="m · q · (n − 1)" />
+            <Readout label="multiplications for AB" value={ok ? m * n * q : "—"} sub="m · n · q" />
+            <Readout label="additions for AB" value={ok ? m * q * (n - 1) : "—"} sub="m · q · (n − 1)" />
           </Readouts>
         </div>
       }
@@ -248,18 +248,18 @@ export function ShapeChecker() {
       <Narration>
         {ok ? (
           m === 1 && q === 1 ? (
-            <>Row times column: the inner dimensions match and the outer ones are 1, so the answer is a single number. That&apos;s the dot product.</>
+            <>Row times column: the inside numbers match and the outside ones are 1, so the answer is one number. That is the dot product.</>
           ) : n === 1 ? (
-            <>Column times row: inner dimension 1, so each entry is a single product aᵢbⱼ. The result is an {m}×{q} outer product of rank 1.</>
+            <>Column times row: the inside number is 1, so each entry is one multiplication, aᵢ × bⱼ. The answer is an {m}×{q} table called an outer product (rank 1 at most).</>
           ) : (
             <>
-              Inner dimensions match ({n} = {p}). Entry ({si + 1}, {sj + 1}) of AB is row {si + 1} of A · column {sj + 1} of B: {n} multiplications.
-              {okBA ? ` BA also exists, but it is ${p}×${n}${p === m && n === q ? " (same shape, usually different numbers)" : ""}.` : " BA does not exist: B's columns don't match A's rows."}
+              The inside numbers match ({n} = {p}). Entry ({si + 1}, {sj + 1}) of AB is row {si + 1} of A · column {sj + 1} of B: {n} multiplications.
+              {okBA ? ` BA also exists, but it is ${p}×${n}${p === m && n === q ? " (same shape, usually different numbers)" : ""}.` : " BA does not exist: B's columns do not match A's rows."}
             </>
           )
         ) : (
           <>
-            A row of A has {n} numbers but a column of B has {p}. There is no way to pair them up, so AB is undefined.
+            A row of A has {n} numbers but a column of B has {p}. They cannot pair up, so AB does not exist (it is undefined).
           </>
         )}
       </Narration>
@@ -303,8 +303,8 @@ const TRANSFORMS: { id: string; label: string; M: Mat2 }[] = [
   { id: "rot90", label: "Rotate 90°", M: mat2(0, -1, 1, 0) },
   { id: "rot45", label: "Rotate 45°", M: rot(Math.PI / 4) },
   { id: "shear", label: "Shear", M: mat2(1, 1, 0, 1) },
-  { id: "stretch", label: "Stretch x ×2", M: mat2(2, 0, 0, 1) },
-  { id: "reflect", label: "Mirror (y-axis)", M: mat2(-1, 0, 0, 1) },
+  { id: "stretch", label: "Stretch sideways ×2", M: mat2(2, 0, 0, 1) },
+  { id: "reflect", label: "Mirror (left-right)", M: mat2(-1, 0, 0, 1) },
   { id: "zoom", label: "Zoom ×1.5", M: mat2(1.5, 0, 0, 1.5) },
 ];
 
@@ -355,8 +355,8 @@ export function CompositionOrder() {
       title="Order matters: AB vs BA"
       caption={
         <>
-          Matrices act right to left: <strong>AB·x = A(B·x)</strong>, so B happens first. Both panels use the same two transforms in opposite orders.
-          Press Play and compare the final F. Hunt for pairs that do commute: two rotations, or a rotation with a uniform zoom.
+          Read right to left: <strong>AB·x = A(B·x)</strong>, so B happens first. Both pictures use the same two moves in opposite orders. Press Play
+          and compare the final F. Then find pairs where order does not matter: two rotations, or a rotation and a zoom.
         </>
       }
       controls={
@@ -366,7 +366,7 @@ export function CompositionOrder() {
             <Segmented size="sm" label="B" value={bId} onChange={(v) => { setBId(v); ph.jump(0); }} options={TRANSFORMS.map((x) => ({ value: x.id, label: x.label }))} />
           </div>
           <ControlGrid cols={2}>
-            <Slider label="Scrub" value={t} min={0} max={2} step={0.01} onChange={ph.jump} format={(v) => (v < 1 ? "1st transform" : v < 2 ? "2nd transform" : "done")} />
+            <Slider label="Drag through time" value={t} min={0} max={2} step={0.01} onChange={ph.jump} format={(v) => (v < 1 ? "1st move" : v < 2 ? "2nd move" : "done")} />
             <div className="flex items-end gap-2">
               <Button variant="primary" onClick={() => { ph.jump(0); ph.playTo(2); }}>
                 ▶ Play both orders
@@ -385,10 +385,10 @@ export function CompositionOrder() {
           : t < 1
             ? `Step 1: left applies ${B.label}, right applies ${A.label}.`
             : t < 1.98
-              ? `Step 2: now each side applies the other transform.`
+              ? `Step 2: now each side applies the other move.`
               : same
-                ? `Same result: these two commute, so AB = BA. That is the exception, not the rule.`
-                : `Different results, so AB ≠ BA. Matrix multiplication is not commutative; compare the two products below.`}
+                ? `Same result: for these two, order does not matter, so AB = BA. This is the exception.`
+                : `Different results, so AB ≠ BA. Order matters. Compare the two tables below.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <CompositionPanel title={`AB: first ${B.label}, then ${A.label}`} first={B.M} second={A.M} t={t} product={AB} productLabel="AB" />
@@ -398,9 +398,9 @@ export function CompositionOrder() {
         className="mt-3 justify-center"
         items={[
           { label: "start", color: C.faint, dash: true },
-          { label: "the F, transformed", color: SHAPE_COLOR, shape: "box" },
-          { label: "where î lands", color: I_COLOR },
-          { label: "where ĵ lands", color: J_COLOR },
+          { label: "the F after moving", color: SHAPE_COLOR, shape: "box" },
+          { label: "î: where (1, 0) lands", color: I_COLOR },
+          { label: "ĵ: where (0, 1) lands", color: J_COLOR },
         ]}
       />
     </Figure>
@@ -456,19 +456,19 @@ export function ColumnRecipe() {
 
   return (
     <Figure
-      title="Ax is a recipe: how much of each column?"
+      title="Ax: how much of each column?"
       caption={
         <>
-          A is 2×3, so x has three entries, one weight per column of A. Ax walks x₁ copies of column 1, then x₂ of column 2, then x₃ of column 3. Land on
-          the star, then find a <em>different</em> recipe that also lands there. Three columns in a 2-D plane can&apos;t be independent, so there are
-          infinitely many, and “slide along the null space” shows them all.
+          A is 2×3, so x has three numbers, one amount for each column. Ax walks x₁ times column 1, then x₂ times column 2, then x₃ times column 3.
+          Land on the star, then find a <em>different</em> mix that also lands there. On a flat page, three columns cannot all be independent. So there
+          are endlessly many mixes. “Slide along the null space” runs through a line of them.
         </>
       }
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
             {[0, 1, 2].map((i) => (
-              <Slider key={i} label={`x${"₁₂₃"[i]} (weight on column ${i + 1})`} value={xs[i]} min={-2.5} max={2.5} step={0.1} disabled={sliding} onChange={(v) => setComp(i, v)} format={(v) => fmt(v, 2)} />
+              <Slider key={i} label={`x${"₁₂₃"[i]} (amount of column ${i + 1})`} value={xs[i]} min={-2.5} max={2.5} step={0.1} disabled={sliding} onChange={(v) => setComp(i, v)} format={(v) => fmt(v, 2)} />
             ))}
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-3">
@@ -488,7 +488,7 @@ export function ColumnRecipe() {
           <Readouts cols={3}>
             <Readout label="Ax" value={vecStr(Ax)} sub={`row 1·x = ${fmt(Ax[0], 2)}, row 2·x = ${fmt(Ax[1], 2)}`} />
             <Readout label="distance to star" value={fmt(miss, 2)} color={hit ? C.green : undefined} />
-            <Readout label="recipes found" value={found.length} sub="that hit the star" />
+            <Readout label="mixes found" value={found.length} sub="that hit the star" />
           </Readouts>
         </div>
       }
@@ -496,23 +496,23 @@ export function ColumnRecipe() {
       <Narration>
         {sliding ? (
           <>
-            x is moving along n = (−1, 2.5, 3.25), where An = 0. The three arrows reshuffle, yet the endpoint Ax never moves: adding anything from the
-            null space changes the recipe but not the result.
+            x is moving in the direction n = (−1, 2.5, 3.25), and An = 0. The three arrows change, but the end point Ax stays put. Adding something
+            from the null space changes the mix, not the answer.
           </>
         ) : hit ? (
           <>
             <strong className="text-emerald-700">On target!</strong> x = {vecStr(xs)} gives Ax = {vecStr(Ax)}.{" "}
-            {found.length < 2 ? "Now find another x that also hits the star." : `${found.length} different recipes so far: they all differ by multiples of the null-space vector (−1, 2.5, 3.25).`}
+            {found.length < 2 ? "Now find another x that also hits the star." : `${found.length} different mixes so far. Any two differ by some number times (−1, 2.5, 3.25).`}
           </>
         ) : (
           <>
-            Ax = {fmt(xs[0], 1)}·{vecStr(COLS[0])} + {fmt(xs[1], 1)}·{vecStr(COLS[1])} + {fmt(xs[2], 1)}·{vecStr(COLS[2])} = {vecStr(Ax)}. Steer the
-            endpoint onto the star at {vecStr(TARGET)}.
+            Ax = {fmt(xs[0], 1)}·{vecStr(COLS[0])} + {fmt(xs[1], 1)}·{vecStr(COLS[1])} + {fmt(xs[2], 1)}·{vecStr(COLS[2])} = {vecStr(Ax)}. Move the
+            end point onto the star at {vecStr(TARGET)}.
           </>
         )}
       </Narration>
       <div className="mt-3">
-        <Plot x={[-3.5, 5]} y={[-3, 4]} equal axes="origin" width={600} height={420} ariaLabel="Matrix-vector product as a chain of scaled columns">
+        <Plot x={[-3.5, 5]} y={[-3, 4]} equal axes="origin" width={600} height={420} ariaLabel="Ax drawn as three column arrows placed end to end">
           {(s) => (
             <>
               {COLS.map((c, i) => (

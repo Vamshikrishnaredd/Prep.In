@@ -92,25 +92,25 @@ export function SvdGeometry() {
 
   return (
     <Figure
-      title="Drag the columns: the unit circle becomes an ellipse"
-      caption="Drag the orange tip (first column of A) and the green tip (second column). The ellipse's semi-axes are the singular values, and the purple axes are the left singular vectors u1, u2."
+      title="Drag the columns: a circle becomes an ellipse"
+      caption="Drag the orange tip (first column of A) and the green tip (second column). The ellipse's two radii have lengths σ₁ and σ₂. The purple one points along u₁, the red one along u₂."
       layout="side"
       tag="drag"
       controls={
         <>
           <Readouts cols={2}>
-            <Readout label="σ₁ (long axis)" value={fmt(sv.s1, 3)} color={C.violet} />
-            <Readout label="σ₂ (short axis)" value={fmt(sv.s2, 3)} color={C.red} />
+            <Readout label="σ₁ (long radius)" value={fmt(sv.s1, 3)} color={C.violet} />
+            <Readout label="σ₂ (short radius)" value={fmt(sv.s2, 3)} color={C.red} />
             <Readout label="det A" value={fmt(det, 3)} sub={`σ₁σ₂ = ${fmt(sv.s1 * sv.s2, 3)}`} />
-            <Readout label="condition σ₁/σ₂" value={Number.isFinite(cond) ? fmt(cond, 2) : "∞"} sub={sv.s2 < 0.05 ? "nearly singular" : undefined} />
+            <Readout label="condition σ₁/σ₂" value={Number.isFinite(cond) ? fmt(cond, 2) : "∞"} sub={sv.s2 < 0.05 ? "nearly flat" : undefined} />
           </Readouts>
           <Narration>
-            |det A| equals σ₁σ₂ always, because rotations do not change area. Squash the ellipse flat (make the columns parallel) and σ₂ goes to 0: the matrix has lost a dimension.
+            det A says how many times bigger areas become. Without its sign it always equals σ₁σ₂, because turns and flips keep area. Make the columns line up: σ₂ goes to 0 and one direction is lost.
           </Narration>
         </>
       }
     >
-      <Plot x={[-3.5, 3.5]} y={[-3.5, 3.5]} width={420} height={420} equal grid axes="origin" ariaLabel="Unit circle and its image under a 2 by 2 matrix">
+      <Plot x={[-3.5, 3.5]} y={[-3.5, 3.5]} width={420} height={420} equal grid axes="origin" ariaLabel="A circle of radius 1 and the ellipse a 2 by 2 matrix turns it into">
         {(s) => (
           <>
             <Polyline s={s} points={CIRCLE} color={C.faint} closed />
@@ -171,7 +171,7 @@ const PRESETS: Record<string, M2> = {
   ],
 };
 
-const STAGE_NAMES = ["Start: unit circle", "After Vᵀ: rotate", "After Σ: stretch", "After U: rotate again"];
+const STAGE_NAMES = ["Start: circle of radius 1", "After Vᵀ: turn", "After Σ: stretch", "After U: turn again"];
 
 function stageMatrix(sv: Svd2, prog: number): M2 {
   const R0 = rot(-sv.theta);
@@ -214,18 +214,18 @@ export function SvdSteps() {
   const target = CIRCLE.map(([x, y]) => apply(A, x, y));
 
   const narr = [
-    "The unit circle with a marked point and the two basis arrows. Every direction is equally long.",
-    "Vᵀ is a pure rotation (orthogonal): lengths and angles are untouched. It lines the right singular vectors v₁, v₂ up with the coordinate axes.",
-    "Σ is diagonal: it stretches the x-axis by σ₁ and the y-axis by σ₂. This is the only step that changes shape, and the circle is now an axis-aligned ellipse.",
+    "A circle of radius 1, a marked point and two arrows of length 1. Every direction is equally long.",
+    "Vᵀ only turns: lengths and angles stay the same. It brings v₁ and v₂ onto the axes.",
+    "Σ stretches along x by σ₁ and along y by σ₂. Only this step changes the shape. The circle is now an ellipse lying along the axes.",
     sv.refl
-      ? "U is orthogonal again, here containing a reflection because det A < 0. The ellipse swings onto its final axes, with semi-axes σ₁u₁ and σ₂u₂."
-      : "U is a rotation: it swings the ellipse onto its final orientation. The semi-axes are σ₁u₁ and σ₂u₂.",
+      ? "U turns and also flips here, because det A is below 0. The ellipse moves to its final place, with radii σ₁u₁ and σ₂u₂."
+      : "U turns the ellipse to its final place. Its radii are σ₁u₁ and σ₂u₂.",
   ];
 
   return (
     <Figure
-      title="Rotate, stretch, rotate"
-      caption="Scrub the slider or press play. The dotted outline is where A·(unit circle) must end up. The marked point follows one specific direction through all three stages."
+      title="Turn, stretch, turn"
+      caption="Move the slider or press Play. The faint outline shows where the circle must end up. Follow the marked point through all three moves."
       layout="side"
       tag="step"
       controls={
@@ -235,7 +235,7 @@ export function SvdSteps() {
             options={[
               { value: "general", label: "General" },
               { value: "shear", label: "Shear" },
-              { value: "mirror", label: "With reflection" },
+              { value: "mirror", label: "With a flip" },
               { value: "rank1", label: "Rank 1" },
             ]}
             value={preset}
@@ -271,7 +271,7 @@ export function SvdSteps() {
         </>
       }
     >
-      <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} width={420} height={420} equal grid axes="origin" ariaLabel="Unit circle transformed stage by stage by V transpose, Sigma and U">
+      <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} width={420} height={420} equal grid axes="origin" ariaLabel="A circle changed step by step by V transpose, Sigma and U">
         {(s) => (
           <>
             <Polyline s={s} points={target} color={C.faint} closed />
@@ -488,15 +488,15 @@ export function SvdImageLab() {
 
   return (
     <Figure
-      title="Compress an image by keeping k singular values"
-      caption="A 48×48 grayscale picture (disk, bar, stripes, diagonal line, light noise). Slide k and watch the reconstruction sharpen. Dark spots on the error image are where the rank-k copy still differs."
+      title="Shrink a picture by keeping k layers"
+      caption="A 48×48 grey picture (disk, bar, stripes, slanted line, a little noise). Slide k and watch the copy sharpen. Dark spots in the error picture show where the copy still differs."
       tag="slide"
       controls={
         <>
-          <Slider label="Rank k" value={k} onChange={(v) => setK(Math.round(v))} min={1} max={N} step={1} format={(v) => `${Math.round(v)}`} />
+          <Slider label="Layers kept, k" value={k} onChange={(v) => setK(Math.round(v))} min={1} max={N} step={1} format={(v) => `${Math.round(v)}`} />
           <Readouts cols={4}>
-            <Readout label="Relative error" value={`${fmt(100 * relErr, 2)}%`} sub="‖A−Aₖ‖ / ‖A‖" color={C.red} />
-            <Readout label="Energy kept" value={`${fmt(kept, 2)}%`} sub="Σσ² kept / total" color={C.green} />
+            <Readout label="Relative error" value={`${fmt(100 * relErr, 2)}%`} sub="size of miss ÷ size of A" color={C.red} />
+            <Readout label="Energy kept" value={`${fmt(kept, 2)}%`} sub="Σσ² kept ÷ total" color={C.green} />
             <Readout label="Numbers stored" value={`${stored}`} sub={`vs ${full} for the pixels`} />
             <Readout label="Storage" value={`${fmt((100 * stored) / full, 0)}%`} sub={stored >= full ? "no saving at this k" : "of the original"} color={stored >= full ? C.red : C.blue} />
           </Readouts>
@@ -513,14 +513,14 @@ export function SvdImageLab() {
           <p className="mt-1 text-center text-xs text-[color:var(--muted)]">{`Rank-${k} copy Aₖ`}</p>
         </div>
         <div>
-          <GrayCanvas data={diff} mode="err" label="Error image, darker means larger error" />
+          <GrayCanvas data={diff} mode="err" label="Error picture, darker means a bigger miss" />
           <p className="mt-1 text-center text-xs text-[color:var(--muted)]">Error A − Aₖ (×3)</p>
         </div>
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
-          <p className="mb-1 text-sm font-semibold">Singular values σᵢ</p>
-          <Plot x={[0, N]} y={[0, SVD.S[0] * 1.05]} width={380} height={240} axes="frame" xLabel="index i" yLabel="σᵢ" ariaLabel="Singular value spectrum of the image">
+          <p className="mb-1 text-sm font-semibold">Strength of each layer, σᵢ</p>
+          <Plot x={[0, N]} y={[0, SVD.S[0] * 1.05]} width={380} height={240} axes="frame" xLabel="layer i" yLabel="σᵢ" ariaLabel="The singular values of the picture, largest first">
             {(s) => (
               <>
                 <Bars s={s} data={bars} />
@@ -530,8 +530,8 @@ export function SvdImageLab() {
           </Plot>
         </div>
         <div>
-          <p className="mb-1 text-sm font-semibold">Cumulative energy (Σσ² share)</p>
-          <Plot x={[0, N]} y={[0, 100]} width={380} height={240} axes="frame" grid xLabel="k" yLabel="% of ‖A‖²" formatY={(v) => `${v}%`} ariaLabel="Cumulative energy captured by the first k singular values">
+          <p className="mb-1 text-sm font-semibold">Energy kept so far (share of Σσ²)</p>
+          <Plot x={[0, N]} y={[0, 100]} width={380} height={240} axes="frame" grid xLabel="k" yLabel="% of ‖A‖²" formatY={(v) => `${v}%`} ariaLabel="Share of energy kept by the first k layers">
             {(s) => (
               <>
                 <Polyline s={s} points={cum} color={C.blue} />
@@ -561,27 +561,27 @@ export function SvdOptimality() {
 
   return (
     <Figure
-      title="Eckart–Young: no rank-k matrix gets closer"
-      caption="The SVD truncation's error is exactly the square root of the sum of the discarded σ². The rival keeps the k largest-norm columns of the image and projects everything onto their span, which is also a rank-k approximation."
+      title="Eckart–Young: no rank-k table gets closer"
+      caption="The SVD copy misses by exactly √(sum of the dropped σ²). The rival builds every column from the k longest columns of the picture, as closely as it can. It is also a rank-k copy."
       tag="verify"
       controls={
         <>
-          <Slider label="Rank k" value={k} onChange={(v) => setK(Math.round(v))} min={1} max={N - 1} step={1} format={(v) => `${Math.round(v)}`} />
+          <Slider label="Layers kept, k" value={k} onChange={(v) => setK(Math.round(v))} min={1} max={N - 1} step={1} format={(v) => `${Math.round(v)}`} />
           <Readouts cols={3}>
-            <Readout label="‖A − Aₖ‖_F (measured)" value={fmt(direct, 4)} sub="rebuilt pixel by pixel" color={C.blue} />
-            <Readout label="√(σₖ₊₁² + … + σ₄₈²)" value={fmt(formula, 4)} sub="from the spectrum alone" color={C.violet} />
-            <Readout label="Column-subset rival" value={fmt(base, 4)} sub={`${fmt(base / Math.max(formula, 1e-12), 2)}× worse`} color={C.red} />
+            <Readout label="‖A − Aₖ‖_F (measured)" value={fmt(direct, 4)} sub="measured cell by cell" color={C.blue} />
+            <Readout label="√(σₖ₊₁² + … + σ₄₈²)" value={fmt(formula, 4)} sub="from the σ alone" color={C.violet} />
+            <Readout label="Rival: k columns" value={fmt(base, 4)} sub={`${fmt(base / Math.max(formula, 1e-12), 2)}× worse`} color={C.red} />
           </Readouts>
         </>
       }
     >
       <Legend
         items={[
-          { label: "SVD truncation (optimal)", color: C.blue },
-          { label: "Best-column subset projection", color: C.red, dash: true },
+          { label: "SVD copy (best possible)", color: C.blue },
+          { label: "Rival built from k columns", color: C.red },
         ]}
       />
-      <Plot x={[0, N]} y={[0, FRO * 1.03]} width={560} height={300} axes="frame" grid xLabel="rank k" yLabel="Frobenius error" ariaLabel="Approximation error versus rank for SVD truncation and a column-subset baseline">
+      <Plot x={[0, N]} y={[0, FRO * 1.03]} width={560} height={300} axes="frame" grid xLabel="rank k" yLabel="Frobenius error" ariaLabel="Error against rank for the SVD copy and for the rival built from k columns">
         {(s) => (
           <>
             <Polyline s={s} points={baseCurve} color={C.red} />

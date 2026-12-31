@@ -31,8 +31,8 @@ function layoutFor({ a, b, x }: Probs, view: View): number[] {
 }
 
 function verdict({ a, b, x }: Probs): { text: string; color: string } {
-  if (x < 1e-9) return { text: "Disjoint, so strongly dependent: B rules A out", color: C.red };
-  if (Math.abs(x - a * b) < 0.004) return { text: "Independent: P(A | B) = P(A)", color: C.green };
+  if (x < 1e-9) return { text: "Disjoint (never both): if B happens, A cannot", color: C.red };
+  if (Math.abs(x - a * b) < 0.004) return { text: "Independent: knowing B changes nothing", color: C.green };
   return x > a * b ? { text: "Dependent: B makes A more likely", color: C.orange } : { text: "Dependent: B makes A less likely", color: C.orange };
 }
 
@@ -83,27 +83,26 @@ export function ConditionZoom() {
 
   const narration =
     view === "all"
-      ? `The square is the whole sample space (area 1). A is the left column (width ${fmt(a, 2)}); B is the orange/purple floor. B fills ${pct(x / a)} of A's column but ${pct((b - x) / (1 - a))} of the rest. ${
-          showRef ? "If A and B were independent, both heights would equal P(B) (dashed line)." : ""
+      ? `The square is everything that can happen (area 1). A is the left column (width ${fmt(a, 2)}). B is the orange and purple floor. B fills ${pct(x / a)} of A's column but ${pct((b - x) / (1 - a))} of the rest. ${
+          showRef ? "If A and B were independent, both heights would equal P(B), the dashed line." : ""
         }`
       : view === "B"
-        ? `Told that B happened, everything outside B is impossible: B becomes the new sample space, and every surviving piece is divided by P(B) = ${fmt(b, 2)}. The purple share is P(A | B) = ${fmt(x, 2)} / ${fmt(b, 2)} = ${fmt(x / b, 3)}.`
-        : `Told that A happened, A's column stretches to fill the square (divide by P(A) = ${fmt(a, 2)}). The purple share is P(B | A) = ${fmt(x, 2)} / ${fmt(a, 2)} = ${fmt(x / a, 3)}. Compare with P(A | B) = ${fmt(x / b, 3)}: not the same thing!`;
+        ? `You are told B happened, so everything outside B is gone. B is now the whole square. Each piece left is divided by P(B) = ${fmt(b, 2)}. The purple share is P(A | B) = ${fmt(x, 3)} / ${fmt(b, 2)} = ${fmt(x / b, 3)}.`
+        : `You are told A happened, so A's column fills the square: divide by P(A) = ${fmt(a, 2)}. The purple share is P(B | A) = ${fmt(x, 3)} / ${fmt(a, 2)} = ${fmt(x / a, 3)}. Compare it with P(A | B) = ${fmt(x / b, 3)}. The two directions need not match.`;
 
   return (
     <Figure
-      title="Conditioning zooms into the sample space"
+      title="Learn something, and zoom in"
       caption={
         <>
-          Areas are probabilities. Set P(A), P(B) and their overlap, then press <strong>Condition on B</strong>: the parts outside B vanish and B is
-          rescaled to area 1. That rescaling is the division in P(A | B) = P(A∩B) / P(B). Try the overlap at 0 (disjoint) and the{" "}
-          <em>Make independent</em> button.
+          Areas are chances. Set P(A), P(B) and their overlap, then press <strong>Condition on B</strong>. Everything outside B goes, and B grows to
+          area 1. That growing is the division in P(A | B) = P(A∩B) / P(B). Then try <em>Make disjoint</em> and <em>Make independent</em>.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Sample space"
+            label="What you look at"
             value={view}
             onChange={setView}
             options={[
@@ -145,7 +144,7 @@ export function ConditionZoom() {
     >
       <Narration>{narration}</Narration>
       <div className="mx-auto mt-3 max-w-[30rem]">
-        <Plot x={[0, 1]} y={[0, 1]} width={420} height={420} axes="none" grid={false} margin={{ top: 22, left: 10, right: 10, bottom: 10 }} ariaLabel="Unit square split into A, B and their overlap" clip={false}>
+        <Plot x={[0, 1]} y={[0, 1]} width={420} height={420} axes="none" grid={false} margin={{ top: 22, left: 10, right: 10, bottom: 10 }} ariaLabel="A square split into A, B and their overlap" clip={false}>
           {(s) => (
             <>
               <Rect s={s} x0={0} y0={0} x1={1} y1={1} fill="#ffffff" opacity={1} stroke={C.axis} />
@@ -184,7 +183,7 @@ export function ConditionZoom() {
               )}
               {view !== "all" && (
                 <Label s={s} x={0.5} y={1} dy={-7} anchor="middle" size={12} weight={700} color={C.ink}>
-                  {view === "B" ? "New sample space: B (area rescaled to 1)" : "New sample space: A (area rescaled to 1)"}
+                  {view === "B" ? "Only B is left (now area 1)" : "Only A is left (now area 1)"}
                 </Label>
               )}
             </>
@@ -221,7 +220,7 @@ const A_EVENTS = {
 } satisfies Record<string, Ev>;
 
 const B_EVENTS = {
-  none: { label: "No condition", f: () => true },
+  none: { label: "No clue", f: () => true },
   first6: { label: "First die is 6", f: (d1) => d1 === 6 },
   some6: { label: "At least one 6", f: (d1, d2) => d1 === 6 || d2 === 6 },
   sum9: { label: "Sum ≥ 9", f: (d1, d2) => d1 + d2 >= 9 },
@@ -276,19 +275,19 @@ export function DiceConditioning() {
 
   const verdictText =
     nB === 0
-      ? "B is empty: conditioning on an impossible event is undefined. Click cells to build B."
-      : `Given B, only the ${nB} outlined cells remain, each equally likely, so P(A | B) = ${nAB}/${nB}${hidden ? " = ?" : ` = ${reduced(nAB, nB)} ≈ ${fmt(pAB, 3)}`}. Without the condition, P(A) = ${nA}/36 = ${reduced(nA, 36)} ≈ ${fmt(pA, 3)}. ${
-          hidden ? "Make your guess, then reveal." : indep ? "They're equal: A and B are independent." : pAB > pA ? "B makes A more likely." : "B makes A less likely."
+      ? "B has no outcomes, so there is nothing to count. Click cells to build B."
+      : `Given B, only the ${nB} outlined cells are left, all equally likely. So P(A | B) = ${nAB}/${nB}${hidden ? " = ?" : ` = ${reduced(nAB, nB)} ≈ ${fmt(pAB, 3)}`}. With no clue, P(A) = ${nA}/36 = ${reduced(nA, 36)} ≈ ${fmt(pA, 3)}. ${
+          hidden ? "Make your guess, then reveal." : indep ? "The two are equal: A and B are independent." : pAB > pA ? "B makes A more likely." : "B makes A less likely."
         }`;
 
   return (
     <Figure
-      title="Two dice: condition by clicking"
+      title="Two dice: cross out, then count"
       caption={
         <>
-          All 36 ordered outcomes are equally likely. Pick an event A (blue) and a condition B (outlined in orange); outcomes outside B fade away and
-          the probability is recounted among the survivors. Try <strong>Both are 6 given At least one 6</strong> (most people guess 1/6), and{" "}
-          <strong>Sum is 7 given First die is 6</strong>.
+          All 36 results are equally likely. Pick an event A (blue) and a clue B (orange outline). Results outside B fade, and you count again among the
+          rest. Try <strong>Both are 6</strong> with <strong>At least one 6</strong>. Then try <strong>Sum is 7</strong> with{" "}
+          <strong>First die is 6</strong>.
         </>
       }
       controls={
@@ -311,7 +310,7 @@ export function DiceConditioning() {
             </div>
           </div>
           <div>
-            <div className="mb-1.5 text-[13px] font-medium text-zinc-700">Condition B</div>
+            <div className="mb-1.5 text-[13px] font-medium text-zinc-700">Clue B</div>
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(B_EVENTS) as BKey[]).map((k) => (
                 <button
@@ -328,7 +327,7 @@ export function DiceConditioning() {
             </div>
           </div>
           <Readouts cols={4}>
-            <Readout label="|B|" value={nB} sub="outcomes left" color={C.orange} />
+            <Readout label="|B|" value={nB} sub="results left" color={C.orange} />
             <Readout label="|A ∩ B|" value={nAB} color={C.blue} />
             <Readout
               label="P(A | B)"
@@ -339,7 +338,7 @@ export function DiceConditioning() {
           </Readouts>
           <div className="flex flex-wrap items-center gap-3">
             <Toggle
-              label="Predict first (hide the answer)"
+              label="Guess first (hide the answer)"
               checked={hide}
               onChange={(v) => {
                 setHide(v);
@@ -579,12 +578,12 @@ export function ProbabilityTree() {
 
   return (
     <Figure
-      title="Probability tree: multiply along, add across"
+      title="Probability tree: multiply along, then add"
       caption={
         <>
-          Branch thickness is the probability of reaching that point. <strong>Click a leaf</strong> to multiply along its path, and{" "}
-          <strong>send people through the tree</strong> to watch the leaf counts settle on those products. The bar underneath adds up every route to{" "}
-          {preset.event[0].toLowerCase()} (the law of total probability) and splits it by origin, which is Bayes&apos; theorem in disguise.
+          A thicker branch means a bigger chance. <strong>Click a leaf</strong> (an end of the tree) to multiply along its path.{" "}
+          <strong>Send tries through the tree</strong> and the counts settle near those products. The bar below adds every route to{" "}
+          {preset.event[0].toLowerCase()} (total probability) and shows each route&apos;s share (Bayes&apos; theorem).
         </>
       }
       controls={
@@ -620,7 +619,7 @@ export function ProbabilityTree() {
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => send(60)} variant="primary">
-              Send 60 people
+              Send 60 tries
             </Button>
             <Button onClick={() => sendInstant(10000)}>Send 10,000 (instant)</Button>
             <div className="flex-1" />
@@ -742,7 +741,7 @@ export function ProbabilityTree() {
             P({preset.event[0]}) = {preset.first.map((_, i) => `${fmtP(p[i])}·${fmtP(q[i])}`).join(" + ")} ={" "}
             <span style={{ color: C.orange }}>{fmtP(pB)}</span>
           </span>
-          <span className="text-xs text-zinc-500">every orange leaf, added up</span>
+          <span className="text-xs text-zinc-500">all orange leaves, added up</span>
         </div>
         <div className="mt-2 flex h-7 overflow-hidden rounded-lg ring-1 ring-zinc-200">
           {preset.first.map((nm, i) => {
@@ -764,7 +763,7 @@ export function ProbabilityTree() {
           })}
         </div>
         <p className="mt-2 text-[12.5px] text-zinc-600">
-          Share of the {preset.event[0].toLowerCase()} outcomes by origin, i.e. P({preset.first[0]} | {preset.event[0]}) ={" "}
+          Of all the {preset.event[0].toLowerCase()} cases, the share from each route. So P({preset.first[0]} | {preset.event[0]}) ={" "}
           {fmtP(p[0] * q[0])} / {fmtP(pB)} = <strong>{pct(pB > 0 ? (p[0] * q[0]) / pB : 0)}</strong>
           {nB > 0 && (
             <>
@@ -779,8 +778,8 @@ export function ProbabilityTree() {
           <strong>Multiplication rule.</strong> P({selName}) = P({preset.first[si]}) × P({preset.event[sj]} | {preset.first[si]}) = {fmtP(p[si])} × {fmtP(condP)} ={" "}
           {fmtP(joint(si, sj))}.{" "}
           {preset.key === "aces"
-            ? `Notice P(2nd is ace) = ${fmtP(pB)} = 1/13 exactly: before you look at the first card, the second card is just as likely to be an ace as the first.`
-            : `Out of 10,000 people, about ${fmtInt(10000 * joint(si, sj))} end up on this leaf.`}
+            ? `P(2nd is ace) = ${fmtP(pB)}, which is 1/13. If you have not seen the first card, the second is as likely to be an ace as the first.`
+            : `Out of 10,000 tries, about ${fmtInt(10000 * joint(si, sj))} end up on this leaf.`}
         </Narration>
       </div>
     </Figure>
@@ -814,11 +813,11 @@ export function PairwiseNotMutual() {
 
   return (
     <Figure
-      title="Pairwise independent is not enough"
+      title="Every pair passes, all three fail"
       caption={
         <>
-          Two fair coins, four equally likely outcomes. Every <em>pair</em> of A, B, C passes the product test, but all three together fail it:
-          knowing A and B tells you C for certain. <strong>Click a row</strong> to highlight its intersection.
+          Two fair coins give four equally likely results. The test: is the chance of all happening equal to the chances multiplied? Every{" "}
+          <em>pair</em> passes, but all three fail, because A and B together make C certain. <strong>Click a row</strong> to see its overlap.
         </>
       }
     >
@@ -903,8 +902,8 @@ export function PairwiseNotMutual() {
         <Narration>
           P({name}) = {inter.length}/4 = {reduced(inter.length, 4)}, and the product of the individual probabilities is {reduced(prod * 8, 8)}.{" "}
           {Math.abs(pInter - prod) < 1e-12
-            ? "They match, so this pair is independent: learning one coin's event tells you nothing about the other."
-            : "They don't match. Each pair is independent, yet P(C | A ∩ B) = 1, not 1/2. Mutual independence needs the product rule for every sub-collection, not just pairs."}
+            ? "They match, so this pair is independent: knowing one tells you nothing about the other."
+            : "They differ. Each pair is independent, yet P(C | A ∩ B) = 1, not 1/2. Mutual independence needs the multiply rule for every group, not only pairs."}
         </Narration>
       </div>
     </Figure>

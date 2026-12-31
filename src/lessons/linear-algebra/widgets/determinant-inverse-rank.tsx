@@ -35,6 +35,8 @@ export function DeterminantArea() {
   const center: Vec2 = [(c1[0] + c2[0]) / 2, (c1[1] + c2[1]) / 2];
   const T = m.target;
   const [t1, t2] = colsOf(T);
+  // Doubling long arrows would leave the picture, so then the button halves instead: the area becomes a quarter.
+  const scale = Math.max(...T.flat().map(Math.abs)) > 1.8 ? 0.5 : 2;
 
   function collapse() {
     const n1 = norm(t1) > 1e-9 ? t1 : t2;
@@ -45,18 +47,20 @@ export function DeterminantArea() {
   }
 
   const story = collapsed
-    ? "det = 0: the columns are parallel, so the unit square has been flattened into a segment with zero area. The whole plane collapses onto one line (rank 1). There is no way back: this matrix has no inverse."
+    ? norm(c1) + norm(c2) < 1e-9
+      ? "det = 0: both columns are (0, 0), so the whole plane lands on one point (rank 0). You cannot go back: there is no inverse."
+      : "det = 0: the two columns point along one line. The square is flat, with no area. The whole plane lands on that line (rank 1). You cannot go back: there is no inverse."
     : d < 0
-      ? `det = ${fmt(d, 2)}: areas scale by ${fmt(Math.abs(d), 2)}, and the negative sign means orientation flipped. Going from î to ĵ is now clockwise, and the F is mirrored.`
-      : `det = ${fmt(d, 2)}: every area is multiplied by ${fmt(d, 2)}, including each little grid cell. Going from î to ĵ is still counterclockwise, so orientation is kept.`;
+      ? `det = ${fmt(d, 2)}: areas grow ${fmt(Math.abs(d), 2)} times, and the minus sign means flipped. Turning from î to ĵ now goes clockwise, and the F is mirrored.`
+      : `det = ${fmt(d, 2)}: every area is multiplied by ${fmt(d, 2)}, even each little grid cell. Turning from î to ĵ still goes anticlockwise, so nothing is flipped.`;
 
   return (
     <Figure
-      title="The determinant is a signed area"
+      title="The determinant is an area with a sign"
       caption={
         <>
-          The shaded parallelogram is the image of the unit square, so its area is |det|. Drag ĵ across the line through î: the area shrinks to 0 and then
-          comes back <strong>red</strong> (negative, mirrored). There is no way to flip orientation smoothly without passing through det = 0.
+          î (“i-hat”) is the arrow one step right and ĵ (“j-hat”) one step up, after the move. The shaded box was the unit square. Drag the tip of ĵ
+          across the line of î: the area shrinks to 0, then comes back <strong>red</strong> (negative, mirrored).
         </>
       }
       layout="side"
@@ -78,15 +82,15 @@ export function DeterminantArea() {
             <Button size="sm" onClick={() => m.animateTo(mat2(T[0][1], T[0][0], T[1][1], T[1][0]))}>
               Swap columns
             </Button>
-            <Button size="sm" onClick={() => m.animateTo(mat2(2 * T[0][0], 2 * T[0][1], 2 * T[1][0], 2 * T[1][1]))} disabled={Math.max(...T.flat().map(Math.abs)) > 1.8}>
-              Double it (2A)
+            <Button size="sm" onClick={() => m.animateTo(mat2(scale * T[0][0], scale * T[0][1], scale * T[1][0], scale * T[1][1]))}>
+              {scale === 2 ? "Double it (2A)" : "Halve it (½A)"}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => m.animateTo(mat2(2, 0.5, 0.5, 1.5))}>
               Reset
             </Button>
           </div>
           <Readouts cols={2}>
-            <Readout label="Area |det|" value={fmt(Math.abs(d), 2)} />
+            <Readout label="Area (size of det)" value={fmt(Math.abs(d), 2)} />
             <Readout label="Rank" value={collapsed ? (norm(c1) + norm(c2) < 1e-9 ? 0 : 1) : 2} sub={collapsed ? "plane → line" : "plane → plane"} />
           </Readouts>
         </div>
@@ -94,7 +98,7 @@ export function DeterminantArea() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-3.6, 3.6]} y={[-3.2, 3.2]} equal axes="none" grid={false} width={540} height={470} ariaLabel="Unit square mapped to a parallelogram whose signed area is the determinant">
+        <Plot x={[-3.6, 3.6]} y={[-3.2, 3.2]} equal axes="none" grid={false} width={540} height={470} ariaLabel="The unit square moved to a slanted box whose area, with a sign, is the determinant">
           {(s) => (
             <>
               <GridLines s={s} M={I2} color={C.faint} opacity={0.35} n={8} />
@@ -127,7 +131,7 @@ export function DeterminantArea() {
       <Legend
         className="mt-2"
         items={[
-          { label: "det > 0 (orientation kept)", color: POS_FILL, shape: "box" },
+          { label: "det > 0 (not flipped)", color: POS_FILL, shape: "box" },
           { label: "det < 0 (mirrored)", color: NEG_FILL, shape: "box" },
           { label: "unit square", color: C.faint, dash: true },
           { label: "the F", color: SHAPE_COLOR, shape: "box" },
@@ -142,11 +146,11 @@ export function DeterminantArea() {
 // ------------------------------------------------------------------
 
 const INV_PRESETS: { id: string; label: string; M: Mat2 }[] = [
-  { id: "general", label: "General", M: mat2(1.5, 0.5, -0.5, 1) },
+  { id: "general", label: "Mixed", M: mat2(1.5, 0.5, -0.5, 1) },
   { id: "shear", label: "Shear", M: mat2(1, 1.5, 0, 1) },
   { id: "stretch", label: "Stretch & squash", M: mat2(2, 0, 0, 0.5) },
   { id: "reflect", label: "Swap x, y", M: mat2(0, 1, 1, 0) },
-  { id: "singular", label: "Singular", M: mat2(1, 2, 0.5, 1) },
+  { id: "singular", label: "Singular (no inverse)", M: mat2(1, 2, 0.5, 1) },
 ];
 
 /** For a singular A: lines parallel to the null space, each crushed to one point. */
@@ -182,23 +186,23 @@ export function InverseUndo() {
       ? "Press Play: first apply A, then apply its inverse A⁻¹ to the result."
       : t <= 1
         ? singular
-          ? "Applying A. Watch each red line: every point on it is heading to the same place."
-          : "Applying A: the F is stretched, sheared or flipped."
+          ? "Applying A. Watch each red line: all its points head to the same spot."
+          : "Applying A: the F is stretched, slanted or flipped."
         : singular
-          ? `Stuck. det A = 0, so each red line was crushed to a single point. Given an output, there is a whole line of inputs it could have come from, so no function can undo A: A⁻¹ does not exist.`
+          ? `Stuck. det A = 0, so each red line was squashed to one point. One output could have come from a whole line of inputs. Nothing can undo A: there is no A⁻¹.`
           : t < 1.98
-            ? "Applying A⁻¹ to the result: it runs the transformation backwards."
-            : `Back to the start: A⁻¹A = I. Note det(A⁻¹) = 1/det(A) = ${fmt(1 / d, 3)}: whatever A did to areas, the inverse undoes.`;
+            ? "Applying A⁻¹ to the result: it runs the move backwards."
+            : `Back to the start: A⁻¹A = I, the matrix that changes nothing. det(A⁻¹) = 1/det(A) = ${fmt(1 / d, 3)}, so areas are back to normal.`;
 
   return (
     <Figure
       title="The inverse is the undo button"
-      caption="A⁻¹ is the transformation that puts every point back where it started. It exists exactly when nothing was lost, i.e. when det A ≠ 0. Try the singular preset: the red lines are collapsed point by point, and no matrix can un-collapse them."
+      caption="A⁻¹ puts every point back where it started. It exists only when nothing was lost, so when det A ≠ 0. Try Singular: each red line shrinks to a point, and no matrix can spread it out again."
       controls={
         <div className="space-y-4">
           <Segmented value={id} onChange={(v) => { setId(v); ph.jump(0); }} options={INV_PRESETS.map((p) => ({ value: p.id, label: p.label }))} />
           <ControlGrid cols={2}>
-            <Slider label="Scrub" value={t} min={0} max={2} step={0.01} onChange={ph.jump} format={(v) => (v <= 1 ? "applying A" : "applying A⁻¹")} />
+            <Slider label="Drag through time" value={t} min={0} max={2} step={0.01} onChange={ph.jump} format={(v) => (v <= 1 ? "applying A" : "applying A⁻¹")} />
             <div className="flex items-end gap-2">
               <Button variant="primary" onClick={() => { ph.jump(0); ph.playTo(2); }}>
                 ▶ Do, then undo
@@ -216,7 +220,7 @@ export function InverseUndo() {
                 <MatrixView data={m2rows(mul2(Ai, A))} size="sm" format={(v) => num(v)} label="A⁻¹A = I" />
               </>
             ) : (
-              <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200">det A = 0 → 1/det undefined → no A⁻¹</div>
+              <div className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-rose-200">det A = 0 → cannot divide by 0 → no A⁻¹</div>
             )}
           </div>
         </div>
@@ -224,7 +228,7 @@ export function InverseUndo() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-3.4, 3.4]} y={[-2.8, 2.8]} equal axes="none" grid={false} width={560} height={440} ariaLabel="A shape transformed by A and then by its inverse">
+        <Plot x={[-3.4, 3.4]} y={[-2.8, 2.8]} equal axes="none" grid={false} width={560} height={440} ariaLabel="A shape moved by A and then moved back by its inverse">
           {(s) => (
             <>
               <GridLines s={s} M={I2} color={C.faint} opacity={0.35} n={8} />
@@ -303,18 +307,18 @@ export function RankNullSpace() {
 
   const story =
     rank === 2
-      ? "Rank 2: the columns point in different directions, so the column space is the whole plane and the only input sent to 0 is 0 itself. Every output comes from exactly one input: A is invertible."
+      ? "Rank 2: the columns point different ways, so the outputs fill the whole plane. Only 0 is sent to 0. Every output comes from one input: A has an inverse."
       : rank === 1
-        ? "Rank 1: every output lands on one line, the column space (blue). A whole line of inputs, the null space (red), is crushed to 0. Drag x along the dashed red line through it: Ax doesn't budge, because you're only adding null-space vectors. Only the purple part of x (along the row space) matters."
-        : "Rank 0: the zero matrix. The column space is just the origin and the null space is the entire plane.";
+        ? "Rank 1: every output lands on one blue line, the column space. A whole red line of inputs, the null space, is squashed to 0. Drag x along the dashed red line: Ax does not move. Only the purple part of x matters."
+        : "Rank 0: the matrix of all zeros. The only output is the point (0, 0). The null space is the whole plane.";
 
   return (
     <Figure
       title="Column space and null space"
       caption={
         <>
-          Left is the input plane, right is the output plane. Drag x on the left and the column tips on the right (snapped to half-units: line them up to
-          drop the rank). <strong>Rank + nullity = 2</strong> always: every dimension A loses on the right shows up as a null-space dimension on the left.
+          Left: inputs. Right: outputs. Drag x on the left, and the two column tips on the right (they move in halves). Line the columns up to lower
+          the rank. <strong>Rank + nullity = 2</strong> here: each direction lost on the right appears in the null space on the left.
         </>
       }
       controls={
@@ -324,8 +328,8 @@ export function RankNullSpace() {
             <MatrixView data={m2rows(M)} size="sm" cellStyle={(_, j) => colTint(j)} format={(v) => num(v)} />
           </div>
           <Readouts cols={4}>
-            <Readout label="rank (dim column space)" value={rank} color={C.blue} />
-            <Readout label="nullity (dim null space)" value={2 - rank} color={C.red} />
+            <Readout label="rank (column space)" value={rank} color={C.blue} />
+            <Readout label="nullity (null space)" value={2 - rank} color={C.red} />
             <Readout label="rank + nullity" value={2} sub="= number of columns" />
             <Readout label="Ax" value={vecStr(Ax)} />
           </Readouts>
@@ -336,13 +340,13 @@ export function RankNullSpace() {
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
           <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">Input: x</div>
-          <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Input plane with the null space">
+          <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Inputs, with the null space">
             {(s) => <NullPanel s={s} M={M} x={x} setX={setX} />}
           </Plot>
         </div>
         <div>
           <div className="mb-1 text-center text-xs font-semibold uppercase tracking-wide text-zinc-500">Output: Ax</div>
-          <Plot x={[-4, 4]} y={[-4, 4]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Output plane with the column space">
+          <Plot x={[-4, 4]} y={[-4, 4]} equal axes="none" grid={false} width={400} height={400} ariaLabel="Outputs, with the column space">
             {(s) => (
               <>
                 {rank === 2 && <Polyline s={s} points={[[-9, -9], [9, -9], [9, 9], [-9, 9]]} closed fill={C.blue} fillOpacity={0.07} color="none" width={0} />}
@@ -368,7 +372,7 @@ export function RankNullSpace() {
         className="mt-2"
         items={[
           { label: "null space (sent to 0)", color: C.red },
-          { label: "row-space part of x", color: C.violet },
+          { label: "part of x that counts", color: C.violet },
           { label: "column space (all outputs)", color: C.blue },
         ]}
       />
@@ -440,7 +444,7 @@ export function GaussianElimination() {
   return (
     <Figure
       title="Gaussian elimination, step by step"
-      caption="Three legal moves: swap two rows, scale a row, add a multiple of one row to another. None of them changes the solution set. The forward pass makes zeros below each pivot (circled); the backward pass makes zeros above and scales pivots to 1. Try all four systems: the same procedure tells you whether there is one solution, infinitely many, or none."
+      caption="Three allowed moves: swap two rows, multiply a row by a number (not 0), add some of one row to another. The answers never change. First make zeros below each pivot (the boxed number). Then make zeros above and turn pivots into 1. Try all four: you get one answer, endless answers, or none."
       controls={
         <div className="space-y-3">
           <Segmented

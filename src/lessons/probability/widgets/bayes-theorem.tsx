@@ -80,23 +80,23 @@ export function NaturalFrequencyGrid() {
       title="1,000 people take the test"
       caption={
         <>
-          Each icon is a person. Red are sick, yellow are healthy people the test flags anyway. Drag <strong>prevalence</strong> down and watch the
-          yellow false positives swamp the red true positives, even with a very accurate test. Then press <em>Show only positive tests</em>: that
-          group is the new sample space, and P(sick | +) is simply the red share of it.
+          Each icon is a person. Dark red: sick and caught. Yellow: healthy but the test says positive (a false alarm). Drag{" "}
+          <strong>share who are sick</strong> down and watch the yellow outnumber the dark red. Then press <em>Show only positive tests</em>. Among
+          those, the dark red share is P(sick | +).
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="Prevalence P(sick)" value={toU(prev)} min={0} max={1} step={0.005} onChange={(u) => setPrev(toPrev(u))} format={() => pctAuto(prev)} hint="log scale" />
-            <Slider label="Sensitivity P(+ | sick)" value={sens} min={0.5} max={1} step={0.005} onChange={setSens} format={(v) => pct(v, 1)} />
-            <Slider label="Specificity P(− | healthy)" value={spec} min={0.5} max={1} step={0.001} onChange={setSpec} format={(v) => pct(v, 1)} />
+            <Slider label="Share who are sick" value={toU(prev)} min={0} max={1} step={0.005} onChange={(u) => setPrev(toPrev(u))} format={() => pctAuto(prev)} hint="prevalence" />
+            <Slider label="Sick caught (sensitivity)" value={sens} min={0.5} max={1} step={0.005} onChange={setSens} format={(v) => pct(v, 1)} />
+            <Slider label="Healthy cleared (specificity)" value={spec} min={0.5} max={1} step={0.001} onChange={setSpec} format={(v) => pct(v, 1)} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Test positive" value={`${tp + fp}`} sub={`${tp} sick + ${fp} healthy`} />
-            <Readout label="P(sick | +)" value={pct(post, 1)} color={C.red} sub="exact" />
-            <Readout label="P(healthy | −)" value={pct(npv, 2)} />
-            <Readout label="Missed (FN)" value={fn} sub={`of ${sick} sick`} />
+            <Readout label="P(sick | +)" value={pct(post, 1)} color={C.red} sub="sick if positive" />
+            <Readout label="P(healthy | −)" value={pct(npv, 2)} sub="healthy if negative" />
+            <Readout label="Sick but missed" value={fn} sub={`of ${sick} sick`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-3">
             <Toggle label="Show only positive tests" checked={onlyPos} onChange={setOnlyPos} />
@@ -110,7 +110,7 @@ export function NaturalFrequencyGrid() {
         </div>
       }
     >
-      <svg viewBox={`0 0 ${COLS * CELL} ${25 * CELL}`} className="block h-auto w-full" role="img" aria-label="Grid of 1,000 people colored by disease status and test result">
+      <svg viewBox={`0 0 ${COLS * CELL} ${25 * CELL}`} className="block h-auto w-full" role="img" aria-label="Grid of 1,000 people, coloured by sick or healthy and by test result">
         {icons.map(({ key, c, pos }) => {
           const x = (pos % COLS) * CELL;
           const y = Math.floor(pos / COLS) * CELL;
@@ -169,35 +169,34 @@ export function SequentialUpdate() {
 
   return (
     <Figure
-      title="Test again: the posterior becomes the prior"
+      title="Test again: today's answer is the next starting point"
       caption={
         <>
-          Add test results one at a time. Each result multiplies the <strong>odds</strong> by its likelihood ratio, so on the log-odds line (bottom)
-          every positive is the same-sized step right and every negative the same-sized step left, no matter where you start. That additivity is
-          why Bayesian updating is so mechanical.
+          Add test results one at a time. Each result multiplies the <strong>odds</strong> of being sick by its likelihood ratio (LR). On the bottom
+          line, every positive is the same-sized step right. Every negative is the same-sized step left. It does not matter where you start.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider
-              label="Prior P(sick)"
+              label="Chance sick at the start"
               value={toU(prior)}
               min={0}
               max={1}
               step={0.005}
               onChange={(u) => setPrior(toPrev(u))}
               format={() => pctAuto(prior)}
-              hint="log scale"
+              hint="the prior"
             />
-            <Slider label="Sensitivity" value={sens} min={0.5} max={0.995} step={0.005} onChange={setSens} format={(v) => pct(v, 1)} />
-            <Slider label="Specificity" value={spec} min={0.5} max={0.995} step={0.005} onChange={setSpec} format={(v) => pct(v, 1)} />
+            <Slider label="Sick caught (sensitivity)" value={sens} min={0.5} max={0.995} step={0.005} onChange={setSens} format={(v) => pct(v, 1)} />
+            <Slider label="Healthy cleared (specificity)" value={spec} min={0.5} max={0.995} step={0.005} onChange={setSpec} format={(v) => pct(v, 1)} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="LR of a +" value={`× ${fmt(lrPos, 1)}`} sub="sens / (1 − spec)" color={C.red} />
-            <Readout label="LR of a −" value={`× ${fmt(lrNeg, 3)}`} sub="(1 − sens) / spec" color={C.blue} />
-            <Readout label="Current odds" value={cur < 0.5 ? `1 : ${fmt((1 - cur) / cur, 1)}` : `${fmt(cur / (1 - cur), 1)} : 1`} />
-            <Readout label="P(sick | results)" value={pctAuto(cur)} color={C.violet} />
+            <Readout label="A + multiplies by" value={`× ${fmt(lrPos, 1)}`} sub="sens / (1 − spec)" color={C.red} />
+            <Readout label="A − multiplies by" value={`× ${fmt(lrNeg, 3)}`} sub="(1 − sens) / spec" color={C.blue} />
+            <Readout label="Odds sick : healthy" value={cur < 0.5 ? `1 : ${fmt((1 - cur) / cur, 1)}` : `${fmt(cur / (1 - cur), 1)} : 1`} />
+            <Readout label="Chance sick now" value={pctAuto(cur)} color={C.violet} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setResults([...results, true])} disabled={results.length >= MAX_TESTS} variant="primary">
@@ -243,10 +242,10 @@ export function SequentialUpdate() {
           yTicks={[]}
           xTicks={[-4, -3, -2, -1, 0, 1, 2, 3, 4]}
           formatX={(v) => (v === 0 ? "1:1" : v > 0 ? `${10 ** v >= 1000 ? `${10 ** (v - 3)}k` : 10 ** v}:1` : `1:${10 ** -v >= 1000 ? `${10 ** (-v - 3)}k` : 10 ** -v}`)}
-          xLabel="odds of being sick (log scale)"
+          xLabel="odds of being sick (stretched scale)"
           grid={false}
           margin={{ left: 16, right: 16 }}
-          ariaLabel="Log-odds number line with one step per test"
+          ariaLabel="Line of odds with one step for each test"
           clip={false}
         >
           {(s) => (
@@ -274,11 +273,11 @@ export function SequentialUpdate() {
       <div className="mt-3">
         <Narration>
           {results.length === 0
-            ? `Prior odds are ${fmt(prior / (1 - prior), 4)}. A positive multiplies them by ${fmt(lrPos, 1)}; a negative by ${fmt(lrNeg, 3)}.`
-            : `After ${results.filter(Boolean).length} positive and ${results.filter((r) => !r).length} negative results: odds = prior odds × ${fmt(lrPos, 1)}^${results.filter(Boolean).length} × ${fmt(lrNeg, 3)}^${
+            ? `Prior odds are ${fmt(prior / (1 - prior), 4)}. A positive result multiplies them by ${fmt(lrPos, 1)}. A negative one multiplies by ${fmt(lrNeg, 3)}.`
+            : `After ${results.filter(Boolean).length} positive and ${results.filter((r) => !r).length} negative results, odds = prior odds × ${fmt(lrPos, 1)}^${results.filter(Boolean).length} × ${fmt(lrNeg, 3)}^${
                 results.filter((r) => !r).length
-              } = ${fmt(cur / (1 - cur), 3)}, so P(sick) = ${pctAuto(cur)}. Order doesn't matter, only the counts.`}{" "}
-          This assumes the tests err independently given the true state; a repeat of the same flawed test is not new evidence.
+              } = ${fmt(cur / (1 - cur), 3)}, so the chance of being sick is ${pctAuto(cur)}. Order does not matter, only how many of each.`}{" "}
+          This assumes the tests make mistakes independently, for sick and for healthy people. Repeating the same flawed test is not a new clue.
         </Narration>
       </div>
     </Figure>
@@ -371,11 +370,11 @@ export function BaseRateQuiz() {
 
   return (
     <Figure
-      title="Quiz: beat the base-rate fallacy"
+      title="Quiz: don't forget how rare it was"
       caption={
         <>
-          Make a gut guess with the slider, lock it in, then see the natural-frequency breakdown. Most people anchor on the test&apos;s accuracy and
-          forget how rare the condition was to begin with. Track your average miss across the scenarios.
+          Guess with the slider, lock it in, then see the count. Many people look at how accurate the test is and forget how rare the thing was to
+          begin with. Watch your average miss over the stories.
         </>
       }
       controls={
@@ -401,7 +400,7 @@ export function BaseRateQuiz() {
                   setGuess(0.5);
                 }}
               >
-                Next scenario →
+                Next story →
               </Button>
             )}
             <div className="flex-1" />
@@ -414,7 +413,7 @@ export function BaseRateQuiz() {
     >
       <div className="rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-200">
         <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-          Scenario {(i % SCENARIOS.length) + 1} of {SCENARIOS.length} · {sc.title}
+          Story {(i % SCENARIOS.length) + 1} of {SCENARIOS.length} · {sc.title}
         </div>
         <p className="mt-1.5 text-[15px] leading-relaxed text-zinc-900">{sc.text}</p>
       </div>
@@ -432,7 +431,7 @@ export function BaseRateQuiz() {
         className="mt-2"
         items={[
           { label: "your guess", color: C.orange, shape: "box" },
-          { label: "Bayes' answer", color: C.green, shape: "box" },
+          { label: "right answer", color: C.green, shape: "box" },
         ]}
       />
       {locked && (
@@ -454,7 +453,7 @@ export function BaseRateQuiz() {
               Answer <strong style={{ color: C.green }}>{pct(ans, 1)}</strong>, you said <strong style={{ color: C.orange }}>{pct(guess, 0)}</strong>
             </div>
             <div className="mt-1 text-[13px] text-zinc-600">
-              {miss < 0.05 ? "Excellent: within 5 points." : miss < 0.15 ? "Close." : guess > ans ? "Too high: the base rate drags it down." : "Too low: the evidence is stronger than it looks."}
+              {miss < 0.05 ? "Excellent: within 5 points." : miss < 0.15 ? "Close." : guess > ans ? "Too high: remember how rare it was." : "Too low: the clue is stronger than it looks."}
             </div>
           </div>
         </div>
@@ -462,8 +461,8 @@ export function BaseRateQuiz() {
       <div className="mt-3">
         <Narration>
           {locked
-            ? `Prior odds ${fmt(sc.prior / (1 - sc.prior), 4)} × likelihood ratio ${fmt(sc.l1 / sc.l0, 1)} = posterior odds ${fmt((sc.prior / (1 - sc.prior)) * (sc.l1 / sc.l0), 3)}, i.e. ${pct(ans, 1)}.`
-            : "Think in counts: out of a big group, how many have the condition and show the evidence, versus how many don't have it but show the evidence anyway?"}
+            ? `Odds before ${fmt(sc.prior / (1 - sc.prior), 4)} × likelihood ratio ${fmt(sc.l1 / sc.l0, 1)} = odds after ${fmt((sc.prior / (1 - sc.prior)) * (sc.l1 / sc.l0), 3)}, a chance of ${pct(ans, 1)}.`
+            : "Think in counts. In a big group, how many have it and show the clue? How many do not have it but show the clue anyway?"}
         </Narration>
       </div>
     </Figure>
@@ -514,12 +513,12 @@ export function SpamOdds() {
 
   return (
     <Figure
-      title="A spam filter is Bayes, one word at a time"
+      title="A spam filter: Bayes, one word at a time"
       caption={
         <>
-          Click words to put them in the email. Each word multiplies the odds of spam by its likelihood ratio P(word | spam) / P(word | ham),
-          which is a fixed-size step on the log-odds axis: red steps push toward spam, blue steps toward ham. The <em>naive</em> assumption is
-          that words are independent given the class, so the steps simply add. (Word rates are illustrative.)
+          Click words to put them in the email. Each word multiplies the odds of spam by its likelihood ratio: P(word | spam) ÷ P(word | ham).
+          “Ham” means normal mail. Red bars push towards spam, blue bars towards ham. The <em>naive</em> guess is that words are independent inside
+          spam and inside ham, so the bars add up. (The word rates are made up.)
         </>
       }
       controls={
@@ -543,7 +542,7 @@ export function SpamOdds() {
             })}
           </div>
           <ControlGrid cols={2}>
-            <Slider label="Prior P(spam)" value={prior} min={0.05} max={0.95} step={0.01} onChange={setPrior} format={(v) => pct(v, 0)} />
+            <Slider label="Share of mail that is spam" value={prior} min={0.05} max={0.95} step={0.01} onChange={setPrior} format={(v) => pct(v, 0)} />
             <div className="flex flex-wrap items-end gap-1.5">
               {MESSAGES.map((m) => (
                 <Button key={m.label} size="sm" onClick={() => setOn(m.words)}>
@@ -567,10 +566,10 @@ export function SpamOdds() {
         yTicks={[]}
         xTicks={[-4, -2, 0, 2, 4, 6]}
         formatX={(v) => (v === 0 ? "1:1" : v > 0 ? `10${["", "", "²", "³", "⁴", "⁵", "⁶"][v] || ""}:1`.replace("10:1", "10:1") : `1:10${["", "", "²", "³", "⁴"][-v] || ""}`)}
-        xLabel="odds of spam (log scale)"
+        xLabel="odds of spam (stretched scale)"
         grid
         margin={{ left: 96 }}
-        ariaLabel="Waterfall of log-odds contributions from each word"
+        ariaLabel="Bars showing how far each word moves the odds of spam"
         clip={false}
       >
         {(s) => (
@@ -578,7 +577,7 @@ export function SpamOdds() {
             <VLine s={s} x={0} color={C.ink} dash="3 4" />
             <Seg s={s} x1={cl(start)} x2={cl(start)} y1={rows - 0.25} y2={rows - 0.75} color={C.ink} width={4} />
             <text x={s.left - 8} y={s.y(rows - 0.5) + 4} textAnchor="end" fontSize={11.5} fontWeight={600} fill={C.ink}>
-              prior
+              start
             </text>
             {active.map((w, i) => {
               const yc = rows - 1.5 - i;
@@ -605,16 +604,16 @@ export function SpamOdds() {
             })}
             <Seg s={s} x1={cl(end)} x2={cl(end)} y1={0.25} y2={0.75} color={post > 0.5 ? C.red : C.blue} width={5} />
             <text x={s.left - 8} y={s.y(0.5) + 4} textAnchor="end" fontSize={11.5} fontWeight={700} fill={C.ink}>
-              posterior
+              result
             </text>
           </>
         )}
       </Plot>
       <div className="mt-3">
         <Narration>
-          log₁₀ posterior odds = log₁₀ prior odds ({fmt(start, 2)}) {active.map((w, i) => `${steps[i] >= 0 ? "+" : "−"} ${fmt(Math.abs(steps[i]), 2)}`).join(" ")} ={" "}
+          In logs (base 10): start ({fmt(start, 2)}) {active.map((w, i) => `${steps[i] >= 0 ? "+" : "−"} ${fmt(Math.abs(steps[i]), 2)}`).join(" ")} ={" "}
           {fmt(end, 2)}, so the odds are {end >= 0 ? `${fmt(10 ** end, 1)} : 1` : `1 : ${fmt(10 ** -end, 1)}`} and P(spam) = {pct(post, 1)}.{" "}
-          {on.includes("invoice") ? "'invoice' barely moves anything: a likelihood ratio near 1 means the word is equally common in both classes." : ""}
+          {on.includes("invoice") ? "'invoice' barely moves anything. A likelihood ratio near 1 means the word is about as common in spam as in ham." : ""}
         </Narration>
       </div>
     </Figure>

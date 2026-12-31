@@ -83,17 +83,17 @@ export function GradientDescent1D() {
   }
 
   const regimeText: Record<string, string> = {
-    crawl: `η·f″ = ${fmt(etaL, 2)}: tiny steps. Each step only removes about ${fmt(etaL * 100, 0)}% of the distance to the minimum, so it crawls.`,
-    converge: `η·f″ = ${fmt(etaL, 2)} ≤ 1: every step lands on the same side of the minimum, closing the gap geometrically.${Math.abs(etaL - 1) < 0.03 ? " At exactly 1 a parabola is solved in one step." : ""}`,
-    oscillate: `1 < η·f″ = ${fmt(etaL, 2)} < 2: each step overshoots to the other side, but by less than before, so it zig-zags inward.`,
-    diverge: `η·f″ = ${fmt(etaL, 2)} ≥ 2: each overshoot is larger than the last. The iterates bounce outward and blow up.`,
+    crawl: `η·f″ = ${fmt(etaL, 2)}: tiny steps. Each step closes only about ${fmt(etaL * 100, 0)}% of the gap to the bottom, so it crawls.`,
+    converge: `η·f″ = ${fmt(etaL, 2)} ≤ 1: near the bottom each step stays on the same side and shrinks the gap by a steady factor.${Math.abs(etaL - 1) < 0.03 ? " At exactly 1 a parabola is solved in one step." : ""}`,
+    oscillate: `1 < η·f″ = ${fmt(etaL, 2)} < 2: each step jumps to the other side, but lands closer than before, so it zig-zags inward.`,
+    diverge: `η·f″ = ${fmt(etaL, 2)} is 2 or more: each jump lands as far away or farther, so it never settles.`,
   };
   const status = diverged
-    ? `Diverged after ${path.length - 1} steps. ${regimeText.diverge}`
+    ? `Ran away (diverged) after ${path.length - 1} steps. ${regimeText.diverge}`
     : converged
-      ? `Converged in ${path.length - 1} steps to x = ${fmt(cur, 4)} (f′ ≈ 0).${key === "quartic" && near.x > 0 ? " Note: this is the shallower local minimum; the global one is on the left." : ""}`
+      ? `Settled (converged) in ${path.length - 1} steps at x = ${fmt(cur, 4)}, where the slope is about 0.${key === "quartic" && near.x > 0 ? " Note: this is the shallower valley (a local minimum). The lowest one is on the left." : ""}`
       : path.length === 1
-        ? `Press Play or Step. The update is x ← x − η·f′(x). ${regimeText[regime]}`
+        ? `Press Play or Step. Each step: new x = x − η × slope. ${regimeText[regime]}`
         : `Step ${path.length - 1}: x = ${fmt(cur, 4)}, f′(x) = ${fmt(g, 4)}. ${regimeText[regime]}`;
 
   const pts: Pt[] = path.filter((x) => Number.isFinite(x) && Math.abs(x) < 50).map((x) => [x, F.f(x)]);
@@ -108,12 +108,12 @@ export function GradientDescent1D() {
 
   return (
     <Figure
-      title="Learning rate: crawl, converge, oscillate, diverge"
+      title="Learning rate: crawl, settle, zig-zag or run away"
       caption={
         <>
-          Drag the start point and choose a learning rate η. Each step jumps from x to x − η·f′(x); the trail shows every iterate. Near a minimum
-          with curvature f″ = L, the behavior depends only on η·L: below 1 it converges smoothly, between 1 and 2 it oscillates inward, and at 2 or
-          more it diverges. The bar below the plot shows those zones for the minimum nearest to the current point.
+          Drag the start dot and pick a learning rate η. Each step goes from x to x − η × slope. L is the curvature at the bottom (how fast the
+          slope changes). Up to η·L = 1 it usually settles from one side. Between 1 and 2 it zig-zags inward. Above 2 it runs away, and at exactly 2 it
+          bounces for ever. The bar shows these zones (crawl, converge, oscillate, diverge) for the nearest minimum.
         </>
       }
       controls={
@@ -164,7 +164,7 @@ export function GradientDescent1D() {
             <Readouts cols={3}>
               <Readout label="Step" value={path.length - 1} />
               <Readout label="x" value={diverged ? "∞" : fmt(cur, 4)} />
-              <Readout label="Regime" value={regime} />
+              <Readout label="Behaviour" value={Math.abs(etaL - 2) < 1e-6 ? "bounce" : regime} />
             </Readouts>
             <div className="flex-1" />
             <Button variant="ghost" onClick={() => restart()}>
@@ -214,9 +214,9 @@ export function GradientDescent1D() {
           y={[Math.min(F.y[0], ...losses.map((p) => p[1])) - 0.05, Math.max(F.f(x0), 0.2) * 1.15]}
           width={360}
           height={330}
-          xLabel="iteration"
+          xLabel="step"
           yLabel="f(x)"
-          ariaLabel="Loss against iteration"
+          ariaLabel="Loss at each step"
         >
           {(s) => (
             <>
@@ -233,9 +233,9 @@ export function GradientDescent1D() {
         className="mt-2"
         items={[
           { label: "f(x)", color: C.blue },
-          { label: "Gradient descent iterates", color: C.orange },
+          { label: "Your steps", color: C.orange },
           { label: "Start (drag me)", color: C.violet, shape: "dot" },
-          { label: "Local minima", color: C.ink, shape: "dot" },
+          { label: "Bottoms (minima)", color: C.ink, shape: "dot" },
         ]}
       />
     </Figure>
@@ -268,7 +268,7 @@ const G2: Record<G2Key, { label: string; f: Fn2; grad: (x: number, y: number) =>
     start: [-2.6, 0.6],
     lr: 0.12,
     lrMax: 0.25,
-    note: "Curvatures 1 and 12: stable only for η < 2/12 ≈ 0.167.",
+    note: "Curvatures 1 and 12: without momentum, keep η below 2/12 ≈ 0.167.",
   },
   banana: {
     label: "Banana (Rosenbrock)",
@@ -280,7 +280,7 @@ const G2: Record<G2Key, { label: string; f: Fn2; grad: (x: number, y: number) =>
     start: [-1.6, 2.4],
     lr: 0.03,
     lrMax: 0.08,
-    note: "A curved valley: the floor is nearly flat, the walls steep (curvature ratio ≈ 110 at the minimum).",
+    note: "A curved valley with a nearly flat floor and steep walls (about 110 times more bendy across than along, at the bottom).",
   },
   basins: {
     label: "Two basins",
@@ -292,7 +292,7 @@ const G2: Record<G2Key, { label: string; f: Fn2; grad: (x: number, y: number) =>
     start: [0.6, 1.8],
     lr: 0.1,
     lrMax: 0.5,
-    note: "Non-convex: where you start decides which minimum you reach.",
+    note: "Two valleys: where you start helps decide which one you reach.",
   },
 };
 type StopRule = "grad" | "change" | "budget";
@@ -350,25 +350,24 @@ export function GradientDescent2D() {
   }
 
   const reason = diverged
-    ? "Diverged: the learning rate is too large for the steepest direction."
+    ? "Ran away (diverged): the learning rate is too large for the steepest direction."
     : stopped
       ? rule === "grad" && stopGrad
         ? `Stopped: ‖∇f‖ = ${fmt(gn, 5)} < 10⁻³ after ${path.length - 1} steps.`
         : rule === "change" && stopChange
-          ? `Stopped: f changed by less than 10⁻⁶ in one step (after ${path.length - 1} steps). Careful: on a flat plateau this rule can fire far from the minimum.`
+          ? `Stopped: f changed by less than 10⁻⁶ in one step (after ${path.length - 1} steps). Careful: on a flat stretch this rule can stop you far from the minimum.`
           : `Stopped: step budget of ${rule === "budget" ? 100 : MAX_STEPS} reached. f = ${fmt(fx, 5)}.`
       : path.length === 1
         ? `${P.note} Drag the start point or click the map, then press Play.`
-        : `Step ${path.length - 1}: f = ${fmt(fx, 5)}, ‖∇f‖ = ${fmt(gn, 4)}.${beta > 0 ? " Momentum accumulates velocity along the consistent direction and damps the zig-zag across the valley." : ""}`;
+        : `Step ${path.length - 1}: f = ${fmt(fx, 5)}, ‖∇f‖ = ${fmt(gn, 4)}.${beta > 0 ? " Momentum keeps speed where moves agree and calms the side-to-side zig-zag." : ""}`;
 
   return (
     <Figure
-      title="Gradient descent on a 2D landscape"
+      title="Gradient descent with two knobs"
       caption={
         <>
-          Every step moves against the gradient, i.e. perpendicular to the contour it is on. In a narrow valley that direction points mostly across
-          the valley, so plain gradient descent zig-zags. Add momentum (β) and steps average out: progress along the valley adds up, the back-and-forth
-          cancels. Try the banana with β = 0 and then β = 0.9.
+          The colours and lines show height, like a map. A plain step goes downhill, at a right angle to the line it starts on. In a narrow valley that
+          points mostly across, so you zig-zag. Momentum (β) keeps part of the last move. Try the banana with β = 0, then β = 0.9.
         </>
       }
       controls={
@@ -443,7 +442,7 @@ export function GradientDescent2D() {
     >
       <Narration>{reason}</Narration>
       <div className="mx-auto mt-3 max-w-[36rem]">
-        <Plot x={map.dom.x} y={map.dom.y} width={480} height={420} xLabel="x" yLabel="y" grid={false} ariaLabel="Contour map with a gradient descent path">
+        <Plot x={map.dom.x} y={map.dom.y} width={480} height={420} xLabel="x" yLabel="y" grid={false} ariaLabel="Height map with the path of the steps">
           {(s) => {
             const shown = path.filter((p) => Math.abs(p[0]) < 50 && Math.abs(p[1]) < 50);
             return (
@@ -582,12 +581,12 @@ export function BatchVsStochastic() {
 
   return (
     <Figure
-      title="Batch vs stochastic gradient descent"
+      title="All the data, or a few points at a time"
       caption={
         <>
-          Fitting y = w·x + b to 40 points. Both runs start together with the same learning rate. Batch GD (blue) uses all 40 points per step and glides
-          smoothly. SGD (orange) uses a random minibatch, so each step is a noisy but unbiased estimate of the true gradient: cheaper, wobbly, and with
-          a constant learning rate it never settles; it keeps bouncing in a noise ball around the minimum. Turn on decay to make it settle.
+          We fit a line y = w·x + b to 40 points. Both runs start together with the same learning rate. Blue uses all 40 points per step (batch) and
+          glides. Orange (SGD) uses a random few, so each step is noisy but right on average. With a fixed rate and a few points, it keeps bouncing
+          near the minimum. Turn on decay to calm it.
         </>
       }
       controls={
@@ -632,8 +631,8 @@ export function BatchVsStochastic() {
           <div className="flex flex-wrap items-center gap-2">
             <Readouts cols={3}>
               <Readout label="Updates" value={t} />
-              <Readout label="Batch excess loss" value={fmt(lb[lb.length - 1][1], 4)} color={C.blue} />
-              <Readout label="SGD excess loss (avg last 30)" value={fmt(floor, 4)} color={C.orange} />
+              <Readout label="Batch: loss above best" value={fmt(lb[lb.length - 1][1], 4)} color={C.blue} />
+              <Readout label="SGD: above best (last 30)" value={fmt(floor, 4)} color={C.orange} />
             </Readouts>
             <div className="flex-1" />
             <Button variant="ghost" onClick={reset}>
@@ -651,15 +650,15 @@ export function BatchVsStochastic() {
     >
       <Narration>
         {t === 0
-          ? `Each SGD step costs ${bs} gradient evaluation${bs > 1 ? "s" : ""} instead of 40. Press Play and compare the paths.`
+          ? `Each SGD step looks at ${bs} point${bs > 1 ? "s" : ""} instead of 40. Press Play and compare the paths.`
           : bs === SG_N
-            ? "With the full batch the two runs are identical: SGD with batch size n is just gradient descent."
+            ? "With all 40 points the two runs are the same: that is plain gradient descent."
             : decay
-              ? `With a decaying learning rate the SGD noise shrinks over time, so the orange path tightens onto the minimum (excess loss ${fmt(floor, 4)}).`
-              : `SGD's excess loss hovers around ${fmt(floor, 4)} instead of going to 0: with a constant η the gradient noise keeps kicking it. Bigger batches or a smaller η shrink this noise floor.`}
+              ? `With a shrinking learning rate the noise fades, so the orange path closes in on the minimum (loss above the best: ${fmt(floor, 4)}).`
+              : `SGD's loss stays about ${fmt(floor, 4)} above the best instead of reaching it: with a fixed η the noise keeps kicking it. Bigger batches or a smaller η lower this noise floor.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={map.dom.x} y={map.dom.y} width={460} height={400} xLabel="slope w" yLabel="intercept b" grid={false} ariaLabel="Loss contours over w and b with batch and SGD paths">
+        <Plot x={map.dom.x} y={map.dom.y} width={460} height={400} xLabel="slope w" yLabel="intercept b" grid={false} ariaLabel="Height map of the loss over w and b, with the batch and SGD paths">
           {(s) => (
             <>
               <ContourLayers s={s} layers={map.layers} />
@@ -671,7 +670,7 @@ export function BatchVsStochastic() {
             </>
           )}
         </Plot>
-        <Plot x={[0, Math.max(40, t + 5)]} y={[-4, 1.2]} width={460} height={400} xLabel="update t" yLabel="loss − min (log₁₀)" yTicks={[-4, -3, -2, -1, 0, 1]} formatY={(v) => `1e${v}`.replace("-", "−")} ariaLabel="Excess loss against updates">
+        <Plot x={[0, Math.max(40, t + 5)]} y={[-4, 1.2]} width={460} height={400} xLabel="step t" yLabel="loss − min (log₁₀)" yTicks={[-4, -3, -2, -1, 0, 1]} formatY={(v) => `1e${v}`.replace("-", "−")} ariaLabel="Loss above the best at each step">
           {(s) => (
             <>
               <Polyline s={s} points={toLog(ls)} color={C.orange} width={1.5} />
@@ -738,9 +737,9 @@ export function LearningRateSchedules() {
       title="Learning-rate schedules: fast early, precise late"
       caption={
         <>
-          SGD on f(x) = x²/2 with noisy gradients (gradient + N(0, 1) noise), starting at x = 6. A big learning rate makes fast early progress, but
-          noise keeps the loss bouncing at a floor proportional to η (dashed line, ≈ η/(2(2 − η)) for this problem). Schedules start large and shrink η
-          so the iterate settles. Every schedule sees the same noise sequence.
+          SGD on the bowl f(x) = x²/2, starting at x = 6, with random noise added to each slope. A big η gets close fast, but the noise keeps the loss
+          near a floor that grows with η (dashed line, ≈ η/(2(2 − η)) here). Most schedules start large and shrink η so x settles. All schedules get
+          the same noise.
         </>
       }
       controls={
@@ -757,15 +756,15 @@ export function LearningRateSchedules() {
           <Readouts cols={3}>
             <Readout label={`${SCHEDS[sel].label}: final loss`} value={fmt(tail(sel), 4)} color={SCHEDS[sel].color} sub="mean of last 20 steps" />
             <Readout label="Constant η: final loss" value={fmt(tail("constant"), 4)} color={C.muted} />
-            <Readout label="Theory floor (constant)" value={fmt(floorConst, 4)} sub="E[f] = η/(2(2−η))" />
+            <Readout label="Predicted floor (constant)" value={fmt(floorConst, 4)} sub="average loss = η/(2(2−η))" />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {sel === "constant"
-          ? `A constant η = ${fmt(e0, 2)} gets close quickly, then stalls at a noise floor of about ${fmt(floorConst, 3)}: every step adds η × noise.`
-          : `${SCHEDS[sel].label} ends at about ${fmt(tail(sel), 4)} vs ${fmt(tail("constant"), 4)} for a constant rate: shrinking η late in training averages away the gradient noise.${sel === "warmup" ? " Warmup starts tiny, which matters for large models where early gradients are unreliable and Adam's statistics are not yet estimated." : ""}`}
+          ? `A constant η = ${fmt(e0, 2)} gets close quickly, then stays near a noise floor of about ${fmt(floorConst, 3)}: every step adds η × noise.`
+          : `${SCHEDS[sel].label} ends at about ${fmt(tail(sel), 4)}, and a constant rate at ${fmt(tail("constant"), 4)}. ${tail(sel) < tail("constant") ? "A small η late in training calms the noise." : "This time it ended no better: η may have shrunk before x got close. Try a bigger starting η."}${sel === "warmup" ? " Warmup starts tiny. This matters for large models: early slopes are unreliable, and the Adam optimizer has not yet built up its running averages." : ""}`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <Plot x={[0, T_SCHED]} y={[0, e0 * 1.1]} width={420} height={300} xLabel="step t" yLabel="η_t" ariaLabel="Learning rate schedules">

@@ -45,33 +45,33 @@ export function ClosestPointOnLine() {
       title="Find the closest point on the line"
       caption={
         <>
-          Slide the orange point along the line through <strong>a</strong> and watch the squared distance to <strong>b</strong> on the right. The minimum of
-          the parabola is exactly where the dashed gap becomes perpendicular to the line. Drag a and b too: the formula t* = aᵀb / aᵀa always lands there.
+          Slide the orange point along the line through <strong>a</strong>. On the right, watch the squared distance to <strong>b</strong>. It is smallest
+          where the dashed gap meets the line at a right angle. Drag a and b too: w* = aᵀb / aᵀa always lands there.
         </>
       }
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => setSnapping(true)}>
-              Snap to t* = aᵀb / aᵀa
+              Jump to the best w
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="your t" value={fmt(t, 3)} color={C.orange} />
-            <Readout label="t* = aᵀb / aᵀa" value={fmt(tStar, 3)} sub={`${fmt(a[0] * b[0] + a[1] * b[1], 2)} / ${fmt(aa, 2)}`} />
-            <Readout label="‖b − ta‖²" value={fmt(d2, 3)} color={atBest ? C.green : undefined} />
-            <Readout label="gap · a" value={fmt((b[0] - p[0]) * a[0] + (b[1] - p[1]) * a[1], 3)} sub="0 ⇔ perpendicular" />
+            <Readout label="your w" value={fmt(t, 3)} color={C.orange} />
+            <Readout label="best w = aᵀb / aᵀa" value={fmt(tStar, 3)} sub={`${fmt(a[0] * b[0] + a[1] * b[1], 2)} / ${fmt(aa, 2)}`} />
+            <Readout label="distance²" value={fmt(d2, 3)} color={atBest ? C.green : undefined} />
+            <Readout label="gap · a" value={fmt((b[0] - p[0]) * a[0] + (b[1] - p[1]) * a[1], 3)} sub="0 = right angle" />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {atBest
-          ? `Closest point found: p = ${vecStr(p)}. The error b − p is perpendicular to a (their dot product is 0), and no other point on the line is closer. This is projection, and it is the whole idea of least squares.`
-          : `Squared distance ${fmt(d2, 2)}, but the best possible is ${fmt(best, 2)}. Notice the gap isn't perpendicular to the line yet.`}
+          ? `Closest point found: ${vecStr(p)}. The gap is at a right angle to a (their dot product is 0), so no other point on the line is closer. This is the projection.`
+          : `Distance² is ${fmt(d2, 2)}, but it can be as low as ${fmt(best, 2)}. The gap is not at a right angle to the line yet.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[-3.5, 3.5]} y={[-3, 3.4]} equal axes="origin" width={400} height={380} ariaLabel="Projection of a point onto a line">
+        <Plot x={[-3.5, 3.5]} y={[-3, 3.4]} equal axes="origin" width={400} height={380} ariaLabel="The closest point on a line to another point">
           {(s) => (
             <>
               <SpanLine s={s} d={a} color={C.blue} width={2} dash="" />
@@ -80,13 +80,13 @@ export function ClosestPointOnLine() {
               <Arrow s={s} to={a} color={C.blue} label="a" labelOffset={[6, 18]} />
               <Arrow s={s} to={b} color={C.ink} label="b" />
               <Dot s={s} x={tStar * a[0]} y={tStar * a[1]} r={4} color={C.green} />
-              <DragPoint s={s} x={p[0]} y={p[1]} step={0.05} color={C.orange} label="Candidate point t·a on the line" onChange={(x, y) => { setSnapping(false); setT(aa > 1e-9 ? (x * a[0] + y * a[1]) / aa : 0); }} />
+              <DragPoint s={s} x={p[0]} y={p[1]} step={0.05} color={C.orange} label="Your point w·a on the line" onChange={(x, y) => { setSnapping(false); setT(aa > 1e-9 ? (x * a[0] + y * a[1]) / aa : 0); }} />
               <DragPoint s={s} x={a[0]} y={a[1]} step={0.1} r={6} color={C.blue} label="Direction a" onChange={(x, y) => Math.hypot(x, y) > 0.3 && setA([x, y])} />
               <DragPoint s={s} x={b[0]} y={b[1]} step={0.1} r={6} color={C.ink} label="Point b" onChange={(x, y) => setB([x, y])} />
             </>
           )}
         </Plot>
-        <Plot x={tRange} y={[0, Math.max(4, best + 6)]} width={400} height={380} xLabel="t (position along the line)" yLabel="‖b − t·a‖²" ariaLabel="Squared distance as a function of t">
+        <Plot x={tRange} y={[0, Math.max(4, best + 6)]} width={400} height={380} xLabel="w (position along the line)" yLabel="distance²" ariaLabel="Squared distance for each value of w">
           {(s) => (
             <>
               <FnPath s={s} f={(tt) => (b[0] - tt * a[0]) ** 2 + (b[1] - tt * a[1]) ** 2} color={C.blue} width={2.5} />
@@ -183,20 +183,20 @@ export function RegressionAsProjection() {
   }
 
   const axes: { v: V3; label: string }[] = [
-    { v: [3.4, 0, 0], label: "obs 1" },
-    { v: [0, 3.4, 0], label: "obs 2" },
-    { v: [0, 0, 3.4], label: "obs 3" },
+    { v: [3.4, 0, 0], label: "pt 1" },
+    { v: [0, 3.4, 0], label: "pt 2" },
+    { v: [0, 0, 3.4], label: "pt 3" },
   ];
 
   return (
     <Figure
-      title="Regression is a projection in ℝ³"
+      title="Regression is a projection in 3-D"
       caption={
         <>
-          Left: three data points and their least-squares line. Right: the same data as <strong>vectors in ℝ³</strong>, one axis per observation. Every
-          possible prediction β₀·<strong>1</strong> + β₁·<strong>x</strong> lies on the plane spanned by the columns 1 and x. Least squares picks the point
-          ŷ on that plane closest to y, so the residual e = y − ŷ sticks out perpendicular to the plane. Drag the data on the left; drag the 3-D view (or use
-          the arrow keys on it) to rotate it until you can see the right angle.
+          Left: three data points and their best line. Right: the same data as <strong>arrows in 3-D</strong>, one axis per data point. All possible
+          predictions β₀·<strong>1</strong> + β₁·<strong>x</strong> lie on the flat sheet made by the columns 1 and x. Least squares picks the point ŷ
+          on it closest to y, so the gap e = y − ŷ is at a right angle to the sheet. Drag the data on the left. Drag the 3-D view (or use the arrow
+          keys) to turn it.
         </>
       }
       controls={
@@ -209,21 +209,21 @@ export function RegressionAsProjection() {
             </Button>
           </div>
           <Readouts cols={5}>
-            <Readout label="β₀, β₁" value={`${fmt(b0, 2)}, ${fmt(b1, 2)}`} />
-            <Readout label="ŷ" value={vecStr(yhat, 2)} color={FIT} />
-            <Readout label="‖e‖² (SSE)" value={fmt(eLen * eLen, 3)} color={RES} />
-            <Readout label="e · 1" value={fmt(dot3(e, ONES), 6)} sub="residuals sum to 0" />
-            <Readout label="e · x" value={fmt(dot3(e, XS), 6)} sub="uncorrelated with x" />
+            <Readout label="start β₀, slope β₁" value={`${fmt(b0, 2)}, ${fmt(b1, 2)}`} />
+            <Readout label="predictions ŷ" value={vecStr(yhat, 2)} color={FIT} />
+            <Readout label="sum of sq. misses" value={fmt(eLen * eLen, 3)} color={RES} />
+            <Readout label="e · 1" value={fmt(dot3(e, ONES), 6)} sub="misses add to 0" />
+            <Readout label="e · x" value={fmt(dot3(e, XS), 6)} sub="right angle to x" />
           </Readouts>
         </div>
       }
     >
       <Narration>
-        y = {vecStr(y, 2)} is projected onto the plane: ŷ = {fmt(b0, 2)}·(1, 1, 1) + {fmt(b1, 2)}·(0, 1, 2). The residual e = {vecStr(e, 2)} has zero dot
-        product with both columns. That one fact, Xᵀe = 0, is the normal equations.
+        The data y = {vecStr(y, 2)} drops onto the sheet at ŷ = {fmt(b0, 2)}·(1, 1, 1) + {fmt(b1, 2)}·(0, 1, 2). The misses e = {vecStr(e, 2)} have zero dot
+        product with both columns. Written as Xᵀe = 0, that is the normal equations.
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <Plot x={[-0.5, 2.5]} y={[-1, 4]} width={300} height={380} xLabel="x" yLabel="y" xTicks={[0, 1, 2]} ariaLabel="Three data points with their least-squares line">
+        <Plot x={[-0.5, 2.5]} y={[-1, 4]} width={300} height={380} xLabel="x" yLabel="y" xTicks={[0, 1, 2]} ariaLabel="Three data points with their best line">
           {(s) => (
             <>
               <FnPath s={s} f={(xx) => b0 + b1 * xx} color={FIT} width={2.5} />
@@ -246,7 +246,7 @@ export function RegressionAsProjection() {
             </>
           )}
         </Plot>
-        <Plot x={[-3.6, 3.6]} y={[-2.2, 4.6]} equal axes="none" grid={false} width={460} height={420} className="touch-pan-y" ariaLabel="Three-dimensional view of y projected onto the column space">
+        <Plot x={[-3.6, 3.6]} y={[-2.2, 4.6]} equal axes="none" grid={false} width={460} height={420} className="touch-pan-y" ariaLabel="3-D view of the data y dropping onto the sheet of all predictions">
           {(s) => (
             <>
               <rect
@@ -256,7 +256,7 @@ export function RegressionAsProjection() {
                 height={s.bottom - s.top}
                 fill="transparent"
                 tabIndex={0}
-                aria-label="Rotate the 3-D view: drag, or use the arrow keys"
+                aria-label="Turn the 3-D view: drag, or use the arrow keys"
                 style={{ cursor: grabbing ? "grabbing" : "grab", outline: "none" }}
                 onPointerDown={onDown}
                 onPointerMove={onMove}
@@ -304,9 +304,9 @@ export function RegressionAsProjection() {
         items={[
           { label: "column 1 = (1, 1, 1)", color: C.blue },
           { label: "column x = (0, 1, 2)", color: C.orange },
-          { label: "column space (all predictions)", color: FIT, shape: "box" },
+          { label: "all predictions (column space)", color: FIT, shape: "box" },
           { label: "y (the data)", color: C.ink },
-          { label: "residual e ⟂ plane", color: RES, dash: true },
+          { label: "misses e, at a right angle", color: RES, dash: true },
         ]}
       />
     </Figure>
@@ -334,10 +334,13 @@ const NE_B0 = (NE_SXX * NE_SY - NE_SX * NE_SXY) / NE_DET;
 const NE_B1 = (NE_N * NE_SXY - NE_SX * NE_SY) / NE_DET;
 const XA = 0.2;
 const XB = 6.2;
+// How close to 0 counts as “reads 0” for each meter.
+const NE_TOL1 = 0.1;
+const NE_TOL2 = 0.4;
 
-function Meter({ label, value, scale, sub }: { label: string; value: number; scale: number; sub: string }) {
+function Meter({ label, value, scale, tol, sub }: { label: string; value: number; scale: number; tol: number; sub: string }) {
   const f = Math.max(-1, Math.min(1, value / scale));
-  const ok = Math.abs(value) < 0.02 * scale;
+  const ok = Math.abs(value) < tol;
   return (
     <div className="rounded-xl border border-zinc-200 bg-white px-3 py-2">
       <div className="flex items-baseline justify-between text-[11px] font-medium uppercase tracking-wide text-zinc-500">
@@ -367,7 +370,7 @@ export function NormalEquationsMeters() {
   const s2 = res.reduce((a, r, i) => a + r * NE_DATA[i][0], 0);
   const sse = res.reduce((a, r) => a + r * r, 0);
   const optSse = NE_DATA.reduce((a, [x, y]) => a + (y - NE_B0 - NE_B1 * x) ** 2, 0);
-  const solved = Math.abs(s1) < 0.05 && Math.abs(s2) < 0.2;
+  const solved = Math.abs(s1) < NE_TOL1 && Math.abs(s2) < NE_TOL2;
 
   const ta = NE_B0 + NE_B1 * XA;
   const tb = NE_B0 + NE_B1 * XB;
@@ -383,19 +386,18 @@ export function NormalEquationsMeters() {
 
   return (
     <Figure
-      title="The normal equations are two orthogonality checks"
+      title="The normal equations are two right-angle checks"
       caption={
         <>
-          Drag the two handles to move the line. The meters show e·1 = Σeᵢ and e·x = Σxᵢeᵢ, which are (up to a factor −2) the two components of the gradient of
-          the squared error. Least squares is the one line that zeroes both: residuals that are perpendicular to every column of X. Writing those two
-          equations in matrix form gives XᵀXβ = Xᵀy.
+          Drag the two handles to move the line. The first meter adds up the misses. The second multiplies each miss by its x, then adds. The best line
+          makes both 0: its misses are at a right angle to every column of X. These two equations, written together, are XᵀXβ = Xᵀy.
         </>
       }
       controls={
         <div className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2">
-            <Meter label="e · 1 = Σ eᵢ" value={s1} scale={8} sub="≠ 0: the line is too high or too low on average" />
-            <Meter label="e · x = Σ xᵢ eᵢ" value={s2} scale={30} sub="≠ 0: the line needs to tilt" />
+            <Meter label="e · 1 = Σ eᵢ" value={s1} scale={8} tol={NE_TOL1} sub="not 0: the line is too high or too low" />
+            <Meter label="e · x = Σ xᵢ eᵢ" value={s2} scale={30} tol={NE_TOL2} sub="not 0: the line needs to tilt" />
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-600">
             <MatrixView data={[[NE_N, NE_SX], [NE_SX, NE_SXX]]} size="sm" format={(v) => fmt(v, 1)} label="XᵀX" />
@@ -408,20 +410,20 @@ export function NormalEquationsMeters() {
             </Button>
           </div>
           <Readouts cols={3}>
-            <Readout label="your SSE" value={fmt(sse, 3)} color={C.orange} />
-            <Readout label="least-squares SSE" value={fmt(optSse, 3)} color={FIT} />
-            <Readout label="β* = (β₀, β₁)" value={`${fmt(NE_B0, 3)}, ${fmt(NE_B1, 3)}`} />
+            <Readout label="your sum of sq." value={fmt(sse, 3)} color={C.orange} />
+            <Readout label="best sum of sq." value={fmt(optSse, 3)} color={FIT} />
+            <Readout label="best start, slope" value={`${fmt(NE_B0, 3)}, ${fmt(NE_B1, 3)}`} />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {solved
-          ? "Both meters read 0: the residual vector is orthogonal to the column of ones and to the x column. No small change of slope or intercept can lower the squared error any more."
-          : `Σeᵢ = ${fmt(s1, 2)} and Σxᵢeᵢ = ${fmt(s2, 2)}. ${s1 > 0 ? "Most residuals are positive: raise the line." : "Most residuals are negative: lower the line."} Then fix the tilt until the second meter reads 0 too.`}
+          ? "Both meters read 0 (or very nearly): the misses are at a right angle to the column of 1s and to the x column. No change of slope or start can lower the squared error."
+          : `Σeᵢ = ${fmt(s1, 2)} and Σxᵢeᵢ = ${fmt(s2, 2)}. ${s1 >= NE_TOL1 ? "The misses add to more than 0, so raise the line. Then fix the tilt until the second meter reads 0 too." : s1 <= -NE_TOL1 ? "The misses add to less than 0, so lower the line. Then fix the tilt until the second meter reads 0 too." : "The first meter is fine. Only the tilt is still wrong: raise one end and lower the other."}`}
       </Narration>
       <div className="mt-3">
-        <Plot x={[0, 6.4]} y={[0, 5.4]} height={360} xLabel="x" yLabel="y" ariaLabel="Data, a movable line and residuals">
+        <Plot x={[0, 6.4]} y={[0, 5.4]} height={360} xLabel="x" yLabel="y" ariaLabel="Data, a line you can move, and the misses">
           {(s) => (
             <>
               {NE_DATA.map(([x, y], i) => (
@@ -441,10 +443,10 @@ export function NormalEquationsMeters() {
       <Legend
         className="mt-2"
         items={[
-          { label: "positive residual", color: C.blue },
-          { label: "negative residual", color: C.red },
+          { label: "dot above your line", color: C.blue },
+          { label: "dot below your line", color: C.red },
           { label: "your line", color: C.ink },
-          { label: "least-squares line", color: FIT, dash: true },
+          { label: "best line", color: FIT, dash: true },
         ]}
       />
     </Figure>
@@ -477,21 +479,21 @@ export function ProjectionMatrixLab() {
 
   const story =
     t < 0.02
-      ? `P = uuᵀ projects onto the blue line (u is the unit vector along it). ${comp ? "I − P projects onto the perpendicular line instead." : ""} Press “Apply once”.`
+      ? `${comp ? "I − P projects onto the blue line, at a right angle to u." : "P = uuᵀ projects onto the blue line (u is the arrow of length 1 along it)."} Press “Apply once”.`
       : t <= 1
-        ? "Every point slides straight toward the line, along a perpendicular. Points already on the line don't move."
+        ? "Every point slides to the blue line along a right-angle path. Points already on the line do not move."
         : t < 1.98
           ? "Applying it a second time..."
-          : "Nothing moved the second time: everything was already on the line, so P(Px) = Px. That is P² = P (idempotent), the defining property of a projection.";
+          : "Nothing moved the second time: every point was already on the line. So projecting twice equals once (P² = P), which defines a projection.";
 
   return (
     <Figure
       title="A projection matrix: apply it twice"
       caption={
         <>
-          The projection onto the line through u is P = uuᵀ / uᵀu. It squashes the plane onto the line along perpendicular paths (dashed). Apply it again and
-          nothing happens. Drag the handle to turn the line, and try I − P, which projects onto the perpendicular direction: together they split every
-          vector into two orthogonal pieces, x = Px + (I − P)x.
+          P = uuᵀ moves every point onto the line along u (an arrow of length 1), along right-angle paths (dashed). Apply it again and nothing moves.
+          Drag the handle to turn the line. Try I − P, which projects onto the line at a right angle. Together they split every arrow into two
+          right-angle pieces: x = Px + (I − P)x.
         </>
       }
       controls={
@@ -508,13 +510,13 @@ export function ProjectionMatrixLab() {
                 Reset
               </Button>
             </div>
-            <Toggle label="Use I − P (the complement)" checked={comp} onChange={(v) => { setComp(v); ph.jump(0); }} />
+            <Toggle label="Use I − P (the other part)" checked={comp} onChange={(v) => { setComp(v); ph.jump(0); }} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-3">
             <MatrixView data={m2rows(Q)} size="sm" format={(v) => fmt(v, 3)} label={comp ? "I − P" : "P"} />
             <MatrixView data={m2rows(QQ)} size="sm" format={(v) => fmt(v, 3)} label={comp ? "(I − P)²" : "P²"} />
             <Readouts cols={3}>
-              <Readout label="max |P² − P|" value={idemErr < 1e-12 ? "0" : idemErr.toExponential(1)} sub="idempotent" />
+              <Readout label="max |P² − P|" value={idemErr < 1e-12 ? "0" : idemErr.toExponential(1)} sub="twice = once" />
               <Readout label="eigenvalues" value="1 and 0" sub="kept / removed" />
               <Readout label="trace = rank" value={fmt(Q[0][0] + Q[1][1], 3)} sub="symmetric: Pᵀ = P" />
             </Readouts>
@@ -524,7 +526,7 @@ export function ProjectionMatrixLab() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-3.4, 3.4]} y={[-2.8, 2.8]} equal axes="origin" width={560} height={440} ariaLabel="Points projected onto a line by a projection matrix">
+        <Plot x={[-3.4, 3.4]} y={[-2.8, 2.8]} equal axes="origin" width={560} height={440} ariaLabel="Points moved onto a line by a projection matrix">
           {(s) => (
             <>
               <SpanLine s={s} d={target} color={C.blue} width={3} dash="" />

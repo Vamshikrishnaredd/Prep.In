@@ -98,17 +98,17 @@ function describe(key: DistKey, p: Params, d: Dist): string {
     case "uniform": {
       const h = 1 / (p.hi - p.lo);
       return h > 1
-        ? `Flat at height 1/(max − min) = ${fmt(h, 2)}. That's above 1 and perfectly legal: a density only has to have total area 1.`
-        : `Flat at height 1/(max − min) = ${fmt(h, 2)}. Squeeze the support below width 1 and the height climbs above 1. Still a valid density.`;
+        ? `A flat box of height 1/(max − min) = ${fmt(h, 2)}. That is above 1, and that is fine: only the total area must be 1.`
+        : `A flat box of height 1/(max − min) = ${fmt(h, 2)}. Make the box narrower than 1 and the height goes above 1. That is allowed.`;
     }
     case "normal":
-      return `Bell curve centered at μ = ${fmt(p.mu, 1)} with spread σ = ${fmt(p.sigma, 2)}. Press ±1 SD, ±2 SD, ±3 SD to see the 68–95–99.7 rule.`;
+      return `Bell curve with center (mean) μ = ${fmt(p.mu, 1)} and spread (SD) σ = ${fmt(p.sigma, 2)}. Press ±1 SD, ±2 SD, ±3 SD to see the 68–95–99.7 rule.`;
     case "exponential":
-      return `Waiting time between random events at rate λ = ${fmt(p.rate, 2)}. Tallest at 0 with a long right tail, so the mean 1/λ = ${fmt(d.mean, 2)} sits right of the median ln 2/λ = ${fmt(Math.LN2 / p.rate, 2)}. Try ±1 SD: 86.5%, not 68%.`;
+      return `Wait for a random event, at rate λ = ${fmt(p.rate, 2)}. Highest at 0, with a long tail to the right. So the average 1/λ = ${fmt(d.mean, 2)} is bigger than the middle value (median) ln 2/λ = ${fmt(Math.LN2 / p.rate, 2)}. Press ±1 SD: 86.5%, not 68%.`;
     case "beta":
-      return `Lives on [0, 1], so it can describe an unknown probability. Mean α/(α + β) = ${fmt(d.mean, 3)}. α = β = 1 is flat; both below 1 piles mass at the edges.`;
+      return `Runs from 0 to 1, so it can describe an unknown chance. Average α/(α + β) = ${fmt(d.mean, 3)}. α = β = 1 is flat. Both below 1 piles the chance at the two ends.`;
     default:
-      return `Waiting for the k-th event: for whole k, a sum of k independent exponential waits with mean θ. Mean kθ = ${fmt(d.mean, 2)}; skewed right, looking more normal as k grows.`;
+      return `Wait for the k-th event. For whole k, it adds k separate exponential waits, each with average θ. Average kθ = ${fmt(d.mean, 2)}. Long right tail; more like a bell as k grows.`;
   }
 }
 
@@ -165,23 +165,23 @@ export function PdfExplorer() {
   const dig = key === "beta" ? 3 : 2;
 
   const status = point
-    ? `Zero width, zero probability: P(X = ${fmt(lo, dig)}) = 0 exactly, even though the density there is f = ${fmt(d.pdf(lo), 3)}. Density only becomes probability when you multiply by a width.`
+    ? `No width, no chance: P(X = ${fmt(lo, dig)}) = 0 exactly, although the height there is f = ${fmt(d.pdf(lo), 3)}. A height becomes a chance only when you multiply by a width.`
     : `${describe(key, p, d)}`;
 
   return (
     <Figure
-      title="PDF explorer: probability is area"
+      title="Probability is area under the curve"
       caption={
         <>
-          Drag the two handles (or click the plot) to choose <Tex2>a</Tex2> and <Tex2>b</Tex2>. The shaded <strong>area</strong> under the density is P(a &lt; X &lt; b),
-          and the CDF below shows the same number as a vertical <em>rise</em>, F(b) − F(a). Then press <strong>Shrink to a point</strong> and watch the
-          probability go to zero while the density stays put.
+          Drag the two handles (or click the chart) to choose <Tex2>a</Tex2> and <Tex2>b</Tex2>. The coloured <strong>area</strong> is the chance P(a &lt; X &lt; b).
+          The lower chart shows the same number as a <em>rise</em>, F(b) − F(a). Then press <strong>Shrink to a point</strong>: the chance goes to
+          zero, but the height stays.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Distribution"
+            label="Shape of the curve"
             value={key}
             onChange={pick}
             options={[
@@ -201,12 +201,12 @@ export function PdfExplorer() {
             )}
             {key === "normal" && (
               <>
-                <Slider label="mean μ" value={p.mu} min={-2} max={2} step={0.1} onChange={(v) => set({ mu: v })} format={(v) => fmt(v, 1)} />
-                <Slider label="standard deviation σ" value={p.sigma} min={0.3} max={2} step={0.05} onChange={(v) => set({ sigma: v })} format={(v) => fmt(v, 2)} />
+                <Slider label="mean μ (center)" value={p.mu} min={-2} max={2} step={0.1} onChange={(v) => set({ mu: v })} format={(v) => fmt(v, 1)} />
+                <Slider label="SD σ (spread)" value={p.sigma} min={0.3} max={2} step={0.05} onChange={(v) => set({ sigma: v })} format={(v) => fmt(v, 2)} />
               </>
             )}
             {key === "exponential" && (
-              <Slider label="rate λ" value={p.rate} min={0.25} max={3} step={0.05} onChange={(v) => set({ rate: v })} format={(v) => fmt(v, 2)} hint="mean = 1/λ" />
+              <Slider label="rate λ" value={p.rate} min={0.25} max={3} step={0.05} onChange={(v) => set({ rate: v })} format={(v) => fmt(v, 2)} hint="average wait = 1/λ" />
             )}
             {key === "beta" && (
               <>
@@ -223,8 +223,8 @@ export function PdfExplorer() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="P(a < X < b)" value={fmt(prob, 4)} color={C.orange} sub={pct(prob, 1)} />
-            <Readout label="f(a)" value={fmt(fa, 3)} sub="density, not a probability" />
-            <Readout label="f(b)" value={fmt(fb, 3)} sub="density, not a probability" />
+            <Readout label="f(a)" value={fmt(fa, 3)} sub="height, not a chance" />
+            <Readout label="f(b)" value={fmt(fb, 3)} sub="height, not a chance" />
             <Readout label="mean · SD" value={`${fmt(d.mean, 2)} · ${fmt(d.sd, 2)}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
@@ -254,7 +254,7 @@ export function PdfExplorer() {
           yTicks={[0, ymax / 2, ymax]}
           xLabel="x"
           yLabel="density f(x)"
-          ariaLabel="Probability density with a shaded interval between two draggable bounds"
+          ariaLabel="Density curve with the area between two draggable ends coloured"
           overlay={(s) => (
             <>
               <DragPoint s={s} x={a} y={0} lock="y" r={7} color={C.ink} label="Bound a" step={span / 100} xRange={[x0, x1]} onChange={(nx) => {
@@ -301,7 +301,7 @@ export function PdfExplorer() {
           yTicks={[0, 0.5, 1]}
           xLabel="x"
           yLabel="CDF F(x)"
-          ariaLabel="Cumulative distribution function with F(a) and F(b) marked"
+          ariaLabel="Running total of area (CDF) with F(a) and F(b) marked"
         >
           {(s) => (
             <>
@@ -325,8 +325,8 @@ export function PdfExplorer() {
         className="mt-2"
         items={[
           { label: "Density f(x)", color: C.blue },
-          { label: "P(a < X < b) as area / as rise", color: C.orange, shape: "box" },
-          { label: "Draggable bounds a, b", color: C.ink, shape: "dot" },
+          { label: "Chance of a to b: area / rise", color: C.orange, shape: "box" },
+          { label: "Ends a, b (drag)", color: C.ink, shape: "dot" },
         ]}
       />
     </Figure>
@@ -399,27 +399,27 @@ export function HistogramToDensity() {
 
   const narr =
     mode === "count"
-      ? "Raw counts grow with the number of samples and with the bin width. Neither is a property of the distribution, so counts can't be compared to a curve directly."
+      ? "Counts grow when you draw more values or make the bins wider. That says nothing new about the shape, so counts alone do not give the curve."
       : mode === "prop"
-        ? "Each bar is a probability, P(X falls in this bin). Slide the bin count up: every bar shrinks toward 0. With infinitely thin bins, each single point has probability 0."
+        ? "Each bar is a chance: the share of values in this bin. Add more bins and every bar shrinks toward 0. A single point has chance 0."
         : src === "narrow"
-          ? "Probability ÷ width. These bars rise above 1, and that's fine: heights × widths still add up to 1. Density is probability per unit of x, not a probability."
-          : "Probability ÷ width. Now the bars stop depending on the bin width and settle onto the curve f(x) as n grows. That curve is the density.";
+          ? "Share ÷ width. These bars go above 1, and that is fine: heights × widths still add up to 1. Density is chance per unit of x, not a chance."
+          : "Share ÷ width. Now the bar heights hardly depend on the bin width. With more values they settle onto the curve f(x). That curve is the density.";
 
   return (
     <Figure
-      title="Where density comes from"
+      title="Where the density curve comes from"
       caption={
         <>
-          Draw samples, then switch the y-axis between <strong>count</strong>, <strong>proportion</strong> and <strong>density</strong> and drag the bin
-          slider. Only the density view is stable as bins get thinner, and its total <em>area</em> (not height) is 1.
+          Draw random values, then switch the bars between <strong>count</strong>, <strong>proportion</strong> (share) and <strong>density</strong>, and
+          move the bin slider. A bin is one range of values. Only the density bars keep their height as bins get thinner. Their total <em>area</em> is 1.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Source"
+              label="Draw values from"
               value={src}
               onChange={(v) => reset(v)}
               size="sm"
@@ -442,7 +442,7 @@ export function HistogramToDensity() {
             />
             <Slider label="Number of bins" value={bins} min={6} max={80} step={1} onChange={setBins} format={(v) => `${v} (width ${fmt((x1 - x0) / v, 3)})`} />
             <Readouts cols={3}>
-              <Readout label="Samples" value={n.toLocaleString("en-US")} />
+              <Readout label="Values drawn" value={n.toLocaleString("en-US")} />
               <Readout label="Tallest bar" value={fmt(tallest, mode === "count" ? 0 : 3)} />
               <Readout
                 label={mode === "count" ? "Σ counts" : mode === "prop" ? "Σ heights" : "Σ height × width"}
@@ -472,9 +472,9 @@ export function HistogramToDensity() {
         </div>
       }
     >
-      <Narration>{n === 0 ? "No data yet. Press Draw 1,000 and watch the histogram build up." : narr}</Narration>
+      <Narration>{n === 0 ? "No values yet. Press Draw 1,000 and watch the bars build up." : narr}</Narration>
       <div className="mt-3">
-        <Plot x={[x0, x1]} y={[0, ymax]} height={300} xLabel="x" yLabel={mode === "count" ? "count" : mode === "prop" ? "proportion" : "density"} ariaLabel="Histogram of samples with the theoretical curve">
+        <Plot x={[x0, x1]} y={[0, ymax]} height={300} xLabel="x" yLabel={mode === "count" ? "count" : mode === "prop" ? "proportion" : "density"} ariaLabel="Bar chart of the drawn values with the true curve">
           {(s) => (
             <>
               <Bars s={s} data={counts.map((c, i) => ({ x0: x0 + i * w, x1: x0 + (i + 1) * w, y: Math.min(height(c), ymax * 1.5) }))} color={C.blue} opacity={0.55} gap={bins > 50 ? 0.5 : 1.5} />
@@ -492,7 +492,7 @@ export function HistogramToDensity() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Histogram of samples", color: C.blue, shape: "box" },
+          { label: "Bars of drawn values", color: C.blue, shape: "box" },
           { label: mode === "density" ? "Density f(x)" : mode === "prop" ? "Expected proportion f(x)·width" : "Expected count n·f(x)·width", color: C.orange },
         ]}
       />
@@ -542,7 +542,7 @@ function RawPanel({ who, score, onScore }: { who: Person; score: number; onScore
         xTicks={ticks}
         yTicks={[]}
         margin={{ left: 14 }}
-        ariaLabel={`${who.name}'s score on the raw scale of ${who.test}`}
+        ariaLabel={`${who.name}'s score on the own scale of ${who.test}`}
         overlay={(s) => (
           <DragPoint
             s={s}
@@ -587,21 +587,21 @@ export function ZScoreDuel() {
   const bandP = band ? normalCdf(band) - normalCdf(-band) : 0;
 
   const verdict = !revealed
-    ? "Ana scored 1350 on Test A; Ben scored 28 on Test B. Different tests, different scales. Who did better relative to the other test-takers? Make your call below."
+    ? "Ana scored 1350 on Test A. Ben scored 28 on Test B. The scales differ. Who did better compared with the others who took the same test? Guess below."
     : better === -1
-      ? `Dead heat: both are ${fmt(z[0], 2)} standard deviations from their test's mean.`
-      : `${PEOPLE[better].name} did relatively better: z = ${fmt(z[better], 2)} vs ${fmt(z[1 - better], 2)}, i.e. the ${fmt(pc[better] * 100, 1)}th vs ${fmt(
+      ? `A tie: both are ${fmt(z[0], 2)} standard deviations (SDs) from their test's average.`
+      : `${PEOPLE[better].name} did better for their test: z = ${fmt(z[better], 2)} vs ${fmt(z[1 - better], 2)}. That is the ${fmt(pc[better] * 100, 1)}th vs ${fmt(
           pc[1 - better] * 100,
           1,
         )}th percentile. Drag either score to change the contest.`;
 
   return (
     <Figure
-      title="Who did better? Standardize, then compare"
+      title="Who did better? Compare z-scores"
       caption={
         <>
-          The top panels are on each test&apos;s own scale (ticks at μ ± 1, 2, 3σ). Standardizing with z = (x − μ)/σ maps both onto the same standard
-          normal at the bottom, where the scores become directly comparable. Pick a band to see the 68–95–99.7 rule.
+          The top charts use each test&apos;s own scale (ticks at the average ± 1, 2, 3 SDs). z = (x − μ)/σ counts the SDs from the average. That puts
+          both scores on one bell curve below. Pick a band to see the 68–95–99.7 rule.
         </>
       }
       controls={
@@ -659,9 +659,9 @@ export function ZScoreDuel() {
         <RawPanel who={PEOPLE[1]} score={scores[1]} onScore={(v) => setScores([scores[0], v])} />
       </div>
       <div className="relative mt-4">
-        <div className="mb-1 text-[13px] font-semibold text-zinc-700">Both on the standard normal scale, Z ~ N(0, 1)</div>
+        <div className="mb-1 text-[13px] font-semibold text-zinc-700">Both on one scale: the standard bell curve, mean 0 and SD 1</div>
         <div className={revealed ? "transition-[filter,opacity] duration-500" : "pointer-events-none opacity-40 blur-[3px] transition-[filter,opacity] duration-500"}>
-          <Plot x={[-4, 4]} y={[-0.02, 0.46]} height={220} xTicks={[-3, -2, -1, 0, 1, 2, 3]} yTicks={[]} margin={{ left: 14 }} xLabel="z = (x − μ) / σ" ariaLabel="Standard normal with both z-scores">
+          <Plot x={[-4, 4]} y={[-0.02, 0.46]} height={220} xTicks={[-3, -2, -1, 0, 1, 2, 3]} yTicks={[]} margin={{ left: 14 }} xLabel="z = (x − μ) / σ" ariaLabel="Standard bell curve with both z-scores">
             {(s) => (
               <>
                 {band > 0 && <Area s={s} f={(x) => normalPdf(x)} from={-band} to={band} color={C.aqua} opacity={0.22} />}
@@ -753,32 +753,32 @@ export function MemorylessLab() {
 
   const story =
     kind === "exp"
-      ? "Random arrivals (a Poisson process) with mean wait 4 min."
+      ? "Buses come at random moments, 4 min apart on average."
       : kind === "uniform"
-        ? "A bus every 8 minutes and you show up at a random time: wait ~ Uniform(0, 8), mean 4 min."
-        : "A heavy-tailed wait (Lomax, α = 3), mean 4 min: think 'time until a reply'.";
+        ? "A bus every 8 minutes and you arrive at a random time. The wait is flat from 0 to 8 min, average 4."
+        : "A long-tail wait (Lomax, α = 3), average 4 min: think of the time until a reply.";
   const lesson = !done
-    ? `${story} Pick how long you've already waited (s), then press "Condition on X > s": the orange tail slides back to 0 and is rescaled by 1/P(X > s) = ${fmt(1 / Ss, 2)} so it's a proper density again.`
+    ? `${story} Pick how long you have already waited (s), then press "Condition on X > s". The orange part slides back to 0. It is stretched by 1/P(X > s) = ${fmt(1 / Ss, 2)}, so its area is 1 again.`
     : kind === "exp"
-      ? `The rescaled tail lands exactly on the original curve. Having waited ${fmt(s, 1)} min tells you nothing: the remaining wait is still Exponential with mean 4. That's memorylessness.`
+      ? `The stretched part lands exactly on the first curve. Your ${fmt(s, 1)} min of waiting tell you nothing: the wait left is still exponential with average 4. That is memorylessness.`
       : kind === "uniform"
-        ? `The rescaled tail is a taller, narrower box: the bus must come by minute 8, so time already spent counts. Expected remaining wait drops to (8 − s)/2 = ${fmt(mrl, 2)} min.`
-        : `The rescaled tail is flatter and longer than the original: having waited this long is evidence you're in a slow case. Expected remaining wait grows to (8 + s)/2 = ${fmt(mrl, 2)} min.`;
+        ? `The new shape is a taller, narrower box. The bus must come by minute 8, so time spent counts. The average wait left is (8 − s)/2 = ${fmt(mrl, 2)} min.`
+        : `The new shape is flatter and longer than the first. Waiting this long suggests you are in a slow case. The average wait left is (8 + s)/2 = ${fmt(mrl, 2)} min.`;
 
   return (
     <Figure
       title="Memorylessness: does waiting help?"
       caption={
         <>
-          All three waits have the same mean (4 minutes). Condition on having already waited s minutes, and only the exponential forgets: the leftover wait has
-          the same distribution as a fresh one. Uniform waits &quot;wear out&quot; (the end is near); heavy tails get worse the longer you wait.
+          All three waits have the same average, 4 minutes. Suppose you have already waited s minutes. Only the exponential forgets this: the wait left
+          looks like a new one. With the flat wait, the end gets near. With the long tail, things get worse the longer you wait.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Waiting-time distribution"
+              label="Kind of wait"
               value={kind}
               onChange={(v) => {
                 setKind(v);
@@ -796,14 +796,14 @@ export function MemorylessLab() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="P(X > s)" value={fmt(Ss, 3)} />
-            <Readout label="E[X] fresh" value="4.00" color={C.blue} />
-            <Readout label="E[X − s | X > s]" value={fmt(mrl, 2)} color={C.orange} sub={WAITS[kind].mrlText} />
-            <Readout label="Memoryless?" value={kind === "exp" ? "yes" : "no"} sub={kind === "exp" ? "same as a fresh wait" : mrl < 4 ? "less left to wait" : "more left to wait"} />
+            <Readout label="Average new wait" value="4.00" color={C.blue} />
+            <Readout label="Average wait left" value={fmt(mrl, 2)} color={C.orange} sub={WAITS[kind].mrlText} />
+            <Readout label="Memoryless?" value={kind === "exp" ? "yes" : "no"} sub={kind === "exp" ? "same as a new wait" : s === 0 ? "no waiting done yet" : mrl < 4 ? "less left to wait" : "more left to wait"} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <div className="flex-1" />
             <Button variant={cond ? "secondary" : "primary"} onClick={() => setCond(!cond)}>
-              {cond ? "Undo conditioning" : "Condition on X > s"}
+              {cond ? "Undo" : "Condition on X > s"}
             </Button>
           </div>
         </div>
@@ -811,7 +811,7 @@ export function MemorylessLab() {
     >
       <Narration>{lesson}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 16]} y={[0, ymax]} height={300} xLabel="minutes" yLabel="density" ariaLabel="Waiting-time density and its conditional tail">
+        <Plot x={[0, 16]} y={[0, ymax]} height={300} xLabel="minutes" yLabel="density" ariaLabel="Density of the wait, and of the wait left after s minutes">
           {(sc) => (
             <>
               <Rect s={sc} x0={0} x1={s * (1 - e)} y0={0} y1={ymax} fill={C.faint} opacity={0.16} />
@@ -832,9 +832,9 @@ export function MemorylessLab() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Fresh wait density", color: C.blue, dash: t > 0 },
-          { label: "Tail beyond s (conditioned and rescaled when pressed)", color: C.orange },
-          { label: "Dotted lines: means", color: C.muted, dash: true },
+          { label: "New wait", color: C.blue, dash: t > 0 },
+          { label: "Part beyond s (stretched when pressed)", color: C.orange },
+          { label: "Dotted lines: averages", color: C.muted, dash: true },
         ]}
       />
     </Figure>
@@ -891,37 +891,37 @@ export function BetaCoin() {
 
   return (
     <Figure
-      title="Beta: a distribution over a probability"
+      title="Beta: your belief about a chance"
       caption={
         <>
-          A coin has an unknown bias p. Your belief about p is a Beta curve. Each head adds 1 to α, each tail adds 1 to β, and the curve narrows around the truth.
-          Compare priors: a skeptical Beta(10, 10) needs more evidence to move than a flat Beta(1, 1).
+          A coin lands heads with an unknown chance p. The Beta curve shows your belief about p. Each head adds 1 to α and each tail adds 1 to β. The
+          curve usually narrows around the truth. A doubtful Beta(10, 10) needs more flips to move than a flat Beta(1, 1).
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Prior belief"
+              label="Belief before flipping (prior)"
               value={prior}
               onChange={choosePrior}
               size="sm"
               options={[
                 { value: "flat", label: "Flat Beta(1, 1)" },
-                { value: "skeptic", label: "Skeptic Beta(10, 10)" },
+                { value: "skeptic", label: "Doubtful Beta(10, 10)" },
                 { value: "jeffreys", label: "Jeffreys Beta(½, ½)" },
               ]}
             />
             <div className="space-y-2">
-              <Slider label="Secret coin bias p" value={trueP} min={0.05} max={0.95} step={0.01} onChange={setTrueP} format={(v) => (reveal ? fmt(v, 2) : "hidden")} />
+              <Slider label="Secret chance of heads p" value={trueP} min={0.05} max={0.95} step={0.01} onChange={setTrueP} format={(v) => (reveal ? fmt(v, 2) : "hidden")} />
               <Toggle label="Reveal the true p on the plot" checked={reveal} onChange={setReveal} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Flips" value={`${heads} H · ${tails} T`} />
-            <Readout label="Posterior" value={`Beta(${fmt(A, A % 1 ? 1 : 0)}, ${fmt(B, B % 1 ? 1 : 0)})`} color={C.blue} />
-            <Readout label="Posterior mean" value={fmt(mean, 3)} sub="α / (α + β)" />
-            <Readout label="95% credible interval" value={`${fmt(ciLo, 2)} – ${fmt(ciHi, 2)}`} color={C.aqua} />
+            <Readout label="Belief now" value={`Beta(${fmt(A, A % 1 ? 1 : 0)}, ${fmt(B, B % 1 ? 1 : 0)})`} color={C.blue} />
+            <Readout label="Average of belief" value={fmt(mean, 3)} sub="α / (α + β)" />
+            <Readout label="95% of belief" value={`${fmt(ciLo, 2)} – ${fmt(ciHi, 2)}`} color={C.aqua} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setPending(pending + 1)}>Flip 1</Button>
@@ -945,8 +945,8 @@ export function BetaCoin() {
     >
       <Narration>
         {n === 0
-          ? "No data yet: the curve is just your prior. Flip the coin."
-          : `After ${n} flip${n === 1 ? "" : "s"} the belief is Beta(${fmt(A, A % 1 ? 1 : 0)}, ${fmt(B, B % 1 ? 1 : 0)}): mean ${fmt(mean, 3)} (the raw proportion is ${fmt(
+          ? "No flips yet: the curve is your starting belief (prior). Flip the coin."
+          : `After ${n} flip${n === 1 ? "" : "s"} the belief is Beta(${fmt(A, A % 1 ? 1 : 0)}, ${fmt(B, B % 1 ? 1 : 0)}): average ${fmt(mean, 3)} (the share of heads is ${fmt(
               heads / n,
               3,
             )}), and 95% of the belief lies in [${fmt(ciLo, 2)}, ${fmt(ciHi, 2)}].`}
@@ -962,7 +962,7 @@ export function BetaCoin() {
         ))}
       </div>
       <div className="mt-2">
-        <Plot x={[0, 1]} y={[0, ymax]} height={280} xLabel="coin bias p" yLabel="belief density" ariaLabel="Beta posterior over the coin's bias">
+        <Plot x={[0, 1]} y={[0, ymax]} height={280} xLabel="chance of heads p" yLabel="belief density" ariaLabel="Belief curve for the chance of heads">
           {(s) => (
             <>
               <Area s={s} f={f} from={ciLo} to={ciHi} color={C.aqua} opacity={0.22} />
@@ -982,9 +982,9 @@ export function BetaCoin() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Current belief (posterior)", color: C.blue },
-          { label: "Prior", color: C.faint, dash: true },
-          { label: "95% credible interval", color: C.aqua, shape: "box" },
+          { label: "Belief now (posterior)", color: C.blue },
+          { label: "Starting belief", color: C.faint, dash: true },
+          { label: "95% of belief", color: C.aqua, shape: "box" },
           ...(reveal ? [{ label: "True p", color: C.red }] : []),
         ]}
       />

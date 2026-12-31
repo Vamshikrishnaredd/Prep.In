@@ -85,20 +85,20 @@ export function ArrangementCollapse() {
 
   const slots = Array.from({ length: k }, (_, i) => n - i);
   const story = [
-    `Order matters. Fill ${k} slot${k > 1 ? "s" : ""} one at a time: ${slots.join(" × ")} = ${P} different arrangements. Click any card to follow one set of balls.`,
-    `Group the cards by which balls they contain. Every set of ${k} balls shows up exactly ${k}! = ${kf} time${kf > 1 ? "s" : ""}, once per ordering, so the ${P} cards form ${nC} columns of ${kf}.`,
-    `Now ignore order: each column collapses into one set. C(${n},${k}) = P(${n},${k}) / ${k}! = ${P} / ${kf} = ${nC}.`,
+    `Order matters. Fill ${k} spot${k > 1 ? "s" : ""} one at a time: ${slots.join(" × ")} = ${P} ordered picks. Click any card to follow one group of balls.`,
+    `Group the cards by the balls in them. Every group of ${k} appears ${k}! = ${kf} time${kf > 1 ? "s" : ""}, once for each order. So the ${P} cards make ${nC} columns of ${kf}.`,
+    `Now ignore order. Each column becomes one group. C(${n},${k}) = P(${n},${k}) / ${k}! = ${P} / ${kf} = ${nC}.`,
   ][stage];
   const pickedOrders = picked ? cards.filter((c) => c.set === picked).map((c) => names(c.seq)) : [];
   const pickedName = picked ? names(picked.split(",").map(Number)) : "";
 
   return (
     <Figure
-      title="From arrangements to sets: divide by k!"
+      title="From ordered picks to groups: divide by k!"
       caption={
         <>
-          Step through the three stages. The cards never disappear until the last step: they just regroup. Each unordered set is hiding{" "}
-          <strong>k!</strong> times inside the ordered list, which is exactly why <strong>C(n,k) = P(n,k) / k!</strong>.
+          Step through the three stages. The cards first move into groups, and only then merge. Each group appears <strong>k!</strong> times in the
+          ordered list. That is why <strong>C(n,k) = P(n,k) / k!</strong>.
         </>
       }
       controls={
@@ -119,10 +119,10 @@ export function ArrangementCollapse() {
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="Ordered P(n,k)" value={P} color={C.blue} sub={`${slots.join("·")}`} />
-            <Readout label="Orders per set" value={`${k}! = ${kf}`} />
+            <Readout label="Orders per group" value={`${k}! = ${kf}`} />
             <Readout label="Unordered C(n,k)" value={nC} color={C.orange} sub={`${P} / ${kf}`} />
           </Readouts>
-          <StepControls stepper={st} label={["1 · Ordered arrangements", "2 · Group by set", "3 · Ignore order"][stage]} />
+          <StepControls stepper={st} label={["1 · Ordered picks", "2 · Make groups", "3 · Ignore order"][stage]} />
         </div>
       }
     >
@@ -131,7 +131,7 @@ export function ArrangementCollapse() {
         {Array.from({ length: n }, (_, i) => (
           <Ball key={i} i={i} size={20} />
         ))}
-        <span className="ml-auto font-mono text-[13px] font-semibold text-zinc-800">{stage === 2 ? `${nC} sets` : `${P} arrangements`}</span>
+        <span className="ml-auto font-mono text-[13px] font-semibold text-zinc-800">{stage === 2 ? `${nC} groups` : `${P} ordered picks`}</span>
       </div>
       <div className="mx-auto" style={{ maxWidth: Math.max(cols * 96, 220) }}>
         <div className="relative transition-[height] duration-700" style={{ height: rows * ROW_H }}>
@@ -146,7 +146,7 @@ export function ArrangementCollapse() {
               <button
                 key={c.key}
                 type="button"
-                aria-label={`Arrangement ${names(c.seq)}`}
+                aria-label={`Ordered pick ${names(c.seq)}`}
                 title={names(c.seq)}
                 onClick={() => setPicked(isPicked ? null : c.set)}
                 className="absolute p-[3px]"
@@ -191,7 +191,7 @@ export function ArrangementCollapse() {
                 {pickedName.split("").join(", ")}
                 {"}"}
               </strong>{" "}
-              appears as {pickedOrders.join(", ")}: {kf} ordered outcome{kf > 1 ? "s" : ""}, but only one set.
+              appears as {pickedOrders.join(", ")}: {kf} ordered pick{kf > 1 ? "s" : ""}, but only one group.
             </>
           )}
         </Narration>
@@ -208,7 +208,7 @@ type Cell = { order: boolean; repl: boolean; name: string; formula: string; exam
 
 const CELLS: Cell[] = [
   { order: true, repl: false, name: "Permutations", formula: "n! / (n−k)!", example: "podium places, rankings" },
-  { order: true, repl: true, name: "Sequences", formula: "nᵏ", example: "PIN codes, passwords" },
+  { order: true, repl: true, name: "Ordered, repeats", formula: "nᵏ", example: "PIN codes, passwords" },
   { order: false, repl: false, name: "Combinations", formula: "C(n, k)", example: "committees, card hands" },
   { order: false, repl: true, name: "Multisets", formula: "C(n+k−1, k)", example: "donut boxes, dice totals" },
 ];
@@ -222,37 +222,37 @@ function countFor(order: boolean, repl: boolean, n: number, k: number): number {
 
 function working(order: boolean, repl: boolean, n: number, k: number): string {
   if (order && repl) return `${Array.from({ length: k }, () => n).join(" × ")} = ${fmtInt(n ** k)}`;
-  if (!repl && k > n) return "0: not enough distinct items";
+  if (!repl && k > n) return "0: not enough different items";
   if (order) return `${Array.from({ length: k }, (_, i) => n - i).join(" × ")} = ${fmtInt(perm(n, k))}`;
   if (!repl) return `${fmtInt(perm(n, k))} / ${k}! = ${fmtInt(comb(n, k))}`;
   return `C(${n + k - 1}, ${k}) = ${fmtInt(comb(n + k - 1, k))}`;
 }
 
 const STORIES: { text: string; order: boolean; repl: boolean; n: number; k: number; why: string }[] = [
-  { text: "A 4-digit PIN using the digits 0–9.", order: true, repl: true, n: 10, k: 4, why: "Each position is its own slot (order matters) and digits may repeat." },
+  { text: "A 4-digit PIN using the digits 0–9.", order: true, repl: true, n: 10, k: 4, why: "Each position is its own spot, so order matters. Digits may repeat." },
   { text: "Gold, silver and bronze among 8 sprinters.", order: true, repl: false, n: 8, k: 3, why: "Gold vs silver matters, and nobody can win twice." },
-  { text: "A 3-person committee from 10 colleagues.", order: false, repl: false, n: 10, k: 3, why: "A committee is a set: the same three people in any order is the same committee." },
-  { text: "A box of 6 donuts chosen from 4 flavors.", order: false, repl: true, n: 4, k: 6, why: "Only how many of each flavor matters, and flavors repeat: stars and bars." },
-  { text: "A 5-card poker hand from a 52-card deck.", order: false, repl: false, n: 52, k: 5, why: "A hand is a set of 5 distinct cards; the order you were dealt them is irrelevant." },
+  { text: "A 3-person committee from 10 colleagues.", order: false, repl: false, n: 10, k: 3, why: "The same three people in any order are the same committee." },
+  { text: "A box of 6 donuts chosen from 4 flavors.", order: false, repl: true, n: 4, k: 6, why: "Only the number of each flavor matters, and flavors repeat. Use stars and bars." },
+  { text: "A 5-card poker hand from a 52-card deck.", order: false, repl: false, n: 52, k: 5, why: "A hand is 5 different cards. The order you got them in does not matter." },
   {
     text: "Assign 5 different tasks to 3 workers (a worker may get several).",
     order: true,
     repl: true,
     n: 3,
     k: 5,
-    why: "Each task is a labeled slot that picks a worker, and workers can be picked again: 3 choices, 5 times.",
+    why: "Each task picks a worker, and a worker can be picked again: 3 choices, 5 times.",
   },
   { text: "Rank your top 3 out of 10 movies.", order: true, repl: false, n: 10, k: 3, why: "A ranking is ordered and a movie can't take two places." },
   {
-    text: "Roll 3 identical dice. How many distinct outcomes, ignoring which die is which?",
+    text: "Roll 3 identical dice. How many different results, ignoring which die is which?",
     order: false,
     repl: true,
     n: 6,
     k: 3,
-    why: "Faces repeat and the dice are indistinguishable, so outcomes are multisets of faces.",
+    why: "Faces can repeat and you cannot tell the dice apart, so only the number of each face matters.",
   },
-  { text: "Pick 2 different toppings from 8 for a pizza.", order: false, repl: false, n: 8, k: 2, why: "Unordered, and no double toppings." },
-  { text: "A 3-letter code from A–Z, letters may repeat.", order: true, repl: true, n: 26, k: 3, why: "Ordered slots with repetition." },
+  { text: "Pick 2 different toppings from 8 for a pizza.", order: false, repl: false, n: 8, k: 2, why: "Order does not matter, and no topping is used twice." },
+  { text: "A 3-letter code from A–Z, letters may repeat.", order: true, repl: true, n: 26, k: 3, why: "Order matters, and letters may repeat." },
 ];
 
 export function CountingGrid() {
@@ -297,8 +297,8 @@ export function CountingGrid() {
       title="Two questions pick the formula"
       caption={
         <>
-          Ask <strong>does order matter?</strong> and <strong>can items repeat?</strong> The answers pick one of four cells. In Explore mode, click a
-          cell to list every outcome for small n and k. Then switch to Quiz and classify real interview stories.
+          Ask <strong>does order matter?</strong> and <strong>can items repeat?</strong> The answers pick one of four boxes. In Explore mode, click a
+          box to list every result for small n and k. In Quiz mode, pick the box for each story.
         </>
       }
       controls={
@@ -312,7 +312,7 @@ export function CountingGrid() {
             }}
             options={[
               { value: "explore", label: "Explore" },
-              { value: "quiz", label: "Quiz: which cell?" },
+              { value: "quiz", label: "Quiz: which box?" },
             ]}
           />
           {mode === "explore" && (
@@ -360,14 +360,14 @@ export function CountingGrid() {
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-xs text-zinc-500">
             <span>
-              Every outcome for n = {n} items ({names(Array.from({ length: n }, (_, i) => i)).split("").join(", ")}), k = {k} picks
+              Every result for n = {n} items ({names(Array.from({ length: n }, (_, i) => i)).split("").join(", ")}), k = {k} picks
               {total > items.length ? ` (first ${items.length} shown)` : ""}
             </span>
             <span className="font-mono text-sm font-semibold text-zinc-900">{fmtInt(total)} total</span>
           </div>
           {total === 0 ? (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-              Impossible: you can&apos;t pick {k} different items from only {n}. Allow repetition or lower k.
+              Impossible: you can&apos;t pick {k} different items from only {n}. Allow repeats or lower k.
             </p>
           ) : (
             <div className="flex max-h-60 flex-wrap gap-1.5 overflow-y-auto rounded-xl bg-zinc-50 p-2 ring-1 ring-zinc-200">
@@ -398,7 +398,7 @@ export function CountingGrid() {
               {story.why} Count: {working(story.order, story.repl, story.n, story.k)}.
             </p>
           ) : (
-            <p className="mt-2 text-sm text-zinc-500">Click the cell that counts this.</p>
+            <p className="mt-2 text-sm text-zinc-500">Click the box that counts this.</p>
           )}
           <div className="mt-3 flex justify-end">
             <Button
@@ -503,20 +503,19 @@ export function PascalTriangle() {
   const narration =
     mode === "rule"
       ? n === 0 || k === 0 || k === n
-        ? `C(${n},${k}) = 1: there is exactly one way to choose ${k === 0 ? "nothing" : "everything"}. The edges of the triangle are all 1s. Click an inner cell.`
-        : `C(${n},${k}) = C(${n - 1},${k - 1}) + C(${n - 1},${k}) = ${pa} + ${pb} = ${v}. Fix one item: either it's in your group (choose the other ${k - 1} from ${n - 1}) or it isn't (choose all ${k} from the other ${n - 1}).`
+        ? `C(${n},${k}) = 1: there is exactly one way to choose ${k === 0 ? "nothing" : "everything"}. The edges of the triangle are all 1s. Click a number inside.`
+        : `C(${n},${k}) = C(${n - 1},${k - 1}) + C(${n - 1},${k}) = ${pa} + ${pb} = ${v}. Look at one item. If it is in your group, choose ${k - 1} more from the other ${n - 1}. If not, choose all ${k} from the other ${n - 1}.`
       : mode === "paths"
-        ? `Every route from the top to row ${n}, position ${k} takes ${n} steps, ${k} of them to the right. A route is just a choice of which ${k} of the ${n} steps go right, so there are C(${n},${k}) = ${fmtInt(v)} routes. That is why each cell holds the number of ways to reach it.`
-        : `Odd entries in purple. Sierpinski's triangle appears: C(n,k) is odd exactly when every 1-bit of k is also a 1-bit of n (Lucas' theorem). Each row sums to 2ⁿ, the number of subsets of n items.`;
+        ? `A route from the top to row ${n}, position ${k} takes ${n} steps, ${k} of them to the right. You only choose which steps go right. So there are C(${n},${k}) = ${fmtInt(v)} routes: each circle holds the number of ways to reach it.`
+        : `Odd numbers are purple. A pattern of triangles inside triangles appears (Sierpinski's triangle). C(n,k) is odd exactly when every 1 in the binary form of k is also a 1 in n (Lucas' theorem). Row n adds up to 2ⁿ.`;
 
   return (
     <Figure
       title="Pascal's triangle, three ways"
       caption={
         <>
-          Row n, position k holds C(n,k). <strong>Click any cell.</strong> In <em>Pascal&apos;s rule</em> its two parents light up; in{" "}
-          <em>Paths</em> you can walk every route from the top to it; <em>Odd / even</em> reveals a fractal hiding in the numbers. Add rows with the
-          slider.
+          Row n, position k holds C(n,k). Counting starts at 0. <strong>Click any circle.</strong> <em>Pascal&apos;s rule</em> lights the two numbers
+          above it. <em>Paths</em> shows every route from the top to it. <em>Odd / even</em> shows a hidden pattern. Add rows with the slider.
         </>
       }
       controls={
@@ -539,7 +538,7 @@ export function PascalTriangle() {
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label={`C(${n},${k})`} value={fmtInt(v)} color={C.orange} sub={`${n}! / (${k}!·${n - k}!)`} />
-            <Readout label={`Row ${n} sum`} value={fmtInt(2 ** n)} sub={`= 2^${n} subsets`} />
+            <Readout label={`Row ${n} sum`} value={fmtInt(2 ** n)} sub={`= 2^${n} groups`} />
             <Readout label={mode === "paths" ? "Route" : "Symmetry"} value={mode === "paths" ? `${idx + 1} / ${fmtInt(v)}` : `C(${n},${n - k}) = ${fmtInt(v)}`} />
           </Readouts>
           {mode === "paths" && (
@@ -763,37 +762,36 @@ export function StarsAndBars() {
       title="Stars and bars"
       caption={
         <>
-          <strong>Drag the black bars</strong> (or focus one and use the arrow keys). The {stars} stars and {k - 1} bars fill {N} slots, and every
-          placement of the bars is exactly one way to fill the {k} jars. So counting distributions is just choosing which {k - 1} of the {N} slots hold
-          bars.
+          <strong>Drag the black bars</strong> (or select one and use the arrow keys). The {stars} stars and {k - 1} bars fill {N} places. Each way to
+          place the bars is one way to fill the {k} bins. So you only choose which {k - 1} of the {N} places hold bars.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="Identical items (n)" value={n} min={atLeastOne ? k : 1} max={10} step={1} onChange={(v) => reset({ n: v })} />
+            <Slider label="Same items (n)" value={n} min={atLeastOne ? k : 1} max={10} step={1} onChange={(v) => reset({ n: v })} />
             <Slider label="Bins (k)" value={k} min={2} max={5} step={1} onChange={(v) => reset({ k: v })} />
             <div className="flex items-end pb-1">
               <Toggle label="At least one per bin" checked={atLeastOne} onChange={(v) => reset({ atLeastOne: v })} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Slots" value={N} sub={atLeastOne ? "(n − k) + (k − 1)" : "n + k − 1"} />
+            <Readout label="Places" value={N} sub={atLeastOne ? "(n − k) + (k − 1)" : "n + k − 1"} />
             <Readout label="Bars" value={k - 1} sub="k − 1" />
-            <Readout label="Distributions" value={fmtInt(total)} color={C.orange} sub={`C(${N}, ${k - 1})`} />
-            <Readout label="This one" value={`#${rank + 1}`} sub="in lexicographic order" />
+            <Readout label="Ways to share" value={fmtInt(total)} color={C.orange} sub={`C(${N}, ${k - 1})`} />
+            <Readout label="This one" value={`#${rank + 1}`} sub="in list order" />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={randomize}>Random placement</Button>
             <div className="flex-1" />
             <Button onClick={enumerateAll} variant="primary">
-              {playing ? "Pause" : `Enumerate all ${fmtInt(total)}`}
+              {playing ? "Pause" : `Show all ${fmtInt(total)}`}
             </Button>
           </div>
         </div>
       }
     >
-      <Plot x={[-0.7, Math.max(N, 1) - 0.3]} y={[0, 2.15]} height={150} axes="none" grid={false} ariaLabel="A row of stars and draggable bars">
+      <Plot x={[-0.7, Math.max(N, 1) - 0.3]} y={[0, 2.15]} height={150} axes="none" grid={false} ariaLabel="A row of stars and bars you can drag">
         {(s) => (
           <>
             {Array.from({ length: N }, (_, p) => (
@@ -854,8 +852,8 @@ export function StarsAndBars() {
           </span>{" "}
           with <span className="font-mono">{eq}</span>.{" "}
           {atLeastOne
-            ? `Each jar gets one star up front (faded), then the remaining ${n - k} are spread freely: C(${n - 1}, ${k - 1}) = ${fmtInt(total)} positive solutions.`
-            : `${stars} stars and ${k - 1} bars in ${N} slots: pick the ${k - 1} bar slots and everything else is forced. C(${N}, ${k - 1}) = ${fmtInt(total)} non-negative solutions.`}
+            ? `Each bin gets one star first (faded). The other ${n - k} go anywhere: C(${n - 1}, ${k - 1}) = ${fmtInt(total)} ways with no empty bin.`
+            : `${stars} stars and ${k - 1} bars fill ${N} places. Pick the places for the bars and the stars take the rest. C(${N}, ${k - 1}) = ${fmtInt(total)} ways, empty bins allowed.`}
         </Narration>
       </div>
     </Figure>
@@ -934,21 +932,20 @@ export function InclusionExclusion() {
 
   const narration =
     st.i === 0
-      ? `Count the numbers 1…${N} divisible by ${d[0]}, ${d[1]} or ${d[2]}. Each region shows how many numbers live there and how many times we've counted them so far. Goal: every region counted exactly once (green).`
+      ? `Count the numbers 1…${N} that ${d[0]}, ${d[1]} or ${d[2]} divides. Each region shows how many numbers are in it, and how often we have counted them. Goal: count every region inside a circle exactly once (green).`
       : cur.sets.length === 1
-        ? `+|${curName}| = ⌊${N}/${curL}⌋ = ${termValue(cur.sets)}.${st.i === 3 ? " Now numbers in two sets are counted twice (amber) and those in all three, three times (red)." : ""}`
+        ? `+|${curName}| = ⌊${N}/${curL}⌋ = ${termValue(cur.sets)}.${st.i === 3 ? " Numbers in two sets are now counted twice (amber). Numbers in all three are counted three times (red)." : ""}`
         : cur.sets.length === 2
-          ? `−|${curName}|: divisible by ${d[cur.sets[0]]} and ${d[cur.sets[1]]} means divisible by lcm = ${curL}, so ⌊${N}/${curL}⌋ = ${termValue(cur.sets)}.${st.i === 6 ? " The center was added 3 times and subtracted 3 times: it's now counted zero times!" : ""}`
-          : `+|A∩B∩C| = ⌊${N}/${curL}⌋ = ${termValue(cur.sets)} puts the center back. Every region now counts exactly once: |A∪B∪C| = ${running}, matching the brute-force count.`;
+          ? `−|${curName}|: a number that ${d[cur.sets[0]]} and ${d[cur.sets[1]]} both divide is divisible by ${curL}, their lowest common multiple (lcm). So ⌊${N}/${curL}⌋ = ${termValue(cur.sets)}.${st.i === 6 ? " The center was added 3 times and taken off 3 times, so it is now counted zero times." : ""}`
+          : `+|A∩B∩C| = ⌊${N}/${curL}⌋ = ${termValue(cur.sets)} puts the center back. Every region in a circle is now counted once: |A∪B∪C| = ${running}. Counting one by one gives the same.`;
 
   return (
     <Figure
       title="Inclusion–exclusion, region by region"
       caption={
         <>
-          Step through the formula. The colors track how many times each region has been counted: gray 0, <strong>green 1</strong>, amber 2, red 3. Adding
-          the three sets overcounts the overlaps; subtracting the pairs overcorrects the center; adding the triple fixes it. Try 4, 6, 10, where
-          overlaps need the <em>lcm</em>, not the product.
+          Step through the formula. The colors show how often each region is counted: gray 0, <strong>green 1</strong>, amber 2, red 3. The signs ⌊ ⌋
+          mean “round down”. Try 4, 6, 10: there an overlap needs the lowest common multiple, not the product.
         </>
       }
       controls={
@@ -971,7 +968,7 @@ export function InclusionExclusion() {
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="Running sum" value={running} color={st.i === IE_STEPS.length - 1 ? C.green : C.orange} />
-            <Readout label="True |A∪B∪C|" value={union} sub="brute force" />
+            <Readout label="True |A∪B∪C|" value={union} sub="counted one by one" />
             <Readout label="Divisible by none" value={regionCount[0]} sub={`${N} − ${union}`} />
           </Readouts>
           <StepControls stepper={st} label={st.i === 0 ? "Start" : `Term ${st.i} of 7`} />
@@ -979,7 +976,7 @@ export function InclusionExclusion() {
       }
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_13rem]">
-        <svg viewBox={`0 0 ${VW} ${VH}`} className="mx-auto block h-auto w-full max-w-[34rem]" role="img" aria-label="Three-set Venn diagram">
+        <svg viewBox={`0 0 ${VW} ${VH}`} className="mx-auto block h-auto w-full max-w-[34rem]" role="img" aria-label="Three overlapping circles, one for each set">
           <defs>
             {VC.map((c, i) => (
               <clipPath key={i} id={`${uid}c${i}`}>
@@ -1100,26 +1097,26 @@ export function InclusionExclusion() {
 // ------------------------------------------------------------------
 
 const HANDS: { name: string; ways: number; how: string }[] = [
-  { name: "Straight flush", ways: 40, how: "10 possible top cards (5 through ace) × 4 suits = 40, the 4 royal flushes included." },
-  { name: "Four of a kind", ways: 624, how: "13 ranks for the four × 48 choices for the fifth card = 624." },
+  { name: "Straight flush", ways: 40, how: "5 cards in a row, all one suit. 10 possible top cards (5 up to ace) × 4 suits = 40, royal flushes included." },
+  { name: "Four of a kind", ways: 624, how: "13 ranks (a rank is 2 to ace) for the four × 48 choices for the fifth card = 624." },
   { name: "Full house", ways: 3744, how: "13 ranks for the triple × C(4,3) = 4 suit choices × 12 ranks for the pair × C(4,2) = 6 = 3,744." },
-  { name: "Flush", ways: 5108, how: "4 suits × C(13,5) = 1,287 rank sets gives 5,148 one-suit hands; remove the 40 straight flushes: 5,108." },
-  { name: "Straight", ways: 10200, how: "10 rank runs × 4⁵ = 1,024 suit choices = 10,240; remove the 40 straight flushes: 10,200." },
+  { name: "Flush", ways: 5108, how: "4 suits × C(13,5) = 1,287 groups of ranks gives 5,148 one-suit hands. Take off the 40 straight flushes: 5,108." },
+  { name: "Straight", ways: 10200, how: "10 runs of ranks × 4⁵ = 1,024 suit choices = 10,240. Take off the 40 straight flushes: 10,200." },
   {
     name: "Three of a kind",
     ways: 54912,
-    how: "13 ranks × C(4,3) = 4 for the triple, C(12,2) = 66 for the two other ranks (unordered), 4² suits for them = 54,912.",
+    how: "13 ranks × C(4,3) = 4 for the three, C(12,2) = 66 for the two other ranks (order ignored), 4² suits for them = 54,912.",
   },
   {
     name: "Two pair",
     ways: 123552,
-    how: "C(13,2) = 78 rank pairs (unordered, or you double count!) × C(4,2)² = 36 suit choices × 44 kickers = 123,552.",
+    how: "C(13,2) = 78 choices of the two ranks (order ignored, or you count twice) × C(4,2)² = 36 suit choices × 44 fifth cards = 123,552.",
   },
-  { name: "One pair", ways: 1098240, how: "13 ranks × C(4,2) = 6 for the pair, C(12,3) = 220 other ranks, 4³ = 64 suit choices = 1,098,240." },
+  { name: "One pair", ways: 1098240, how: "13 ranks × C(4,2) = 6 for the pair, × C(12,3) = 220 other ranks, × 4³ = 64 suit choices = 1,098,240." },
   {
     name: "High card",
     ways: 1302540,
-    how: "C(13,5) − 10 = 1,277 rank sets that are not runs, × (4⁵ − 4) = 1,020 suit patterns that are not flushes = 1,302,540.",
+    how: "C(13,5) − 10 = 1,277 groups of ranks that are not runs, × (4⁵ − 4) = 1,020 suit choices that are not flushes = 1,302,540.",
   },
 ];
 const ALL_HANDS = 2598960;
@@ -1196,8 +1193,8 @@ export function PokerLab() {
       title="Poker lab: count it, then deal it"
       caption={
         <>
-          Every probability here is <em>(ways to make the hand) / C(52,5)</em>. <strong>Click a row</strong> to see how its count is built, then deal
-          100,000 hands and watch the simulated frequencies land on the exact values. Bars use a log scale so rare hands stay visible.
+          Each chance here is <em>(ways to make the hand) / C(52,5)</em>. <strong>Click a row</strong> to see how it is counted. Then deal 100,000 hands:
+          the shares you get come close to the exact ones. The bars use a log scale (each equal step is 10 times bigger), so rare hands stay visible.
         </>
       }
       controls={
@@ -1281,10 +1278,10 @@ export function PokerLab() {
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-5 rounded-full" style={{ background: C.blue, opacity: 0.75 }} /> simulated frequency
+          <span className="h-2.5 w-5 rounded-full" style={{ background: C.blue, opacity: 0.75 }} /> share in your deals
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-[3px] rounded-full" style={{ background: C.orange }} /> exact probability
+          <span className="h-3 w-[3px] rounded-full" style={{ background: C.orange }} /> exact chance
         </span>
       </div>
       <div className="mt-3">
