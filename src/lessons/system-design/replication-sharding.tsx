@@ -415,6 +415,7 @@ partitions moved: 113`}
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "Add a shard and move only a small part of the keys." },
             { href: "/system-design/caching", title: "Caching", why: "Another way to take reads, and hot keys, off the database." },
             { href: "/system-design/cap-consistency", title: "CAP and consistency", why: "What copies can promise when machines cannot reach each other." },
+            { href: "/system-design/choosing-a-database", title: "SQL or NoSQL: choosing a database", why: "Pick the shape of the data before you split it." },
           ]}
         />
       </Section>

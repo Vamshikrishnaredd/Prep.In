@@ -333,6 +333,7 @@ egress: 926 Gbps`}
             { href: "/system-design/caching", title: "Caching", why: "The popular part of your reads is what goes into memory." },
             { href: "/system-design/replication-sharding", title: "Replication and sharding", why: "When the storage estimate is too big for one machine." },
             { href: "/system-design/design-url-shortener", title: "Design a URL shortener", why: "The same sums, used in a full design." },
+            { href: "/system-design/design-video-streaming", title: "Case study: video streaming", why: "Sums where the outgoing traffic is almost everything." },
           ]}
         />
       </Section>

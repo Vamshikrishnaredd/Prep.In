@@ -460,6 +460,8 @@ def add(user_id: str, item: str):
             { href: "/system-design/caching", title: "Caching", why: "The easiest way to take work off a bottleneck that only reads." },
             { href: "/system-design/capacity-estimation", title: "Capacity estimation", why: "Turning users into requests per second and number of servers." },
             { href: "/system-design/replication-sharding", title: "Replication and sharding", why: "Scaling out the hardest part, the database." },
+            { href: "/system-design/microservices", title: "One big app or microservices", why: "Scaling only the busy part, and what that costs." },
+            { href: "/system-design/reliability-monitoring", title: "Handling failures and monitoring", why: "Spares, circuit breakers and load shedding in detail." },
           ]}
         />
       </Section>

@@ -309,6 +309,7 @@ export default function Lesson() {
             { href: "/system-design/capacity-estimation", title: "Capacity estimation", why: "Quick sums for any system." },
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "Splitting the book over machines." },
             { href: "/dsa/hash-maps", title: "Hash maps", why: "Finding a value by its key." },
+            { href: "/system-design/design-autocomplete", title: "Case study: search autocomplete", why: "The next full design: ready-made answers while you type." },
           ]}
         />
       </Section>

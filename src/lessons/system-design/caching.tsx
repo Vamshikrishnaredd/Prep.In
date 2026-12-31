@@ -419,6 +419,7 @@ on the shelf: ['oil', 'salt', 'tea']`}
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "How a cache spread over many machines decides which one holds a key." },
             { href: "/dsa/hash-maps", title: "Hash maps", why: "How an LRU cache finds a key in one step." },
             { href: "/dsa/linked-lists", title: "Linked lists", why: "How it moves a key to the newest end in one step." },
+            { href: "/system-design/design-autocomplete", title: "Case study: search autocomplete", why: "Ready-made answers in memory for every beginning." },
           ]}
         />
       </Section>

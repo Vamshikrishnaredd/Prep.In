@@ -354,6 +354,7 @@ notebook 3 now: (2, 450)`}
             { href: "/system-design/caching", title: "Caching", why: "A cache is one more copy, so it can also be out of date." },
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "Decides which N machines hold each key." },
             { href: "/system-design/message-queues", title: "Message queues", why: "Carry changes to other copies later, when they are reachable." },
+            { href: "/system-design/design-payments", title: "Case study: payments", why: "A place where being right beats always answering." },
           ]}
         />
       </Section>

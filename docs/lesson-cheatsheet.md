@@ -310,6 +310,14 @@ term again in each lesson that uses it: readers don't come in order.
 - idempotent: doing it twice gives the same result as doing it once. dead-letter queue: the tray for jobs that keep failing.
 - rate limit: at most so many requests in a time. SLA: a promise about speed or uptime. p99: 99 of 100 requests are faster than this.
 - feature: an input number for a model. drift: the world changes and the model's inputs with it. A/B test: two groups, two versions, compare.
+- API: the list of questions an app may ask a server. idempotency key: a number the app puts on a request, so a repeat is noticed. cursor: a bookmark for the next page.
+- transaction: a group of changes that all happen, or none. document store: one record holds everything about one thing. join: put two tables together.
+- hash: a scramble you cannot turn back. salt: random letters added to each password first. session: the server remembers you. token: a signed note you carry.
+- monolith: one program does it all. microservice: a small program with one job and its own data. saga: steps with an undo step for each.
+- timeout: the longest you wait. backoff: wait longer each time. jitter: a random extra wait. circuit breaker: stop calling what keeps failing. error budget: the minutes you may be down.
+- prefix: the letters typed so far. trie: a tree of letters. fan-out: one thing turned into many copies. WebSocket: a line kept open both ways. gateway: the server that holds the lines.
+- segment: a few seconds of film. manifest: the list of all pieces. bitrate: data per second of film. CDN: servers near viewers that keep copies.
+- ETA: the driving time left. claim: write the name only if the card is empty. ledger: a book where every movement has all its sides. reconciliation: compare your book with the bank's.
 
 **OS and networking words** (`os-networking`)
 

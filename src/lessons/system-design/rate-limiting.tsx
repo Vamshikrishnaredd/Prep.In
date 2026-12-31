@@ -468,6 +468,7 @@ return allowed and 1 or 0`}
             { href: "/system-design/caching", title: "Caching", why: "The same fast memory stores, such as Redis, and expiry times." },
             { href: "/system-design/message-queues", title: "Message queues", why: "A leaky bucket is a queue emptied at a steady speed." },
             { href: "/system-design/capacity-estimation", title: "Capacity estimation", why: "How many keys, how much memory and how many machines a limiter needs." },
+            { href: "/system-design/login-security", title: "Login and security", why: "Limits on password guesses protect accounts." },
           ]}
         />
         <p>

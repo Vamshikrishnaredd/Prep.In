@@ -339,6 +339,8 @@ for turn in range(7):
           items={[
             { href: "/system-design/scaling-basics", title: "Scaling basics", why: "Adding more servers only helps if something shares the work among them." },
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "Keeps users on the same server while servers come and go." },
+            { href: "/system-design/reliability-monitoring", title: "Handling failures and monitoring", why: "A spare helps only if traffic moves to it." },
+            { href: "/system-design/design-chat-app", title: "Case study: chat app", why: "Balancing lines that stay open for hours." },
           ]}
         />
       </Section>

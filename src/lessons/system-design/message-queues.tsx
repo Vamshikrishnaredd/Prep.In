@@ -449,6 +449,8 @@ COMMIT;   -- then ack the message`}
             { href: "/system-design/load-balancing", title: "Load balancing", why: "Sharing work among many servers, like competing consumers." },
             { href: "/system-design/replication-sharding", title: "Replication and sharding", why: "Partitions are shards; the copies are replicas." },
             { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "A way to add machines without moving most keys." },
+            { href: "/system-design/api-design", title: "API design", why: "The same key trick makes a repeated request safe." },
+            { href: "/system-design/design-news-feed", title: "Case study: news feed", why: "Workers copy one post into many boxes." },
           ]}
         />
       </Section>
