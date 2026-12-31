@@ -431,6 +431,7 @@ function Facts({ plan }: { plan: Plan }) {
 
 export function FourPlots({ initial }: { initial: Plan[] }) {
   const t = useT();
+  const te = useLang() === "te";
   const [ask, setAsk] = useState<Ask>(FIRST);
   const [side, setSide] = useState<Side>("N");
   const phone = usePhone();
@@ -520,7 +521,7 @@ export function FourPlots({ initial }: { initial: Plan[] }) {
       <p className="mt-3 text-[13.5px] text-zinc-600">
         {mix(t("To change the parking, the open spaces or the number of floors, and to read every check, open the {link}."), {
           link: (
-            <Link href="/vastu/house-plan-maker" className="font-semibold text-indigo-700 underline underline-offset-2">
+            <Link href={te ? "/te/vastu/house-plan-maker" : "/vastu/house-plan-maker"} className="font-semibold text-indigo-700 underline underline-offset-2">
               {t("house plan maker")}
             </Link>
           ),

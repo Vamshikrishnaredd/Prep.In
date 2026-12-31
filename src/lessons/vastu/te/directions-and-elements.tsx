@@ -3,6 +3,7 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { Figure } from "@/components/viz/figure";
+import { PLAN_MAKER } from "@/content/vastu-te";
 import { DIRECTION, DIRECTIONS } from "@/lib/vastu/rules";
 import { tr } from "@/lib/vastu/te";
 import type { Zone } from "@/lib/vastu/types";
@@ -280,7 +281,7 @@ export default function Lesson() {
             { href: "/te/vastu/vastu-purusha-mandala", title: "వాస్తు పురుష మండలం", why: "తొమ్మిది భాగాల వెనుక ఉన్న, ఇంకా చిన్న గడుల పటం." },
             { href: "/te/vastu/room-placement", title: "ఏ గది ఏ దిక్కులో", why: "దిక్కులను, వాటి భూతాలను ఒక్కో గదికి వాడి చూపిస్తుంది." },
             { href: "/te/vastu/water-and-drainage", title: "నీరు, డ్రైనేజీ", why: "భూమి లోపలి నీరు, ఓవర్‌హెడ్ ట్యాంక్ ఎదురెదురు మూలలకు ఎందుకు వెళ్తాయి." },
-            { href: "/te/vastu/house-plan-maker", title: "ఇంటి ప్లాన్ మేకర్", why: "ఈ దిక్కులు మీ సొంత స్థలానికి ఎలా వర్తిస్తాయో చూడండి." },
+            { ...PLAN_MAKER, why: "ఈ దిక్కులు మీ సొంత స్థలానికి ఎలా వర్తిస్తాయో చూడండి." },
           ]}
         />
       </Section>

@@ -5,6 +5,9 @@
 //   node scripts/check-telugu.cjs room-placement ...     only these lessons
 //   node scripts/check-telugu.cjs --rules                only the rule texts and the fixed labels
 //   node scripts/check-telugu.cjs --pairs room-placement print English and Telugu side by side
+//   node scripts/check-telugu.cjs --plans-only --plans=600 --seed=2 --unused
+//                                                        only the plan maker: 600 plans of the second row of plots and homes, and
+//                                                        the Telugu sentences that none of them needed
 //
 // For every text it checks: there is a Telugu version, it has the same {places} to fill in, the same numbers and the
 // same directions. A lesson is also rendered in both languages: the two must have the same blocks in the same order.
@@ -45,6 +48,7 @@ const { TeluguVastu } = require("../src/components/vastu/te-provider.tsx");
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
+const numberOf = (flag, usual) => Number(args.find((a) => a.startsWith(`--${flag}=`))?.split("=")[1] ?? usual);
 const wanted = args.filter((a) => !a.startsWith("--"));
 
 let fails = 0;
@@ -146,7 +150,9 @@ function checkRules() {
 
 /* ------------------------------------------------------------------ the figures of a lesson */
 const VISIBLE = new Set(["title", "caption", "label", "ariaLabel", "aria-label", "tag", "placeholder", "hint", "note", "unit", "alt"]);
-const looksLikeText = (s) => /[A-Za-z]{2}/.test(s) && (/^[A-Z“"(]/.test(s.trim()) || /[a-z] [a-z]/.test(s)) && !/^[\w-]+(?:\[[^\]]*\])?$/.test(s.trim().replace(/^[A-Z][a-z]+$/, "Word x"));
+/** "px-3 py-2 text-left": names of styles, not a text. */
+const isStyle = (s) => /(?:^|\s)(?:[a-z-]+:)*[a-z]+(?:-[a-z]+)*-(?:\d|\[)/.test(s);
+const looksLikeText = (s) => !isStyle(s) && /[A-Za-z]{2}/.test(s) && (/^[A-Z“"(]/.test(s.trim()) || /[a-z] [a-z]/.test(s)) && !/^[\w-]+(?:\[[^\]]*\])?$/.test(s.trim().replace(/^[A-Z][a-z]+$/, "Word x"));
 
 /** Reads a figure file: the literal texts given to t(), and the texts that never reach it. */
 function figureTexts(file) {
@@ -242,7 +248,9 @@ function checkLesson(slug) {
   const { words } = require(path.join(TE, `${slug}.words.ts`));
   const lesson = require(path.join(TE, `${slug}.tsx`));
   const own = { ...words };
-  const known = (text) => own[text] ?? RULES_TE[text] ?? UI_TE[text];
+  // The plan maker also has the sentences of the engine, and the names of the groups of checks.
+  const engine = slug === "house-plan-maker" ? require("../src/lib/vastu/te-sentences.ts").PLAN_SENTENCES_TE : {};
+  const known = (text) => own[text] ?? RULES_TE[text] ?? UI_TE[text] ?? engine[text] ?? own[`group|${text}`];
 
   const file = path.join(SRC, `lessons/vastu/widgets/${slug}.tsx`);
   const { keys, loose, strings } = figureTexts(file);
@@ -254,7 +262,10 @@ function checkLesson(slug) {
   }
   for (const [en, te] of Object.entries(own)) {
     if (!te.trim()) fail(`${slug}.words.ts: empty text`, en);
-    compare(`${slug}.words.ts`, en, te);
+    // A short form on the drawing (ఈ, నై) has to be the start of the whole word (ఈశాన్యం, నైరుతి).
+    if (en.startsWith("zone, short|")) {
+      if (!words[en.replace(", short", "")]?.startsWith(te)) fail(`${slug}.words.ts: not the start of the whole word`, te, en);
+    } else compare(`${slug}.words.ts`, en, te);
     if (RULES_TE[en] !== undefined && RULES_TE[en] === te) look(`${slug}.words.ts: already in te.ts, can go`, en);
   }
 
@@ -316,7 +327,95 @@ function checkPlans() {
   console.log(`plans of plans-by-facing: ${plans} drawn at 3 sizes${none ? `, ${none} of them "no plan fits"` : ""}, ${notes} notes, ${again} "Look again"`);
 }
 
-const written = fs.readdirSync(TE).filter((f) => f.endsWith(".tsx")).map((f) => f.slice(0, -4));
+/* ------------------------------------------------------------------ the plan maker */
+/** Plots and homes for the plan maker, always the same ones for the same seed. */
+function* requests(seed) {
+  let s = seed * 7919;
+  const chance = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const pick = (list) => list[Math.floor(chance() * list.length)];
+  const PLOTS = "20x30 20x40 22x40 25x40 25x50 30x30 30x40 30x45 30x50 30x60 33x50 35x50 40x30 40x40 40x50 40x60 45x60 50x30 50x50 50x80 60x40 60x60 60x90 18x45 24x36 27x55 36x54 15x40 80x100";
+  const plots = PLOTS.split(" ").map((p) => p.split("x").map(Number));
+  for (;;) {
+    const [frontage, depth] = pick(plots);
+    const upper = pick([0, 0, 1, 1, 1, 2, 2, 3]);
+    const mode = upper === 0 ? "separate" : pick(["separate", "separate", "separate", "duplex"]);
+    const input = { frontage, depth, facing: pick(["N", "E", "S", "W"]), bhk: pick([1, 2, 3]), upper, mode, parking: pick(["none", "bike", "car", "car"]), stilt: chance() < 0.18, terraceStair: chance() < 0.5, borewell: chance() < 0.75, septic: chance() < 0.75 };
+    if (mode === "separate" && upper > 0 && chance() < 0.4) input.floorBhk = Array.from({ length: upper + 1 }, () => pick([1, 2, 3]));
+    if (input.parking === "car" && chance() < 0.5) {
+      input.carInside = true;
+      if (chance() < 0.7) Object.assign(input, { facing: chance() < 0.7 ? "N" : input.facing, bayWidth: pick([9, 10, 11, 12, 13, 14]) });
+    }
+    if (chance() < 0.3) input.setbacks = { N: pick([0, 1, 2, 3, 3.5, 4, 5, 8]), E: pick([0, 1, 2, 3, 3.5, 4, 5]), S: pick([0, 1, 2, 3, 3.5, 4, 5, 8]), W: pick([0, 1, 2, 3, 3.5, 4, 5]) };
+    yield input;
+  }
+}
+
+/**
+ * Draws plans the way the plan maker does and puts everything the engine writes into Telugu: the names in the drawing, the
+ * notes, the reasons and every check. A sentence without Telugu, with other numbers or with other directions is a FAIL.
+ */
+function checkPlanMaker(count, seed) {
+  const { words } = require(path.join(TE, "house-plan-maker.words.ts"));
+  const { PLAN_SENTENCES_TE } = require("../src/lib/vastu/te-sentences.ts");
+  const { planSpeaker } = require("../src/lib/vastu/plan-text.ts");
+  const { PlanWords } = require("../src/components/vastu/plan-words.tsx");
+  const { PlanView } = require("../src/components/vastu/plan-view.tsx");
+  const { DEFAULT_INPUT, makePlan } = require("../src/lib/vastu/index.ts");
+  const missing = new Map();
+  let where = "";
+  const say = planSpeaker([words, RULES_TE, UI_TE], PLAN_SENTENCES_TE, (text) => missing.has(text) || missing.set(text, where));
+  // The same finder with a number in place of each Telugu sentence: it shows which sentences were needed.
+  const keys = Object.keys(PLAN_SENTENCES_TE);
+  const needed = new Set();
+  const trace = planSpeaker([words, RULES_TE, UI_TE], Object.fromEntries(keys.map((key, i) => [key, `⟦${i}⟧${(PLAN_SENTENCES_TE[key].match(/\{\w+\}/g) ?? []).join(" ")}`])));
+  const seen = new Set();
+  const latin = new Map();
+  const totals = { plans: 0, none: 0, drawings: 0, checks: 0 };
+  const read = (text) => {
+    if (!text || seen.has(text)) return;
+    seen.add(text);
+    const te = say(text);
+    if (te !== text) compare(`plan maker ${where}`, text, te);
+    if (flags.has("--unused")) for (const m of trace(text).matchAll(/⟦(\d+)⟧/g)) needed.add(Number(m[1]));
+  };
+  for (const request of requests(seed)) {
+    if (totals.plans === count) break;
+    where = JSON.stringify(request).replace(/"/g, "");
+    const plan = makePlan({ ...DEFAULT_INPUT, ...request });
+    totals.plans++;
+    if (!plan.ok) totals.none++;
+    read(plan.reason);
+    plan.notes?.forEach(read);
+    for (const c of plan.checks ?? []) {
+      totals.checks++;
+      [c.title, c.detail, c.basis, c.old].forEach(read);
+      if (words[`group|${c.group}`] === undefined) missing.set(`group|${c.group}`, where);
+    }
+    for (const floor of plan.floors ?? []) {
+      read(floor.label);
+      floor.rooms.forEach((r) => read(r.name));
+      for (const item of [...floor.items, ...(plan.site ?? [])]) [item.label, item.note].forEach(read);
+      // Every tenth plan is also drawn, at the width of a phone and of a wide screen in turn.
+      if (totals.plans % 10) continue;
+      totals.drawings++;
+      const picture = React.createElement(PlanView, { plan, floor, width: totals.drawings % 2 ? 330 : 700, zones: true });
+      const html = renderToStaticMarkup(React.createElement(TeluguVastu, { words }, React.createElement(PlanWords, { say }, picture)));
+      const texts = [...html.matchAll(/>([^<]+)</g), ...html.matchAll(/aria-label="([^"]*)"/g)].map((m) => decode(m[1]));
+      for (const text of texts) if ((text.match(/[A-Za-z]{2,}/g) ?? []).some((w) => !LATIN_OK.test(w))) latin.set(text, where);
+    }
+  }
+  for (const [text, at] of missing) fail(`plan maker ${at}: no Telugu`, text);
+  for (const [text, at] of latin) fail(`plan maker ${at}: English on the drawing`, text);
+  if (flags.has("--unused")) keys.forEach((key, i) => needed.has(i) || console.log(`not needed: ${key}`));
+  console.log(`plan maker, seed ${seed}: ${totals.plans} plans (${totals.none} "no plan fits"), ${totals.checks} checks, ${seen.size} different texts, ${totals.drawings} drawings`);
+}
+
+const written = fs.readdirSync(TE).filter((f) => f.endsWith(".tsx") && f !== "plan-maker.tsx").map((f) => f.slice(0, -4));
+if (flags.has("--plans-only")) {
+  checkPlanMaker(numberOf("plans", 200), numberOf("seed", 1));
+  console.log(`\n${fails} to fix, ${looks} to look at`);
+  process.exit(fails ? 1 : 0);
+}
 if (!wanted.length) {
   checkRules();
   const { teluguLessons } = require(path.join(TE, "index.ts"));
@@ -327,6 +426,7 @@ if (!flags.has("--rules")) {
     if (written.includes(slug)) checkLesson(slug);
     else fail("no Telugu lesson", slug);
     if (slug === "plans-by-facing") checkPlans();
+    if (slug === "house-plan-maker") checkPlanMaker(numberOf("plans", 200), numberOf("seed", 1));
   }
 }
 console.log(`\n${fails} to fix, ${looks} to look at`);

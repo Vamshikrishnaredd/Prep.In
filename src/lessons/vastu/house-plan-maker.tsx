@@ -3,17 +3,22 @@ import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { DEFAULT_INPUT, makePlan } from "@/lib/vastu";
 import { FLOOR_HEIGHT } from "@/lib/vastu/geom";
 import { DOOR_CHOICE, SOURCES, STEP_IN, ftIn, stairSteps } from "@/lib/vastu/rules";
+import type { PlanInput } from "@/lib/vastu/types";
 import { PlanMaker } from "./widgets/house-plan-maker";
+
+/** The worked example for the car inside the ground floor, on this page and its Telugu version: the figures come from the plan maker itself. */
+export function carInsideExamples() {
+  const input: PlanInput = { ...DEFAULT_INPUT, frontage: 30, depth: 40, facing: "N", upper: 1, parking: "car", carInside: true, bayWidth: 11, floorBhk: [1, 2] };
+  // wide: the same plot with smaller open spaces on the two sides, where a town allows them.
+  return { sample: makePlan(input), wide: makePlan({ ...input, setbacks: { N: 5, E: 2.75, S: 3.25, W: 2 } }) };
+}
 
 export default function Lesson() {
   const steps = stairSteps(FLOOR_HEIGHT);
-  // The worked example for the car inside the ground floor: its figures come from the plan maker itself.
-  const sample = makePlan({ ...DEFAULT_INPUT, frontage: 30, depth: 40, facing: "N", upper: 1, parking: "car", carInside: true, bayWidth: 11, floorBhk: [1, 2] });
+  const { sample, wide } = carInsideExamples();
   const bayText = sample.bay
     ? `On a 30 × 40 north-facing plot the house is ${ftIn(sample.house.w)} wide, and the bay comes to ${ftIn(sample.bay.width)} wide and ${ftIn(sample.bay.depth)} long inside its walls when you ask for 11 ft.`
     : "On a small plot the bay comes out narrower than the width you ask for.";
-  // The same plot with smaller open spaces on the two sides, where a town allows them.
-  const wide = makePlan({ ...DEFAULT_INPUT, frontage: 30, depth: 40, facing: "N", upper: 1, parking: "car", carInside: true, bayWidth: 11, floorBhk: [1, 2], setbacks: { N: 5, E: 2.75, S: 3.25, W: 2 } });
   const wideText =
     wide.bay && wide.bay.width >= 11
       ? ` With open spaces of ${ftIn(wide.setbacks.W)} on the west and ${ftIn(wide.setbacks.E)} on the east, where a town allows them, the house is ${ftIn(wide.house.w)} wide and the bay comes to ${ftIn(wide.bay.width)}.`
@@ -91,7 +96,7 @@ export default function Lesson() {
             },
             {
               title: "The plot outside the house",
-              body: "The gate goes in the good half of the road side. The sump and the borewell go in the north-east, or the north or east if the corner is taken. The septic tank goes as near the north-west as the plot allows and well away from the water. Then parking and the tulsi.",
+              body: "The gate goes in the good half of the road side. The sump and the borewell go in the north-east, or the north or east if the corner is taken. The septic tank goes as near the north-west as the plot allows; a check gives its distance from the water. Then parking and the tulsi.",
             },
             {
               title: "Inside the rooms",

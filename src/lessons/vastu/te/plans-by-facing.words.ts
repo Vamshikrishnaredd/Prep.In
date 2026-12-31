@@ -13,16 +13,6 @@ export const words: Words = {
   "South-facing": "దక్షిణ ముఖం",
   "West-facing": "పడమర ముఖం",
 
-  /* facing, inside a sentence */
-  "facing|North": "ఉత్తర ముఖం",
-  "facing|East": "తూర్పు ముఖం",
-  "facing|South": "దక్షిణ ముఖం",
-  "facing|West": "పడమర ముఖం",
-  "a north-facing": "ఉత్తర ముఖం",
-  "an east-facing": "తూర్పు ముఖం",
-  "a south-facing": "దక్షిణ ముఖం",
-  "a west-facing": "పడమర ముఖం",
-
   /* the same home on four plots */
   "The same home on four plots": "ఒకే ఇల్లు, నాలుగు స్థలాలు",
   "Each plot is the same size and holds the same home. Only the road changes side. North is at the top of every drawing. In the tables, rooms are read in the nine zones of the house and things outside in the nine zones of the plot: N, NE, E, SE, S, SW, W, NW and C for the centre.":
@@ -99,7 +89,7 @@ export const words: Words = {
   "What the plan maker changed or could not keep on this plot": "ఈ స్థలంలో ప్లాన్ మేకర్ మార్చినవి, పాటించలేకపోయినవి",
   "To change the parking, the open spaces or the number of floors, and to read every check, open the {link}.":
     "పార్కింగ్, ఖాళీ జాగాలు, అంతస్తుల సంఖ్య మార్చడానికీ, ప్రతి పరీక్షనూ చదవడానికీ {link} తెరవండి.",
-  "house plan maker": "ఇంటి ప్లాన్ మేకర్ (ఇంగ్లిష్‌లో)",
+  "house plan maker": "ఇంటి ప్లాన్ మేకర్",
 
   /* one wall, two claims */
   "One wall, two claims: the door and the staircase": "ఒకే గోడ, రెండిటికీ అదే కావాలి: ద్వారం, మెట్లు",

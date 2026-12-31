@@ -57,4 +57,6 @@ export const teluguLessons: Record<string, () => Promise<{ lesson: LessonModule;
     lesson: await import("./construction-sequence"),
     words: (await import("./construction-sequence.words")).words,
   }),
+  // The plan maker brings its own words: see plan-maker.tsx.
+  "house-plan-maker": async () => ({ lesson: await import("./house-plan-maker"), words: {} }),
 };

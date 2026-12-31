@@ -13,7 +13,10 @@ export const WALK_GATE = 4;
 export const CAR_WALK = 3;
 /** Open space in front that a car on the ground needs: the bay just inside the gate, and a 3 ft walk between car and door. */
 export const CAR_FRONT = 19;
-/** Litres a person uses in a day (the usual design figure), people in a home, and days of storage in the sump. */
+/**
+ * Litres a person uses in a day, people in a home, and days of storage in the sump. 135 is the reduced figure of
+ * IS 1172:1993 cl. 4.1; its full figure for a town of over 100,000 people is 150 to 200.
+ */
 export const LITRES_PER_PERSON = 135;
 export const PEOPLE_PER_HOME = 4;
 export const SUMP_DAYS = 2;

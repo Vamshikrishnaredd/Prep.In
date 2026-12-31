@@ -159,7 +159,7 @@ function fitLabel(name: string, short: string, size: string, w: number, h: numbe
   if (short !== name) names.push([short]);
   const fits = (lines: string[], sized: boolean, font: number, bw: number, bh: number) => {
     const widest = Math.max(...lines.map((t, i) => textWidth(t, sized && i === lines.length - 1 ? font - 1.5 : font)));
-    return widest <= bw - 6 && lines.length * font * lineFor(name) <= bh - 4;
+    return widest <= bw - 5 && lines.length * font * lineFor(name) <= bh - 3;
   };
   for (let font = 12; font >= 8; font -= 0.5) for (const n of names) if (fits([...n, size], true, font, w, h)) return { lines: [...n, size], sized: true, font, rotate: false };
   for (let font = 11; font >= 7; font -= 0.5) for (const n of names) if (fits(n, false, font, w, h)) return { lines: n, sized: false, font, rotate: false };
@@ -551,22 +551,38 @@ const SITE_NAMES: Partial<Record<SiteItem["type"], string[]>> = {
 type Box = ReturnType<typeof box>;
 /** The area two boxes share. */
 const meet = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+/** The first of the places that covers the least of what is already drawn. */
+function leastCovered(places: Box[], drawn: Box[]): Box {
+  const covers = (place: Box) => drawn.reduce((sum, d) => sum + meet(place, d), 0);
+  return places.reduce((best, place) => (covers(place) < covers(best) - 0.5 ? place : best));
+}
 
 /** The name of a thing outside the house: on the thing itself if it fits there, else beside it. `solid` is everything drawn on the plot, `beside` the names written so far. */
 function siteLabel(item: SiteItem, i: number, v: View, plot: Rect, t: T, solid: Box[], beside: Box[]): ReactNode {
   const names = SITE_NAMES[item.type]?.map((name) => t(name));
   if (!names) return null;
-    const wide = (name: string, size = 9) => textWidth(name, sizeFor(name, size));
+  const wide = (name: string, size = 9) => textWidth(name, sizeFor(name, size));
   const b = box(v, item);
   const cx = b.x + b.width / 2;
   const cy = b.y + b.height / 2;
   const key = `site-label-${i}`;
   const colour = item.type === "sump" || item.type === "borewell" || item.type === "tank" ? WATER : item.type === "septic" ? "#92400e" : item.type === "headroom" || item.type === "balcony" ? STAIR : INK;
+  // Something smaller can stand on it, as the tank does on the stair-head room: the name keeps clear of that.
+  const on = solid.filter((s) => s.width * s.height < b.width * b.height && meet(s, b) > 0);
+  const clear = (area: Box) => !on.some((s) => meet(area, s) > 0);
   for (const name of names) {
-    if (wide(name) <= b.width - 4 && b.height >= 12) return tag(key, name, cx, cy, { fill: colour });
-    if (wide(name) <= b.height - 4 && b.width >= 12) return tag(key, name, cx, cy, { fill: colour, rotate: true });
+    const w = wide(name);
+    const h = sizeFor(name, 9) * 1.2;
+    if (w <= b.width - 4 && b.height >= 12) {
+      const y = [cy, b.y + h / 2 + 2, b.y + b.height - h / 2 - 2].find((at) => clear({ x: cx - w / 2, y: at - h / 2, width: w, height: h }));
+      if (y !== undefined) return tag(key, name, cx, y, { fill: colour });
+    }
+    if (w <= b.height - 4 && b.width >= 12) {
+      const x = [cx, b.x + h / 2 + 2, b.x + b.width - h / 2 - 2].find((at) => clear({ x: at - h / 2, y: cy - w / 2, width: h, height: w }));
+      if (x !== undefined) return tag(key, name, x, cy, { fill: colour, rotate: true });
+    }
   }
-    // It does not fit inside: write it to the right, to the left, below or above, wherever it covers least, and a little smaller if it must.
+  // It does not fit inside: write it to the right, to the left, below or above, wherever it covers least, and a little smaller if it must.
   const name = names[names.length - 1];
   const ground = box(v, plot);
   let best: { x: number; y: number; anchor: "start" | "middle" | "end"; size: number; area: Box } | null = null;
@@ -584,7 +600,7 @@ function siteLabel(item: SiteItem, i: number, v: View, plot: Rect, t: T, solid: 
     for (const at of places) {
       const area: Box = { x: at.anchor === "start" ? at.x : at.anchor === "end" ? at.x - w : at.x - w / 2, y: at.y - h / 2, width: w, height: h };
       const outside = item.type === "wicket" ? Math.max(0, area.x + w - ground.x - ground.width) + Math.max(0, ground.x - area.x) : (w * h - meet(area, ground)) * 3;
-            // Hiding a small mark such as the borewell is as bad as covering a whole name.
+      // Hiding a small mark such as the borewell is as bad as covering a whole name.
       const hides = (s: Box) => (meet(area, s) > 0.2 * s.width * s.height ? w * h : meet(area, s));
       const covers = outside + [...solid, ...beside].reduce((sum, s) => sum + (s.x === b.x && s.y === b.y && s.width === b.width ? 0 : hides(s)), 0);
       if (covers < least - 1) {
@@ -688,8 +704,8 @@ function measure(key: string, x1: number, y1: number, x2: number, y2: number, te
       ? tag("t", text, cx, cy - 7, { size, fill: bold ? INK : MUTED, weight: bold ? 700 : 600 })
       : where === "below"
         ? tag("t", text, cx, cy + 8, { size, fill: bold ? INK : MUTED, weight: bold ? 700 : 600 })
-        : where === "left"
-          ? tag("t", text, cx - 8, cy, { size, fill: bold ? INK : MUTED, weight: bold ? 700 : 600, rotate: true })
+        : where === "left" || bold
+          ? tag("t", text, where === "left" ? cx - 8 : cx + 8, cy, { size, fill: bold ? INK : MUTED, weight: bold ? 700 : 600, rotate: true })
           : tag("t", text, cx + 5, cy, { size, fill: bold ? INK : MUTED, weight: bold ? 700 : 600, anchor: "start" });
   return (
     <g key={key}>
@@ -824,23 +840,15 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
       zoneMarks.push(<line key={`zy-${f}`} y1={Y(v, house.y + house.h * f)} y2={Y(v, house.y + house.h * f)} x1={hb.x} x2={p(hb.x + hb.width)} />);
     }
   }
-  const zoneNames: ReactNode[] = [];
-  if (zones && floor.rooms.length > 0) {
-    ZONE_GRID.forEach((row, ri) =>
-      row.forEach((z, ci) => {
-        zoneNames.push(tag(`zn-${z}`, t(z === "C" ? "Centre" : z), X(v, house.x + (house.w * ci) / 3) + 5 + (ci === 0 ? EXT * s : 0), Y(v, house.y + (house.h * ri) / 3) + 8 + (ri === 0 ? EXT * s : 0), { size: 7.5, fill: SELECT, weight: 700, anchor: "start" }));
-      }),
-    );
-  }
 
-  /* Names of the rooms. */
-  const names: ReactNode[] = [];
-  for (const r of floor.rooms) {
+  /* Names of the rooms: where each goes, keeping clear of the rectangles in `keep`. */
+  const nameOf = (r: Room, keep: Rect[] = []) => {
     // First choice: clear floor, away from the furniture. If the name and size do not fit there, write over the furniture.
     const size = `${ftIn(r.clearW)} × ${ftIn(r.clearH)}`;
-    const empty = freeArea(inset(r, house), takenIn(r, floor));
+    const empty = freeArea(inset(r, house), [...takenIn(r, floor), ...keep]);
     const clear = empty ? box(v, empty) : null;
-    const whole = box(v, labelArea(r, house));
+    const all = labelArea(r, house);
+    const whole = box(v, (keep.length > 0 && freeArea(all, keep)) || all);
     const name = planText(t, r.name);
     const short = planText(t, shortName(r.name));
     const inClear = clear ? fitLabel(name, short, size, clear.width, clear.height) : null;
@@ -848,33 +856,15 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
     const useClear = Boolean(inClear && (inClear.sized || !inWhole?.sized));
     const label = useClear ? inClear : inWhole;
     const b = useClear && clear ? clear : whole;
-    if (!label) continue;
+    if (!label) return null;
     const cx = p(b.x + b.width / 2);
     const cy = p(b.y + b.height / 2);
     const lh = label.font * lineFor(name);
-    names.push(
-      <text
-        key={`name-${r.id}`}
-        textAnchor="middle"
-        dominantBaseline="central"
-        stroke="#ffffff"
-        strokeWidth={2.6}
-        paintOrder="stroke"
-        strokeLinejoin="round"
-        transform={label.rotate ? `rotate(-90 ${cx} ${cy})` : undefined}
-        style={{ pointerEvents: "none" }}
-      >
-        {label.lines.map((line, i) => {
-          const size = label.sized && i === label.lines.length - 1;
-          return (
-            <tspan key={i} x={cx} y={p(cy + (i - (label.lines.length - 1) / 2) * lh)} fontSize={size ? label.font - 1.5 : label.font} fontWeight={size ? 500 : 650} fill={size ? MUTED : INK}>
-              {line}
-            </tspan>
-          );
-        })}
-      </text>,
-    );
-  }
+    const long = Math.max(...label.lines.map((line, i) => textWidth(line, label.sized && i === label.lines.length - 1 ? label.font - 1.5 : label.font)));
+    const [w, h] = label.rotate ? [lh, long] : [long, label.lines.length * lh];
+    return { room: r, label, cx, cy, lh, area: { x: cx - w / 2, y: cy - h / 2, width: w, height: h } };
+  };
+  let placed = floor.rooms.map((r) => nameOf(r)).filter((n) => n !== null);
 
   /* What stands outside. On the terrace that is on the roof itself, so it is drawn after the roof. */
   const roof = floor.kind === "terrace";
@@ -883,11 +873,83 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
   const solid = [...(floor.rooms.length > 0 ? [hb] : []), ...outside.filter((i) => i.type !== "gate").map((i) => box(v, i))];
   const siteNames = outside.map((item, i) => siteLabel(item, i, v, plot, t, solid, beside));
 
+  /* Names of the nine zones, each in a corner of its zone, or wherever else in the zone it covers least of the other names. */
+  const zoneNames: ReactNode[] = [];
+  if (zones && floor.rooms.length > 0) {
+    const written = [...placed.map((n) => n.area), ...beside, ...(roof ? outside : floor.fixtures.filter((f) => f.type === "steps")).map((r) => box(v, r))];
+    const areas: Box[] = [];
+    ZONE_GRID.forEach((row, ri) =>
+      row.forEach((z, ci) => {
+        const x0 = X(v, house.x + (house.w * ci) / 3) + 5 + (ci === 0 ? EXT * s : 0);
+        const x1 = X(v, house.x + (house.w * (ci + 1)) / 3) - 5 - (ci === 2 ? EXT * s : 0);
+        const y0 = Y(v, house.y + (house.h * ri) / 3) + 8 + (ri === 0 ? EXT * s : 0);
+        const y1 = Y(v, house.y + (house.h * (ri + 1)) / 3) - 8 - (ri === 2 ? EXT * s : 0);
+        const whole = z === "C" ? "Centre" : z;
+        let best: { name: string; at: Box; hidden: number } | null = null;
+        // The whole word, or its short form where the zone is too small for the word.
+        for (const name of [t(whole, undefined, "zone"), t(whole, undefined, "zone, short")]) {
+          const w = textWidth(name, sizeFor(name, 7.5));
+          const h = sizeFor(name, 7.5) * 1.2;
+          const room = Math.max(0, x1 - x0 - w);
+          const places = [0, 1, 0.5, 0.25, 0.75, 0.125, 0.375, 0.625, 0.875].flatMap((down) => [0, 1, 0.5].map((along) => ({ x: x0 + room * along, y: y0 + (y1 - y0) * down - h / 2, width: w, height: h })));
+          const at = leastCovered(places, written);
+          const hidden = (written.reduce((sum, r) => sum + meet(at, r), 0) + Math.max(0, w - (x1 - x0)) * h) / (w * h);
+          if (!best || hidden < best.hidden - 0.02) best = { name, at, hidden };
+          if (best.hidden < 0.08) break;
+        }
+        if (!best) return;
+        areas.push(best.at);
+        zoneNames.push(tag(`zn-${z}`, best.name, best.at.x, best.at.y + best.at.height / 2, { size: 7.5, fill: SELECT, weight: 700, anchor: "start" }));
+      }),
+    );
+    // A room's name that still runs into the name of a zone moves aside, if there is space for it.
+    const keep = areas.map((b): Rect => ({ x: (b.x - v.ox) / s, y: (b.y - v.oy) / s, w: b.width / s, h: b.height / s }));
+    const hit = (area: Box) => areas.reduce((sum, b) => sum + meet(area, b), 0);
+    placed = placed.map((n) => {
+      if (hit(n.area) < 1) return n;
+      const moved = nameOf(n.room, keep);
+      return moved && (moved.label.sized || !n.label.sized) && hit(moved.area) < hit(n.area) ? moved : n;
+    });
+  }
+  const names = placed.map(({ room, label, cx, cy, lh }) => (
+    <text
+      key={`name-${room.id}`}
+      textAnchor="middle"
+      dominantBaseline="central"
+      stroke="#ffffff"
+      strokeWidth={2.6}
+      paintOrder="stroke"
+      strokeLinejoin="round"
+      transform={label.rotate ? `rotate(-90 ${cx} ${cy})` : undefined}
+      style={{ pointerEvents: "none" }}
+    >
+      {label.lines.map((line, i) => {
+        const size = label.sized && i === label.lines.length - 1;
+        return (
+          <tspan key={i} x={cx} y={p(cy + (i - (label.lines.length - 1) / 2) * lh)} fontSize={size ? label.font - 1.5 : label.font} fontWeight={size ? 500 : 650} fill={size ? MUTED : INK}>
+            {line}
+          </tspan>
+        );
+      })}
+    </text>
+  ));
+
+  /* An open floor on columns says what is above it, where nothing stands and no other name is. */
+  let openNote: ReactNode = null;
+  if (floor.rooms.length === 0) {
+    const note = t("The home stands above this floor");
+    const w = textWidth(note, sizeFor(note, 10));
+    const h = sizeFor(note, 10) * 1.2;
+    const cx = hb.x + hb.width / 2;
+    const places = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map((f) => ({ x: cx - w / 2, y: hb.y + hb.height * f - h / 2, width: w, height: h }));
+    openNote = tag("above", note, cx, leastCovered(places, [...solid, ...beside]).y + h / 2, { size: 10, fill: MUTED, weight: 600 });
+  }
+
   /* The open space on each side: a small measured line where nothing stands in the way. */
   const gaps: ReactNode[] = [];
   const free = (r: Rect) =>
     !outside.some((i) => i.type !== "gate" && i.x < r.x + r.w && r.x < i.x + i.w && i.y < r.y + r.h && r.y < i.y + i.h) && !beside.some((b) => meet(b, box(v, r)) > 0);
-  const spots = [0.5, 0.3, 0.7, 0.15, 0.85, 0.05, 0.95];
+  const spots = [0.5, 0.3, 0.7, 0.15, 0.85, 0.05, 0.95, 0.4, 0.6, 0.22, 0.78, 0.1, 0.9, 0, 1];
   const open: Record<Side, number> = { N: house.y - plot.y, S: plot.y + plot.h - house.y - house.h, W: house.x - plot.x, E: plot.x + plot.w - house.x - house.w };
   for (const side of ["N", "S", "W", "E"] as Side[]) {
     const size = open[side];
@@ -951,7 +1013,6 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         ) : (
           <g>
             <rect {...hb} fill="#ffffff" fillOpacity={0.6} stroke={MUTED} strokeWidth={1.2} strokeDasharray="6 4" />
-            {tag("above", t("The home stands above this floor"), hb.x + hb.width / 2, hb.y + hb.height / 2, { size: 10, fill: MUTED, weight: 600 })}
           </g>
         )}
 
@@ -966,6 +1027,7 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         {floor.doors.map((d, i) => doorMarks(d, i, floor.rooms, house, v))}
         {floor.fixtures.filter((f) => furniture || f.type === "steps" || f.type === "landing").map((f, i) => fixtureMarks(f, i, v, t("UP")))}
 
+        {openNote}
         {names}
         {zoneNames}
         {siteNames}

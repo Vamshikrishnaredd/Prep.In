@@ -1,10 +1,29 @@
-// The words of a drawn plan in Telugu: rooms, things outside, the legend, the notes and the check titles.
-// The key is the English text; figures inside it are numbered gaps, see plan-text.ts.
-// node scripts/check-telugu.cjs plans-by-facing draws every plan of that lesson and lists what is missing here.
+// The words of a drawn plan in Telugu: rooms, things outside, the legend, and the notes and check titles that the lesson on
+// plans by facing shows. The key is the English text; figures inside it are numbered gaps, see plan-text.ts.
+// The other sentences of the plan engine are in te-sentences.ts: only the plan maker needs them.
+// node scripts/check-telugu.cjs plans-by-facing house-plan-maker draws plans and lists what is missing here.
 
 import type { Words } from "@/lib/i18n";
 
 export const PLAN_TE: Words = {
+  /* the nine zones, written on the drawing */
+  "zone|N": "ఉత్తరం",
+  "zone|NE": "ఈశాన్యం",
+  "zone|E": "తూర్పు",
+  "zone|SE": "ఆగ్నేయం",
+  "zone|S": "దక్షిణం",
+  "zone|SW": "నైరుతి",
+  "zone|W": "పడమర",
+  "zone|NW": "వాయవ్యం",
+  "zone, short|N": "ఉ",
+  "zone, short|NE": "ఈ",
+  "zone, short|E": "తూ",
+  "zone, short|SE": "ఆ",
+  "zone, short|S": "ద",
+  "zone, short|SW": "నై",
+  "zone, short|W": "ప",
+  "zone, short|NW": "వా",
+
   /* rooms: the full name, then the short one for a small room */
   "Master bed": "మాస్టర్ బెడ్",
   "Bedroom {1}": "పడక గది {1}",
@@ -26,6 +45,13 @@ export const PLAN_TE: Words = {
   "Common toilet": "కామన్ టాయిలెట్",
   "Attached toilet": "అటాచ్డ్ టాయిలెట్",
   Stairs: "మెట్లు",
+  "Bedroom (ground floor)": "పడక గది (కింది అంతస్తు)",
+  "Family lounge": "ఫ్యామిలీ లాంజ్",
+  "Open terrace": "ఖాళీ డాబా",
+  Passage: "నడక దారి",
+  "Stair lobby": "మెట్ల లాబీ",
+  Wash: "వాష్",
+  "Wash area": "కడిగే చోటు",
 
   /* outside the house */
   Sump: "సంపు",
@@ -44,11 +70,33 @@ export const PLAN_TE: Words = {
   "Small gate": "చిన్న గేటు",
   Gate: "గేటు",
   "Car gate": "కారు గేటు",
+  "Gate ({1})": "గేటు ({1})",
+  "Car gate ({1})": "కారు గేటు ({1})",
+  "Walking gate, the main gate ({1})": "నడిచే గేటు, ఇదే ప్రధాన గేటు ({1})",
+  "Outside staircase": "బయటి మెట్లు",
+  "Stair landing": "మెట్ల ల్యాండింగ్",
+  "Two-wheeler": "బైకు లేదా స్కూటరు",
+  Column: "పిల్లర్",
   ROAD: "రోడ్డు",
   UP: "పైకి",
 
   /* the drawing and its legend */
+  // facing, inside a sentence
+  "facing|North": "ఉత్తర ముఖం",
+  "facing|East": "తూర్పు ముఖం",
+  "facing|South": "దక్షిణ ముఖం",
+  "facing|West": "పడమర ముఖం",
+  "a north-facing": "ఉత్తర ముఖం",
+  "an east-facing": "తూర్పు ముఖం",
+  "a south-facing": "దక్షిణ ముఖం",
+  "a west-facing": "పడమర ముఖం",
   "Ground floor": "కింది అంతస్తు",
+  "First floor": "మొదటి అంతస్తు",
+  "Second floor": "రెండో అంతస్తు",
+  "Third floor": "మూడో అంతస్తు",
+  "Stilt floor (parking)": "స్టిల్ట్ అంతస్తు (పార్కింగ్)",
+  Terrace: "డాబా",
+  "Terrace (no staircase)": "డాబా (మెట్లు లేవు)",
   "{floor}: plan of a house on a plot {w} wide and {h} deep, north at the top": "{floor}: {w} వెడల్పు, {h} లోతు ఉన్న స్థలంలో ఇంటి ప్లాన్, ఉత్తరం పైన ఉంది",
   "The home stands above this floor": "ఇల్లు ఈ అంతస్తు పైన ఉంది",
   "Main door (opens in)": "సింహద్వారం (లోపలికి తెరుచుకుంటుంది)",

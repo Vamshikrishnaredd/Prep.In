@@ -37,6 +37,17 @@ const FIT_LEVEL: Record<Fit, CheckLevel> = { best: "ok", good: "ok", ok: "info",
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const sqm = (sqft: number) => (sqft / SQFT_PER_SQM).toFixed(1);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The end of a side that distances along it are measured from. */
+const startOf = (side: Side) => (side === "N" || side === "S" ? "west" : "north");
+
+/** How to make an odd door count even without landing on a count that guides avoid. From nine there is no such step. */
+function evenDoors(doors: number): string {
+  const [fewer, more] = [goodDoorCount(doors - 1), goodDoorCount(doors + 1)];
+  if (fewer && more) return "Leave one inner doorway as an open arch, or add a door to an open one.";
+  if (fewer) return "Leave one inner doorway as an open arch.";
+  if (more) return "Add a door to an open doorway.";
+  return "Leave one inner doorway as an open arch: that makes eight, an even count, though two guides avoid multiples of eight as well. One more door would make ten, which is avoided.";
+}
 
 export function runChecks(plan: Plan): Check[] {
   const out: Check[] = [];
@@ -144,10 +155,12 @@ export function runChecks(plan: Plan): Check[] {
     const read = readDoor(entry.side, entry.wallLength, entry.from, entry.to);
     const choice = DOOR_CHOICE[entry.side];
     const cp = read.centrePada;
-    const start = entry.side === "N" || entry.side === "S" ? "west" : "north";
     const centre = (entry.from + entry.to) / 2;
     const good = choice.both.includes(cp.n) && read.uccha;
-    const shares = read.padas.map((p) => `pada ${p.n} ${p.pada.deity} (${pct(p.share)})`).join(" and ");
+    // Whole percentages that add up to 100: the last one takes what is left.
+    const parts = read.padas.map((p) => Math.round(p.share * 100));
+    parts[parts.length - 1] = 100 - parts.slice(0, -1).reduce((sum, v) => sum + v, 0);
+    const shares = read.padas.map((p, i) => `pada ${p.n} ${p.pada.deity} (${parts[i]}%)`).join(" and ");
     // Present-day 32-entrance lists: they agree with the old text on this pada, or name other padas of the same wall.
     const listed = PADAS[entry.side].filter((p) => p.modern).map((p) => `${p.deity} (${p.n})`);
     const today = cp.modern
@@ -158,9 +171,9 @@ export function runChecks(plan: Plan): Check[] {
       "Entrance",
       good ? "ok" : choice.classical.includes(cp.n) || choice.modern.includes(cp.n) ? "info" : "warn",
       `Main door: ${SIDE[entry.side]} wall, pada ${cp.n} (${cp.deity})`,
-      `The centre of the door is ${ftIn(centre)} from the ${start} end of the wall, which is ${ftIn(entry.wallLength)} long (${pct(centre / entry.wallLength)} of the way). ` +
+      `The centre of the door is ${ftIn(centre)} from the ${startOf(entry.side)} end of the wall, which is ${ftIn(entry.wallLength)} long (${pct(centre / entry.wallLength)} of the way). ` +
         `The old text's result for this pada: ${cp.result.charAt(0).toLowerCase() + cp.result.slice(1)}. ` +
-        `${read.uccha ? `It lies in the exalted half, ${UCCHA[entry.side].english}.` : `It lies outside the exalted half (${UCCHA[entry.side].english}).`} ` +
+        `${read.uccha ? `It lies in the exalted half, ${UCCHA[entry.side].english}.` : `It lies outside the exalted half, which is ${UCCHA[entry.side].english}.`} ` +
         `The opening covers ${shares}. ${today}`,
       "BS 53.72–75; Telugu",
     );
@@ -239,7 +252,7 @@ export function runChecks(plan: Plan): Check[] {
       "Entrance",
       read.uccha && (choice.both.includes(cp.n) || choice.classical.includes(cp.n)) ? "ok" : read.uccha ? "info" : "warn",
       `Gate ${ftIn(width)} wide: pada ${cp.n} (${cp.deity}) of the ${SIDE[g.side]} side of the plot`,
-      `The centre of the gate is ${ftIn((g.from + g.to) / 2)} along the ${ftIn(g.wallLength)} road side, ${read.uccha ? "in" : "outside"} the exalted half (${UCCHA[g.side].english}). ` +
+      `The centre of the gate is ${ftIn((g.from + g.to) / 2)} from the ${startOf(g.side)} end of the ${ftIn(g.wallLength)} road side, ${read.uccha ? "in the exalted half:" : "outside the exalted half, which is"} ${UCCHA[g.side].english}. ` +
         (width >= CAR_GATE - 1e-6 ? "Gates open inwards: use a sliding gate, or keep 5 ft clear behind a pair of swing leaves. " : "Hang the gate to open inwards. ") +
         (plan.carGate ? "This is the walking gate and the main gate of the house; the car has a gate of its own in front of its bay." : "If you add a second gate, keep it smaller than this one and in the same half."),
       "Telugu; common",
@@ -271,8 +284,8 @@ export function runChecks(plan: Plan): Check[] {
         cr.uccha ? (goodPada ? "ok" : "info") : "warn",
         `Car gate ${ftIn(cw)} wide: pada ${pada.n} (${pada.deity}), ${cr.uccha ? "in" : "outside"} the exalted half of the ${SIDE[c.side]} side`,
         cr.uccha
-          ? `The car drives straight into its bay, so its gate stands in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} along the ${ftIn(c.wallLength)} road side, in the exalted half (${UCCHA[c.side].english}). The walking gate in line with the main door is the main gate. Keep the car gate no taller than it.`
-          : `The car drives straight into its bay, so its gate has to stand in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} along the ${ftIn(c.wallLength)} road side, outside the exalted half (${UCCHA[c.side].english}). The gate rule keeps every gate in the exalted half and wants a second gate smaller than the main one; this one is in the other half and wider than the walking gate. No guide that was read allows that, so it is shown here as a cost of keeping the car inside the house. ` +
+          ? `The car drives straight into its bay, so its gate stands in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} from the ${startOf(c.side)} end of the ${ftIn(c.wallLength)} road side, in the exalted half: ${UCCHA[c.side].english}. The walking gate in line with the main door is the main gate. Keep the car gate no taller than it.`
+          : `The car drives straight into its bay, so its gate has to stand in front of the bay: its centre is ${ftIn((c.from + c.to) / 2)} from the ${startOf(c.side)} end of the ${ftIn(c.wallLength)} road side, outside the exalted half, which is ${UCCHA[c.side].english}. The gate rule keeps every gate in the exalted half and wants a second gate smaller than the main one; this one is in the other half and wider than the walking gate. No guide that was read allows that, so it is shown here as a cost of keeping the car inside the house. ` +
             (goodPada
               ? `By the old text's own table this stretch of the side is pada ${pada.n} (${pada.deity}), which it counts as a good position for an entrance. `
               : `By the old text's table this stretch of the side is pada ${pada.n} (${pada.deity}), which it does not count as a good position either.${widerBay ? ` A bay ${ftIn(widerBay)} wide would bring the centre of the car gate into a pada the old text counts as good.` : ""} `) +
@@ -610,7 +623,9 @@ export function runChecks(plan: Plan): Check[] {
       "Water",
       FIT_LEVEL[fit],
       `Sump: ${ZONE[sump.zone]} of the plot (${FIT_LABEL[fit].toLowerCase()})`,
-      `${ftIn(sump.w)} × ${ftIn(sump.h)} outside, about ${sump.litres} litres at 5 ft deep; ${plan.homes} home${plan.homes > 1 ? "s" : ""} use about ${target} litres in ${SUMP_DAYS} days (${LITRES_PER_PERSON} litres a person a day is the usual design figure). ` +
+      `${ftIn(sump.w)} × ${ftIn(sump.h)} outside, about ${sump.litres} litres at 5 ft deep. ${plan.homes} ${plan.homes > 1 ? `homes of ${PEOPLE_PER_HOME} people each use` : `home of ${PEOPLE_PER_HOME} people uses`} about ${target} litres in ${SUMP_DAYS} days, counted at ${LITRES_PER_PERSON} litres a person a day. ` +
+        (sump.litres && sump.litres < target ? `This sump holds less, about ${((sump.litres / target) * SUMP_DAYS).toFixed(1)} days of water, so it has to fill up more often or be dug deeper. ` : "") +
+        "The Indian standard (IS 1172) gives 150 to 200 litres for a large town with flush toilets, and lets it come down to 135 for lower-income housing; with the full figure you need a bigger sump. " +
         `It stands ${ftIn(clear)} clear of the walls${clear < 1 - 1e-6 ? ", which is tight: guides ask for the sump to stand clear of the compound wall and of the house" : ""}. ` +
         (onDiagonal(sump)
           ? "It lies on the line from the north-east corner to the south-west corner. Many consultants keep water off that line (this advice could not be confirmed in an opened source); there was no room to move it off."
@@ -644,7 +659,7 @@ export function runChecks(plan: Plan): Check[] {
         "Water",
         d >= 15 - 1e-6 ? "ok" : d >= 10 - 1e-6 ? "info" : "warn",
         `Septic tank is ${ftIn(d)} from the sump${wet.length > 1 ? " and borewell" : ""}`,
-        d >= 10 - 1e-6 ? "Guides ask for 10 to 15 ft between the septic tank and any water stored in the ground." : "Guides ask for 10 to 15 ft between the septic tank and any water stored in the ground. This plot is too small to give that: line the tank well and keep the sump raised and sealed.",
+        d >= 10 - 1e-6 ? "Guides ask for 10 to 15 ft between the septic tank and any water stored in the ground." : "Guides ask for 10 to 15 ft between the septic tank and any water stored in the ground. Here they stand closer than that: line the tank well and keep the sump raised and sealed, or connect the house to the street sewer.",
         "common",
       );
     }
@@ -715,9 +730,9 @@ export function runChecks(plan: Plan): Check[] {
       goodDoorCount(doors) ? "ok" : doors % 2 === 1 || doors === 10 ? "warn" : "info",
       `${tag(f)}${doors} doors`,
       doors % 2 === 1
-        ? "Doors are counted in even numbers; this floor has an odd count. Leave one inner doorway as an open arch, or add a door to an open one."
+        ? `Doors are counted in even numbers; this floor has an odd count. ${evenDoors(doors)}`
         : doors === 10
-          ? "Ten doors is a count guides avoid. Leave one inner doorway as an open arch and add a door elsewhere."
+          ? "Ten is an even count, but one that guides avoid. Put doors on two open doorways, which makes twelve."
           : doors % 8 === 0
             ? "An even count, which is right; two guides also avoid multiples of eight. Open archways are not counted as doors."
             : "Doors are counted in even numbers, avoiding ten. Open archways (the kitchen, the hall) are not counted.",

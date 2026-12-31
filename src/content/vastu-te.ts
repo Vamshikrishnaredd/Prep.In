@@ -56,7 +56,7 @@ const TOPICS: Record<string, { title: string; blurb: string }> = {
   },
   "house-plan-maker": {
     title: "ఇంటి ప్లాన్ మేకర్",
-    blurb: "మీ స్థలం కొలతలు, ముఖం ఇస్తే గదులు, ద్వారాలు, మెట్లు, సంపు, సెప్టిక్ ట్యాంక్, గేటుతో ప్లాన్ గీసి, ప్రతి నియమంతో సరిచూస్తుంది. ఇది ప్రస్తుతం ఇంగ్లిష్‌లో ఉంది.",
+    blurb: "మీ స్థలం కొలతలు, ముఖం ఇస్తే గదులు, ద్వారాలు, మెట్లు, సంపు, సెప్టిక్ ట్యాంక్, గేటుతో ప్లాన్ గీసి, ప్రతి నియమంతో సరిచూస్తుంది.",
   },
 };
 
@@ -68,12 +68,12 @@ export const vastuTe: Track = {
   short: "వాస్తు",
   blurb:
     "ఇల్లు కట్టడానికి వాస్తు శాస్త్రం: ప్రాచీన గ్రంథాల నుంచి, నేటి ఆచారం నుంచి. స్థలం, ద్వారం, గదులు, మెట్లు, అంతస్తులు ఒక్కో పాఠంలో నేర్చుకోండి. తర్వాత ప్లాన్ మేకర్ మీ సొంత స్థలానికి ప్లాన్ గీసి, ప్రతి నియమంతో సరిచూస్తుంది.",
-  tool: vastu.tool && { ...vastu.tool, label: "ప్లాన్ మేకర్ తెరవండి (ఇంగ్లిష్‌లో)" },
+  tool: vastu.tool && { ...vastu.tool, label: "ప్లాన్ మేకర్ తెరవండి" },
   topics: vastu.topics.map((t) => ({ ...t, ...TOPICS[t.slug] })),
 };
 
-/** The plan maker is in English only. A Telugu lesson links to it with this: { ...PLAN_MAKER, why: "…" }. */
-export const PLAN_MAKER = { href: "/vastu/house-plan-maker", title: "ఇంటి ప్లాన్ మేకర్ (ఇంగ్లిష్‌లో)" };
+/** A Telugu lesson links to the plan maker with this: { ...PLAN_MAKER, why: "…" }. */
+export const PLAN_MAKER = { href: "/te/vastu/house-plan-maker", title: TOPICS["house-plan-maker"].title };
 
 /** The words of the page around a lesson. The key is the English text in src/components/pages. */
 export const PAGE_TE: Words = {

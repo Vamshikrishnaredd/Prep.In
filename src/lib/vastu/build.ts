@@ -892,9 +892,13 @@ export function makePlan(raw: PlanInput): Plan {
           break;
         }
       }
-      notes.push(
-        `You asked for a car bay ${ftIn(want)} wide. The main door has to stay in the good part of the north wall, east of the bay, so on this plot the bay is ${ftIn(draft.fit.clear)} wide inside its walls.${need ? ` The full ${ftIn(want)} needs a house ${ftIn(need)} wide; this one is ${ftIn(house.w)}. On this plot that means open spaces on the east and west sides adding up to ${ftIn(ew - need)} or less; they add up to ${ftIn(ew - house.w)} here. If your town allows that, type your own open spaces and the bay widens.` : ""}`,
-      );
+      const all = `The full ${ftIn(want)} needs a house ${ftIn(need)} wide`;
+      const how = !need
+        ? ""
+        : need > ew
+          ? ` ${all}, and this plot is only ${ftIn(ew)} wide.`
+          : ` ${all}; this one is ${ftIn(house.w)}. On this plot that means open spaces on the east and west sides adding up to ${ftIn(ew - need)} or less; they add up to ${ftIn(ew - house.w)} here. If your town allows that, type your own open spaces and the bay widens.`;
+      notes.push(`You asked for a car bay ${ftIn(want)} wide. The main door has to stay in the good part of the north wall, east of the bay, so on this plot the bay is ${ftIn(draft.fit.clear)} wide inside its walls.${how}`);
     }
     notes.push("The car needs a gate straight in front of its bay, and that falls in the north-west part of the road side. The walking gate, which is the main gate, keeps its place in the good part in line with the main door. See the car gate in the checks.");
   }
