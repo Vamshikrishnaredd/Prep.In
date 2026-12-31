@@ -107,26 +107,26 @@ function traversalFrames(t: BstTree, order: Order): TFrame[] {
   const frames: TFrame[] = [];
   const out: number[] = [];
   const L = (id: number) => letter(t, id);
-  if (t.root === null) return [{ cur: null, stack: [], queue: [], out: [], line: [], msg: "Empty tree." }];
+  if (t.root === null) return [{ cur: null, stack: [], queue: [], out: [], line: [], msg: "The tree is empty." }];
   if (order === "level") {
     const C_ = TRAV_CODE.level;
     const q: number[] = [t.root];
-    frames.push({ cur: null, stack: [], queue: q.slice(), out: [], line: [lineOf(C_, "q = deque")], msg: `Put the root ${L(t.root)} in the queue.` });
+    frames.push({ cur: null, stack: [], queue: q.slice(), out: [], line: [lineOf(C_, "q = deque")], msg: `Put the root ${L(t.root)} in the queue (the waiting line).` });
     while (q.length) {
       const id = q.shift()!;
       out.push(id);
-      frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "popleft"), lineOf(C_, "visit(node)")], msg: `Dequeue ${L(id)} from the front and visit it.` });
+      frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "popleft"), lineOf(C_, "visit(node)")], msg: `Take ${L(id)} from the front of the queue and visit it.` });
       const nd = t.nodes[id];
       if (nd.left !== null) {
         q.push(nd.left);
-        frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "q.append(node.left)")], msg: `Enqueue ${L(id)}'s left child ${L(nd.left)} at the back.` });
+        frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "q.append(node.left)")], msg: `Add ${L(id)}'s left child ${L(nd.left)} at the back of the queue.` });
       }
       if (nd.right !== null) {
         q.push(nd.right);
-        frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "q.append(node.right)")], msg: `Enqueue ${L(id)}'s right child ${L(nd.right)} at the back.` });
+        frames.push({ cur: id, stack: [], queue: q.slice(), out: out.slice(), line: [lineOf(C_, "q.append(node.right)")], msg: `Add ${L(id)}'s right child ${L(nd.right)} at the back of the queue.` });
       }
     }
-    frames.push({ cur: null, stack: [], queue: [], out: out.slice(), line: [lineOf(C_, "while q")], msg: "Queue empty: done. Nodes came out level by level, left to right, because a queue is first-in, first-out." });
+    frames.push({ cur: null, stack: [], queue: [], out: out.slice(), line: [lineOf(C_, "while q")], msg: "The queue is empty: done. Nodes came out row by row, left to right. First in, first out." });
     return frames;
   }
   const visitLine = order === "pre" ? 4 : order === "in" ? 5 : 6;
@@ -135,16 +135,16 @@ function traversalFrames(t: BstTree, order: Order): TFrame[] {
   const stack: number[] = [];
   const rec = (id: number, side: "left" | "right" | null) => {
     stack.push(id);
-    frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [1], msg: `Call ${FN[order]}(${L(id)}): a new frame goes on the call stack (depth ${stack.length}).` });
+    frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [1], msg: `Call ${FN[order]}(${L(id)}). It goes on the call stack. Calls waiting: ${stack.length}.` });
     const nd = t.nodes[id];
     for (const s of steps) {
       if (s === "visit") {
         out.push(id);
-        frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [visitLine], msg: `Visit ${L(id)} → output.` });
+        frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [visitLine], msg: `Visit ${L(id)}: add it to the output.` });
       } else {
         const child = s === "left" ? nd.left : nd.right;
         if (child === null)
-          frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [callLine[s], 2, 3], msg: `${L(id)}.${s} is None, so that call hits the base case and returns at once.` });
+          frames.push({ cur: id, stack: stack.slice(), queue: [], out: out.slice(), line: [callLine[s], 2, 3], msg: `${L(id)}.${s} is None (no child), so that call returns at once.` });
         else rec(child, s);
       }
     }
@@ -156,7 +156,7 @@ function traversalFrames(t: BstTree, order: Order): TFrame[] {
       queue: [],
       out: out.slice(),
       line: side ? [callLine[side]] : [],
-      msg: parent !== undefined ? `${FN[order]}(${L(id)}) is finished: pop its frame and resume ${FN[order]}(${L(parent)}) where it left off.` : `The root's call returns: traversal complete.`,
+      msg: parent !== undefined ? `${FN[order]}(${L(id)}) is finished. Remove it and go back to ${FN[order]}(${L(parent)}).` : `The root's call ends: the walk is done.`,
     });
   };
   rec(t.root, null);
@@ -218,20 +218,19 @@ export function TraversalExplorer() {
     ? f.msg
     : finishedTry
       ? mistakes === 0
-        ? `Perfect ${ORDER_NAME[order].toLowerCase()}: ${answer.map(L).join(" ")}. Switch traversal and go again.`
+        ? `All correct, ${ORDER_NAME[order].toLowerCase()}: ${answer.map(L).join(" ")}. Try another walk.`
         : `Done with ${mistakes} wrong click${mistakes === 1 ? "" : "s"}. The answer: ${answer.map(L).join(" ")}.`
       : wrong !== null
-        ? `Not ${L(wrong)}. ${order === "level" ? "Finish the current level, left to right." : order === "pre" ? "Pre-order visits a node before either subtree." : order === "in" ? "In-order finishes the whole left subtree first." : "Post-order visits a node only after both subtrees."}`
-        : `Your turn: click the nodes in ${ORDER_NAME[order].toLowerCase()} sequence. ${guesses.length} of ${answer.length} so far.`;
+        ? `Not ${L(wrong)}. ${order === "level" ? "Finish this row first, left to right." : order === "pre" ? "Pre-order visits a node before its children." : order === "in" ? "In-order finishes the whole left side first." : "Post-order visits a node after both sides."}`
+        : `Your turn: click the nodes in ${ORDER_NAME[order].toLowerCase()}. ${guesses.length} of ${answer.length} so far.`;
 
   return (
     <Figure
-      title="Traversals, frame by frame"
+      title="Four walks, step by step"
       caption={
         <>
-          The three depth-first orders run the same recursion and differ only in <em>where</em> the visit line sits; the call stack (orange) is the path
-          from the root to the current node. Level order swaps the stack for a queue (yellow). Switch to <strong>You try</strong> and click the nodes in
-          order before watching.
+          The three deep walks use the same code. Only the <em>place</em> of the visit line changes. Orange shows the call stack: the path from the root
+          to this node. Level order uses a queue (yellow) instead. Choose <strong>You try</strong> and click the nodes in order.
         </>
       }
       controls={
@@ -239,7 +238,7 @@ export function TraversalExplorer() {
           {watching && <StepControls stepper={st} />}
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <Segmented
-              label="Traversal"
+              label="Walk"
               size="sm"
               value={order}
               onChange={(v) => {
@@ -288,7 +287,7 @@ export function TraversalExplorer() {
               return k >= 0 ? { text: String(k + 1), color: C.green, pos: "above" } : undefined;
             }}
             linkLook={(a, b) => (watching && (f.stack.includes(b) || f.cur === b) && (f.stack.includes(a) || f.cur === a) ? { color: ROLE.active, width: 3 } : undefined)}
-            ariaLabel="Binary tree with letters A to I"
+            ariaLabel="Tree of nodes with letters A to I"
           />
           <ChipList
             title="Output"
@@ -303,7 +302,7 @@ export function TraversalExplorer() {
               <ChipList title="Queue" items={f.queue.map((id) => ({ key: id, label: L(id), color: ROLE.compare }))} head="front" tail="back" />
             ) : (
               <ChipList
-                title="Call stack (top first)"
+                title="Call stack (newest on top)"
                 dir="col"
                 items={f.stack
                   .slice()
@@ -329,12 +328,14 @@ type Anim = {
   final: string;
   step: number;
   pending: BstTree | null;
+  /** Key comparisons in the run, when the path also has steps that compare nothing (the walk to the successor). */
+  compares?: number;
   hit: number | null;
 };
 
 const START_KEYS = [50, 30, 70, 20, 40, 60, 80, 35, 45, 65];
 
-function bstDelete(t: BstTree, key: number): { tree: BstTree; path: number[]; msgs: string[]; final: string; hit: number | null } {
+function bstDelete(t: BstTree, key: number): { tree: BstTree; path: number[]; msgs: string[]; final: string; hit: number | null; compares?: number } {
   const path: number[] = [];
   const msgs: string[] = [];
   let parent: number | null = null;
@@ -357,7 +358,8 @@ function bstDelete(t: BstTree, key: number): { tree: BstTree; path: number[]; ms
     else nodes[p] = { ...nodes[p], right: child };
   };
   if (nd.left !== null && nd.right !== null) {
-    msgs.push(`Found ${key}. It has two children, so find its in-order successor: the smallest key in its right subtree.`);
+    msgs.push(`Found ${key}. It has two children. Find the next key up: the smallest on its right side.`);
+    const compares = path.length;
     let sp = cur;
     let s = nd.right;
     path.push(s);
@@ -377,8 +379,9 @@ function bstDelete(t: BstTree, key: number): { tree: BstTree; path: number[]; ms
       tree: { nodes, root, next: t.next },
       path,
       msgs,
-      final: `Two children: copy the successor ${succKey} into ${key}'s node, then delete the successor (it has at most a right child). Order is preserved.`,
+      final: `Two children: ${succKey} (the successor) moves into ${key}'s node. Then its old node is removed. The order still holds.`,
       hit: cur,
+      compares,
     };
   }
   const child = nd.left ?? nd.right;
@@ -389,7 +392,7 @@ function bstDelete(t: BstTree, key: number): { tree: BstTree; path: number[]; ms
     tree: { nodes, root, next: t.next },
     path,
     msgs,
-    final: child === null ? `${key} was a leaf: just unlink it.` : `${key} had one child: splice that child (${t.nodes[child].key}) into its place.`,
+    final: child === null ? `${key} was a leaf: remove it.` : `${key} had one child: that child (${t.nodes[child].key}) moves up into its place.`,
     hit: child,
   };
 }
@@ -422,7 +425,7 @@ export function BstPlayground() {
 
   function insert(key: number) {
     if (size >= 31) {
-      setAnim({ kind: "insert", path: [], msgs: [], final: "The tree is full for this demo (31 nodes). Delete some or reset.", step: 0, pending: null, hit: null });
+      setAnim({ kind: "insert", path: [], msgs: [], final: "This demo holds 31 nodes at most. Delete some or reset.", step: 0, pending: null, hit: null });
       return;
     }
     const res = bstInsert(tree, key);
@@ -433,10 +436,10 @@ export function BstPlayground() {
     const last = res.path[res.path.length - 1];
     const final =
       res.id === null
-        ? `${key} is already in the tree. (This BST keeps keys unique.)`
+        ? `${key} is already in the tree. (No key appears twice here.)`
         : last === undefined
           ? `Empty tree: ${key} becomes the root.`
-          : `Hit an empty spot: ${key} becomes the ${key < tree.nodes[last].key ? "left" : "right"} child of ${tree.nodes[last].key}. Cost: ${res.path.length} comparison${res.path.length === 1 ? "" : "s"}.`;
+          : `Empty spot: ${key} becomes the ${key < tree.nodes[last].key ? "left" : "right"} child of ${tree.nodes[last].key}. It took ${res.path.length} comparison${res.path.length === 1 ? "" : "s"}.`;
     start({ kind: "insert", path: res.path, msgs, final, step: 0, pending: res.id === null ? null : res.tree, hit: res.id });
   }
 
@@ -453,16 +456,16 @@ export function BstPlayground() {
         found = cur;
         break;
       }
-      msgs.push(`${key} ${key < k ? "<" : ">"} ${k}: go ${key < k ? "left" : "right"}, skipping the whole ${key < k ? "right" : "left"} subtree.`);
+      msgs.push(`${key} ${key < k ? "<" : ">"} ${k}: go ${key < k ? "left" : "right"}, skip the whole ${key < k ? "right" : "left"} side.`);
       cur = key < k ? tree.nodes[cur].left : tree.nodes[cur].right;
     }
-    const final = found !== null ? `Found ${key} after ${path.length} comparison${path.length === 1 ? "" : "s"} (height is ${h}).` : `Fell off the tree after ${path.length} comparisons: ${key} is not present.`;
+    const final = found !== null ? `Found ${key} after ${path.length} comparison${path.length === 1 ? "" : "s"} (height is ${h}).` : `Reached an empty spot after ${path.length} comparisons: ${key} is not in the tree.`;
     start({ kind: "search", path, msgs, final, step: 0, pending: null, hit: found });
   }
 
   function remove(key: number) {
     const res = bstDelete(tree, key);
-    start({ kind: "delete", path: res.path, msgs: res.msgs, final: res.final, step: 0, pending: res.tree === tree ? null : res.tree, hit: res.hit });
+    start({ kind: "delete", path: res.path, msgs: res.msgs, final: res.final, step: 0, pending: res.tree === tree ? null : res.tree, hit: res.hit, compares: res.compares });
   }
 
   const done = anim !== null && anim.step >= anim.path.length;
@@ -476,15 +479,15 @@ export function BstPlayground() {
     return undefined;
   };
 
-  const narration = anim ? (done ? anim.final : anim.msgs[anim.step]) : "Type a key (0–99) and insert, search or delete it. Every decision discards one whole subtree.";
+  const narration = anim ? (done ? anim.final : anim.msgs[anim.step]) : "Type a key (0–99). Then insert, search or delete it. Each choice skips one whole side.";
 
   return (
     <Figure
-      title="BST playground"
+      title="Try a binary search tree"
       caption={
         <>
-          Each comparison sends you left or right, so the cost of any operation is the length of one root-to-node path: <strong>O(h)</strong>. Try
-          deleting a node with two children (like 30 or 50) to see the in-order successor trick, and search for a missing key to see where it would go.
+          Each comparison sends you left or right. So the work is one path from the root down: <strong>O(h)</strong>, where h is the height. Delete 30
+          or 50 (two children) to see the successor step. Search a missing key to see where it would go.
         </>
       }
       controls={
@@ -541,9 +544,9 @@ export function BstPlayground() {
           </div>
           <Readouts cols={4}>
             <Readout label="Nodes n" value={size} />
-            <Readout label="Height h" value={h} sub="edges on longest path" />
+            <Readout label="Height h" value={h} sub="lines on longest path" />
             <Readout label="Best possible h" value={size ? Math.ceil(Math.log2(size + 1)) - 1 : "—"} sub="⌈log₂(n+1)⌉ − 1" />
-            <Readout label="Last op compares" value={anim ? Math.min(anim.step + 1, anim.path.length) : "—"} />
+            <Readout label="Comparisons, last run" value={anim ? Math.min(anim.step + 1, anim.compares ?? anim.path.length) : "—"} />
           </Readouts>
         </div>
       }
@@ -658,9 +661,9 @@ export function BalancedVsDegenerate() {
       title="Same keys, different order, very different trees"
       caption={
         <>
-          Both trees receive the keys 1…n. Inserting them <strong>in sorted order</strong> sends every key right, so the BST degenerates into a linked
-          list of height n − 1 and search becomes O(n). A random order usually lands within a small factor of the optimum (expected height is O(log n));
-          inserting medians first gives the perfect ⌈log₂(n+1)⌉ − 1. Self-balancing trees (AVL, red-black) keep the right-hand shape automatically.
+          Both trees get the keys 1…n. <strong>Sorted order</strong> sends every key right. The tree becomes a chain of height n − 1, and search takes
+          O(n). A random order usually gives a fairly short tree (average height O(log n)). Middle keys first gives the shortest: ⌈log₂(n+1)⌉ − 1.
+          AVL and red-black trees keep themselves short.
         </>
       }
       controls={
@@ -691,7 +694,7 @@ export function BalancedVsDegenerate() {
               onChange={setMode}
               options={[
                 { value: "random", label: "Random" },
-                { value: "balanced", label: "Medians first" },
+                { value: "balanced", label: "Middle first" },
               ]}
             />
             <div className="flex-1" />
@@ -715,7 +718,7 @@ export function BalancedVsDegenerate() {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <GrowingTree keys={sorted} k={Math.min(k, n)} title="Sorted insertion order" accent={C.red} />
-        <GrowingTree keys={other} k={Math.min(k, n)} title={mode === "random" ? "Random insertion order" : "Medians first"} accent={C.blue} />
+        <GrowingTree keys={other} k={Math.min(k, n)} title={mode === "random" ? "Random insertion order" : "Middle first"} accent={C.blue} />
       </div>
     </Figure>
   );
@@ -758,8 +761,8 @@ function validateFrames(t: BstTree): { frames: VFrame[]; ok: boolean } {
       bad,
       line: ok ? [4, 6] : [4, 5],
       msg: ok
-        ? `${k} must lie in (${inf(lo)}, ${inf(hi)}): it does ✓. Its left subtree inherits (${inf(lo)}, ${k}), its right subtree (${k}, ${inf(hi)}).`
-        : `${k} must lie in (${inf(lo)}, ${inf(hi)}): it does not ✗. Return False.`,
+        ? `${k} must be inside (${inf(lo)}, ${inf(hi)}): it is ✓. Left side gets the range (${inf(lo)}, ${k}), right side (${k}, ${inf(hi)}).`
+        : `${k} must be inside (${inf(lo)}, ${inf(hi)}): it is not ✗. Return False.`,
     });
     if (!ok) return false;
     return rec(t.nodes[id].left, lo, k) && rec(t.nodes[id].right, k, hi);
@@ -770,7 +773,7 @@ function validateFrames(t: BstTree): { frames: VFrame[]; ok: boolean } {
     bounds: { ...bounds },
     bad,
     line: ok ? [6, 7] : [5],
-    msg: ok ? "Every node fit its inherited interval: this is a valid BST. O(n) time, O(h) stack." : "False short-circuits all the way up (the `and` stops early): not a BST.",
+    msg: ok ? "Every node is inside its range: this is a valid BST. O(n) time, O(h) stack." : "False goes all the way up (`and` stops early): not a BST.",
   });
   return { frames, ok };
 }
@@ -804,9 +807,8 @@ export function ValidateBst() {
       title="Find the bug: validating a BST"
       caption={
         <>
-          The tempting check, “every left child is smaller and every right child is bigger”, only looks one level down. A BST needs every node to
-          respect <em>all</em> of its ancestors, so each recursive call carries the interval it must fall in. Click a node and drag its value slider to
-          break or repair the tree; the trace updates live.
+          The tempting check, “left child smaller, right child bigger”, only looks one level down. In a BST a node must obey <em>every</em> node above
+          it. So each call carries the range it must be inside. Click a node and move the slider to break or repair the tree.
         </>
       }
       controls={
@@ -845,8 +847,8 @@ export function ValidateBst() {
           />
           <Readouts cols={3}>
             <Readout label="Parent-child check" value={naive ? "valid" : "invalid"} color={naive === ok ? ROLE.done : C.red} sub={naive === ok ? "agrees" : "wrong!"} />
-            <Readout label="Min/max bounds" value={ok ? "valid" : "invalid"} color={ROLE.done} sub="correct" />
-            <Readout label="In-order increasing?" value={firstDrop < 0 ? "yes" : "no"} sub="equivalent test" />
+            <Readout label="Range check" value={ok ? "valid" : "invalid"} color={ROLE.done} sub="correct" />
+            <Readout label="In-order goes up?" value={firstDrop < 0 ? "yes" : "no"} sub="same test" />
           </Readouts>
         </div>
       }
@@ -863,14 +865,14 @@ export function ValidateBst() {
             look={look}
             onNodeClick={(id) => setSel(sel === id ? null : id)}
             badge={(id) => (f.bounds[id] ? { text: `(${inf(f.bounds[id][0])}, ${inf(f.bounds[id][1])})`, pos: "below", color: f.bad === id ? C.red : C.text } : undefined)}
-            ariaLabel="Binary tree being validated with min and max bounds"
+            ariaLabel="Tree being checked, with the allowed range of each node"
           />
           <ChipList
-            title="In-order sequence (must strictly increase)"
+            title="In-order list (must only go up)"
             items={ino.map((id, i) => ({ key: id, label: tree.nodes[id].key, color: i === firstDrop || i === firstDrop - 1 ? C.red : ROLE.idle, strong: i === firstDrop }))}
           />
         </div>
-        <CodeTrace code={VALID_CODE} line={f.line} title="Bounds check" />
+        <CodeTrace code={VALID_CODE} line={f.line} title="Range check" />
       </div>
     </Figure>
   );
@@ -900,7 +902,7 @@ function lcaFrames(t: BstTree, p: number, q: number): LFrame[] {
   while (cur !== null) {
     const k = t.nodes[cur].key;
     if (p < k && q < k) {
-      frames.push({ cur, line: [4, 5], msg: `${p} and ${q} are both < ${k}: both live in the left subtree, so the LCA does too.`, done: false });
+      frames.push({ cur, line: [4, 5], msg: `${p} and ${q} are both < ${k}: both are on the left, so go left.`, done: false });
       cur = t.nodes[cur].left;
     } else if (p > k && q > k) {
       frames.push({ cur, line: [6, 7], msg: `${p} and ${q} are both > ${k}: go right.`, done: false });
@@ -909,7 +911,7 @@ function lcaFrames(t: BstTree, p: number, q: number): LFrame[] {
       frames.push({
         cur,
         line: [8, 9],
-        msg: p === k || q === k ? `${k} is one of the two nodes and the other is below it, so ${k} is the LCA.` : `${p} and ${q} fall on different sides of ${k}: the paths split here, so ${k} is the lowest common ancestor.`,
+        msg: p === k || q === k ? `${k} is one of the two nodes and the other is below it, so ${k} is the LCA.` : `${p} and ${q} are on different sides of ${k}. The paths split here, so ${k} is the LCA.`,
         done: true,
       });
       break;
@@ -961,11 +963,11 @@ export function LcaExplorer() {
 
   return (
     <Figure
-      title="Lowest common ancestor: follow both keys until they split"
+      title="Lowest common ancestor: go down until the keys split"
       caption={
         <>
-          Click any two nodes (violet). In a BST the LCA is the first node on the way down where the two keys stop going the same direction, found in
-          O(h) without ever visiting either subtree fully. The faint lines show each key’s root path; the LCA is where they diverge.
+          Click any two nodes (violet). The LCA (lowest common ancestor) is the first node on the way down where the two keys want different sides. It
+          takes O(h) steps. The dashed lines show each key’s path from the root.
         </>
       }
       controls={
@@ -992,7 +994,7 @@ export function LcaExplorer() {
             if (showPaths && pathQ.includes(a) && pathQ.includes(b)) return { color: C.violet, width: 2.5, dash: "5 4" };
             return undefined;
           }}
-          ariaLabel="Binary search tree for lowest common ancestor queries"
+          ariaLabel="Binary search tree for finding the lowest common ancestor"
         />
         <CodeTrace code={LCA_CODE} line={f ? f.line : []} title="LCA in a BST" />
       </div>

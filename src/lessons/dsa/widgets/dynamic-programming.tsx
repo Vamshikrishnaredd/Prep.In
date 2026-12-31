@@ -106,17 +106,17 @@ export function FibTreeWidget() {
   const firstTime = counts[cur.n] === 1;
 
   let text: string;
-  if (cur.hit) text = `Call #${k + 1}: fib(${cur.n}) was already solved, so the memo returns it instantly. No children, the whole subtree is pruned.`;
-  else if (cur.n < 2) text = `Call #${k + 1}: fib(${cur.n}) is a base case, it returns ${cur.n} straight away.`;
-  else if (firstTime) text = `Call #${k + 1}: fib(${cur.n}), the first time we meet this subproblem. It calls fib(${cur.n - 1}) and fib(${cur.n - 2}).`;
-  else text = `Call #${k + 1}: fib(${cur.n}) again. Same answer as before, but without a memo we recompute its entire subtree from scratch.`;
+  if (cur.hit) text = `Call #${k + 1}: fib(${cur.n}) is already written down, so the memo gives it back at once. Nothing below it is needed.`;
+  else if (cur.n < 2) text = `Call #${k + 1}: fib(${cur.n}) is a base case. Its answer is ${cur.n}, with no work.`;
+  else if (firstTime) text = `Call #${k + 1}: fib(${cur.n}), met for the first time. It asks for fib(${cur.n - 1}) and fib(${cur.n - 2}).`;
+  else text = `Call #${k + 1}: fib(${cur.n}) again. The answer is the same, but with no memo everything below it is worked out again.`;
 
   const distinct = counts.filter((c) => c > 0).length;
 
   return (
     <Figure
-      title="Fibonacci recursion tree"
-      caption="Same color = same subproblem. Turn the memo on and every repeat collapses into a one-step lookup."
+      title="Fibonacci: the tree of calls"
+      caption="Same color = same question. Turn the memo on and every repeat becomes one lookup."
       controls={
         <ControlGrid cols={3}>
           <Slider
@@ -131,7 +131,7 @@ export function FibTreeWidget() {
             }}
           />
           <Toggle
-            label="Memoize"
+            label="Use a memo"
             checked={memo}
             onChange={(v) => {
               setMemo(v);
@@ -145,7 +145,7 @@ export function FibTreeWidget() {
       <Readouts cols={4}>
         <Readout label="Calls so far" value={k + 1} color={memo ? C.green : C.red} />
         <Readout label="Calls in total" value={nodes.length} sub={memo ? "with memo" : "no memo"} />
-        <Readout label="Distinct subproblems" value={n + 1} sub={`seen so far: ${distinct}`} />
+        <Readout label="Different questions" value={n + 1} sub={`seen so far: ${distinct}`} />
         <Readout label={`At n = 30`} value={memo ? "59 calls" : fibCalls(30).toLocaleString("en-US")} color={memo ? C.green : C.red} sub={memo ? "2n − 1" : "2·F(31) − 1"} />
       </Readouts>
       <TreeSvg
@@ -156,7 +156,7 @@ export function FibTreeWidget() {
         width={640}
         r={15}
         levelGap={54}
-        ariaLabel={`Recursion tree of fib(${n})${memo ? " with memoization" : ""}`}
+        ariaLabel={`Tree of calls for fib(${n})${memo ? " with a memo" : ""}`}
         look={(id) => {
           const nd = nodes[id];
           const col = FIB_COLORS[nd.n % FIB_COLORS.length];
@@ -201,7 +201,7 @@ type KState = { filled: number; cur: KCur | null; path: [number, number][]; take
 function knapsack(W: number) {
   const n = ITEMS.length;
   const dp: number[][] = Array.from({ length: n + 1 }, () => Array.from({ length: W + 1 }, () => 0));
-  const states: KState[] = [{ filled: 0, cur: null, path: [], taken: [], tcell: null, note: "Row 0 (no items yet) is all zeros. We will fill the table one row at a time, item by item." }];
+  const states: KState[] = [{ filled: 0, cur: null, path: [], taken: [], tcell: null, note: "Row 0 (no items yet) is all zeros. Now fill one row at a time, one item per row." }];
   let filled = 0;
   for (let i = 1; i <= n; i++) {
     const { name, w, v } = ITEMS[i - 1];
@@ -212,10 +212,10 @@ function knapsack(W: number) {
       dp[i][c] = choice === "take" ? (take as number) : skip;
       filled++;
       let note: string;
-      if (take === null) note = `Item ${name} (w=${w}) does not fit in capacity ${c}, so the only option is skip: dp[${i - 1}][${c}] = ${skip}.`;
-      else if (take > skip) note = `Capacity ${c}, item ${name}: skip = ${skip}, take = dp[${i - 1}][${c - w}] + ${v} = ${take}. Taking wins, dp = ${take}.`;
-      else if (take === skip) note = `Capacity ${c}, item ${name}: skip = ${skip}, take = ${take}. A tie, so we keep skip (fewer items): dp = ${skip}.`;
-      else note = `Capacity ${c}, item ${name}: skip = ${skip}, take = ${take}. Skipping is better, dp = ${skip}.`;
+      if (take === null) note = `Item ${name} (w=${w}) does not fit in capacity ${c}, so you must skip it: dp[${i - 1}][${c}] = ${skip}.`;
+      else if (take > skip) note = `Capacity ${c}, item ${name}: skip = ${skip}, take = dp[${i - 1}][${c - w}] + ${v} = ${take}. Take is larger, so write ${take}.`;
+      else if (take === skip) note = `Capacity ${c}, item ${name}: skip = ${skip}, take = ${take}. A tie, so keep skip: write ${skip}.`;
+      else note = `Capacity ${c}, item ${name}: skip = ${skip}, take = ${take}. Skip is larger, so write ${skip}.`;
       states.push({ filled, cur: { i, c, skip, take, choice }, path: [], taken: [], tcell: null, note });
     }
   }
@@ -223,7 +223,7 @@ function knapsack(W: number) {
   let c = W;
   const path: [number, number][] = [[n, W]];
   const taken: number[] = [];
-  states.push({ filled, cur: null, path: path.slice(), taken: [], tcell: [n, W], note: `Table done: the best value is dp[${n}][${W}] = ${dp[n][W]}. To recover the items, start at the bottom-right cell and walk back up.` });
+  states.push({ filled, cur: null, path: path.slice(), taken: [], tcell: [n, W], note: `Table done: the best value is dp[${n}][${W}] = ${dp[n][W]}. To find the items, start at the bottom-right box and walk back up.` });
   for (let i = n; i >= 1; i--) {
     const { name, w } = ITEMS[i - 1];
     const here = dp[i][c];
@@ -232,10 +232,10 @@ function knapsack(W: number) {
     let note: string;
     if (here !== above) {
       taken.push(i);
-      note = `dp[${i}][${c}] = ${here} differs from the cell above (${above}), so item ${name} must have been taken. Remaining capacity ${c} − ${w} = ${c - w}.`;
+      note = `dp[${i}][${c}] = ${here} differs from the box above (${above}), so item ${name} was taken. Room left: ${c} − ${w} = ${c - w}.`;
       c -= w;
     } else {
-      note = `dp[${i}][${c}] = ${here} equals the cell above, so item ${name} was skipped. Capacity stays ${c}.`;
+      note = `dp[${i}][${c}] = ${here} equals the box above, so item ${name} was skipped. Room stays ${c}.`;
     }
     path.push([i - 1, c]);
     states.push({ filled, cur: null, path: path.slice(), taken: taken.slice(), tcell: before, note });
@@ -265,8 +265,8 @@ export function KnapsackWidget() {
 
   return (
     <Figure
-      title="0/1 knapsack: fill the table, then trace back"
-      caption="Each cell dp[i][c] = best value using the first i items with capacity c. Blue arrow = skip, orange arrow = take; the thick one wins."
+      title="0/1 knapsack: fill the table, then walk back"
+      caption="Each box dp[i][c] = best value with the first i items and room c. Blue arrow = skip, orange = take. The thick one wins."
       controls={
         <ControlGrid cols={2}>
           <Slider
@@ -290,7 +290,7 @@ export function KnapsackWidget() {
         <Readout label="Taken weight" value={s.tcell ? totalW : "-"} sub={`limit ${W}`} />
         <Readout label="Taken value" value={s.tcell ? totalV : "-"} />
       </Readouts>
-      <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label="Knapsack dynamic programming table">
+      <svg viewBox={`0 0 ${width} ${height}`} className="block h-auto w-full select-none" role="img" aria-label="Knapsack table">
         {Array.from({ length: W + 1 }, (_, c) => (
           <text key={c} x={cx(c)} y={headH - 10} textAnchor="middle" fontSize={12} fill={C.muted}>
             {`c=${c}`}
@@ -399,7 +399,7 @@ function gridTrace(a: string, b: string, mode: Mode) {
   }
   for (let i = 1; i <= m; i++) from[i][0] = "u";
   for (let j = 1; j <= n; j++) from[0][j] = "l";
-  const states: GState[] = [{ filled: 0, cur: null, path: [], pairs: [], note: mode === "lcs" ? "Row 0 and column 0 are the empty-prefix base cases: the LCS with an empty string is 0." : "Row 0 and column 0 are the base cases: turning a prefix into the empty string (or back) costs its length." }];
+  const states: GState[] = [{ filled: 0, cur: null, path: [], pairs: [], note: mode === "lcs" ? "Row 0 and column 0 are the base cases: one word is empty, so they share 0 letters." : "Row 0 and column 0 are the base cases: to or from an empty word, change every letter once." }];
   let filled = 0;
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
@@ -409,7 +409,7 @@ function gridTrace(a: string, b: string, mode: Mode) {
       if (mode === "lcs") {
         if (eq) {
           cands = [{ k: "d", v: dp[i - 1][j - 1] + 1 }];
-          note = `'${a[i - 1]}' = '${b[j - 1]}': a match extends the best answer for the shorter prefixes, dp = ${dp[i - 1][j - 1]} + 1 = ${cands[0].v}.`;
+          note = `'${a[i - 1]}' = '${b[j - 1]}': a match. Add 1 to the diagonal box: ${dp[i - 1][j - 1]} + 1 = ${cands[0].v}.`;
         } else {
           const u = dp[i - 1][j];
           const l = dp[i][j - 1];
@@ -417,11 +417,11 @@ function gridTrace(a: string, b: string, mode: Mode) {
             { k: "u", v: u },
             { k: "l", v: l },
           ];
-          note = `'${a[i - 1]}' ≠ '${b[j - 1]}': drop one letter and take the better neighbour, max(up ${u}, left ${l}) = ${Math.max(u, l)}.`;
+          note = `'${a[i - 1]}' ≠ '${b[j - 1]}': drop one letter and keep the larger box, max(up ${u}, left ${l}) = ${Math.max(u, l)}.`;
         }
       } else if (eq) {
         cands = [{ k: "d", v: dp[i - 1][j - 1] }];
-        note = `'${a[i - 1]}' = '${b[j - 1]}': the letters already agree, so the cost is the diagonal, ${cands[0].v}. No edit needed.`;
+        note = `'${a[i - 1]}' = '${b[j - 1]}': the letters agree, so copy the diagonal box, ${cands[0].v}. No change needed.`;
       } else {
         const d = dp[i - 1][j - 1] + 1;
         const u = dp[i - 1][j] + 1;
@@ -446,7 +446,7 @@ function gridTrace(a: string, b: string, mode: Mode) {
   let j = n;
   const path: [number, number][] = [[i, j]];
   const pairs: Pair[] = [];
-  states.push({ filled, cur: null, path: path.slice(), pairs: [], note: `Table done: the answer is dp[${m}][${n}] = ${dp[m][n]}. Now follow the stored choices from the bottom-right corner back to (0, 0).` });
+  states.push({ filled, cur: null, path: path.slice(), pairs: [], note: `Table done: the answer is dp[${m}][${n}] = ${dp[m][n]}. Now follow the saved choices from the bottom-right corner back to (0, 0).` });
   while (i > 0 || j > 0) {
     const f = from[i][j];
     let note: string;
@@ -516,8 +516,8 @@ export function SequenceGridWidget() {
 
   return (
     <Figure
-      title="LCS and edit distance on a grid"
-      caption="Rows are prefixes of string a, columns are prefixes of string b. Type your own words (up to 7 letters)."
+      title="Edit distance and LCS on a grid"
+      caption="Rows are the first letters of word a, columns those of word b. Type your own words (up to 7 letters)."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
@@ -542,7 +542,7 @@ export function SequenceGridWidget() {
                 className={inputCls}
                 value={a}
                 maxLength={7}
-                aria-label="String a"
+                aria-label="Word a"
                 onChange={(e) => {
                   setA(cleanText(e.target.value));
                   reset();
@@ -555,7 +555,7 @@ export function SequenceGridWidget() {
                 className={inputCls}
                 value={b}
                 maxLength={7}
-                aria-label="String b"
+                aria-label="Word b"
                 onChange={(e) => {
                   setB(cleanText(e.target.value));
                   reset();
@@ -590,10 +590,10 @@ export function SequenceGridWidget() {
     >
       <Readouts cols={3}>
         <Readout label={mode === "lcs" ? "LCS length" : "Edit distance"} value={dp[m][n]} color={C.green} sub={`dp[${m}][${n}]`} />
-        <Readout label={mode === "lcs" ? "Matched letters" : "Edits on path"} value={s.pairs.length ? (mode === "lcs" ? matches : edits) : "-"} />
-        <Readout label="Cells computed" value={Math.min(s.filled, m * n)} sub={`of ${m * n}`} />
+        <Readout label={mode === "lcs" ? "Matched letters" : "Changes on path"} value={s.pairs.length ? (mode === "lcs" ? matches : edits) : "-"} />
+        <Readout label="Boxes filled" value={Math.min(s.filled, m * n)} sub={`of ${m * n}`} />
       </Readouts>
-      <svg viewBox={`0 0 ${width} ${height}`} className="mx-auto block h-auto w-full select-none" style={{ maxWidth: width * 1.4 }} role="img" aria-label="Sequence alignment dynamic programming grid">
+      <svg viewBox={`0 0 ${width} ${height}`} className="mx-auto block h-auto w-full select-none" style={{ maxWidth: width * 1.4 }} role="img" aria-label="Table comparing word a with word b">
         {Array.from({ length: n }, (_, j) => (
           <text key={`b${j}`} x={cx(j + 1)} y={hd - 10} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.text}>
             {b[j]}
@@ -673,7 +673,7 @@ export function SequenceGridWidget() {
       )}
       {s.pairs.length > 0 && (
         <div className="mt-3 overflow-x-auto">
-          <div className="flex w-max min-w-full flex-row-reverse justify-start gap-1 font-mono text-base" aria-label="Alignment built so far">
+          <div className="flex w-max min-w-full flex-row-reverse justify-start gap-1 font-mono text-base" aria-label="Letters lined up so far">
             {s.pairs.map((p, idx) => (
               <div key={idx} className="w-8 text-center leading-tight">
                 <div style={{ color: p.a === "-" ? C.faint : C.ink }}>{p.a}</div>
@@ -694,8 +694,8 @@ export function SequenceGridWidget() {
       )}
       <Narration>
         {s.note}
-        {done && mode === "lcs" && ` The matches spell the longest common subsequence: "${lcsStr || "(empty)"}".`}
-        {done && mode === "edit" && ` The path contains ${edits} edit${edits === 1 ? "" : "s"}, exactly the distance ${dp[m][n]}.`}
+        {done && mode === "lcs" && ` The matching letters spell the longest common subsequence: "${lcsStr || "(empty)"}".`}
+        {done && mode === "edit" && ` The path contains ${edits} change${edits === 1 ? "" : "s"}, exactly the distance ${dp[m][n]}.`}
       </Narration>
     </Figure>
   );
@@ -711,7 +711,7 @@ function coinChange(coins: number[], amount: number) {
   const dp: number[] = Array.from({ length: amount + 1 }, () => INF);
   const choice: number[] = Array.from({ length: amount + 1 }, () => 0);
   dp[0] = 0;
-  const states: CState[] = [{ filled: 1, cur: null, cands: [], pick: null, used: [], tcur: null, note: "dp[0] = 0: zero coins make amount 0. Everything else starts unknown (infinity)." }];
+  const states: CState[] = [{ filled: 1, cur: null, cands: [], pick: null, used: [], tcur: null, note: "dp[0] = 0: zero coins make amount 0. The other boxes start at infinity (no way found yet)." }];
   for (let a = 1; a <= amount; a++) {
     const cands = coins.filter((c) => c <= a).map((c) => ({ coin: c, from: a - c, val: dp[a - c] + 1 }));
     let pick: (typeof cands)[number] | null = null;
@@ -721,10 +721,10 @@ function coinChange(coins: number[], amount: number) {
       choice[a] = pick.coin;
     }
     const note = cands.length === 0
-      ? `Amount ${a}: every coin is bigger than ${a}, so it is unreachable (infinity).`
+      ? `Amount ${a}: every coin is bigger than ${a}, so it cannot be made (infinity).`
       : pick
         ? `Amount ${a}: ${cands.map((c) => `coin ${c.coin} → dp[${c.from}] + 1 = ${show(c.val)}`).join(", ")}. Best is ${show(pick.val)} using coin ${pick.coin}.`
-        : `Amount ${a}: every option leads to an unreachable amount, so dp[${a}] stays infinity.`;
+        : `Amount ${a}: every coin leaves an amount that cannot be made, so dp[${a}] stays infinity.`;
     states.push({ filled: a + 1, cur: a, cands, pick: pick ? pick.coin : null, used: [], tcur: null, note });
   }
   if (dp[amount] === INF) {
@@ -732,7 +732,7 @@ function coinChange(coins: number[], amount: number) {
   } else {
     const used: number[] = [];
     let a = amount;
-    states.push({ filled: amount + 1, cur: null, cands: [], pick: null, used: [], tcur: a, note: `Table done: dp[${amount}] = ${dp[amount]}. Follow the remembered best coin from ${amount} down to 0.` });
+    states.push({ filled: amount + 1, cur: null, cands: [], pick: null, used: [], tcur: a, note: `Table done: dp[${amount}] = ${dp[amount]}. Follow the saved best coin from ${amount} down to 0.` });
     while (a > 0) {
       const c = choice[a];
       used.push(c);
@@ -774,7 +774,7 @@ export function CoinChangeWidget() {
   return (
     <Figure
       title="Coin change: fewest coins, one table"
-      caption="dp[a] = fewest coins that sum to a. Each coin gives one candidate, dp[a − coin] + 1; the minimum wins."
+      caption="dp[a] = fewest coins that add up to a. Each coin offers dp[a − coin] + 1. The smallest wins."
       controls={
         <ControlGrid cols={3}>
           <Segmented
@@ -802,11 +802,11 @@ export function CoinChangeWidget() {
       }
     >
       <Readouts cols={3}>
-        <Readout label="DP answer" value={show(dp[amount]) + (dp[amount] === INF ? "" : " coins")} color={C.green} />
-        <Readout label="Greedy answer" value={show(greedy) + (greedy === INF ? "" : " coins")} color={greedy !== dp[amount] ? C.red : undefined} sub={greedy !== dp[amount] ? "greedy is wrong here" : "same this time"} />
+        <Readout label="Table answer" value={show(dp[amount]) + (dp[amount] === INF ? "" : " coins")} color={C.green} />
+        <Readout label="Biggest coin first" value={show(greedy) + (greedy === INF ? "" : " coins")} color={greedy !== dp[amount] ? C.red : undefined} sub={greedy !== dp[amount] ? "worse here" : "same this time"} />
         <Readout label="Coins used" value={s.used.length ? s.used.join(" + ") : "-"} />
       </Readouts>
-      <div className="flex flex-wrap gap-1.5" role="img" aria-label="Coin change dp table">
+      <div className="flex flex-wrap gap-1.5" role="img" aria-label="Coin change table">
         {dp.map((v, a) => {
           const known = a < s.filled;
           const isCur = s.cur === a;

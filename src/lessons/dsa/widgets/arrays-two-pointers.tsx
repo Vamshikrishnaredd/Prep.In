@@ -90,12 +90,12 @@ export function TwoSumSorted() {
 
   const story =
     t.verdict === "less"
-      ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${t.sum} < ${target}. a[R] is the biggest value still available, and even it is not enough for a[L]. So a[L] is in no answer: L += 1 (a whole row of pairs is ruled out).`
+      ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${t.sum} < ${target}. Too small. a[R] is the biggest value left, and even it is not enough. So a[L] is in no answer: L += 1. A whole row of pairs is gone.`
       : t.verdict === "more"
-        ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${t.sum} > ${target}. a[L] is the smallest value still available, and even it is too much for a[R]. So a[R] is in no answer: R −= 1 (a whole column of pairs is ruled out).`
+        ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${t.sum} > ${target}. Too big. a[L] is the smallest value left, and even it is too much. So a[R] is in no answer: R −= 1. A whole column of pairs is gone.`
         : t.verdict === "found"
-          ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${target}. Found after ${tpTotal} comparisons.${b.found ? ` Brute force needed ${bf.length} checks for the same answer.` : " Brute force is still grinding…"}`
-          : `L and R met: no pair sums to ${target}. Two pointers proved it with ${tpTotal} comparisons${bi === bf.length - 1 ? `; brute force had to check all ${allPairs} pairs.` : ". Brute force is still checking…"}`;
+          ? `a[L] + a[R] = ${a[t.l]} + ${a[t.r]} = ${target}. Found after ${tpTotal} sums.${b.found ? ` Trying every pair needed ${bf.length} sums for the same answer.` : " Trying every pair is still going…"}`
+          : `L and R met: no pair adds up to ${target}. Two pointers proved it with ${tpTotal} sums${bi === bf.length - 1 ? `; trying every pair needed all ${allPairs}.` : ". Trying every pair is still going…"}`;
 
   const CELL = 26;
   const PAD = 28;
@@ -105,12 +105,11 @@ export function TwoSumSorted() {
 
   return (
     <Figure
-      title="Two-sum on a sorted array: two pointers vs brute force"
+      title="Find two values that add up to the target"
       caption={
         <>
-          The grid holds every pair (i, j): cell color = a[i] + a[j] compared with the target (red too small, blue too big, green exact). Because the
-          array is sorted, sums grow to the right and downward. Two pointers start in the top-right corner and every comparison deletes a whole row or
-          column. Brute force (dots) checks pairs one by one.
+          Each square is one pair, showing its sum: red is too small, blue too big, green exact. The row is sorted, so sums grow to the right and
+          downward. Two pointers start in the top-right corner, and each miss removes a whole row or column. Dots show the pairs tried one by one.
         </>
       }
       controls={
@@ -125,7 +124,7 @@ export function TwoSumSorted() {
               setTarget(v);
               st.reset();
             }}
-            hint="Some targets have no pair at all (try 30). 4 and 43 sit in the corners of the grid."
+            hint="Try 30: no pair adds up to it. 4 is the smallest pair sum, 43 the biggest."
           />
           <StepControls stepper={st} label={`Race step ${st.i + 1} of ${steps}`} />
         </div>
@@ -133,10 +132,10 @@ export function TwoSumSorted() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <ArrayStrip values={a} pointers={pointers} colors={colors} dim={dim} topLanes={1} bottomLanes={1} ariaLabel="Sorted array with two-pointer and brute-force markers" />
+        <ArrayStrip values={a} pointers={pointers} colors={colors} dim={dim} topLanes={1} bottomLanes={1} ariaLabel="Sorted row with the two pointers and the try-every-pair markers" />
       </div>
       <div className="mt-4 grid items-start gap-4 md:grid-cols-[auto_minmax(0,1fr)]">
-        <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto block w-full max-w-[300px]" role="img" aria-label="Pair matrix showing eliminated rows and columns">
+        <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto block w-full max-w-[300px]" role="img" aria-label="Grid of all pair sums, with ruled-out rows and columns greyed">
           {a.map((v, k) => (
             <g key={`lab${k}`} fontSize={10} fill={C.muted} textAnchor="middle" fontFamily="ui-monospace, monospace">
               <text x={PAD + k * CELL + CELL / 2} y={PAD - 8}>
@@ -206,7 +205,7 @@ export function TwoSumSorted() {
           <CodeTrace code={TS_CODE} active={TS_LINES[t.verdict]} title="Two pointers" size="xs" />
           <div className="grid grid-cols-2 gap-2">
             <OpCounter label="Two pointers" value={tpCount} color={C.blue} max={allPairs} sub={`at most n − 1 = ${n - 1}`} />
-            <OpCounter label="Brute force" value={bfCount} color={C.orange} max={allPairs} sub={`up to n(n−1)/2 = ${allPairs}`} />
+            <OpCounter label="Every pair" value={bfCount} color={C.orange} max={allPairs} sub={`up to n(n−1)/2 = ${allPairs}`} />
           </div>
         </div>
       </div>
@@ -216,7 +215,7 @@ export function TwoSumSorted() {
           { label: "sum < target", color: diverging(-0.7), shape: "box" },
           { label: "sum > target", color: diverging(0.7), shape: "box" },
           { label: "sum = target", color: C.green, shape: "box" },
-          { label: "checked by brute force", color: C.ink, shape: "dot" },
+          { label: "tried one by one", color: C.ink, shape: "dot" },
           { label: "two-pointer path", color: C.ink },
         ]}
       />
@@ -306,23 +305,23 @@ export function PalindromeCheck() {
     s.length === 0
       ? "An empty string reads the same both ways: True."
       : cur.kind === "start"
-        ? "Two pointers start at the ends. No cleaned copy of the string is built: non-alphanumeric characters are skipped in place, so extra space is O(1)."
+        ? "Two pointers start at the ends. No cleaned copy is made. Anything that is not a letter or digit is skipped, so extra memory is O(1)."
         : cur.kind === "skipL"
           ? `s[l] = ${q(cur.l)} is not a letter or digit: skip it, l += 1.`
           : cur.kind === "skipR"
             ? `s[r] = ${q(cur.r)} is not a letter or digit: skip it, r −= 1.`
             : cur.kind === "match"
               ? cur.l === cur.r
-                ? `l and r landed on the same character ${q(cur.l)}: the middle of an odd-length palindrome. It always matches itself.`
-                : `${q(cur.l)} vs ${q(cur.r)}: equal ignoring case. Move both pointers inward.`
+                ? `l and r are on the same character ${q(cur.l)}: the middle one. It always matches itself.`
+                : `${q(cur.l)} vs ${q(cur.r)}: the same, if you ignore capitals. Move both pointers inward.`
               : cur.kind === "mismatch"
-                ? `${q(cur.l)} vs ${q(cur.r)}: different. Return False immediately; nothing else can fix this pair.`
-                : `The pointers crossed without a mismatch: it's a palindrome. ${comparisons} character comparisons for ${s.length} characters.`;
+                ? `${q(cur.l)} vs ${q(cur.r)}: different. Return False at once.`
+                : `The pointers met or crossed with no mismatch: it is a palindrome. Comparisons: ${comparisons}. Characters: ${s.length}.`;
 
   return (
     <Figure
-      title="Valid palindrome, skipping junk in place"
-      caption="Type any sentence. Punctuation and spaces are skipped by the pointers themselves, so the check uses O(n) time and O(1) extra space. Watch the trap in &quot;0P&quot;: digits count as alphanumeric."
+      title="Palindrome check: skip what does not count"
+      caption="Type any sentence. The pointers skip spaces and punctuation, so you need O(n) time and O(1) extra memory. Try &quot;0P&quot;: digits count too."
       controls={
         <div className="space-y-3">
           <TextField
@@ -463,22 +462,21 @@ export function ContainerWater() {
   const story = done
     ? wrong
       ? cur.best < truth.best
-        ? `Done. Moving the taller wall found ${cur.best}, but the true maximum is ${truth.best} (walls ${truth.bl} and ${truth.br}). The greedy rule matters.`
-        : `Done: best ${cur.best}. Moving the taller wall happened to work on these heights, but it has no guarantee. Try the default heights.`
-      : `Done in ${n - 1} moves instead of ${(n * (n - 1)) / 2} pairs: best area ${cur.best} between walls ${cur.bestL} and ${cur.bestR}${cur.best === truth.best ? ", which matches brute force." : "."}`
+        ? `Done. Moving the taller wall found ${cur.best}, but the true best is ${truth.best} (walls ${truth.bl} and ${truth.br}). Which wall you move matters.`
+        : `Done: best ${cur.best}. Moving the taller wall worked on these heights by luck. Press Reset heights and see.`
+      : `Done in ${n - 1} moves instead of ${(n * (n - 1)) / 2} pairs: best area ${cur.best} between walls ${cur.bestL} and ${cur.bestR}${cur.best === truth.best ? ", the same as trying every pair." : "."}`
     : `Walls ${cur.l} and ${cur.r}: width ${cur.r - cur.l} × height min(${h[cur.l]}, ${h[cur.r]}) = ${cur.area}. ` +
       (wrong
-        ? `Moving the taller wall (${cur.move === "l" ? "left" : "right"}) instead. ${missed.length ? `That throws away a container of area ${Math.max(...missed.map((m) => m.area))}, bigger than anything seen!` : "Nothing bigger is lost this time, but there is no guarantee."}`
-        : `The ${shorter === "equal" ? "walls are equal, so either" : `${shorter} wall is shorter, so it`} can go: every container that keeps it is narrower and at most ${height} tall, so none can beat ${cur.area}. ${ghosts ? "(The dashed outlines are those containers: they all fit inside the water.)" : ""}`);
+        ? `Moving the taller wall (${cur.move === "l" ? "left" : "right"}) instead. ${missed.length ? `That throws away a container of area ${Math.max(...missed.map((m) => m.area))}, bigger than any seen!` : "Nothing bigger is lost this time, but that is luck."}`
+        : `The ${shorter === "equal" ? "walls are equal, so either" : `${shorter} wall is shorter, so it`} can go. Every nearer pair with it is narrower and at most ${height} tall, so none can beat ${cur.area}. ${ghosts ? "(The dashed outlines are those containers: they all fit inside the water.)" : ""}`);
 
   return (
     <Figure
-      title="Container with most water: why moving the shorter wall is safe"
+      title="Most water: why you move the shorter wall"
       caption={
         <>
-          <strong>Drag the bar tops</strong> to change the heights. The water is limited by the shorter wall. Moving the taller wall inward can only
-          shrink the width while the height stays capped by the shorter one, so it can never help. Switch to the wrong rule to watch it throw away the
-          optimum (red outlines).
+          <strong>Drag the bar tops</strong> to change the heights. The shorter wall limits the water. Moving the taller wall shrinks the width and
+          cannot raise that limit. Switch to the wrong rule: red outlines show bigger containers it throws away.
         </>
       }
       controls={
@@ -523,7 +521,7 @@ export function ContainerWater() {
           <Readouts cols={4}>
             <Readout label="Current area" value={done ? "—" : cur.area} color={C.aqua} />
             <Readout label="Best so far" value={cur.best} color={C.green} />
-            <Readout label="True maximum" value={truth.best} sub="by brute force" />
+            <Readout label="True maximum" value={truth.best} sub="trying every pair" />
             <Readout label="Moves" value={`${Math.min(st.i, n - 1)} / ${n - 1}`} />
           </Readouts>
           <StepControls stepper={st} />
@@ -532,7 +530,7 @@ export function ContainerWater() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Plot x={[-0.6, n - 0.4]} y={[0, 11]} height={320} xTicks={h.map((_, k) => k)} yTicks={[0, 2, 4, 6, 8, 10]} xLabel="index" yLabel="height" ariaLabel="Bars with the water between the two pointers">
+        <Plot x={[-0.6, n - 0.4]} y={[0, 11]} height={320} xTicks={h.map((_, k) => k)} yTicks={[0, 2, 4, 6, 8, 10]} xLabel="index" yLabel="height" ariaLabel="Walls as bars, with water between the two pointers">
           {(s) => (
             <>
               {!done && <Rect s={s} x0={cur.l} x1={cur.r} y0={0} y1={height} fill={C.aqua} opacity={0.28} />}
@@ -598,7 +596,7 @@ export function ContainerWater() {
             code={wrong ? WATER_CODE_WRONG : WATER_CODE}
             active={done ? [4, 11] : cur.move === "l" ? [5, 6, 7, 8] : [5, 6, 9, 10]}
             size="xs"
-            title={wrong ? "The wrong greedy rule" : "Greedy two pointers"}
+            title={wrong ? "The wrong rule" : "The right rule"}
           />
           <Vars
             items={[
@@ -711,22 +709,22 @@ export function DutchFlag() {
   const seen = prev.arr[prev.mid];
   const story =
     cur.action === "start"
-      ? "Invariant: [0, low) is all 0s, [low, mid) all 1s, (high, end] all 2s, and [mid, high] is still unknown. Each step shrinks the unknown zone by one."
+      ? "Before low: all 0s. From low up to mid: all 1s. After high: all 2s. From mid to high: not looked at yet. Each step shrinks that unknown zone by one."
       : cur.action === "zero"
-        ? `a[mid] was ${seen} (red): swap it with a[low], the first white, then advance both low and mid. The value coming back from low is a known 1 (or mid itself), so mid can move on.`
+        ? `a[mid] was ${seen} (red): swap it with a[low], then move low and mid on. What comes back is a 1 already seen, or the same ball, so mid can move on.`
         : cur.action === "one"
-          ? "a[mid] was 1 (white): it is already in the right zone. Just advance mid."
+          ? "a[mid] was 1 (white): it is already in the right zone. Move mid on."
           : cur.action === "two"
-            ? "a[mid] was 2 (blue): swap it to the end with a[high] and shrink high. Do NOT advance mid: the value that just arrived from high has never been looked at."
-            : `Done in one pass: ${steps.length - 2} iterations and ${cur.swaps} swaps for ${n} elements. O(n) time, O(1) space, no counting pass needed.`;
+            ? "a[mid] was 2 (blue): swap it with a[high] and move high back. Do not move mid: the value that just arrived has never been looked at."
+            : `Done in one walk: ${steps.length - 2} steps and ${cur.swaps} swaps for ${n} balls. O(n) time, O(1) extra memory, no counting.`;
 
   return (
     <Figure
-      title="Dutch national flag: three regions, three pointers"
+      title="Dutch flag: sort 0s, 1s and 2s with three pointers"
       caption={
         <>
-          The shaded brackets are the invariant: red zone, white zone, unknown, blue zone. Elements slide when swapped. Count how many times each
-          element is touched: at most twice, so the pass is linear.
+          The brackets mark the finished zones: red, white and blue. Between them is the unknown zone. Balls slide when swapped. Each step settles one
+          ball, so n balls take n steps.
         </>
       }
       controls={

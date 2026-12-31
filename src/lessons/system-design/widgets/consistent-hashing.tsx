@@ -57,13 +57,13 @@ export function ModNDemo() {
   const ideal = st.n === st.prev ? 0 : Math.abs(st.n - st.prev) / Math.max(st.n, st.prev);
   return (
     <Figure
-      title="Mod-N hashing: add or remove a server"
-      caption={`Each cell is a key, coloured by the server hash(key) mod N sends it to. A ring marks a key that changed server. Ideal movement for a perfect scheme is about ${(ideal * 100).toFixed(0)}%.`}
+      title="The mod-N rule: add or remove a server"
+      caption={`Each box is a key. Its colour is the server picked by hash(key) mod N. A black outline means the key moved. The fewest a good rule could move here is about ${(ideal * 100).toFixed(0)}%.`}
       controls={
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => change(1)} disabled={st.n >= 8}>Add a server</Button>
           <Button variant="secondary" onClick={() => change(-1)} disabled={st.n <= 1}>Remove a server</Button>
-          <Button variant="ghost" onClick={() => setSt((s) => ({ ...s, prev: s.n }))}>Clear markers</Button>
+          <Button variant="ghost" onClick={() => setSt((s) => ({ ...s, prev: s.n }))}>Clear outlines</Button>
         </div>
       }
     >
@@ -87,7 +87,7 @@ export function ModNDemo() {
         <Readout label="Servers" value={`${st.prev} -> ${st.n}`} />
         <Readout label="Keys moved" value={`${nMoved} / ${KEYS.length}`} color={C.red} />
         <Readout label="Fraction moved" value={`${((nMoved / KEYS.length) * 100).toFixed(0)}%`} color={C.red} />
-        <Readout label="Ideal minimum" value={`${(ideal * 100).toFixed(0)}%`} color={C.green} sub="|dN| / max(N)" />
+        <Readout label="Fewest needed" value={`${(ideal * 100).toFixed(0)}%`} color={C.green} sub="change ÷ bigger N" />
       </Readouts>
     </Figure>
   );
@@ -143,8 +143,8 @@ export function RingDemo() {
 
   return (
     <Figure
-      title="The hash ring: add or remove a server"
-      caption="Each key walks clockwise to the first server. Toggle a server and watch only the keys in its slice (between it and its predecessor) change owner; the mod-N count for the same change is shown for contrast."
+      title="The hash ring: switch servers on and off"
+      caption="Each dot is a key. It goes clockwise to the first server (square). Press a server button. Only the keys in that server's stretch change owner. The last box shows what mod-N would move."
       controls={
         <div className="flex flex-wrap gap-2">
           {ALL.map((i) => (
@@ -166,7 +166,7 @@ export function RingDemo() {
         </div>
       }
     >
-      <svg viewBox="0 0 380 380" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label="Hash ring with servers and keys">
+      <svg viewBox="0 0 380 380" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label="A circle with servers as squares and keys as dots, each key joined to its server">
         <circle cx={CX} cy={CY} r={R} fill="none" stroke="#d4d4d8" strokeWidth={2} />
         {KEYS.map((k, i) => {
           const kp = onRing(KEY_F[i]);
@@ -216,7 +216,7 @@ export function RingDemo() {
       <Readouts cols={4}>
         <Readout label="Servers" value={`${nOld} -> ${nNow}`} />
         <Readout label="Ring: keys moved" value={`${nMoved} / ${KEYS.length}`} color={C.green} />
-        <Readout label="About K / N" value={expect.toFixed(1)} sub="keys per server" />
+        <Readout label="Fair share" value={expect.toFixed(1)} sub="keys ÷ servers" />
         <Readout label="Mod-N would move" value={`${calc.modMoved} / ${KEYS.length}`} color={C.red} />
       </Readouts>
     </Figure>
@@ -253,13 +253,13 @@ export function VnodeDemo() {
   const yMax = Math.ceil(Math.max(...curve.map((p) => p[1])) * 10) / 10 + 0.1;
   return (
     <Figure
-      title="Virtual nodes smooth the load"
-      caption={`${BIG.toLocaleString()} objects on 5 servers. Each server owns v points on the ring; more points mean smaller random slices that average out. Dashed marks are each server's fair share.`}
+      title="More places on the ring, fairer shares"
+      caption={`${BIG.toLocaleString()} keys on 5 servers. Each server has several places on the ring (virtual nodes). More places make shares more even. Dashed marks show each server's fair share. On the chart, 1 means exactly fair.`}
       layout="side"
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Virtual nodes per server" value={v} onChange={setV} min={1} max={200} step={1} />
-          <Toggle label="S1 has 2x capacity (2x vnodes)" checked={hetero} onChange={setHetero} />
+          <Slider label="Places per server (virtual nodes)" value={v} onChange={setV} min={1} max={200} step={1} />
+          <Toggle label="S1 is twice as big (2x places)" checked={hetero} onChange={setHetero} />
         </ControlGrid>
       }
     >
@@ -279,12 +279,12 @@ export function VnodeDemo() {
         ))}
       </div>
       <Readouts cols={3}>
-        <Readout label="Vnodes on ring" value={`${weights.reduce((a, w) => a + Math.max(1, Math.round(v * w)), 0)}`} />
-        <Readout label="Max / fair share" value={cur.ratio.toFixed(2)} color={cur.ratio > 1.3 ? C.red : C.green} />
-        <Readout label="Min / fair share" value={cur.low.toFixed(2)} />
+        <Readout label="Places on ring" value={`${weights.reduce((a, w) => a + Math.max(1, Math.round(v * w)), 0)}`} />
+        <Readout label="Busiest ÷ fair" value={cur.ratio.toFixed(2)} color={cur.ratio > 1.3 ? C.red : C.green} />
+        <Readout label="Idlest ÷ fair" value={cur.low.toFixed(2)} />
       </Readouts>
-      <Plot x={[0, Math.log2(200) + 0.2]} y={[1, yMax]} ariaLabel="Max load over fair share as virtual nodes increase" width={520} height={220}
-        xLabel="virtual nodes per server (log scale)" yLabel="max / fair"
+      <Plot x={[0, Math.log2(200) + 0.2]} y={[1, yMax]} ariaLabel="The busiest server's load compared with fair, as places per server increase" width={520} height={220}
+        xLabel="places per server (doubling steps)" yLabel="busiest ÷ fair"
         xTicks={[0, 1, 2, 3, 4, 5, 6, 7]} formatX={(t) => String(Math.round(2 ** t))}>
         {(s) => (
           <>
@@ -329,18 +329,18 @@ export function ReplicaDemo() {
   const reps = walk.map((i) => ring[i].s);
   return (
     <Figure
-      title="Replication: store each key on the next R distinct servers"
-      caption="Walk clockwise from the key and keep the first R different physical servers; extra vnodes of a server already chosen are skipped. Those R servers hold the key, so any one can fail without losing it."
+      title="Copies: the next R different servers"
+      caption="Walk clockwise from the key (triangle). Keep the first R different servers and skip repeat places. Those servers hold copies. With 2 or more copies, one can fail and the key is safe."
       layout="side"
       controls={
         <ControlGrid cols={3}>
           <Slider label="Key" value={ki + 1} onChange={(x) => setKi(x - 1)} min={1} max={40} step={1} format={(x) => `key-${x}`} />
-          <Slider label="Replicas R" value={rf} onChange={setRf} min={1} max={4} step={1} />
-          <Segmented label="Vnodes / server" value={vn} onChange={setVn} options={[{ value: "1", label: "1" }, { value: "6", label: "6" }]} />
+          <Slider label="Copies (R)" value={rf} onChange={setRf} min={1} max={4} step={1} />
+          <Segmented label="Places per server" value={vn} onChange={setVn} options={[{ value: "1", label: "1" }, { value: "6", label: "6" }]} />
         </ControlGrid>
       }
     >
-      <svg viewBox="0 0 380 380" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label="Replica placement on the ring">
+      <svg viewBox="0 0 380 380" className="mx-auto h-auto w-full max-w-[420px]" role="img" aria-label="Where the copies of one key sit on the ring">
         <circle cx={CX} cy={CY} r={R} fill="none" stroke="#d4d4d8" strokeWidth={2} />
         <path
           d={`M ${kp[0]} ${kp[1]} A ${R} ${R} 0 ${span > 0.5 ? 1 : 0} 1 ${ep[0]} ${ep[1]}`}
@@ -355,7 +355,7 @@ export function ReplicaDemo() {
           return (
             <g key={i}>
               <circle cx={pt[0]} cy={pt[1]} r={rank >= 0 ? 10 : 5} fill={SC[p.s]} stroke="#fff" strokeWidth={2} opacity={rank >= 0 ? 1 : 0.55}>
-                <title>{`S${p.s + 1} vnode ${p.v}`}</title>
+                <title>{`S${p.s + 1} place ${p.v}`}</title>
               </circle>
               {rank >= 0 && (
                 <text x={pt[0]} y={pt[1]} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700} fill="#fff">
@@ -370,8 +370,8 @@ export function ReplicaDemo() {
         <text x={CX} y={CY + 18} textAnchor="middle" fontSize={11} fill="#666">{`R = ${rf}`}</text>
       </svg>
       <Readouts cols={2}>
-        <Readout label="Coordinator (1st)" value={`S${reps[0] + 1}`} color={SC[reps[0]]} />
-        <Readout label="Replica set" value={reps.map((s) => `S${s + 1}`).join(", ")} />
+        <Readout label="First (coordinator)" value={`S${reps[0] + 1}`} color={SC[reps[0]]} />
+        <Readout label="Servers with a copy" value={reps.map((s) => `S${s + 1}`).join(", ")} />
       </Readouts>
     </Figure>
   );

@@ -34,22 +34,22 @@ const PRESETS: Record<string, { label: string; v: Inputs; note: string }> = {
   twitter: {
     label: "Twitter-like",
     v: { dauE: Math.log10(3e8), wE: Math.log10(2), rE: 2, sE: 3, years: 5, peak: 3, repl: 3, srvE: Math.log10(5000) },
-    note: "300M DAU posting 2 short posts a day (~1 KB with metadata), read 100× more than written.",
+    note: "300M daily users write 2 short posts a day (~1 KB each with details). Each post is read 100 times.",
   },
   photo: {
     label: "Photo sharing",
     v: { dauE: Math.log10(5e8), wE: Math.log10(0.2), rE: Math.log10(500), sE: Math.log10(5e5), years: 10, peak: 2, repl: 3, srvE: Math.log10(5000) },
-    note: "500M DAU, 1 in 5 uploads a 500 KB photo per day, each user views 100 photos (500 reads per write).",
+    note: "500M daily users. 1 in 5 uploads a 500 KB photo a day. Each user views 100 photos (500 reads per write).",
   },
   shortener: {
     label: "URL shortener",
     v: { dauE: 7, wE: Math.log10(0.33), rE: 2, sE: Math.log10(500), years: 5, peak: 2, repl: 3, srvE: Math.log10(10000) },
-    note: "≈100M new short links a month (10M users × 0.33/day), 500 bytes each, 100 redirects per link.",
+    note: "About 100M new short links a month (10M users × 0.33 a day), 500 bytes each. Each link is opened 100 times.",
   },
   chat: {
     label: "Chat app",
     v: { dauE: 8, wE: Math.log10(40), rE: 0, sE: 2, years: 1, peak: 3, repl: 3, srvE: Math.log10(20000) },
-    note: "100M DAU sending 40 messages a day (100 bytes), each delivered once; keep a year of history.",
+    note: "100M daily users send 40 messages a day (100 bytes). Each is delivered once. Keep one year.",
   },
 };
 
@@ -119,8 +119,8 @@ export function CapacityCalculator() {
       title="Back-of-the-envelope calculator"
       caption={
         <>
-          Pick a preset, then move any assumption and watch every number downstream change. Every line shows its arithmetic. Notice how a 10×
-          change in object size moves storage and bandwidth 10× but leaves QPS alone, and how the read:write ratio drives read QPS and egress.
+          Pick a preset, then move any slider. Each line shows its sum. Make each item 10× bigger: storage and bandwidth grow 10×, but QPS
+          (requests per second) stays. Raise reads per write: read QPS and egress (data going out) grow.
         </>
       }
       controls={
@@ -139,11 +139,11 @@ export function CapacityCalculator() {
             <Slider label="Daily active users" value={v.dauE} min={4} max={9} step={0.05} onChange={set("dauE")} format={() => fmtNum(dau)} />
             <Slider label="Writes / user / day" value={v.wE} min={-2} max={2} step={0.05} onChange={set("wE")} format={() => fmtNum(wpu)} />
             <Slider label="Reads per write" value={v.rE} min={0} max={3} step={0.05} onChange={set("rE")} format={() => `${fmtNum(rw)} : 1`} />
-            <Slider label="Object size" value={v.sE} min={2} max={7} step={0.05} onChange={set("sE")} format={() => fmtBytes(size)} />
-            <Slider label="Retention" value={v.years} min={1} max={10} step={1} onChange={set("years")} format={(x) => `${x} yr`} />
+            <Slider label="Size of one item" value={v.sE} min={2} max={7} step={0.05} onChange={set("sE")} format={() => fmtBytes(size)} />
+            <Slider label="Years kept" value={v.years} min={1} max={10} step={1} onChange={set("years")} format={(x) => `${x} yr`} />
             <Slider label="Peak / average" value={v.peak} min={1} max={10} step={0.5} onChange={set("peak")} format={(x) => `${x}×`} />
-            <Slider label="Replication" value={v.repl} min={1} max={5} step={1} onChange={set("repl")} format={(x) => `${x}×`} />
-            <Slider label="QPS per server" value={v.srvE} min={2} max={4.7} step={0.05} onChange={set("srvE")} format={() => fmtNum(perServer)} />
+            <Slider label="Copies" value={v.repl} min={1} max={5} step={1} onChange={set("repl")} format={(x) => `${x}×`} />
+            <Slider label="One server’s QPS" value={v.srvE} min={2} max={4.7} step={0.05} onChange={set("srvE")} format={() => fmtNum(perServer)} />
           </ControlGrid>
         </div>
       }
@@ -167,8 +167,8 @@ export function CapacityCalculator() {
         </div>
       </div>
       <div className="mt-4">
-        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Where your QPS lands (log scale, rough single-node capacities)</div>
-        <Plot x={[0, 8]} y={[0, 3]} height={150} xTicks={[0, 1, 2, 3, 4, 5, 6, 7, 8]} yTicks={[]} formatX={fmtLog} grid={false} ariaLabel="QPS on a log scale compared with rough single-node capacities">
+        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Your QPS against one machine (rough; each step is 10× more)</div>
+        <Plot x={[0, 8]} y={[0, 3]} height={150} xTicks={[0, 1, 2, 3, 4, 5, 6, 7, 8]} yTicks={[]} formatX={fmtLog} grid={false} ariaLabel="Your requests per second compared with what one machine can roughly handle, each step ten times more">
           {(s) => (
             <>
               <Rect s={s} x0={3} x1={4} y0={2.15} y1={2.85} fill={C.blue} opacity={0.14} rx={5} />
@@ -177,11 +177,11 @@ export function CapacityCalculator() {
               </Label>
               <Rect s={s} x0={3} x1={4.3} y0={1.15} y1={1.85} fill={C.aqua} opacity={0.14} rx={5} />
               <Label s={s} x={3.05} y={1.38}>
-                one SQL primary (writes)
+                one SQL database (writes)
               </Label>
               <Rect s={s} x0={4.8} x1={5.7} y0={0.15} y1={0.85} fill={C.orange} opacity={0.14} rx={5} />
               <Label s={s} x={4.85} y={0.38}>
-                one Redis node
+                one Redis cache server
               </Label>
               {(
                 [
@@ -215,18 +215,18 @@ export function CapacityCalculator() {
 type Lat = { name: string; t: number; kind: "cpu" | "net" | "disk" };
 const LATS: Lat[] = [
   { name: "L1 cache reference", t: 0.5e-9, kind: "cpu" },
-  { name: "Branch mispredict", t: 5e-9, kind: "cpu" },
+  { name: "Chip guesses the next step wrong", t: 5e-9, kind: "cpu" },
   { name: "L2 cache reference", t: 7e-9, kind: "cpu" },
-  { name: "Mutex lock / unlock", t: 25e-9, kind: "cpu" },
+  { name: "Lock and unlock (mutex)", t: 25e-9, kind: "cpu" },
   { name: "Main memory reference", t: 100e-9, kind: "cpu" },
-  { name: "Compress 1 KB (Snappy)", t: 3e-6, kind: "cpu" },
+  { name: "Shrink 1 KB (Snappy)", t: 3e-6, kind: "cpu" },
   { name: "Send 1 KB over 1 Gbps", t: 10e-6, kind: "net" },
   { name: "Read 4 KB randomly from SSD", t: 150e-6, kind: "disk" },
-  { name: "Read 1 MB sequentially from RAM", t: 250e-6, kind: "cpu" },
-  { name: "Round trip in one datacenter", t: 500e-6, kind: "net" },
-  { name: "Read 1 MB sequentially from SSD", t: 1e-3, kind: "disk" },
-  { name: "Disk (HDD) seek", t: 10e-3, kind: "disk" },
-  { name: "Read 1 MB sequentially from HDD", t: 20e-3, kind: "disk" },
+  { name: "Read 1 MB in order from RAM", t: 250e-6, kind: "cpu" },
+  { name: "Round trip in one data centre", t: 500e-6, kind: "net" },
+  { name: "Read 1 MB in order from SSD", t: 1e-3, kind: "disk" },
+  { name: "Spinning disk (HDD) seek", t: 10e-3, kind: "disk" },
+  { name: "Read 1 MB in order from HDD", t: 20e-3, kind: "disk" },
   { name: "Packet California → Netherlands → California", t: 150e-3, kind: "net" },
 ];
 const KCOL = { cpu: C.blue, net: C.orange, disk: C.aqua } as const;
@@ -273,9 +273,9 @@ export function LatencyNumbers() {
       title="Latency numbers every engineer should know"
       caption={
         <>
-          Log scale: each gridline is 1,000× the previous one. Click a row to compare everything against it. Turn on human scale to stretch time
-          so an L1 cache hit takes one second. Classic figures (Jeff Dean, Peter Norvig); modern hardware shifts some of them, but the orders of
-          magnitude are what you reason with.
+          Each grid line is 1,000× longer than the one before. Click a row to compare the others with it. Turn on human scale: the fastest step
+          (L1, a tiny memory inside the chip) then takes one second. Classic figures (Jeff Dean, Peter Norvig). New hardware shifts some,
+          but the rough sizes still guide you.
         </>
       }
       controls={
@@ -376,17 +376,17 @@ export function LatencyNumbers() {
       </div>
       <Narration>
         {sel === null
-          ? "Click any row to compare every other operation with it."
+          ? "Click any row to compare every other step with it."
           : `${LATS[sel].name}: ${fmtTime(LATS[sel].t)}${human ? ` (on the human scale: ${fmtTime(LATS[sel].t * 2e9)})` : ""}. ` +
             (sel === 4
-              ? "Memory is ~200× slower than L1 but ~5,000× faster than a datacenter round trip: this is why caches in RAM beat remote calls."
+              ? "Memory is ~200× slower than L1, but ~5,000× faster than a round trip in a data centre. So a copy in RAM beats a call to another machine."
               : sel === 9
-                ? "A network hop inside one datacenter costs about as much as reading 2 MB from memory. Chatty services pay this on every call."
+                ? "One round trip in a data centre takes about as long as reading 2 MB from memory. Services that call each other often pay this every time."
                 : sel === 13
-                  ? "Cross-continent round trips are bounded by the speed of light in fibre. No optimization removes them: you move data closer (CDNs, regional replicas)."
+                  ? "Light in a cable sets a limit on a trip across the world. Faster code cannot remove it. Move the data closer (CDNs, copies in each region)."
                   : sel === 11 || sel === 12
-                    ? "Spinning disks are dominated by seeks: random I/O on an HDD is ~100 per second, which is why databases love sequential writes (logs)."
-                    : "Compare it with the rows around it: every factor of 10 matters when you multiply by millions of requests.")}
+                    ? "A spinning disk spends its time moving to the right spot: about 100 jumps a second. So databases like to write in order (logs)."
+                    : "Compare it with the rows around it. A 10× gap matters when you have millions of requests.")}
       </Narration>
     </Figure>
   );
@@ -430,7 +430,7 @@ function makeQ(i: number): DrillQ {
     const qps = pick([1e3, 5e3, 1e4, 5e4, 1e5]);
     const sz = pick([1e3, 1e4, 1e5, 1e6]);
     q = {
-      text: `${fmtNum(qps)} requests/s each return ${fmtBytes(sz)}. Egress bandwidth?`,
+      text: `${fmtNum(qps)} requests/s each return ${fmtBytes(sz)}. Data going out (egress) per second?`,
       answer: qps * sz * 8,
       unit: "bits",
       how: `${fmtNum(qps)} × ${fmtBytes(sz)} = ${fmtBytes(qps * sz)}/s; × 8 bits ≈ ${fmtBits(qps * sz * 8)}.`,
@@ -439,10 +439,10 @@ function makeQ(i: number): DrillQ {
     const peak = pick([1e4, 5e4, 1e5, 1e6]);
     const per = pick([500, 1e3, 2e3, 5e3]);
     q = {
-      text: `Peak traffic is ${fmtNum(peak)} req/s and one server handles ${fmtNum(per)} req/s. Servers needed (no headroom)?`,
+      text: `Peak traffic is ${fmtNum(peak)} req/s and one server handles ${fmtNum(per)} req/s. Servers needed (no spare)?`,
       answer: peak / per,
       unit: "count",
-      how: `${fmtNum(peak)} ÷ ${fmtNum(per)} = ${fmtNum(peak / per)}. Add ~30% headroom and N+1 for failures in a real plan.`,
+      how: `${fmtNum(peak)} ÷ ${fmtNum(per)} = ${fmtNum(peak / per)}. In a real plan, add ~30% spare room and one extra server in case one fails.`,
     };
   }
   const e = Math.round(Math.log10(q.answer));
@@ -470,7 +470,7 @@ export function MagnitudeDrill() {
   return (
     <Figure
       title="Drill: nearest power of ten"
-      caption="Interviewers don't want three significant figures; they want the right order of magnitude, fast. Answer in your head first, then click. Use 86,400 ≈ 10⁵ seconds per day and 1 byte = 8 bits."
+      caption="You need the right rough size, not exact digits. Answer in your head first, then click. Use 86,400 ≈ 10⁵ seconds in a day and 1 byte = 8 bits."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Readouts cols={3}>
@@ -537,12 +537,12 @@ type WStep = { title: string; question: string; value: number; unit: Unit | "non
 const WSTEPS: WStep[] = [
   {
     title: "State the assumptions",
-    question: "Write the assumptions down first, out loud. Everything else is arithmetic.",
+    question: "First say your guesses aloud and write them down. The rest is multiplying and dividing.",
     value: 0,
     unit: "none",
-    calc: "500M DAU · 20% upload one photo a day · each user views 100 photos a day · stored photo ≈ 2 MB (all sizes) · served image ≈ 200 KB · metadata ≈ 1 KB · peak = 2× average · 3 replicas.",
-    feel: "Round aggressively: 86,400 s/day ≈ 10⁵, a year ≈ 3 × 10⁷ s.",
-    napkin: "500M DAU, 0.2 uploads & 100 views per user/day",
+    calc: "500M daily users · 20% upload one photo a day · each user views 100 photos a day · stored photo ≈ 2 MB (all sizes) · sent image ≈ 200 KB · details (metadata) ≈ 1 KB · peak = 2× average · 3 copies.",
+    feel: "Round boldly: a day is about 10⁵ seconds, a year about 3 × 10⁷ seconds.",
+    napkin: "500M users, 0.2 uploads & 100 views per user a day",
   },
   {
     title: "Upload QPS",
@@ -550,7 +550,7 @@ const WSTEPS: WStep[] = [
     value: UP_QPS,
     unit: "qps",
     calc: `500M × 0.2 = 100M uploads/day; 100M ÷ 86,400 ≈ ${fmtNum(UP_QPS)}/s (peak ≈ ${fmtNum(UP_QPS * P.peak)}/s).`,
-    feel: "Writes are modest: a few thousand per second at peak.",
+    feel: "Not many writes: a few thousand a second at the busiest time.",
     napkin: `uploads ≈ ${fmtNum(UP_QPS)}/s (peak ${fmtNum(UP_QPS * P.peak)}/s)`,
   },
   {
@@ -559,52 +559,52 @@ const WSTEPS: WStep[] = [
     value: VIEW_QPS,
     unit: "qps",
     calc: `500M × 100 = 50B views/day; 50B ÷ 86,400 ≈ ${fmtNum(VIEW_QPS)}/s (peak ≈ ${fmtNum(VIEW_QPS * P.peak)}/s).`,
-    feel: "Reads outnumber writes 500 : 1. This is a read-heavy system: cache and CDN everything.",
+    feel: "500 views for each upload. This app mostly reads, so keep copies close: caches and a CDN.",
     napkin: `views ≈ ${fmtNum(VIEW_QPS)}/s (peak ${fmtNum(VIEW_QPS * P.peak)}/s)`,
   },
   {
     title: "New photo storage per day",
-    question: "How much new photo data arrives per day (before replication)?",
+    question: "How much new photo data arrives per day (before copies)?",
     value: UP_DAY * P.photo,
     unit: "bytes",
     calc: `100M × 2 MB = ${fmtBytes(UP_DAY * P.photo)} per day.`,
-    feel: `That is ${Math.round((UP_DAY * P.photo) / 20e12)} new 20 TB drives every day, before replication.`,
+    feel: `That is ${Math.round((UP_DAY * P.photo) / 20e12)} new 20 TB drives every day, before copies.`,
     napkin: `photos: ${fmtBytes(UP_DAY * P.photo)}/day`,
   },
   {
     title: "Storage per year, replicated",
-    question: "Total photo storage added per year with 3 replicas?",
+    question: "Total photo storage added per year with 3 copies?",
     value: UP_DAY * P.photo * 365 * P.repl,
     unit: "bytes",
     calc: `${fmtBytes(UP_DAY * P.photo)} × 365 × 3 ≈ ${fmtBytes(UP_DAY * P.photo * 365 * P.repl)} per year.`,
-    feel: "Hundreds of petabytes a year: blob storage (S3-like) with erasure coding and cold tiers, never a database.",
+    feel: "Hundreds of petabytes a year. Use a file store (S3-like), not a database. It can save space with check pieces and cheap slow storage.",
     napkin: `photos: ${fmtBytes(UP_DAY * P.photo * 365 * P.repl)}/year (×3)`,
   },
   {
     title: "Metadata per year",
-    question: "Metadata (owner, caption, timestamps, location) per year, before replication?",
+    question: "Details (owner, caption, time, place), called metadata: how much per year, before copies?",
     value: UP_DAY * P.meta * 365,
     unit: "bytes",
     calc: `100M × 1 KB = ${fmtBytes(UP_DAY * P.meta)}/day; × 365 ≈ ${fmtBytes(UP_DAY * P.meta * 365)}/year.`,
-    feel: "Tens of terabytes a year: a sharded SQL or wide-column store handles it; the hot week fits in a cache cluster's RAM.",
+    feel: "Tens of terabytes a year. A database split over machines can hold it. The newest week fits in the RAM of a group of cache servers.",
     napkin: `metadata: ${fmtBytes(UP_DAY * P.meta * 365)}/year`,
   },
   {
     title: "Egress bandwidth",
-    question: "Average outbound bandwidth for serving images?",
+    question: "Average data going out per second (egress) to show images?",
     value: VIEW_QPS * P.served * 8,
     unit: "bits",
     calc: `${fmtNum(VIEW_QPS)}/s × 200 KB ≈ ${fmtBytes(VIEW_QPS * P.served)}/s × 8 ≈ ${fmtBits(VIEW_QPS * P.served * 8)} (peak ≈ ${fmtBits(VIEW_QPS * P.served * 8 * P.peak)}).`,
-    feel: `About ${Math.round((VIEW_QPS * P.served * 8) / 1e10)} fully used 10 Gbps links on average: only a CDN can serve this.`,
+    feel: `About ${Math.round((VIEW_QPS * P.served * 8) / 1e10)} full 10 Gbps links on average. This is a job for a CDN (copy servers near users).`,
     napkin: `egress ≈ ${fmtBits(VIEW_QPS * P.served * 8)} → CDN`,
   },
   {
     title: "Ingress bandwidth",
-    question: "Average inbound bandwidth for uploads?",
+    question: "Average data coming in per second (ingress) from uploads?",
     value: UP_QPS * P.photo * 8,
     unit: "bits",
     calc: `${fmtNum(UP_QPS)}/s × 2 MB ≈ ${fmtBytes(UP_QPS * P.photo)}/s × 8 ≈ ${fmtBits(UP_QPS * P.photo * 8)}.`,
-    feel: "Fine for a handful of upload endpoints; uploads go straight to blob storage via pre-signed URLs.",
+    feel: "A few upload servers can take this. Better still, apps upload straight to the file store with a short-lived link.",
     napkin: `ingress ≈ ${fmtBits(UP_QPS * P.photo * 8)}`,
   },
 ];
@@ -628,12 +628,12 @@ export function WorkedExample() {
   return (
     <Figure
       title="Worked example: estimate a photo-sharing app"
-      caption="Guess the order of magnitude at each step before it is revealed. The napkin on the right collects the results: this is exactly the summary to leave on the whiteboard."
+      caption="At each step, guess the rough size before you see it. The napkin collects the results. Leave a summary like this on the whiteboard."
       controls={
         <div className="space-y-3">
           <StepControls stepper={st} label={`Step ${st.i + 1} of ${WSTEPS.length}: ${step.title}`} />
           <div className="text-xs text-zinc-500">
-            Guesses: {right} of {answered} within the right power of ten
+            Guesses: {right} of {answered} within the right rough size (power of ten)
           </div>
         </div>
       }

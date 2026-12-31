@@ -126,10 +126,10 @@ export function GrowthRace() {
 
   const story =
     nSlow === 0
-      ? `n = ${groupDigits(n)}: everything finishes in under a second. Small inputs hide the difference between classes.`
+      ? `n = ${groupDigits(n)}: every class finishes within a second. Small inputs hide the difference.`
       : nSlow === 1
-        ? `n = ${groupDigits(n)}: the exponential algorithm is already hopeless (${fmtTime(rows[5].tl)}), while every polynomial one is still instant.`
-        : `n = ${groupDigits(n)}: ${nSlow} of 6 classes now take over a second. The O(n²) algorithm needs ${fmtTime(rows[4].tl)}; the O(n log n) one needs ${fmtTime(rows[3].tl)}.`;
+        ? `n = ${groupDigits(n)}: only O(2ⁿ) takes over a second (${fmtTime(rows[5].tl)}). The other five are still quick.`
+        : `n = ${groupDigits(n)}: ${nSlow} of 6 classes now take over a second. O(n²) needs ${fmtTime(rows[4].tl)}. O(n log n) needs ${fmtTime(rows[3].tl)}.`;
 
   const barPos = (tl: number) => Math.max(0, Math.min(1, (tl + 9) / 30));
 
@@ -138,14 +138,14 @@ export function GrowthRace() {
       title="The growth race"
       caption={
         <>
-          Drag n (or press <strong>Race</strong>) and watch the table: at 10⁹ simple operations per second, every row turns red once it needs more
-          than a second. Toggle the log scale to see all six curves at once; on linear axes the fastest-growing curve flattens everything else.
+          Drag n, or press <strong>Race</strong>. We pretend the computer does 10⁹ steps a second. A row turns red when it needs more than a
+          second. Turn on the log scale (each mark up is many times bigger) to see all six curves.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Input size n" value={e} min={0} max={9} step={0.01} onChange={(v) => setE(v)} format={() => groupDigits(n)} hint="Log-spaced slider: 1 to 10⁹" />
+            <Slider label="n: how many things" value={e} min={0} max={9} step={0.01} onChange={(v) => setE(v)} format={() => groupDigits(n)} hint="From 1 to 10⁹; each part of the slider multiplies n" />
             <div className="flex flex-wrap items-end gap-2">
               {PRESETS.map((p) => (
                 <Button key={p.label} size="sm" onClick={() => { setPlaying(false); setE(p.e); }}>
@@ -172,11 +172,11 @@ export function GrowthRace() {
           height={330}
           margin={{ right: 92 }}
           xLabel="input size n"
-          yLabel={logY ? "operations (log scale)" : "operations"}
+          yLabel={logY ? "steps (log scale)" : "steps"}
           formatX={compact}
           formatY={logY ? (v) => pow10(v) : compact}
           yTicks={logY ? logTicks : 5}
-          ariaLabel="Operation count of six complexity classes as n grows"
+          ariaLabel="Number of steps for six classes as n grows"
           overlay={(s: Scale) => {
             const ys = GROWTH.map((g) => {
               const v = yOf(g, n);
@@ -221,10 +221,10 @@ export function GrowthRace() {
         <div className="min-w-[36rem] overflow-hidden rounded-xl border border-zinc-200 text-[13px]">
           <div className="grid grid-cols-[6.5rem_7rem_8.5rem_minmax(0,1fr)_7rem] gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
             <span>Class</span>
-            <span>Operations</span>
-            <span>Time @ 10⁹/s</span>
+            <span>Steps</span>
+            <span>Time at 10⁹/s</span>
             <span>1 ns ··· 1 s ··· 1 yr ··· universe</span>
-            <span className="text-right">Max n in 1 s</span>
+            <span className="text-right">Biggest n in 1 s</span>
           </div>
           {rows.map((r, k) => (
             <div
@@ -287,12 +287,12 @@ export function BigOProof() {
 
   const verdict =
     g === "n"
-      ? `No constant works against g(n) = n. Whatever K you choose, a·n² eventually outgrows K·n and the red region never ends, so f is not O(n). (It is Ω(n), though: f is at least n.)`
+      ? `No multiplier works with g(n) = n. For any K, a·n² ends up above K·n and stays there. So f is not O(n). (It is Ω(n): for large n, f is at least a multiple of n.)`
       : n0 === null
-        ? `K = ${fmt(K, 1)} is not bigger than the leading coefficient a = ${fmt(a, 1)}, so K·n² never catches up. Raise K above ${fmt(a, 1)}.`
+        ? `K = ${fmt(K, 1)} is not bigger than a = ${fmt(a, 1)}, the number in front of n². So K·n² never catches up. Raise K above ${fmt(a, 1)}.`
         : n0 > N
-          ? `It works, but only from n₀ = ${n0} (off this chart). Any K > a eventually wins; a bigger K just makes n₀ smaller.`
-          : `Proof found: f(n) ≤ ${fmt(K, 1)}·n² for every n ≥ n₀ = ${n0}. That pair (c = ${fmt(K, 1)}, n₀ = ${n0}) is exactly what "f is O(n²)" asks for.`;
+          ? `It works, but only from n₀ = ${n0}, which is off this chart. A bigger K makes n₀ smaller.`
+          : `Found it: f(n) ≤ ${fmt(K, 1)}·n² for every n ≥ ${n0}. The pair c = ${fmt(K, 1)} and n₀ = ${n0} shows that f is O(n²).`;
 
   const nShare = Math.round(10 ** shareE);
   const parts = [a * nShare * nShare, b * nShare, c];
@@ -302,25 +302,25 @@ export function BigOProof() {
 
   return (
     <Figure
-      title="Prove it: find c and n₀"
+      title="Show it: find a multiplier and a start point"
       caption={
         <>
-          The red region is where f(n) is still above K·g(n). Big-O only cares about what happens <em>eventually</em>: you win if, after some n₀, the
-          red never comes back. Then slide n in the bar below and watch the lower-order terms vanish from the total.
+          Red means f(n) is still above K·g(n). You win if, from some n₀ on, the red <em>never</em> comes back. Then slide n in the bar below and
+          watch the smaller terms fade from the total.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={4}>
-            <Slider label="a (n² coefficient)" value={a} min={0.5} max={5} step={0.5} onChange={setA} format={(v) => fmt(v, 1)} />
-            <Slider label="b (n coefficient)" value={b} min={0} max={80} step={5} onChange={setB} format={(v) => fmt(v, 0)} />
-            <Slider label="c (constant)" value={c} min={0} max={600} step={20} onChange={setC} format={(v) => fmt(v, 0)} />
+            <Slider label="a (times n²)" value={a} min={0.5} max={5} step={0.5} onChange={setA} format={(v) => fmt(v, 1)} />
+            <Slider label="b (times n)" value={b} min={0} max={80} step={5} onChange={setB} format={(v) => fmt(v, 0)} />
+            <Slider label="c (plain number)" value={c} min={0} max={600} step={20} onChange={setC} format={(v) => fmt(v, 0)} />
             <Slider label="Multiplier K" value={K} min={0.5} max={10} step={0.1} onChange={setK} format={(v) => fmt(v, 1)} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-4">
             <Segmented
               size="sm"
-              label="Compare f against"
+              label="Compare f with"
               value={g}
               onChange={setG}
               options={[
@@ -338,7 +338,7 @@ export function BigOProof() {
     >
       <Narration>{verdict}</Narration>
       <div className="mt-3">
-        <Plot x={[0, N]} y={[0, yMax]} height={300} xLabel="n" yLabel="cost" formatY={compact} ariaLabel="f(n) against K times g(n), with the region where f is larger shaded">
+        <Plot x={[0, N]} y={[0, yMax]} height={300} xLabel="n" yLabel="cost" formatY={compact} ariaLabel="f(n) and K times g(n); the area where f is larger is shaded">
           {(s) => (
             <>
               <Area s={s} f={(x) => Math.max(f(x), K * gf(x))} base={(x) => K * gf(x)} color={C.red} opacity={0.18} />
@@ -368,7 +368,7 @@ export function BigOProof() {
 
       <div className="mt-5 rounded-xl border border-zinc-200 p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-          <span className="font-medium text-zinc-700">Where does the work go at n = {groupDigits(nShare)}?</span>
+          <span className="font-medium text-zinc-700">Which part does most work at n = {groupDigits(nShare)}?</span>
           <span className="font-mono text-zinc-500">f(n) = {fmtLog10(Math.log10(tot))}</span>
         </div>
         <div className="mt-2 flex h-7 overflow-hidden rounded-lg">
@@ -391,7 +391,7 @@ export function BigOProof() {
           ]}
         />
         <div className="mt-3">
-          <Slider label="n for the breakdown" value={shareE} min={0} max={6} step={0.01} onChange={setShareE} format={() => groupDigits(nShare)} />
+          <Slider label="n for this bar" value={shareE} min={0} max={6} step={0.01} onChange={setShareE} format={() => groupDigits(nShare)} />
         </div>
       </div>
     </Figure>
@@ -410,7 +410,7 @@ const QUIZ: QuizItem[] = [
     return arr[0] if arr else None`,
     options: ["O(1)", "O(log n)", "O(n)", "O(n²)"],
     answer: 0,
-    why: "Indexing a Python list is a constant-time address computation, no matter how long the list is.",
+    why: "Python works out where box 0 is in one step, however long the list is.",
   },
   {
     code: `total = 0
@@ -420,7 +420,7 @@ for x in arr:
     total -= x`,
     options: ["O(1)", "O(n)", "O(n log n)", "O(n²)"],
     answer: 1,
-    why: "Sequential loops add: n + n = 2n, and constants drop. Only nesting multiplies.",
+    why: "Loops one after another add: n + n = 2n, and we drop the 2. Only a loop inside a loop multiplies.",
   },
   {
     code: `i = n
@@ -428,7 +428,7 @@ while i > 1:
     i //= 2`,
     options: ["O(1)", "O(log n)", "O(√n)", "O(n)"],
     answer: 1,
-    why: "Halving reaches 1 after about log₂ n iterations (n = 1,000,000 takes 19 steps). Any loop that divides the problem by a constant is logarithmic.",
+    why: "i //= 2 halves i, dropping the remainder. It reaches 1 after about log₂ n rounds: 19 rounds for n = 1,000,000.",
   },
   {
     code: `for i in range(n):
@@ -438,7 +438,7 @@ while i > 1:
 return False`,
     options: ["O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)"],
     answer: 2,
-    why: "The inner loop runs n−1, n−2, …, 1, 0 times: n(n−1)/2 comparisons in the worst case. Half of n² is still Θ(n²).",
+    why: "The inner loop runs n−1, n−2, …, 1, 0 times. That is n(n−1)/2 comparisons in the worst case, so O(n²).",
   },
   {
     code: `for i in range(n):
@@ -447,7 +447,7 @@ return False`,
         j *= 2`,
     options: ["O(n)", "O(n log n)", "O(n²)", "O(log n)"],
     answer: 1,
-    why: "n outer iterations, each running a doubling loop of about log₂ n steps. Nested loops multiply: n · log n.",
+    why: "j *= 2 doubles j, so the inner loop takes about log₂ n rounds. It runs n times: n × log n.",
   },
   {
     code: `def fib(n):
@@ -456,7 +456,7 @@ return False`,
     return fib(n - 1) + fib(n - 2)`,
     options: ["O(n)", "O(n²)", "O(2ⁿ)", "O(n log n)"],
     answer: 2,
-    why: "Each call spawns two more, so the call tree has exponentially many nodes. The tight bound is Θ(φⁿ) ≈ 1.618ⁿ; O(2ⁿ) is a valid upper bound. Memoization drops it to O(n).",
+    why: "Each call makes two more, so the number of calls explodes. The closest bound is about 1.618ⁿ; O(2ⁿ) is also true. Saving each answer (memoizing) makes it O(n).",
   },
   {
     code: `hits = 0
@@ -465,7 +465,7 @@ for x in queries:          # m queries
         hits += 1`,
     options: ["O(m)", "O(m + n)", "O(m · n)", "O(m log n)"],
     answer: 2,
-    why: "`x in list` is a linear scan, hidden behind one keyword. Convert arr_list to a set first and the total becomes O(n + m).",
+    why: "`x in arr_list` checks the items one by one, so each of the m queries can cost n. Turn arr_list into a set first: then O(n + m) on average.",
   },
   {
     code: `arr.sort()
@@ -475,7 +475,7 @@ for i in range(1, len(arr)):
 return False`,
     options: ["O(n)", "O(n log n)", "O(n²)", "O(log n)"],
     answer: 1,
-    why: "Sorting costs O(n log n) and the scan O(n). In a sum, the bigger term wins: O(n log n + n) = O(n log n).",
+    why: "Sorting costs O(n log n) and the pass after it O(n). In a sum, keep only the bigger one: O(n log n).",
   },
   {
     code: `for i in range(n):
@@ -483,7 +483,7 @@ return False`,
         work(i, j)`,
     options: ["O(1)", "O(n)", "O(n²)", "O(100ⁿ)"],
     answer: 1,
-    why: "The inner loop runs a fixed 100 times regardless of n: 100n operations, which is O(n). Only loops whose bounds grow with the input count.",
+    why: "The inner loop always runs 100 times. That is 100n steps, which is O(n), if work() is O(1).",
   },
   {
     code: `while arr:
@@ -491,7 +491,7 @@ return False`,
     process(first)`,
     options: ["O(n)", "O(n log n)", "O(n²)", "O(1)"],
     answer: 2,
-    why: "list.pop(0) shifts every remaining element left: n−1 + n−2 + … = O(n²) total. collections.deque.popleft() is O(1), making the loop O(n).",
+    why: "pop(0) moves every other item left: n−1 + n−2 + … is O(n²) in total. A deque’s popleft() is O(1), so the loop becomes O(n).",
   },
 ];
 
@@ -520,8 +520,8 @@ export function ComplexityQuiz() {
 
   return (
     <Figure
-      title="Game: name that complexity"
-      caption="Read each snippet, count how the work grows with n, then commit to an answer. Most misses come from hidden loops (in, pop(0), sort) or from multiplying loops that only add."
+      title="Game: name the cost"
+      caption="Read the code, think how the steps grow with n, then pick. Watch for hidden loops (in, pop(0), sort) and for loops that only add."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap gap-1.5" aria-label="Progress">
@@ -556,10 +556,10 @@ export function ComplexityQuiz() {
           </div>
           <p className="mt-2 text-[15px] text-zinc-700">
             {score === QUIZ.length
-              ? "Perfect. You read loops like an interviewer does."
+              ? "Perfect. You can read the cost from the code."
               : score >= 7
-                ? "Strong. Review the red dots: those are the traps interviewers like."
-                : "Worth another pass. Count iterations per loop, multiply when nested, add when sequential, and watch for hidden linear calls."}
+                ? "Strong. Look again at the red dots: interviewers like those traps."
+                : "Try again. Count the rounds of each loop. Multiply loops inside loops, add loops in a row, and watch for hidden loops."}
           </p>
           <div className="mt-4">
             <Button variant="primary" onClick={restart}>
@@ -672,19 +672,18 @@ export function AmortizedAppend() {
 
   const story =
     count === 0
-      ? `An empty dynamic array with room for 1 item. Its growth rule: when full, it ${STRAT_TEXT[st]}. Press Append.`
+      ? `An empty list with room for 1 item. Rule: when full, it ${STRAT_TEXT[st]}. Press Append.`
       : lastCopied > 0
-        ? `Append #${count}: the array was full (${lastCopied}/${lastCopied}), so it allocated ${sim.cap} slots, copied ${lastCopied} items over and then wrote the new one. Cost ${lastCopied + 1}.`
-        : `Append #${count}: there was a free slot, so it is a single write. Cost 1. Average so far: ${fmt(avg, 2)} per append.`;
+        ? `Append #${count}: the list was full (${lastCopied}/${lastCopied}). It got ${sim.cap} slots, copied ${lastCopied} items, then wrote the new one. Cost ${lastCopied + 1}.`
+        : `Append #${count}: a slot was free, so it is one write. Cost 1. Average so far: ${fmt(avg, 2)} per append.`;
 
   return (
     <Figure
-      title="Amortized O(1): pay for the copies in advance"
+      title="What does append cost on average?"
       caption={
         <>
-          Each orange spike is a resize that copies every element. With doubling the spikes get rarer exactly as fast as they get taller, so the
-          average cost per append stays below 3 forever. Switch to &quot;+4 slots&quot; and the average climbs without limit: that is O(n) per append, O(n²)
-          in total.
+          Each orange spike is a resize: every item is copied. With doubling, spikes get rarer as fast as they get taller, so the average stays
+          below 3. With &quot;adds 4 slots&quot; the average keeps climbing: O(n) per append, O(n²) in total.
         </>
       }
       controls={
@@ -692,7 +691,7 @@ export function AmortizedAppend() {
           <div className="flex flex-wrap items-end gap-3">
             <Segmented
               size="sm"
-              label="When full, the array…"
+              label="When full, the list…"
               value={st}
               onChange={(v) => {
                 setSt(v);
@@ -728,7 +727,7 @@ export function AmortizedAppend() {
     >
       <Narration>{story}</Narration>
       <div className="mt-4">
-        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Memory: {sim.cap} slots allocated</div>
+        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Memory: {sim.cap} slots</div>
         <div className="flex flex-wrap gap-[3px]">
           {Array.from({ length: sim.cap }, (_, k) => {
             const filled = k < sim.size;
@@ -751,14 +750,14 @@ export function AmortizedAppend() {
           items={[
             { label: "just written", color: C.blue, shape: "box" },
             { label: "copied during this resize", color: C.orange, shape: "box" },
-            { label: "occupied", color: "#93c5fd", shape: "box" },
+            { label: "filled", color: "#93c5fd", shape: "box" },
           ]}
         />
       </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <div>
           <div className="mb-1 text-[12px] font-medium text-zinc-600">Cost of each append</div>
-          <Plot x={[0.5, MAX_APPENDS + 0.5]} y={[0, 66]} width={420} height={230} xLabel="append #" yLabel="cost" ariaLabel="Cost of each append, with spikes at resizes">
+          <Plot x={[0.5, MAX_APPENDS + 0.5]} y={[0, 66]} width={420} height={230} xLabel="append #" yLabel="cost" ariaLabel="Cost of each append, with tall bars at resizes">
             {(s) => (
               <Bars
                 s={s}
@@ -770,7 +769,7 @@ export function AmortizedAppend() {
         </div>
         <div>
           <div className="mb-1 text-[12px] font-medium text-zinc-600">Average cost per append so far</div>
-          <Plot x={[0.5, MAX_APPENDS + 0.5]} y={[0, 10]} width={420} height={230} xLabel="append #" yLabel="average" ariaLabel="Running average cost per append">
+          <Plot x={[0.5, MAX_APPENDS + 0.5]} y={[0, 10]} width={420} height={230} xLabel="append #" yLabel="average" ariaLabel="Average cost per append so far">
             {(s) => (
               <>
                 <HLine s={s} y={3} color={C.ink} dash="5 4" />

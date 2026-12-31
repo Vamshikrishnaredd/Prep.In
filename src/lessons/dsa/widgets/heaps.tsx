@@ -63,19 +63,19 @@ function pushFrames(h: readonly HItem[], item: HItem, popped: number | null = nu
   const frames: HFrame[] = [];
   const snap = (roles: Record<number, HRole>, line: number[], msg: string) => frames.push({ a: a.slice(), roles, line, msg, popped, cmp: counts.cmp, swaps: counts.swaps });
   let i = a.length - 1;
-  snap({ [i]: "new" }, [HL.append], `Append ${item.v} as the next leaf, index ${i}. The shape stays complete, but heap order may now be broken.`);
+  snap({ [i]: "new" }, [HL.append], `Add ${item.v} in the next free place, box ${i}. The pyramid has no gaps, but the rule may now be broken.`);
   while (i > 0) {
     const p = (i - 1) >> 1;
     counts.cmp++;
     const up = a[p].v > a[i].v;
-    snap({ [i]: "cmp", [p]: "cmp" }, [HL.upWhile], `Parent of index ${i} is index (${i}−1)//2 = ${p}, holding ${a[p].v}. Is ${a[p].v} > ${a[i].v}? ${up ? "Yes: swap up." : "No: heap order holds."}`);
+    snap({ [i]: "cmp", [p]: "cmp" }, [HL.upWhile], `The parent of box ${i} is box (${i}−1)//2 = ${p}, holding ${a[p].v}. Is ${a[p].v} > ${a[i].v}? ${up ? "Yes: swap up." : "No: the rule holds."}`);
     if (!up) break;
     counts.swaps++;
     swapA(a, i, p);
-    snap({ [p]: "swap", [i]: "swap" }, [HL.upSwap], `Swap: ${a[p].v} rises to index ${p}.`);
+    snap({ [p]: "swap", [i]: "swap" }, [HL.upSwap], `Swap: ${a[p].v} moves up to box ${p}.`);
     i = p;
   }
-  snap({ [i]: "done" }, [HL.upWhile], `${item.v} settles at index ${i}${i === 0 ? " (the new minimum)" : ""}. At most one swap per level: O(log n).`);
+  snap({ [i]: "done" }, [HL.upWhile], `${item.v} stops at box ${i}${i === 0 ? " (the new smallest)" : ""}. At most one swap per row: O(log n).`);
   return frames;
 }
 
@@ -86,18 +86,18 @@ function popFrames(h: readonly HItem[], counts = { cmp: 0, swaps: 0 }): HFrame[]
   const snap = (roles: Record<number, HRole>, line: number[], msg: string) => frames.push({ a: a.slice(), roles, line, msg, popped, cmp: counts.cmp, swaps: counts.swaps });
   const top = a[0];
   const last = a.length - 1;
-  snap({ 0: "out" }, [HL.popSwap], `The minimum, ${top.v}, is always at index 0. Removing the root directly would leave a hole, so…`);
+  snap({ 0: "out" }, [HL.popSwap], `The smallest, ${top.v}, is always in box 0. Removing the top alone would leave a hole, so…`);
   if (last > 0) {
     swapA(a, 0, last);
-    snap({ 0: "swap", [last]: "out" }, [HL.popSwap], `…swap it with the last leaf (${a[0].v}), then pop it off the end in O(1).`);
+    snap({ 0: "swap", [last]: "out" }, [HL.popSwap], `…swap it with the last one (${a[0].v}), then remove it from the end in O(1).`);
   }
   a.pop();
   popped = top.v;
   if (a.length === 0) {
-    snap({}, [HL.popPop, HL.ret], `Returned ${top.v}. The heap is now empty.`);
+    snap({}, [HL.popPop, HL.ret], `You got ${top.v}. The heap is now empty.`);
     return frames;
   }
-  snap({ 0: "focus" }, [HL.popPop], `Returned ${top.v}. Now ${a[0].v} sits at the root and is probably too big: sift it down.`);
+  snap({ 0: "focus" }, [HL.popPop], `You got ${top.v}. Now ${a[0].v} is on top and may be too big: sift it down.`);
   let i = 0;
   const n = a.length;
   while (2 * i + 1 < n) {
@@ -105,19 +105,19 @@ function popFrames(h: readonly HItem[], counts = { cmp: 0, swaps: 0 }): HFrame[]
     if (c + 1 < n) {
       counts.cmp++;
       const ci = c;
-      snap({ [ci]: "cmp", [ci + 1]: "cmp", [i]: "focus" }, [HL.downPick], `Children of ${a[i].v}: ${a[ci].v} (index ${ci}) and ${a[ci + 1].v} (index ${ci + 1}). Pick the smaller, ${Math.min(a[ci].v, a[ci + 1].v)}.`);
+      snap({ [ci]: "cmp", [ci + 1]: "cmp", [i]: "focus" }, [HL.downPick], `The children of ${a[i].v} are ${a[ci].v} (box ${ci}) and ${a[ci + 1].v} (box ${ci + 1}). Pick the smaller, ${Math.min(a[ci].v, a[ci + 1].v)}.`);
       if (a[c + 1].v < a[c].v) c++;
     }
     counts.cmp++;
     const stay = a[i].v <= a[c].v;
-    snap({ [i]: "cmp", [c]: "cmp" }, [HL.downCmp], `Is ${a[i].v} ≤ ${a[c].v}? ${stay ? "Yes: heap order restored." : "No: swap down."}`);
+    snap({ [i]: "cmp", [c]: "cmp" }, [HL.downCmp], `Is ${a[i].v} ≤ ${a[c].v}? ${stay ? "Yes: the rule holds again." : "No: swap down."}`);
     if (stay) break;
     counts.swaps++;
     swapA(a, i, c);
-    snap({ [i]: "swap", [c]: "swap" }, [HL.downSwap], `Swap: ${a[c].v} sinks to index ${c}.`);
+    snap({ [i]: "swap", [c]: "swap" }, [HL.downSwap], `Swap: ${a[c].v} moves down to box ${c}.`);
     i = c;
   }
-  snap({ [i]: "done" }, [HL.ret], `Done: ${top.v} returned, the new minimum is ${a[0].v}. One path from root to leaf: O(log n).`);
+  snap({ [i]: "done" }, [HL.ret], `Done: you got ${top.v}. The new smallest is ${a[0].v}. Only one path downward: O(log n).`);
   return frames;
 }
 
@@ -147,7 +147,7 @@ const INIT_HEAP: HItem[] = [3, 8, 5, 12, 10, 7, 9].map((v, id) => ({ id, v }));
 
 export function HeapPlayground() {
   const [frames, setFrames] = useState<HFrame[]>(() => [
-    { a: INIT_HEAP, roles: {}, line: [], msg: "A min-heap: every parent ≤ its children, stored level by level in a plain array. Push a value or pop the minimum.", popped: null, cmp: 0, swaps: 0 },
+    { a: INIT_HEAP, roles: {}, line: [], msg: "A min-heap: every parent ≤ its children, stored row by row in a list. Push a value or pop the smallest.", popped: null, cmp: 0, swaps: 0 },
   ]);
   const [nextId, setNextId] = useState(INIT_HEAP.length);
   const [text, setText] = useState("4");
@@ -185,12 +185,12 @@ export function HeapPlayground() {
 
   return (
     <Figure
-      title="One heap, two views"
+      title="One heap, two pictures"
       caption={
         <>
-          The tree is only a picture: the data is the array. Node <code>i</code> has children <code>2i+1</code> and <code>2i+2</code> and parent{" "}
-          <code>(i−1)//2</code>. Hover any node or cell to see its family light up in both views. Push sifts a new leaf <strong>up</strong>; pop moves
-          the last leaf to the root and sifts it <strong>down</strong>.
+          The tree is only a picture: the data is the list. Box <code>i</code> has children <code>2i+1</code> and <code>2i+2</code> and parent{" "}
+          <code>(i−1)//2</code>. Point at or tap a circle or box to see its family. Push moves a new value <strong>up</strong>. Pop moves the last one
+          to the top, then <strong>down</strong>.
         </>
       }
       controls={
@@ -237,7 +237,7 @@ export function HeapPlayground() {
               variant="ghost"
               disabled={st.playing}
               onClick={() => {
-                setFrames([{ a: INIT_HEAP, roles: {}, line: [], msg: "Back to the starting heap.", popped: null, cmp: 0, swaps: 0 }]);
+                setFrames([{ a: INIT_HEAP, roles: {}, line: [], msg: "Back to the first heap.", popped: null, cmp: 0, swaps: 0 }]);
                 st.reset();
               }}
             >
@@ -245,8 +245,8 @@ export function HeapPlayground() {
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="Size n" value={n} />
-            <Readout label="Height" value={n ? Math.floor(Math.log2(n)) : "—"} sub="⌊log₂ n⌋" />
+            <Readout label="Items n" value={n} />
+            <Readout label="Height (steps)" value={n ? Math.floor(Math.log2(n)) : "—"} sub="⌊log₂ n⌋" />
             <Readout label="Comparisons" value={f.cmp} color={ROLE.compare} />
             <Readout label="Swaps" value={f.swaps} color={ROLE.swap} />
           </Readouts>
@@ -270,7 +270,7 @@ export function HeapPlayground() {
               const r = rel(i);
               return { text: r && r !== "i" ? `${r} [${i}]` : `[${i}]`, pos: "below", color: r ? C.violet : C.faint };
             }}
-            ariaLabel="Min-heap drawn as a tree"
+            ariaLabel="Min-heap drawn as a pyramid"
           />
           <div className="flex flex-wrap items-end gap-4">
             <ArrayCells
@@ -280,21 +280,21 @@ export function HeapPlayground() {
                 return nl ? { bg: nl.fill, ring: nl.ring, bold: !!nl.ring } : undefined;
               }}
               onHover={setHover}
-              label="array"
+              label="list"
             />
-            {f.popped !== null && <ChipList title="Returned" items={[{ key: "p", label: f.popped, color: C.violet, strong: true }]} />}
+            {f.popped !== null && <ChipList title="Taken out" items={[{ key: "p", label: f.popped, color: C.violet, strong: true }]} />}
           </div>
           {hover !== null && hover < n && (
             <p className="text-[13px] text-zinc-600">
-              index <strong>{hover}</strong>: parent <code>({hover}−1)//2 = {hover > 0 ? (hover - 1) >> 1 : "none"}</code>, children{" "}
+              box <strong>{hover}</strong>: parent <code>({hover}−1)//2 = {hover > 0 ? (hover - 1) >> 1 : "none"}</code>, children{" "}
               <code>
                 {2 * hover + 1}, {2 * hover + 2}
               </code>
-              {2 * hover + 1 >= n ? " (both outside the array: a leaf)" : 2 * hover + 2 >= n ? " (only the left one exists)" : ""}
+              {2 * hover + 1 >= n ? " (both past the end: a leaf)" : 2 * hover + 2 >= n ? " (only the left one exists)" : ""}
             </p>
           )}
         </div>
-        <CodeTrace code={HEAP_CODE} line={f.line} title="Binary min-heap" />
+        <CodeTrace code={HEAP_CODE} line={f.line} title="The min-heap code" />
       </div>
       <Legend
         className="mt-3"
@@ -302,7 +302,7 @@ export function HeapPlayground() {
           { label: "Comparing", color: ROLE.compare, shape: "dot" },
           { label: "Swapping", color: ROLE.swap, shape: "dot" },
           { label: "New / moving item", color: ROLE.active, shape: "dot" },
-          { label: "Minimum leaving", color: C.violet, shape: "dot" },
+          { label: "Smallest leaving", color: C.violet, shape: "dot" },
           { label: "Settled", color: ROLE.done, shape: "dot" },
         ]}
       />
@@ -323,10 +323,10 @@ function heapifyFrames(input: readonly HItem[]): BuildFrame[] {
   const counts = { cmp: 0, swaps: 0 };
   const snap = (roles: Record<number, HRole>, msg: string, range: [number, number] | null = null) =>
     frames.push({ a: a.slice(), roles, line: [], msg, popped: null, cmp: counts.cmp, swaps: counts.swaps, inserted: n, range });
-  snap({}, `Start from the raw array. Leaves (indices ${n >> 1}…${n - 1}) are already one-node heaps, so begin at the last internal node, index ${(n >> 1) - 1}.`);
+  snap({}, `Start from the messy list. Boxes ${n >> 1} to ${n - 1} have no children, so they are fine already. Begin at box ${(n >> 1) - 1}.`);
   for (let s = (n >> 1) - 1; s >= 0; s--) {
     let i = s;
-    snap({ [s]: "focus" }, `Sift down index ${s} (${a[s].v}). Its subtrees are already heaps.`);
+    snap({ [s]: "focus" }, `Sift down box ${s} (${a[s].v}). Everything below it already follows the rule.`);
     while (2 * i + 1 < n) {
       let c = 2 * i + 1;
       if (c + 1 < n) {
@@ -345,7 +345,7 @@ function heapifyFrames(input: readonly HItem[]): BuildFrame[] {
       i = c;
     }
   }
-  snap({ 0: "done" }, `Heap built with ${counts.swaps} swaps and ${counts.cmp} comparisons. Most nodes are near the bottom and barely move.`);
+  snap({ 0: "done" }, `Heap built with ${counts.swaps} swaps and ${counts.cmp} comparisons. Most values are near the bottom and barely move.`);
   return frames;
 }
 
@@ -353,7 +353,7 @@ function pushAllFrames(input: readonly HItem[]): BuildFrame[] {
   let h: HItem[] = [];
   const frames: BuildFrame[] = [];
   const counts = { cmp: 0, swaps: 0 };
-  frames.push({ a: [], roles: {}, line: [], msg: "Start from an empty heap and push the inputs one at a time.", popped: null, cmp: 0, swaps: 0, inserted: 0, range: null });
+  frames.push({ a: [], roles: {}, line: [], msg: "Start with an empty heap and push the numbers one at a time.", popped: null, cmp: 0, swaps: 0, inserted: 0, range: null });
   input.forEach((item, k) => {
     const fr = pushFrames(h, item, null, counts);
     // Keep only the frames where something happens to stay readable.
@@ -361,7 +361,7 @@ function pushAllFrames(input: readonly HItem[]): BuildFrame[] {
     h = fr[fr.length - 1].a;
   });
   const last = frames[frames.length - 1];
-  frames.push({ ...last, roles: { 0: "done" }, msg: `Heap built with ${counts.swaps} swaps and ${counts.cmp} comparisons: every late arrival may climb the full height.` });
+  frames.push({ ...last, roles: { 0: "done" }, msg: `Heap built with ${counts.swaps} swaps and ${counts.cmp} comparisons. A late number may climb all the way up.` });
   return frames;
 }
 
@@ -433,13 +433,12 @@ export function HeapifyVsPushes() {
 
   return (
     <Figure
-      title="Building a heap: bottom-up beats one-by-one"
+      title="Two ways to build a heap"
       caption={
         <>
-          Both methods produce a valid heap. Pushing one at a time lets late items climb up to log₂ n levels each: <strong>O(n log n)</strong>.
-          Bottom-up heapify (what <code>heapq.heapify</code> does) sifts each internal node <em>down</em>, and a node’s cost is bounded by its height. Half
-          the nodes are leaves (cost 0), a quarter have height 1, and so on, so the total is <strong>O(n)</strong>. Descending input is the worst case
-          for pushes into a min-heap.
+          Both ways give a correct heap. With one push at a time, a late number can climb every row: up to <strong>O(n log n)</strong>. Heapify (what{" "}
+          <code>heapq.heapify</code> does) moves numbers <em>down</em> instead. Half have no children and do not move, so the total is{" "}
+          <strong>O(n)</strong>. “Descending” (big to small) is the worst order for pushes into a min-heap.
         </>
       }
       controls={
@@ -460,7 +459,7 @@ export function HeapifyVsPushes() {
               ]}
             />
             <Segmented
-              label="Input"
+              label="Order"
               size="sm"
               value={kind}
               onChange={(v) => {
@@ -509,7 +508,7 @@ export function HeapifyVsPushes() {
           />
           <ArrayCells
             values={(method === "push" ? input : f.a).map((x) => x.v)}
-            label={method === "push" ? "input" : "array"}
+            label={method === "push" ? "numbers" : "list"}
             look={(i) => {
               if (method === "push") return i < f.inserted ? { bg: "#f4f4f5", faded: true } : i === f.inserted ? { bg: tint(ROLE.active, 0.7) } : undefined;
               const nl = roleFill(f.roles[i]);
@@ -518,8 +517,8 @@ export function HeapifyVsPushes() {
           />
         </div>
         <div className="min-w-0">
-          <div className="mb-1 text-[12px] font-semibold text-zinc-700">Total swaps on descending input of size n</div>
-          <Plot x={[0, nmax]} y={[0, ymax]} width={320} height={240} xLabel="n" ariaLabel="Swaps to build a heap versus n, for heapify and repeated pushes">
+          <div className="mb-1 text-[12px] font-semibold text-zinc-700">Total swaps for n numbers, big to small</div>
+          <Plot x={[0, nmax]} y={[0, ymax]} width={320} height={240} xLabel="n" ariaLabel="Swaps needed as n grows, for heapify and for repeated pushes">
             {(s) => (
               <>
                 <Polyline s={s} points={[[0, 0], [nmax, nmax]]} color={C.faint} dash="4 4" width={1.5} />
@@ -589,22 +588,22 @@ type TopFrame = { i: number; heap: number[]; action: "start" | "push" | "replace
 function topKFrames(stream: readonly number[], k: number): TopFrame[] {
   const h: number[] = [];
   const dropped: number[] = [];
-  const frames: TopFrame[] = [{ i: -1, heap: [], action: "start", x: null, out: null, dropped: [], msg: `Keep a min-heap of at most k = ${k} items: the best ${k} seen so far, with the weakest of them at the root.` }];
+  const frames: TopFrame[] = [{ i: -1, heap: [], action: "start", x: null, out: null, dropped: [], msg: `Keep a min-heap of at most k = ${k} items: the best ${k} so far, with the weakest of them on top.` }];
   stream.forEach((x, i) => {
     if (h.length < k) {
       hPush(h, x);
-      frames.push({ i, heap: h.slice(), action: "push", x, out: null, dropped: dropped.slice(), msg: `${x} arrives. The heap has fewer than ${k} items, so push it.` });
+      frames.push({ i, heap: h.slice(), action: "push", x, out: null, dropped: dropped.slice(), msg: `${x} arrives. The heap has fewer than ${k} items, so push it in.` });
     } else if (x > h[0]) {
       const out = hReplace(h, x);
       dropped.push(out);
-      frames.push({ i, heap: h.slice(), action: "replace", x, out, dropped: dropped.slice(), msg: `${x} beats the weakest champion ${out}: heapreplace evicts ${out} and sifts ${x} into place. O(log k).` });
+      frames.push({ i, heap: h.slice(), action: "replace", x, out, dropped: dropped.slice(), msg: `${x} beats the weakest one, ${out}. heapreplace removes ${out} and puts ${x} in its place. O(log k).` });
     } else {
       dropped.push(x);
-      frames.push({ i, heap: h.slice(), action: "skip", x, out: null, dropped: dropped.slice(), msg: `${x} ≤ root ${h[0]}: it cannot be in the top ${k}. One comparison, O(1), discard.` });
+      frames.push({ i, heap: h.slice(), action: "skip", x, out: null, dropped: dropped.slice(), msg: `${x} does not beat the top value ${h[0]}. One comparison, O(1), and it is skipped.` });
     }
   });
   const sorted = h.slice().sort((p, q) => q - p);
-  frames.push({ i: stream.length, heap: h.slice(), action: "start", x: null, out: null, dropped: dropped.slice(), msg: `Stream done. Top ${k}: ${sorted.join(", ")}. Total O(n log k) time and O(k) memory, however long the stream.` });
+  frames.push({ i: stream.length, heap: h.slice(), action: "start", x: null, out: null, dropped: dropped.slice(), msg: `Stream over. Top ${k}: ${sorted.join(", ")}. O(n log k) time and O(k) memory, however long the stream.` });
   return frames;
 }
 
@@ -635,11 +634,11 @@ export function TopKStream() {
 
   return (
     <Figure
-      title="Top-k of a stream with a size-k min-heap"
+      title="The best k of a stream, with a small min-heap"
       caption={
         <>
-          To keep the k <em>largest</em>, use a <em>min</em>-heap: its root is the smallest of your current champions, the exact bar a newcomer must
-          clear. Most arrivals fail that single comparison and cost O(1). Change k and watch how rarely the heap actually changes.
+          To keep the k <em>largest</em>, use a <em>min</em>-heap. Its top is the weakest of your best k: the bar a newcomer must beat. A newcomer
+          that fails costs one comparison, O(1). Change k and watch how often the heap changes.
         </>
       }
       controls={
@@ -671,8 +670,8 @@ export function TopKStream() {
           </ControlGrid>
           <Readouts cols={3}>
             <Readout label="Seen" value={seen.length} />
-            <Readout label="Heap = true top-k?" value={agree ? "yes ✓" : "no"} color={ROLE.done} />
-            <Readout label="Evicted or skipped" value={f.dropped.length} />
+            <Readout label="Heap holds the real top k?" value={agree ? "yes ✓" : "no"} color={ROLE.done} />
+            <Readout label="Removed or skipped" value={f.dropped.length} />
           </Readouts>
         </div>
       }
@@ -701,13 +700,13 @@ export function TopKStream() {
               width={420}
               r={17}
               look={(id) => (id === 0 ? { fill: tint(C.violet, 0.55), stroke: C.violet, ring: changed === 0 ? ROLE.active : undefined } : id === changed ? { fill: tint(ROLE.active, 0.5), stroke: ROLE.active, pop: true } : { fill: tint(ROLE.done, 0.7), stroke: ROLE.done })}
-              badge={(id) => (id === 0 ? { text: "root = bar to beat", pos: "above", color: C.violet } : undefined)}
+              badge={(id) => (id === 0 ? { text: "top = bar to beat", pos: "above", color: C.violet } : undefined)}
               ariaLabel="Size-k min-heap"
             />
           </div>
           <div className="min-w-0 space-y-3">
             <ChipList title={`Current top ${k} (sorted)`} items={mine.map((v, j) => ({ key: `${v}-${j}`, label: v, color: ROLE.done }))} />
-            <ChipList title="Evicted / skipped" items={f.dropped.map((v, j) => ({ key: j, label: v, color: C.faint }))} max={24} />
+            <ChipList title="Removed or skipped" items={f.dropped.map((v, j) => ({ key: j, label: v, color: C.faint }))} max={24} />
           </div>
         </div>
       </div>
@@ -757,17 +756,17 @@ function kWayFrames(lists: readonly number[][]): MFrame[] {
   const frames: MFrame[] = [];
   const snap = (msg: string, hot: number | null) => frames.push({ heap: heap.map((x) => [x[0], x[1]] as [number, number]), ptr: ptr.slice(), out: out.slice(), msg, hot });
   for (let j = 0; j < k; j++) if (lists[j].length) push([lists[j][0], j]);
-  snap(`Seed the heap with the head of each of the ${k} lists. The global minimum must be one of these heads.`, null);
+  snap(`Put the first item of each of the ${k} lists in the heap. The smallest of all must be one of them.`, null);
   while (heap.length) {
     const [v, j] = pop();
     out.push([v, j]);
     ptr[j]++;
     if (ptr[j] < lists[j].length) {
       push([lists[j][ptr[j]], j]);
-      snap(`Pop ${v} (list ${j + 1}) to the output, then push list ${j + 1}'s next item, ${lists[j][ptr[j]]}.`, j);
-    } else snap(`Pop ${v} (list ${j + 1}) to the output. List ${j + 1} is exhausted, so the heap shrinks.`, j);
+      snap(`Pop ${v} (list ${j + 1}) into the output. Then push the next item of list ${j + 1}: ${lists[j][ptr[j]]}.`, j);
+    } else snap(`Pop ${v} (list ${j + 1}) into the output. List ${j + 1} is empty now, so the heap gets smaller.`, j);
   }
-  snap(`Merged ${out.length} items. Each passed through a heap of size ≤ ${k}: O(N log k).`, null);
+  snap(`All ${out.length} items merged. Each went through a heap of at most ${k}: O(N log k).`, null);
   return frames;
 }
 
@@ -796,11 +795,11 @@ export function KWayMerge() {
 
   return (
     <Figure
-      title="K-way merge with a heap of list heads"
+      title="Merging sorted lists with a small heap"
       caption={
         <>
-          The heap never holds more than one item per list, so each pop and push costs O(log k), not O(log N). This is the merge step of external
-          sorting and of “merge k sorted linked lists”. Ties are broken by list index, which is why the heap stores (value, list) pairs.
+          The heap holds at most one item from each list, so a pop or push costs O(log k), not O(log N). The same step sorts data too big for
+          memory. If two values are equal, the lower list number goes first, so the heap stores (value, list) pairs.
         </>
       }
       controls={
@@ -852,7 +851,7 @@ export function KWayMerge() {
           </div>
         </div>
         <div className="min-w-0">
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Min-heap of (value, list)</div>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Min-heap of first items</div>
           <TreeSvg
             specs={lay.specs}
             edges={lay.edges}
@@ -863,7 +862,7 @@ export function KWayMerge() {
             padX={24}
             look={(id) => (id < f.heap.length ? { fill: tint(LIST_COLORS[f.heap[id][1]], 0.55), stroke: LIST_COLORS[f.heap[id][1]] } : undefined)}
             badge={(id) => (id === 0 ? { text: "next out", pos: "above", color: C.muted } : undefined)}
-            ariaLabel="Heap of list heads"
+            ariaLabel="Heap of the first item of each list"
           />
         </div>
       </div>
@@ -885,11 +884,11 @@ function addValue(s: MedState, x: number): MedState {
   hPush(low, -x);
   const moved = -hPop(low);
   hPush(high, moved);
-  log.push(`push ${x} into low, then move low's max (${moved}) to high`);
+  log.push(`push ${x} into low, then move the biggest of low (${moved}) to high`);
   if (high.length > low.length) {
     const back = hPop(high);
     hPush(low, -back);
-    log.push(`high is now bigger, so move its min (${back}) back to low`);
+    log.push(`high now has more, so move its smallest (${back}) back to low`);
   }
   return { low, high, all: [...s.all, x], log };
 }
@@ -939,12 +938,12 @@ export function RunningMedian() {
 
   return (
     <Figure
-      title="Median of a stream: two heaps facing each other"
+      title="The middle value, with two heaps"
       caption={
         <>
-          The smaller half lives in a <strong>max-heap</strong> (blue), the larger half in a <strong>min-heap</strong> (orange). Their roots are the two
-          middle values, so the median is one root or the average of both: O(1) to read, O(log n) to add. The invariant: every blue value ≤ every
-          orange value, and blue has the same size as orange or one more.
+          The smaller half lives in a <strong>max-heap</strong> (blue), the larger half in a <strong>min-heap</strong> (orange). Their tops are in
+          the middle, so the median is the blue top, or the average of both tops. Reading it is O(1), adding is O(log n). Every blue value is ≤
+          every orange one. Blue has as many values as orange, or one more.
         </>
       }
       controls={
@@ -988,8 +987,8 @@ export function RunningMedian() {
     >
       <Narration>
         {state.all.length === 0
-          ? "Empty. Add a few values."
-          : `Added ${last}: ${state.log.join("; ")}. ${full ? "That's enough values for this demo." : ""}`}
+          ? "Nothing yet. Add a few values."
+          : `Added ${last}: ${state.log.join("; ")}. ${full ? "That is enough values for this demo." : ""}`}
       </Narration>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="min-w-0 rounded-xl border border-zinc-200 p-2" style={{ borderTop: `3px solid ${C.blue}` }}>
@@ -1040,7 +1039,7 @@ export function RunningMedian() {
         </div>
       </div>
       <div className="mt-4">
-        <CodeTrace code={MEDIAN_CODE} line={state.all.length ? [9, 10, 11, 12] : []} title="Two-heap median (heapq has only min-heaps: negate for max)" />
+        <CodeTrace code={MEDIAN_CODE} line={state.all.length ? [9, 10, 11, 12] : []} title="Two-heap median (a minus sign makes a max-heap)" />
       </div>
     </Figure>
   );

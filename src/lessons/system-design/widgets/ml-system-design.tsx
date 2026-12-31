@@ -22,57 +22,57 @@ type StageInfo = { title: string; say: string; fail: string; fix: string };
 const INFO: Record<string, StageInfo> = {
   src: {
     title: "Data sources and labels",
-    say: "Name the sources (impression and click logs, user and item tables), their volume, who owns them, and above all define the label and when it arrives. A click label arrives in seconds; a fraud chargeback takes 30 to 90 days.",
-    fail: "Label leakage and immature labels. A column that only exists after the outcome sneaks into the features, or you train on a window whose labels have not matured yet, so recent negatives are really just unlabeled positives.",
-    fix: "Write down the prediction time, only allow data available at that instant, and exclude windows younger than the label delay.",
+    say: "Name the data (who saw and clicked what, user and item tables), its size and its owner. Above all, define the label (the right answer) and when it arrives. A click arrives in seconds. A card fraud complaint takes 30 to 90 days.",
+    fail: "Leakage and unfinished labels. A column known only after the result slips into the features. Or you train on days whose answers are not all in yet, so some 'no' rows are really 'yes' rows still on the way.",
+    fix: "Write down the moment of the guess. Use only data known then. Leave out days newer than the label delay.",
   },
   feat: {
     title: "Feature pipeline",
-    say: "Compute each feature once from a single definition. Streaming jobs for fresh aggregates (clicks in the last 10 minutes), batch jobs for heavy history (30-day spend). Joins must be point-in-time correct.",
-    fail: "Training/serving skew. The offline SQL and the online code path disagree on null handling, time zones, rounding or windows, so the model sees a different distribution in production than in training.",
-    fix: "Share one feature definition between both paths, and log the features exactly as served so you can diff them against the offline values.",
+    say: "Compute each feature once, from one definition. Running jobs keep fresh counts (clicks in the last 10 minutes). Scheduled bulk jobs do long history (30-day spend). Join only facts known at that time (point-in-time).",
+    fail: "Training/serving skew. The training query and the live code treat empty values, time zones, rounding or time windows differently. So the live model sees different numbers.",
+    fix: "Use one feature definition for both. Log the features exactly as served, and compare them with the training values.",
   },
   fs: {
     title: "Feature store (offline + online)",
-    say: "The offline store (warehouse, Parquet) holds history for training with as-of joins. The online store (a key-value store such as Redis) serves the latest value in a few milliseconds. The same definition is materialised into both.",
-    fail: "Stale or missing online features. The stream lags, a backfill silently stopped, or a TTL expired, so serving falls back to defaults while the model still returns confident scores.",
-    fix: "Alert on feature freshness and null rate, and make the default value an explicit, monitored choice.",
+    say: "The offline part keeps history for training, with each value as it was then. The online part (a fast lookup store such as Redis) gives the latest value in a few milliseconds. One definition fills both.",
+    fail: "Old or missing live features. The update stream falls behind, a refill job stops, or a value expires. The model gets default values and still answers with confidence.",
+    fix: "Raise an alarm on old or empty features. Choose the default value on purpose, and watch how often it is used.",
   },
   train: {
     title: "Training pipeline",
-    say: "A reproducible job: versioned data snapshot, code and hyperparameters; a time-based split; a simple baseline to beat; a schedule or a drift trigger for retraining.",
-    fail: "A random split on time-ordered data lets the model peek at the future. The offline metric looks wonderful, then collapses on live traffic.",
-    fix: "Split by time (train on the past, validate on the next period) and keep a final untouched holdout.",
+    say: "A job you can repeat: saved copy of the data, code and settings. Split by time. Have a simple baseline to beat. Retrain on a schedule or when drift appears.",
+    fail: "A random split on time-ordered data lets the model peek at the future. The test score looks wonderful, then falls on live traffic.",
+    fix: "Train on the past, test on the next period, and keep a last set untouched.",
   },
   reg: {
     title: "Model registry",
-    say: "Every model is versioned with its metrics, the data and code that produced it, and its feature schema. Promotion needs passing gates, and rollback to the previous version takes seconds.",
-    fail: "Schema mismatch. The new model expects a feature the serving path does not yet produce, or a different encoding, and it fails or silently degrades after deploy.",
-    fix: "Store the feature schema with the model and validate it in CI and again at load time.",
+    say: "A shelf of models. Each version is stored with its scores, data, code and list of inputs. A new one must pass checks. Going back to the old one takes seconds.",
+    fail: "Input mismatch. The new model expects a feature the live path does not make, or in another form. It fails, or gets quietly worse.",
+    fix: "Store the input list with the model. Check it in automatic tests and again when the model loads.",
   },
   serve: {
     title: "Serving",
-    say: "Pick batch or real-time from the product need. Batch scoring is cheap and simple but stale. Real-time reacts to the current session but needs a latency budget (p99, not average) and an online feature path.",
-    fail: "Latency blowups. The p99 is dominated by feature fetches and fan-out, not by the model itself, and timeouts silently trigger a fallback that nobody monitors.",
-    fix: "Budget every hop, cache, batch requests, and monitor the fallback rate as a first-class metric.",
+    say: "Choose batch or real-time from what the product needs. Batch is cheap and simple but old. Real-time reacts to what you did now, but needs a time limit (p99, not average) and live features.",
+    fail: "Slow answers. Fetching features and calling many services takes most of the time, not the model. Time-outs silently switch to a backup that nobody watches.",
+    fix: "Give every step a time limit, save answers, group requests, and watch how often the backup is used.",
   },
   out: {
     title: "Consumers",
-    say: "Say who uses the prediction and what happens when the model is unavailable: a default ranking, a rules-based fallback, a cached score. The product must degrade gracefully.",
-    fail: "No fallback path, so a model outage becomes a product outage.",
-    fix: "Always ship a dumb fallback and test it.",
+    say: "Say who uses the guess and what happens if the model is down: a default list, simple rules or a saved score. The product must keep working.",
+    fail: "No backup, so a model failure becomes a product failure.",
+    fix: "Always have a very simple backup, and test it.",
   },
   mon: {
     title: "Monitoring",
-    say: "Three layers: system health (latency, errors), data health (feature drift, nulls, freshness) and model health (the metric once labels arrive, plus proxy metrics while they are delayed).",
-    fail: "Only watching infrastructure. The service is green while the input distribution moved and the model quietly lost accuracy for weeks.",
-    fix: "Monitor input drift and prediction drift as early warnings, and compute the true metric as labels mature.",
+    say: "Watch three things: the servers (speed, errors), the data (drift, empty values, age) and the model (its score when labels arrive, and stand-in measures until then).",
+    fail: "Only watching the servers. All looks healthy while the inputs moved and the model got worse for weeks.",
+    fix: "Watch drift in inputs and guesses as early warnings. Compute the true score as labels arrive.",
   },
   loop: {
     title: "Feedback loop",
-    say: "Served predictions plus the outcomes that follow become tomorrow's training data. Log the features as served, the prediction, the model version and the later label.",
-    fail: "Selection bias and feedback loops. The model only gets labels for the items it chose to show, so it keeps reinforcing its own picks.",
-    fix: "Reserve a small exploration or random-holdout slice, and use position-aware or counterfactual training.",
+    say: "Today's guesses and what happened next become tomorrow's training data. Log the features as served, the guess, the model version and the later label.",
+    fail: "Feedback loop. The model gets labels mainly for what it chose to show, so it keeps backing its own picks.",
+    fix: "Show a few random items on purpose, or correct in training for what was shown and where on screen.",
   },
 };
 
@@ -128,10 +128,10 @@ export function LifecycleMap() {
 
   const slaN = Number(sla);
   const fixed = [
-    { name: "Network + gateway", ms: 12, color: C.blue },
+    { name: "Network + front door", ms: 12, color: C.blue },
     { name: "Online feature fetch (p99)", ms: 18, color: C.green },
-    { name: "Model inference", ms: modelMs, color: C.red },
-    { name: "Post-process + rules", ms: 10, color: C.violet },
+    { name: "Model", ms: modelMs, color: C.red },
+    { name: "Final rules", ms: 10, color: C.violet },
   ];
   const total = fixed.reduce((a, b) => a + b.ms, 0);
   const scale = Math.max(slaN, total) * 1.05;
@@ -140,8 +140,8 @@ export function LifecycleMap() {
 
   return (
     <Figure
-      title="ML lifecycle map: a feed-ranking model"
-      caption="Click any box (or the dashed feedback arrow) to see what to say about it and how it usually breaks. Flip batch / real-time to change the serving path and its budget."
+      title="The whole loop for a feed-ranking model"
+      caption="Click any box, or the dashed arrow that goes back. Read what to say and how it breaks. Then switch between real-time and batch."
       controls={
         <ControlGrid cols={2}>
           <Segmented
@@ -155,7 +155,7 @@ export function LifecycleMap() {
           />
           {rt ? (
             <Segmented
-              label="p99 SLA (ms)"
+              label="Time limit, p99 (ms)"
               value={sla}
               onChange={setSla}
               options={[
@@ -165,9 +165,9 @@ export function LifecycleMap() {
               ]}
             />
           ) : (
-            <Slider label="Scoring cadence (hours)" value={cadence} onChange={setCadence} min={1} max={24} step={1} format={(v) => `${v} h`} />
+            <Slider label="Hours between batch runs" value={cadence} onChange={setCadence} min={1} max={24} step={1} format={(v) => `${v} h`} />
           )}
-          {rt ? <Slider label="Model inference time" value={modelMs} onChange={setModelMs} min={5} max={90} step={1} format={(v) => `${v} ms`} /> : null}
+          {rt ? <Slider label="Time the model takes" value={modelMs} onChange={setModelMs} min={5} max={90} step={1} format={(v) => `${v} ms`} /> : null}
         </ControlGrid>
       }
     >
@@ -199,7 +199,7 @@ export function LifecycleMap() {
 
       {rt ? (
         <div className="mt-3">
-          <div className="mb-1 text-xs font-medium text-zinc-600">Real-time latency budget (p99), SLA {slaN} ms</div>
+          <div className="mb-1 text-xs font-medium text-zinc-600">Time for each step (p99), limit {slaN} ms. Adding p99s is only a rough total.</div>
           <div className="relative h-7 w-full overflow-hidden rounded bg-zinc-100">
             <div className="flex h-full" style={{ width: `${((total / scale) * 100).toFixed(2)}%` }}>
               {fixed.map((f) => (
@@ -218,21 +218,21 @@ export function LifecycleMap() {
           </div>
           <Readouts cols={3}>
             <Readout label="Total" value={`${total} ms`} color={total <= slaN ? C.green : C.red} />
-            <Readout label="Headroom" value={`${slaN - total} ms`} color={slaN - total >= 0 ? C.green : C.red} sub={total <= slaN ? "within SLA" : "SLA broken"} />
-            <Readout label="Feature freshness" value="seconds" sub="stream to online store" />
+            <Readout label="Time to spare" value={`${slaN - total} ms`} color={slaN - total >= 0 ? C.green : C.red} sub={total <= slaN ? "within limit" : "limit broken"} />
+            <Readout label="Age of features" value="seconds" sub="updated as events arrive" />
           </Readouts>
         </div>
       ) : (
         <Readouts cols={3}>
-          <Readout label="Avg prediction age" value={`${fmt(avgStale, 1)} h`} sub="half a cadence + 1 h job" color={C.orange} />
-          <Readout label="Worst prediction age" value={`${fmt(worstStale, 0)} h`} color={C.red} />
-          <Readout label="Request latency" value="~5 ms" sub="a table lookup" color={C.green} />
+          <Readout label="Average age of a score" value={`${fmt(avgStale, 1)} h`} sub="half the gap + 1 h job" color={C.orange} />
+          <Readout label="Oldest score" value={`${fmt(worstStale, 0)} h`} color={C.red} />
+          <Readout label="Wait per request" value="~5 ms" sub="read from a table" color={C.green} />
         </Readouts>
       )}
       <Narration>
         {rt
-          ? "Real-time scoring can use what the user did a second ago, at the price of an online feature path and a strict p99 budget. Tune the model time and watch the headroom."
-          : "Batch scoring is cheap and robust, but a brand-new user has no score and every prediction is up to a full cadence old. Shorten the cadence to buy freshness with compute."}
+          ? "Real-time can use what the user did a second ago. It needs live features and a strict time limit. Change the model time and watch the time to spare."
+          : "Batch is cheap and sturdy. But a new user has no score, and scores get old between runs. Run more often for fresher scores, at more computer cost."}
       </Narration>
     </Figure>
   );
@@ -280,22 +280,22 @@ export function TwoStageFunnel() {
 
   const stages = [
     { name: "Catalog", count: CATALOG, note: "all items", color: C.faint },
-    { name: "Candidate generation", count: k1, note: "ANN + co-visitation + popularity", color: C.blue },
+    { name: "Candidate generation", count: k1, note: "similar, seen together, popular", color: C.blue },
     { name: "Ranking", count: n2, note: `${rk.label} scores ${fmtCount(k1)} items`, color: C.orange },
-    { name: "Re-ranking", count: n3, note: "diversity, freshness, business rules", color: C.violet },
+    { name: "Re-ranking", count: n3, note: "variety, newness, business rules", color: C.violet },
   ];
   const logSpan = Math.log10(CATALOG);
 
   return (
     <Figure
-      title="Two-stage recommender funnel under an SLA"
-      caption="Each stage trades candidates for cost. Tune the funnel so the total stays under the SLA, then see what that does to a toy quality proxy."
+      title="The recommender funnel and its time limit"
+      caption="Keep the total time under the limit (the SLA). Then see what that does to a made-up quality number."
       controls={
         <ControlGrid cols={2}>
           <Slider label="Candidates retrieved (K1)" value={k1} onChange={setK1} min={100} max={5000} step={100} format={(v) => fmtCount(v)} />
           <Slider label="Kept after ranking (K2)" value={k2} onChange={setK2} min={20} max={500} step={10} format={(v) => `${v}`} />
           <Slider label="Final slate (K3)" value={k3} onChange={setK3} min={5} max={50} step={1} format={(v) => `${v}`} />
-          <Slider label="Latency SLA" value={sla} onChange={setSla} min={60} max={300} step={10} format={(v) => `${v} ms`} />
+          <Slider label="Time limit (SLA)" value={sla} onChange={setSla} min={60} max={300} step={10} format={(v) => `${v} ms`} />
           <Segmented
             label="Ranking model"
             value={ranker}
@@ -322,11 +322,11 @@ export function TwoStageFunnel() {
             </div>
           );
         })}
-        <div className="text-[11px] text-zinc-500">Bar widths are on a log scale, because the funnel shrinks by about five orders of magnitude.</div>
+        <div className="text-[11px] text-zinc-500">Each equal step in bar width means ten times more items (a log scale).</div>
       </div>
 
       <div className="mt-4">
-        <div className="mb-1 text-xs font-medium text-zinc-600">Latency per stage vs the {sla} ms SLA</div>
+        <div className="mb-1 text-xs font-medium text-zinc-600">Time for each stage, limit {sla} ms</div>
         <div className="relative h-7 w-full overflow-hidden rounded bg-zinc-100">
           <div className="flex h-full" style={{ width: `${((total / scale) * 100).toFixed(2)}%` }}>
             {lat.map((l) => (
@@ -346,16 +346,16 @@ export function TwoStageFunnel() {
       </div>
 
       <Readouts cols={4}>
-        <Readout label="Total latency" value={`${fmt(total, 0)} ms`} color={ok ? C.green : C.red} sub={ok ? "under SLA" : `${fmt(total - sla, 0)} ms over`} />
-        <Readout label="Generator recall" value={pct(recall, 0)} sub="share of good items retrieved" />
-        <Readout label="Quality proxy" value={fmt(quality, 2)} color={C.blue} sub="recall x ranker x coverage" />
+        <Readout label="Total time" value={`${fmt(total, 0)} ms`} color={ok ? C.green : C.red} sub={ok ? "under the limit" : `${fmt(total - sla, 0)} ms over`} />
+        <Readout label="First-stage recall" value={pct(recall, 0)} sub="share of good items kept" />
+        <Readout label="Toy quality" value={fmt(quality, 2)} color={C.blue} sub="recall x ranker x how much is kept" />
         <Readout label="Items scored" value={fmtCount(k1)} sub={`${fmt(rk.perItem * 1000, 0)} us per item`} />
       </Readouts>
       <Narration>
         {ok
-          ? "You fit the SLA. Now try spending the slack: a bigger K1 raises recall, a heavier ranker raises precision, and each one eats milliseconds."
-          : "Over budget. The ranker dominates because it touches every candidate. Cut K1, switch to a lighter ranker, or move cost into a cheaper first-pass model."}{" "}
-        The quality number is a toy proxy with diminishing returns, not a measured result.
+          ? "You are within the limit. Try using the spare time: a bigger K1 keeps more good items, and a heavier ranker orders them better."
+          : "Over the limit. Ranking usually costs most, because it scores all K1 items. Cut K1, use a lighter ranker, or add a cheap filter before it."}{" "}
+        The quality number is made up to show the idea. Nobody measured it.
       </Narration>
     </Figure>
   );
@@ -407,23 +407,23 @@ export function DriftMonitor() {
 
   return (
     <Figure
-      title="Data drift: training vs live, scored with PSI"
-      caption="Bins are the deciles of the training distribution, so training puts exactly 10% in each. PSI sums (live% - train%) x ln(live% / train%) over the bins."
+      title="Drift: training data and live data, compared with PSI"
+      caption="Each of the 10 bins holds 10% of the training data. PSI adds up (live share - training share) x ln(live share / training share)."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="Mean shift (training std units)" value={shift} onChange={setShift} min={-2} max={2} step={0.05} format={(v) => fmt(v, 2)} />
-            <Slider label="Spread (live std / training std)" value={scale} onChange={setScale} min={0.5} max={2} step={0.05} format={(v) => fmt(v, 2)} />
+            <Slider label="Move the average (in spreads)" value={shift} onChange={setShift} min={-2} max={2} step={0.05} format={(v) => fmt(v, 2)} />
+            <Slider label="Width: live spread / training spread" value={scale} onChange={setScale} min={0.5} max={2} step={0.05} format={(v) => fmt(v, 2)} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => { setShift(0); setScale(1); }}>No drift</Button>
             <Button size="sm" variant="secondary" onClick={() => { setShift(0.5); setScale(1); }}>Seasonal shift</Button>
-            <Button size="sm" variant="secondary" onClick={() => { setShift(0); setScale(1.8); }}>Upstream bug (variance blowup)</Button>
+            <Button size="sm" variant="secondary" onClick={() => { setShift(0); setScale(1.8); }}>Data bug (much wider)</Button>
           </div>
         </div>
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Paired bars of training and live bin proportions" className="block h-auto w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Pairs of bars: training share and live share in each bin" className="block h-auto w-full">
         <line x1={padL} x2={W - 8} y1={yOf(0.1)} y2={yOf(0.1)} stroke={C.grid} strokeDasharray="4 3" />
         <text x={padL - 4} y={yOf(0.1) + 3} textAnchor="end" fontSize="10" fill={C.muted}>10%</text>
         <text x={padL - 4} y={yOf(0) + 3} textAnchor="end" fontSize="10" fill={C.muted}>0</text>
@@ -447,7 +447,7 @@ export function DriftMonitor() {
       <div className="mb-1 flex gap-4 text-xs text-zinc-600">
         <span><span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: C.blue }} />training</span>
         <span><span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: C.orange }} />live</span>
-        <span><span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: C.red }} />red underline: that bin&apos;s PSI contribution</span>
+        <span><span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: C.red }} />red line: that bin&apos;s part of PSI</span>
       </div>
 
       <div className="overflow-x-auto">
@@ -477,11 +477,11 @@ export function DriftMonitor() {
       <Readouts cols={3}>
         <Readout label="PSI" value={fmt(d.psi, 3)} color={status.c} sub="< 0.1 stable, 0.1 to 0.25 watch, > 0.25 act" />
         <Readout label="Status" value={status.t} color={status.c} />
-        <Readout label="Model AUC (illustrative)" value={fmt(aucOf(d.psi), 3)} color={C.blue} sub="metric decay if this feature matters" />
+        <Readout label="Model AUC (made up)" value={fmt(aucOf(d.psi), 3)} color={C.blue} sub="fall if this feature matters" />
       </Readouts>
 
       <div className="mt-3">
-        <Plot x={[0, 0.6]} y={[0.68, 0.88]} height={220} ariaLabel="Illustrative model AUC decaying as PSI grows" xLabel="PSI of the feature" yLabel="AUC" axes="frame" grid>
+        <Plot x={[0, 0.6]} y={[0.68, 0.88]} height={220} ariaLabel="Made-up curve: model AUC falls as PSI grows" xLabel="PSI of the feature" yLabel="AUC" axes="frame" grid>
           {(s) => (
             <>
               <Rect s={s} x0={0} y0={0.68} x1={0.1} y1={0.88} fill={C.green} opacity={0.1} />
@@ -497,7 +497,7 @@ export function DriftMonitor() {
         </Plot>
       </div>
       <Narration>
-        PSI is a smoke alarm, not a verdict. A big PSI on a feature the model barely uses may cost nothing, and a small one on the top feature may hurt. The AUC curve here is a made-up shape to show the idea: confirm with the real metric once labels arrive.
+        PSI is a smoke alarm, not a verdict. A big PSI on a little-used feature may cost nothing. A small one on the main feature may hurt. The AUC curve is made up: check the real score when labels arrive.
       </Narration>
     </Figure>
   );
@@ -508,11 +508,11 @@ export function DriftMonitor() {
 /* ------------------------------------------------------------------ */
 
 const ROLLOUT = [
-  { name: "Shadow", traffic: 0, say: "The new model scores live requests but nobody sees the output. Compare its predictions and latency with production's, and catch crashes, schema bugs and skew at zero user risk.", gate: "No errors, latency within budget, prediction distribution sane vs the champion." },
-  { name: "Canary 1%", traffic: 1, say: "A real but tiny slice of users sees it. You are checking guardrail metrics (errors, latency, complaints), not trying to detect a lift yet.", gate: "Guardrails flat. Auto-rollback wired to a single switch." },
-  { name: "A/B 10 to 50%", traffic: 50, say: "A randomised experiment sized in advance for the effect you care about. Run it for whole weekly cycles and look at the primary metric once, at the planned end.", gate: "Primary metric significant and positive, guardrails not hurt, no sample-ratio mismatch." },
-  { name: "Ramp to 100%", traffic: 100, say: "Promote gradually while watching dashboards. Keep a small holdout on the old model for a while to measure long-term effects.", gate: "Stable at each ramp step; the previous version stays loadable." },
-  { name: "Post-launch", traffic: 100, say: "Monitoring takes over: drift, freshness, the delayed true metric. Schedule retraining and re-run the comparison against the long-term holdout.", gate: "Alerts have owners and runbooks." },
+  { name: "Shadow", traffic: 0, say: "The new model scores live requests, but users see nothing from it. Compare its guesses and speed with the current model. Catch crashes, input bugs and skew with no risk to users.", gate: "No errors, fast enough, and guesses spread much like the current model's." },
+  { name: "Canary 1%", traffic: 1, say: "A real but tiny share of users sees it. Check the guardrails (errors, speed, complaints). Do not look for a gain yet.", gate: "Guardrails unchanged. One switch goes back automatically." },
+  { name: "A/B 10 to 50%", traffic: 50, say: "Users are split by chance into two groups. Decide the size in advance. Run whole weeks, and judge the main score once, at the planned end.", gate: "A real gain in the main score, guardrails fine, group sizes as planned." },
+  { name: "Ramp to 100%", traffic: 100, say: "Give it more users step by step while watching. Keep a small group on the old model to measure long-term effects.", gate: "Steady at each step, and the old version can still be loaded." },
+  { name: "Post-launch", traffic: 100, say: "Now watch drift, data age and the late true score. Plan retraining, and compare again with the group on the old model.", gate: "Every alarm has an owner and written steps." },
 ];
 
 export function OfflineOnline() {
@@ -543,14 +543,14 @@ export function OfflineOnline() {
 
   return (
     <Figure
-      title="Offline AUC vs the A/B test, then the rollout ladder"
-      caption="Offline metrics screen candidates; only the online experiment decides. Try a leaky feature, a slow model, or a small test, and re-run the experiment to see sampling noise."
+      title="Offline score, live A/B test, then the rollout steps"
+      caption="The offline score filters ideas. The live test decides. Try leakage, a slow model or a small test. Re-run to see how luck changes the result."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
             <Slider label="True offline AUC gain" value={gain} onChange={setGain} min={0} max={0.05} step={0.005} format={(v) => `+${fmt(v, 3)}`} />
-            <Slider label="Extra serving latency" value={lat} onChange={setLat} min={0} max={200} step={10} format={(v) => `${v} ms`} />
-            <Slider label="Users per arm (thousands)" value={users} onChange={setUsers} min={10} max={1000} step={10} format={(v) => `${v}K`} />
+            <Slider label="Extra waiting time" value={lat} onChange={setLat} min={0} max={200} step={10} format={(v) => `${v} ms`} />
+            <Slider label="Users per group (thousands)" value={users} onChange={setUsers} min={10} max={1000} step={10} format={(v) => `${v}K`} />
             <div className="flex items-end gap-2">
               <Button size="sm" variant={leak ? "primary" : "secondary"} onClick={() => setLeak((v) => !v)}>
                 {leak ? "Leakage: ON (+0.04 fake AUC)" : "Leakage: off"}
@@ -563,13 +563,13 @@ export function OfflineOnline() {
     >
       <Readouts cols={4}>
         <Readout label="Offline AUC" value={fmt(res.offline, 3)} color={C.blue} sub={`baseline 0.780${leak ? ", inflated by leakage" : ""}`} />
-        <Readout label="Observed CTR lift" value={`${res.obs >= 0 ? "+" : ""}${fmt((res.obs / res.p0) * 100, 2)}%`} color={verdict.c} sub={`95% CI ${fmt((res.lo / res.p0) * 100, 2)}% to ${fmt((res.hi / res.p0) * 100, 2)}%`} />
+        <Readout label="Click-rate gain seen" value={`${res.obs >= 0 ? "+" : ""}${fmt((res.obs / res.p0) * 100, 2)}%`} color={verdict.c} sub={`likely range (95%) ${fmt((res.lo / res.p0) * 100, 2)}% to ${fmt((res.hi / res.p0) * 100, 2)}%`} />
         <Readout label="p-value" value={res.p < 0.001 ? "< 0.001" : fmt(res.p, 3)} color={verdict.c} sub={verdict.t} />
-        <Readout label="Min detectable lift" value={`${fmt(res.mde * 100, 2)}%`} sub="80% power, relative" />
+        <Readout label="Smallest findable gain" value={`${fmt(res.mde * 100, 2)}%`} sub="found 8 times in 10" />
       </Readouts>
 
       <div className="mt-3 text-xs text-zinc-600">
-        True relative effect on CTR: <span className="font-semibold" style={{ color: res.rel >= 0 ? C.green : C.red }}>{`${res.rel >= 0 ? "+" : ""}${fmt(res.rel * 100, 2)}%`}</span> (about +1.5% per 0.01 AUC, minus 0.02% per ms of latency). The experiment sees that plus noise.
+        True change in click rate: <span className="font-semibold" style={{ color: res.rel >= 0 ? C.green : C.red }}>{`${res.rel >= 0 ? "+" : ""}${fmt(res.rel * 100, 2)}%`}</span> (made-up rule: +1.5% per 0.01 AUC, minus 0.02% per ms of waiting). The test sees that plus luck.
       </div>
 
       <div className="mt-4 rounded-lg border border-zinc-200 p-3">
@@ -589,17 +589,17 @@ export function OfflineOnline() {
         <div className="mb-2 h-3 w-full overflow-hidden rounded bg-zinc-100">
           <div className="h-full rounded" style={{ width: `${Math.max(cur.traffic, 1)}%`, backgroundColor: cur.traffic === 0 ? C.faint : C.green }} />
         </div>
-        <div className="text-xs text-zinc-500">User traffic on the new model: {cur.traffic}% {cur.traffic === 0 ? "(shadow: scored, never shown)" : ""}</div>
+        <div className="text-xs text-zinc-500">Users on the new model: {cur.traffic}% {cur.traffic === 0 ? "(shadow: scored, never shown)" : ""}</div>
         <p className="mt-2 text-sm leading-relaxed">{cur.say}</p>
-        <p className="mt-1 text-sm"><Chip color={C.green}>gate</Chip> {cur.gate}</p>
+        <p className="mt-1 text-sm"><Chip color={C.green}>to pass</Chip> {cur.gate}</p>
         <div className="mt-2"><StepControls stepper={st} /></div>
       </div>
       <Narration>
         {leak
-          ? "Leakage made the offline AUC jump but the true effect did not move. This is exactly why offline wins that are too good to be true need an A/B test, and why you audit features first."
+          ? "Leakage raised the offline score, but the true effect did not move. So check the features first, and confirm with an A/B test."
           : lat > 0
-            ? "A better model that is slower can still lose online: latency has a direct cost. Offline metrics cannot see that."
-            : "Drag the users per arm down: the same true lift becomes undetectable, so size the test before you run it."}
+            ? "A better but slower model can still lose live, because waiting has a cost. The offline score cannot see that."
+            : "Change the users per group. With fewer users, the same true gain is harder to see. So choose the test size before you start."}
       </Narration>
     </Figure>
   );

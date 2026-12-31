@@ -172,17 +172,17 @@ function reverseTrace(n: number): RevStep[] {
   let curr: Pos = 0;
   let nxt: Pos | null = null;
   const name = (p: Pos | null) => (p === null ? "?" : typeof p === "number" ? `node ${REV_VALUES[p]}` : "None");
-  const out: RevStep[] = [{ line: 2, next: next.slice(), prev, curr, nxt, hot: -1, note: "Start: prev = None, curr = head. Everything to the right of curr is still in the original order." }];
+  const out: RevStep[] = [{ line: 2, next: next.slice(), prev, curr, nxt, hot: -1, note: "Start: prev = None, curr = head. From curr to the right, the arrows are not turned yet." }];
   while (typeof curr === "number") {
     const c: number = curr;
     nxt = next[c] as Pos;
-    out.push({ line: 4, next: next.slice(), prev, curr, nxt, hot: c, note: `Save the rest of the list: nxt = curr.next (${name(nxt)}). Without this, flipping the link would lose it forever.` });
+    out.push({ line: 4, next: next.slice(), prev, curr, nxt, hot: c, note: `Save the rest: nxt = curr.next (${name(nxt)}). If you flip first, the rest is lost.` });
     next[c] = prev;
-    out.push({ line: 5, next: next.slice(), prev, curr, nxt, hot: c, note: `Flip the link: curr.next = prev, so ${name(c)} now points back to ${name(prev)}. The list is temporarily in two pieces.` });
+    out.push({ line: 5, next: next.slice(), prev, curr, nxt, hot: c, note: `Flip the link: curr.next = prev. Now ${name(c)} points back to ${name(prev)}. For a moment the list is in two pieces.` });
     prev = c;
-    out.push({ line: 6, next: next.slice(), prev, curr, nxt, hot: -1, note: `Advance prev to curr: ${name(c)} is the head of the reversed part.` });
+    out.push({ line: 6, next: next.slice(), prev, curr, nxt, hot: -1, note: `Move prev up to curr. ${name(c)} is now the head of the turned part.` });
     curr = nxt;
-    out.push({ line: 7, next: next.slice(), prev, curr, nxt, hot: -1, note: `Advance curr to nxt: continue with ${name(curr)}.` });
+    out.push({ line: 7, next: next.slice(), prev, curr, nxt, hot: -1, note: `Move curr up to nxt. Next comes ${name(curr)}.` });
   }
   out.push({ line: 8, next: next.slice(), prev, curr, nxt, hot: -1, note: `curr is None, so the loop ends. prev (${name(prev)}) is the new head. Each node was visited once: O(n) time, O(1) extra space.` });
   return out;
@@ -212,7 +212,7 @@ export function ReverseList() {
   return (
     <Figure
       title="Reverse a linked list, one pointer at a time"
-      caption="Each click executes one line. Watch the order: save next, flip, then advance both pointers. Blue nodes form the reversed part (head = prev); the rest still hangs off nxt."
+      caption="Each step runs a line of code. Watch the order: save, flip, then move both fingers. Blue nodes are already turned, and prev is their head. The rest starts at nxt."
       controls={<StepControls stepper={st} label={`Line ${cur.line} · step ${st.i + 1} of ${steps.length}`} />}
     >
       <Narration>{cur.note}</Narration>
@@ -268,7 +268,7 @@ function floydTrace(mu: number, lam: number): FloydStep[] {
   let slow = 0;
   let fast = 0;
   let t = 0;
-  out.push({ phase: 0, slow, fast, p: -1, steps: 0, line: [2], note: `Both pointers start at the head. The list has a tail of μ = ${mu} nodes before the cycle and a cycle of λ = ${lam} nodes.` });
+  out.push({ phase: 0, slow, fast, p: -1, steps: 0, line: [2], note: `Both start at the head. There are μ = ${mu} nodes before the circle (the tail). The circle has λ = ${lam} nodes.` });
   for (let guard = 0; guard < 200; guard++) {
     slow = nx(slow);
     fast = nx(nx(fast));
@@ -282,7 +282,7 @@ function floydTrace(mu: number, lam: number): FloydStep[] {
         p: -1,
         steps: t,
         line: [6, 7],
-        note: `They meet after ${t} steps, at node ${slow}: ${a} step${a === 1 ? "" : "s"} past the cycle entry. Slow walked ${t}, fast walked ${2 * t}; the difference ${t} is a multiple of λ = ${lam} because fast lapped slow.`,
+        note: `They meet after ${t} steps, at node ${slow}: ${a} step${a === 1 ? "" : "s"} past the entry. Slow walked ${t} and fast ${2 * t}. The extra ${t} is whole laps of λ = ${lam}.`,
       });
       break;
     }
@@ -295,19 +295,19 @@ function floydTrace(mu: number, lam: number): FloydStep[] {
       line: [3, 4, 5, 6],
       note:
         slow >= mu
-          ? `Step ${t}: both are inside the cycle now. Each step, fast gains exactly one node on slow, so the gap closes by 1: they cannot jump past each other.`
-          : `Step ${t}: slow moves 1, fast moves 2. Fast enters the cycle first and starts circling.`,
+          ? `Step ${t}: both are inside the circle. Fast gets 1 node closer to slow each step, so it cannot jump past.`
+          : `Step ${t}: slow moves 1, fast moves 2. Fast gets into the circle first.`,
     });
   }
   let p = 0;
   let m = slow;
-  out.push({ phase: 2, slow: m, fast, p, steps: 0, line: [10], note: `Phase 2: put p back at the head; keep slow at the meeting point. Now both move one step at a time.` });
+  out.push({ phase: 2, slow: m, fast, p, steps: 0, line: [10], note: `Phase 2: put p at the head. Keep slow where they met. Now both move 1 step at a time.` });
   let k = 0;
   while (p !== m) {
     p = nx(p);
     m = nx(m);
     k++;
-    out.push({ phase: 2, slow: m, fast, p, steps: k, line: [11, 12, 13], note: `Phase 2, step ${k}: p and slow each move one node.` });
+    out.push({ phase: 2, slow: m, fast, p, steps: k, line: [11, 12, 13], note: `Phase 2, step ${k}: p and slow each move 1 node.` });
   }
   out.push({
     phase: 3,
@@ -316,7 +316,7 @@ function floydTrace(mu: number, lam: number): FloydStep[] {
     p,
     steps: k,
     line: [11, 14],
-    note: `They meet at node ${p}, the cycle entry, after exactly μ = ${mu} steps. Why: when phase 1 ended, μ + a was a multiple of λ, so walking μ more steps from the meeting point lands exactly on the entry.`,
+    note: `They meet at node ${p}, the entry, after exactly μ = ${mu} steps. Why: μ + a is whole laps of λ. So μ more steps from the meeting point end on the entry.`,
   });
   return out;
 }
@@ -371,13 +371,13 @@ export function FloydCycle() {
 
   return (
     <Figure
-      title="Floyd's tortoise and hare on a rho-shaped list"
-      caption="Phase 1: slow moves one node per step, fast moves two. If there is a cycle they must meet inside it. Phase 2: restart one pointer at the head and move both one step at a time: they meet at the cycle's entry. Change μ and λ and check that phase 2 always takes exactly μ steps."
+      title="Tortoise and hare: a tail, then a circle"
+      caption="Phase 1: slow moves 1 node per step, fast moves 2. In a circle they must meet. Phase 2: one walker restarts at the head, and both move 1 step. They meet at the entry. Change the lengths: phase 2 takes exactly μ steps."
       controls={
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Slider
-              label="Tail length μ"
+              label="Tail length μ (before circle)"
               value={mu}
               min={0}
               max={6}
@@ -388,7 +388,7 @@ export function FloydCycle() {
               }}
             />
             <Slider
-              label="Cycle length λ"
+              label="Circle length λ"
               value={lam}
               min={2}
               max={10}
@@ -406,7 +406,7 @@ export function FloydCycle() {
       <Narration>{cur.note}</Narration>
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Linked list with a tail and a cycle, with slow and fast pointers">
+          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Linked list with a tail and a circle, with slow and fast pointers">
             {Array.from({ length: total }, (_, k) => {
               const [x1, y1] = pos(k);
               const [x2, y2] = pos(nx(k));
@@ -481,7 +481,7 @@ export function FloydCycle() {
           { label: "slow (1 step)", color: C.blue, shape: "box" },
           { label: "fast (2 steps)", color: C.orange, shape: "box" },
           { label: "p (phase 2)", color: C.aqua, shape: "box" },
-          { label: "cycle entry", color: C.green, shape: "dot" },
+          { label: "circle entry", color: C.green, shape: "dot" },
           { label: "meeting point", color: C.magenta, shape: "dot" },
         ]}
       />
@@ -504,7 +504,7 @@ function mergeTrace(A: readonly number[], B: readonly number[]): MergeStep[] {
   let a = 0;
   let b = 0;
   const out: MergeStep[] = [
-    { where: { ...where }, a, b, merged: [], line: [2], note: "Create a dummy node; tail starts there. The dummy means the first real node needs no special case.", pick: null },
+    { where: { ...where }, a, b, merged: [], line: [2], note: "Make a dummy node. tail starts there. So the first real node needs no special code.", pick: null },
   ];
   while (a < A.length && b < B.length) {
     const takeA = A[a] <= B[b];
@@ -521,7 +521,7 @@ function mergeTrace(A: readonly number[], B: readonly number[]): MergeStep[] {
       b,
       merged: merged.slice(),
       line: takeA ? [3, 4, 5, 8] : [3, 4, 6, 7, 8],
-      note: `${v} ${takeA ? "≤" : "<"} ${other}: link ${v} after tail and advance ${takeA ? "a" : "b"}. ${takeA && A[a - 1] === other ? "Ties take from a, which keeps the merge stable." : ""}`,
+      note: `${v} ${takeA ? "≤" : "<"} ${other}: link ${v} after tail and move ${takeA ? "a" : "b"} on. ${takeA && A[a - 1] === other ? "In a tie we take from a, so equal items keep their old order." : ""}`,
       pick: id,
     });
   }
@@ -538,8 +538,8 @@ function mergeTrace(A: readonly number[], B: readonly number[]): MergeStep[] {
     merged: merged.slice(),
     line: [9, 10],
     note: restIds.length
-      ? `${restA ? "b" : "a"} is exhausted. The rest of ${restA ? "a" : "b"} (${restIds.length} node${restIds.length > 1 ? "s" : ""}) is already sorted, so one pointer assignment attaches all of it: O(1), no loop. Return dummy.next.`
-      : "Both lists are exhausted. Return dummy.next.",
+      ? `${restA ? "b" : "a"} is used up. The rest of ${restA ? "a" : "b"} (${restIds.length} node${restIds.length > 1 ? "s" : ""}) is already sorted. One link joins all of it: O(1), no loop. Return dummy.next.`
+      : "Both lists are used up. Return dummy.next.",
     pick: null,
   });
   return out;
@@ -591,7 +591,7 @@ export function MergeSorted() {
   return (
     <Figure
       title="Merge two sorted lists with a dummy head"
-      caption="Each step links the smaller head after tail. Nodes are not copied, only re-linked, so the merge uses O(1) extra space. When one list runs out, the other's remainder is attached in a single step."
+      caption="Each step links the smaller front node after tail. Nodes are not copied, only re-linked, so extra space is O(1). When one list runs out, the rest of the other joins in one step."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -704,17 +704,17 @@ function middleTrace(L: number): GapStep[] {
   const nx = (p: Pos): Pos => (typeof p === "number" ? (p + 1 < L ? p + 1 : "R") : "R");
   let slow = 0;
   let fast: Pos = 0;
-  const out: GapStep[] = [{ slow, fast, line: [2], note: "slow and fast start at the head. fast moves two nodes per step, slow one.", removed: false }];
+  const out: GapStep[] = [{ slow, fast, line: [2], note: "slow and fast start at the head. fast moves 2 nodes per step, slow moves 1.", removed: false }];
   while (fast !== "R" && nx(fast) !== "R") {
     slow = slow + 1;
     fast = nx(nx(fast));
-    out.push({ slow, fast, line: [3, 4, 5], note: `fast is at ${typeof fast === "number" ? `node ${fast + 1}` : "None"}, slow at node ${slow + 1}: slow has covered exactly half of fast's distance.`, removed: false });
+    out.push({ slow, fast, line: [3, 4, 5], note: `fast is at ${typeof fast === "number" ? `node ${fast + 1}` : "None"}, slow at node ${slow + 1}: slow has walked half as far as fast.`, removed: false });
   }
   out.push({
     slow,
     fast,
     line: [3, 6],
-    note: `fast can't take two more steps, so stop. slow is at node ${slow + 1}, the middle${L % 2 === 0 ? " (the second of the two middles, for even length)" : ""}. One pass, O(1) space.`,
+    note: `fast cannot take 2 more steps, so stop. slow is at node ${slow + 1}, the middle${L % 2 === 0 ? " (the second of two middles, as the length is even)" : ""}. One pass, O(1) space.`,
     removed: false,
   });
   return out;
@@ -725,7 +725,7 @@ function removeTrace(L: number, n: number): GapStep[] {
   const nx = (p: Pos): Pos => (typeof p === "number" ? (p + 1 <= L ? p + 1 : "R") : "R");
   let slow = 0;
   let fast: Pos = 0;
-  const out: GapStep[] = [{ slow, fast, line: [2, 3], note: `Both pointers start at the dummy node in front of the head. Goal: remove the ${n === 1 ? "last node" : `${n}th node from the end`}.`, removed: false }];
+  const out: GapStep[] = [{ slow, fast, line: [2, 3], note: `Both start at the dummy node, D, in front of the head. Goal: remove the ${n === 1 ? "last node" : `${n}th node from the end`}.`, removed: false }];
   for (let k = 0; k < n; k++) {
     fast = nx(fast);
     out.push({ slow, fast, line: [4, 5], note: `Open the gap: fast moves ahead (${k + 1} of ${n}).`, removed: false });
@@ -733,14 +733,14 @@ function removeTrace(L: number, n: number): GapStep[] {
   while (nx(fast) !== "R") {
     fast = nx(fast);
     slow++;
-    out.push({ slow, fast, line: [6, 7, 8], note: "Slide the gap: both move one step. The distance between them never changes.", removed: false });
+    out.push({ slow, fast, line: [6, 7, 8], note: "Slide the gap: both move 1 step. The gap stays the same.", removed: false });
   }
   const target = slow + 1;
   out.push({
     slow,
     fast,
     line: [6, 9],
-    note: `fast is on the last node, so slow is exactly n + 1 = ${n + 1} nodes from the end: right before the target (node ${target}). Unlink it: slow.next = slow.next.next.${slow === 0 ? " slow is still on the dummy: we are removing the head, and the dummy made that case need no special code." : ""}`,
+    note: `fast is on the last node. So slow is n + 1 = ${n + 1} nodes from the end, right before the target (node ${target}). Cut it out: slow.next = slow.next.next.${slow === 0 ? " slow is still on the dummy, so we remove the head. No special code is needed." : ""}`,
     removed: false,
   });
   out.push({ slow, fast, line: [10], note: `Return dummy.next. One pass, O(L) time, O(1) space.`, removed: true });
@@ -798,7 +798,7 @@ export function GapPointers() {
   return (
     <Figure
       title="Fast/slow and gap pointers"
-      caption="Middle node: fast moves twice as fast, so when it reaches the end slow is halfway. Remove n-th from end: keep a fixed gap of n nodes; when fast hits the last node, slow sits right before the target. Try n = list length to remove the head."
+      caption="Middle: fast is twice as fast, so when it ends, slow is halfway. Remove: keep a gap of n nodes. When fast is on the last node, slow is just before the target. Set n to the list length to remove the head."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-4">

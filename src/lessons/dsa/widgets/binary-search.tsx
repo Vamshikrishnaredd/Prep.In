@@ -99,18 +99,18 @@ export function GuessingGame() {
   const last = guesses[guesses.length - 1];
   const pct = (v: number) => ((v - 1) / Math.max(1, N - 1)) * 100;
   const story = won
-    ? `Got it: ${groupDigits(secret)} in ${guesses.length} guess${guesses.length > 1 ? "es" : ""}. Binary search never needs more than ⌈log₂(${groupDigits(N + 1)})⌉ = ${bound}.${guesses.length <= bound ? " You matched the guarantee." : ""}`
+    ? `Got it: ${groupDigits(secret)} in ${guesses.length} guess${guesses.length > 1 ? "es" : ""}. Binary search never needs more than ⌈log₂(${groupDigits(N + 1)})⌉ = ${bound}.${guesses.length <= bound ? " You stayed within that limit." : ""}`
     : last
-      ? `${groupDigits(last.g)} is too ${last.verdict === "higher" ? "low: go higher" : "high: go lower"}. ${groupDigits(hi - lo + 1)} candidate${hi === lo ? "" : "s"} left (${groupDigits(lo)} to ${groupDigits(hi)}).`
-      : `I picked a number from 1 to ${groupDigits(N)}. Type a guess or click the bar. Tip: always guess the middle of what's left, and each answer halves the candidates.`;
+      ? `${groupDigits(last.g)} is too ${last.verdict === "higher" ? "low: go higher" : "high: go lower"}. ${groupDigits(hi - lo + 1)} number${hi === lo ? "" : "s"} left (${groupDigits(lo)} to ${groupDigits(hi)}).`
+      : `I picked a number from 1 to ${groupDigits(N)}. Type a guess or click the bar. Tip: guess the middle of what is left, so each answer halves it.`;
 
   return (
     <Figure
       title="Game: beat binary search"
       caption={
         <>
-          Each &quot;higher/lower&quot; answer can at best cut the remaining candidates in half, so no strategy can guarantee fewer than ⌈log₂(N+1)⌉
-          guesses. Try N = 1,000,000: 20 guesses always suffice. Then let the algorithm play the same number.
+          At best, one “higher” or “lower” halves what is left. So no plan can promise fewer than ⌈log₂(N+1)⌉ guesses. Try N = 1,000,000:
+          binary search always needs 20 at most. Then let it play your number.
         </>
       }
       controls={
@@ -153,9 +153,9 @@ export function GuessingGame() {
           </div>
           <Readouts cols={4}>
             <Readout label="Your guesses" value={guesses.length} color={C.orange} />
-            <Readout label="Guarantee" value={`≤ ${bound}`} sub="⌈log₂(N+1)⌉" />
-            <Readout label="Candidates left" value={groupDigits(hi - lo + 1)} />
-            <Readout label="Algorithm" value={algoShown ? `${algoShown} / ${algo.length}` : "—"} color={C.blue} />
+            <Readout label="Most needed" value={`≤ ${bound}`} sub="⌈log₂(N+1)⌉" />
+            <Readout label="Numbers left" value={groupDigits(hi - lo + 1)} />
+            <Readout label="Binary search" value={algoShown ? `${algoShown} / ${algo.length}` : "—"} color={C.blue} />
           </Readouts>
         </div>
       }
@@ -213,7 +213,7 @@ export function GuessingGame() {
                 } else setAlgoPlaying(!algoPlaying);
               }}
             >
-              {algoPlaying ? "Pause" : algoDone ? "Replay" : "Let the algorithm play"}
+              {algoPlaying ? "Pause" : algoDone ? "Replay" : "Let binary search play"}
             </Button>
           </div>
           <div className="relative h-11 overflow-hidden rounded-xl bg-zinc-100 ring-1 ring-zinc-200">
@@ -383,9 +383,9 @@ function activeLines(v: Variant, k: BsStep["kind"]): number[] {
 }
 
 const INVARIANT: Record<Variant, string> = {
-  exact: "Invariant: if target is anywhere in a, it is inside a[lo..hi] (both ends included). The loop ends when that range is empty.",
-  lower: "Invariant: everything left of lo is < target, everything from hi on is ≥ target. The answer is always in [lo, hi]; the loop ends when lo == hi.",
-  upper: "Invariant: everything left of lo is ≤ target, everything from hi on is > target. Same template as lower_bound, one comparison changed.",
+  exact: "Always true: if the target is in the list, it is in boxes lo to hi (both ends count). The loop ends when no box is left.",
+  lower: "Always true: left of lo is smaller than the target, and from hi on is the target or bigger. The answer is between lo and hi. Stop when lo == hi.",
+  upper: "Always true: left of lo is the target or smaller, and from hi on is bigger. It is lower_bound with one comparison changed.",
 };
 
 export function BinarySearchTrace() {
@@ -417,41 +417,40 @@ export function BinarySearchTrace() {
   const m = cur.mid >= 0 ? a[cur.mid] : 0;
   let story: string;
   if (cur.kind === "start") story = INVARIANT[variant];
-  else if (cur.kind === "eq") story = `a[${cur.mid}] = ${m} equals the target. Return ${cur.mid}.`;
+  else if (cur.kind === "eq") story = `a[${cur.mid}] = ${m} is the target. Return ${cur.mid}.`;
   else if (cur.kind === "go-right")
     story =
       variant === "exact"
-        ? `a[${cur.mid}] = ${m} < ${target}: the target can only be to the right. lo = mid + 1.`
-        : `a[${cur.mid}] = ${m} ${variant === "lower" ? "<" : "≤"} ${target}: mid and everything left of it fail the condition. ${bug && variant === "lower" ? "lo = mid (the bug!)." : "lo = mid + 1."}`;
+        ? `a[${cur.mid}] = ${m} < ${target}: the target can only be to the right. So lo = mid + 1.`
+        : `a[${cur.mid}] = ${m} ${variant === "lower" ? "<" : "≤"} ${target}: mid and everything left of it cannot be the answer. ${bug && variant === "lower" ? "lo = mid (the bug!)." : "lo = mid + 1."}`;
   else if (cur.kind === "go-left")
     story =
       variant === "exact"
-        ? `a[${cur.mid}] = ${m} > ${target}: the target can only be to the left. hi = mid − 1.`
-        : `a[${cur.mid}] = ${m} ${variant === "lower" ? "≥" : ">"} ${target}: mid satisfies the condition, so it might be the answer. ${bug && variant === "upper" ? "hi = mid − 1 (the bug: mid is thrown away)." : "hi = mid (keep it)."}`;
+        ? `a[${cur.mid}] = ${m} > ${target}: the target can only be to the left. So hi = mid − 1.`
+        : `a[${cur.mid}] = ${m} ${variant === "lower" ? "≥" : ">"} ${target}: mid might be the answer. ${bug && variant === "upper" ? "hi = mid − 1 (the bug: mid is thrown away)." : "hi = mid (keep it)."}`;
   else if (cur.kind === "stuck")
-    story = `lo = mid = ${cur.lo} doesn't move: hi − lo = 1, so mid == lo and the range never shrinks. Infinite loop! That's why the update must be mid + 1.`;
+    story = `lo = mid = ${cur.lo} does not move. hi − lo = 1, so mid equals lo and the range never gets smaller. The loop never ends! That is why we need mid + 1.`;
   else if (variant === "exact")
     story =
       cur.result === -1 && expect === -2
-        ? `Returned −1, but ${target} IS in the array. With while lo < hi the loop quit when one candidate (index ${cur.lo}) was left unchecked.`
+        ? `Returned −1, but ${target} IS in the array. With while lo < hi the loop stopped with box ${cur.lo} never checked.`
         : cur.result === -1
-          ? `lo > hi: the range is empty, so ${target} is not in the array. Return −1. ${Math.ceil(Math.log2(n + 1))} iterations at most for n = ${n}.`
+          ? `The search is over: ${target} is not in the array. Return −1. A list of ${n} needs ${Math.ceil(Math.log2(n + 1))} looks at most.`
           : `Found.`;
   else {
     const ok = cur.result === expect;
     story = ok
-      ? `lo == hi = ${cur.result}: ${cur.result === n ? `every element is ${variant === "lower" ? "<" : "≤"} ${target}, so the answer is len(a) = ${n} (insert at the end)` : `a[${cur.result}] = ${a[cur.result as number]} is the first element ${variant === "lower" ? "≥" : ">"} ${target}`}. Same as bisect.${variant === "lower" ? "bisect_left" : "bisect_right"}.`
-      : `Returned ${cur.result}, but the correct answer is ${expect}. The bug threw away a candidate that was the answer.`;
+      ? `lo == hi = ${cur.result}: ${cur.result === n ? `every number is ${variant === "lower" ? "<" : "≤"} ${target}, so the answer is len(a) = ${n} (it goes at the end)` : `a[${cur.result}] = ${a[cur.result as number]} is the first number ${variant === "lower" ? "≥" : ">"} ${target}`}. Same as bisect.${variant === "lower" ? "bisect_left" : "bisect_right"}.`
+      : `Returned ${cur.result}, but the correct answer is ${expect}. The bug threw away the box that held the answer.`;
   }
 
   return (
     <Figure
-      title="lo, mid, hi: invariants and off-by-one traps"
+      title="lo, mid, hi: step by step, with planted bugs"
       caption={
         <>
-          Red cells are proven too small, blue cells proven big enough; the yellow bracket is what&apos;s still undecided. Duplicates (the three 5s)
-          are where lower_bound and upper_bound differ. Then plant a bug and watch it fail: try target 29 with the exact-match bug, target 3 with the
-          lower_bound bug, and target 8 with the upper_bound bug.
+          Red boxes are ruled out on the small side, blue boxes on the big side. The yellow bracket is still undecided. The three 5s show how
+          lower_bound and upper_bound differ. Now plant a bug: try target 29 (exact match), 3 (lower_bound) and 8 (upper_bound).
         </>
       }
       controls={
@@ -459,7 +458,7 @@ export function BinarySearchTrace() {
           <div className="flex flex-wrap items-end gap-3">
             <Segmented
               size="sm"
-              label="Variant"
+              label="Search type"
               value={variant}
               onChange={(v) => {
                 setVariant(v);
@@ -515,7 +514,7 @@ export function BinarySearchTrace() {
             ]}
           />
           <Readouts cols={2}>
-            <Readout label="Iterations" value={steps.slice(1, st.i + 1).filter((s) => s.mid >= 0 && s.kind !== "stuck").length} />
+            <Readout label="Looks" value={steps.slice(1, st.i + 1).filter((s) => s.mid >= 0 && s.kind !== "stuck").length} />
             <Readout
               label={variant === "exact" ? "In the array?" : variant === "lower" ? "bisect_left" : "bisect_right"}
               value={variant === "exact" ? (expect === -2 ? "yes" : "no") : expect}
@@ -529,7 +528,7 @@ export function BinarySearchTrace() {
           items={[
             { label: variant === "lower" ? "known < target" : "known ≤ target", color: C.red, shape: "box" },
             { label: variant === "lower" ? "known ≥ target" : "known > target", color: C.blue, shape: "box" },
-            { label: "undecided [lo, hi)", color: C.yellow, shape: "box" },
+            { label: "not decided yet [lo, hi)", color: C.yellow, shape: "box" },
           ]}
         />
       )}
@@ -628,17 +627,17 @@ export function SearchOnAnswer() {
 
   const story =
     cur.mid < 0 && st.i === 0
-      ? `The answer is a number between ${cfg.xMin} and ${cfg.xMax}. Feasibility is monotone: if one ${p === "koko" ? "speed" : "capacity"} works, every larger one works too. So binary-search the first feasible value instead of trying them all.`
+      ? `The answer is between ${cfg.xMin} and ${cfg.xMax}. If one ${p === "koko" ? "speed" : "capacity"} works, every bigger one works too. So binary search for the first one that works.`
       : cur.mid < 0
-        ? `lo == hi = ${cur.lo}: the smallest feasible ${p === "koko" ? "speed" : "capacity"}, found with ${steps.length - 2} feasibility checks instead of up to ${cfg.xMax - cfg.xMin + 1}.`
+        ? `lo == hi = ${cur.lo}: the smallest ${p === "koko" ? "speed" : "capacity"} that works. It took ${steps.length - 2} checks instead of up to ${cfg.xMax - cfg.xMin + 1}.`
         : cur.feasible
-          ? `Try ${cur.mid}: needs ${cfg.cost(cur.mid)} ≤ ${limit}. Feasible, so the answer is ${cur.mid} or smaller: hi = ${cur.mid}.`
-          : `Try ${cur.mid}: needs ${cfg.cost(cur.mid)} > ${limit}. Too slow, and so is everything below it: lo = ${cur.mid + 1}.`;
+          ? `Try ${cur.mid}: needs ${cfg.cost(cur.mid)} ≤ ${limit}. It works, so the answer is ${cur.mid} or smaller: hi = ${cur.mid}.`
+          : `Try ${cur.mid}: needs ${cfg.cost(cur.mid)} > ${limit}. It fails, and so does everything below it: lo = ${cur.mid + 1}.`;
 
   return (
     <Figure
-      title="Binary search on the answer"
-      caption="Each bar is the cost of one candidate answer; green bars meet the limit (dashed line). Because cost only goes down as the candidate grows, the feasible ones form a single block on the right, and binary search finds its left edge. Drag the explorer slider to feel the curve, then step the search."
+      title="Search for the smallest answer that works"
+      caption="Each bar shows the hours or days one choice needs. Green bars are within the limit (dashed line). A bigger choice never needs more, so the green bars form one block on the right. Binary search finds its left edge. Try the explore slider, then step."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">
@@ -669,7 +668,7 @@ export function SearchOnAnswer() {
                 st.reset();
               }}
             />
-            <Slider label={`Explore: ${cfg.xName}`} value={xc} min={cfg.xMin} max={cfg.xMax} step={1} onChange={setX} hint={`needs ${costX} → ${okX ? "feasible" : "too slow"}`} />
+            <Slider label={`Explore: ${cfg.xName}`} value={xc} min={cfg.xMin} max={cfg.xMax} step={1} onChange={setX} hint={`needs ${costX} → ${okX ? "works" : "fails"}`} />
           </ControlGrid>
           <StepControls stepper={st} />
         </div>
@@ -683,7 +682,7 @@ export function SearchOnAnswer() {
           height={280}
           xLabel={cfg.xName}
           yLabel={cfg.costName}
-          ariaLabel="Cost of each candidate answer with the feasibility limit"
+          ariaLabel="Hours or days needed for each choice, with the limit line"
           overlay={(s) =>
             cur.mid >= 0 || st.i > 0 ? (
               <g>
@@ -735,7 +734,7 @@ export function SearchOnAnswer() {
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="rounded-xl border border-zinc-200 p-3">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-            At {p === "koko" ? "speed" : "capacity"} {xc} (explorer):{" "}
+            At {p === "koko" ? "speed" : "capacity"} {xc} (explore):{" "}
             <span style={{ color: okX ? C.green : C.red }}>
               {costX} {p === "koko" ? "hours" : "days"} {okX ? "≤" : ">"} {limit}
             </span>
@@ -867,23 +866,23 @@ export function RotatedSearch() {
   const m = cur.mid >= 0 ? a[cur.mid] : 0;
   const story =
     cur.kind === "start"
-      ? "A sorted array rotated at an unknown point: two ascending runs with a cliff between them. Plain binary search breaks, but at every mid at least one half is still sorted, and a sorted half can tell you for certain whether it contains the target."
+      ? "A sorted list was cut and the two pieces swapped. Plain binary search breaks here. But at every mid one half is still sorted, and its two ends tell you if the target can be in it."
       : cur.kind === "found"
-        ? `a[${cur.mid}] = ${m}: found in ${steps.length - 2} iteration${steps.length - 2 === 1 ? "" : "s"}. Still O(log n).`
+        ? `a[${cur.mid}] = ${m}: found in ${steps.length - 2} look${steps.length - 2 === 1 ? "" : "s"}. Still O(log n).`
         : cur.kind === "left-sorted-in"
-          ? `a[lo] = ${a[cur.lo]} ≤ a[mid] = ${m}, so the left half is sorted (aqua). ${target} is within [${a[cur.lo]}, ${m}), so it must be there: hi = mid − 1.`
+          ? `a[lo] = ${a[cur.lo]} ≤ a[mid] = ${m}, so the left half is sorted (aqua). ${target} is from ${a[cur.lo]} up to below ${m}, so it can only be there: hi = mid − 1.`
           : cur.kind === "left-sorted-out"
             ? `The left half [${a[cur.lo]} … ${m}] is sorted and ${target} is not in its range, so search the right half: lo = mid + 1.`
             : cur.kind === "right-sorted-in"
-              ? `a[lo] > a[mid], so the cliff is on the left and the right half [${m} … ${a[cur.hi]}] is sorted. ${target} is in (${m}, ${a[cur.hi]}]: lo = mid + 1.`
+              ? `a[lo] > a[mid], so the drop is on the left and the right half [${m} … ${a[cur.hi]}] is sorted. ${target} is above ${m} and at most ${a[cur.hi]}: lo = mid + 1.`
               : cur.kind === "right-sorted-out"
-                ? `The right half [${m} … ${a[cur.hi]}] is sorted and ${target} is outside (${m}, ${a[cur.hi]}], so it can only be on the left: hi = mid − 1.`
+                ? `The right half [${m} … ${a[cur.hi]}] is sorted and ${target} is not above ${m} and at most ${a[cur.hi]}, so look on the left: hi = mid − 1.`
                 : `The range is empty: ${target} is not in the array. Return −1.`;
 
   return (
     <Figure
       title="Search in a rotated sorted array"
-      caption="The bars show the cliff created by the rotation. At each step, the aqua cells are the half that is guaranteed sorted; a single range check on that half decides which way to go. Rotate the array and pick targets on both sides of the cliff."
+      caption="The bars show the sudden drop made by the rotation. The aqua boxes are the half that is surely sorted. One check of its two ends picks the way. Change the rotation and try targets on both sides of the drop."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>

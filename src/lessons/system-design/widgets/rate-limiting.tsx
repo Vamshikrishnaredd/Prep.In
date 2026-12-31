@@ -153,17 +153,17 @@ export function TokenBucketLab() {
 
   const verdict =
     totalOk === events.length
-      ? `Every request fits: the bucket (capacity ${b}) absorbs each burst and refills at ${fmt(r, 1)} tokens/s before the next one.`
-      : `${events.length - totalOk} of ${events.length} requests get 429. A token bucket allows bursts of up to b = ${b} at once, but over any long stretch no more than r = ${fmt(r, 1)}/s on average (plus the initial b). Drag the bars to design your own traffic.`;
+      ? `Every request gets through. The bucket holds ${b}, which is enough for each burst, and it refills at ${fmt(r, 1)} tokens/s.`
+      : `${events.length - totalOk} of ${events.length} requests get 429. Up to b = ${b} can pass at once. Over a long time, only about r = ${fmt(r, 1)} a second pass. Drag the bars to make your own traffic.`;
 
   return (
     <Figure
-      title="Token bucket: bursts up to b, average rate r"
+      title="Token bucket: short bursts, steady long-run rate"
       caption={
         <>
-          The bucket holds at most <strong>b</strong> tokens and gains <strong>r</strong> tokens per second. Every request spends one token; with
-          the bucket empty it is rejected with HTTP 429. <strong>Click or drag on the bar chart</strong> to draw requests per second, or pick a
-          preset. Notice how a long quiet gap refills the bucket, so the next burst gets through.
+          The bucket holds at most <strong>b</strong> tokens and gets <strong>r</strong> new ones each second. Each request takes one. No token
+          means a 429. <strong>Click or drag on the bar chart</strong> to draw requests per second, or pick a ready pattern. A quiet time fills the
+          bucket again.
         </>
       }
       controls={
@@ -363,12 +363,11 @@ export function LeakyVsToken() {
 
   return (
     <Figure
-      title="Leaky bucket smooths, token bucket lets bursts through"
+      title="Leaky bucket smooths, token bucket lets bursts pass"
       caption={
         <>
-          Same input, same r and b. The <strong>token bucket</strong> polices: allowed requests pass immediately, so output keeps the input&apos;s
-          bursts (up to b at once). The <strong>leaky bucket</strong> shapes: requests wait in a queue of size b and leave at exactly r per second,
-          so output is perfectly smooth but delayed. Gray lines show each request&apos;s wait.
+          Both get the same requests and the same r and b. The <strong>token bucket</strong> answers at once, so bursts pass through. The{" "}
+          <strong>leaky bucket</strong> makes requests wait in a line of size b. They leave no faster than r per second. Gray lines show each wait.
         </>
       }
       controls={
@@ -523,18 +522,18 @@ export function WindowAlgorithms() {
   }
 
   const algoText: Record<WinAlgo, string> = {
-    fixed: `Fixed window: one counter per clock-aligned 10 s window, reset at 0, 10, 20 s. Cheap (one integer per key), but a client can spend its ${LIMIT} at the end of one window and ${LIMIT} more at the start of the next: up to 2 × ${LIMIT} in a 10 s span.`,
-    log: `Sliding log: keep a timestamp per accepted request and count those in the last 10 s. Exact: no 10 s span ever holds more than ${LIMIT}. Cost: memory grows with the limit (one entry per request per key).`,
-    counter: `Sliding window counter: estimate = previous window's count × overlap + current count. Two integers per key, and it smooths the boundary burst. The estimate assumes the previous window's requests were evenly spread, so it is approximate.`,
+    fixed: `Fixed window: one count for each 10 s block of the clock, starting again at 0, 10, 20 s. It is cheap. But a client can use ${LIMIT} at the end of one block and ${LIMIT} more at the start of the next: up to 2 × ${LIMIT} in 10 s.`,
+    log: `Sliding log: save the time of each accepted request and count those in the last 10 s. It is exact: no 10 s span holds more than ${LIMIT}. The price is memory, one saved time per request.`,
+    counter: `Sliding window counter: estimate = last window's count × the part still covered + this window's count. It keeps two numbers per key. It is an estimate, because it assumes the old requests were spread evenly.`,
   };
 
   return (
     <Figure
-      title="Window algorithms on a timeline"
+      title="Three ways to count in a window"
       caption={
         <>
-          Limit: {LIMIT} requests per {WIN} s. Green dots are accepted, red are rejected. <strong>Click the timeline to add a request</strong>, and
-          drag the black probe to inspect any 10 s span. The &quot;edge&quot; preset fires a burst right across the 10 s boundary.
+          Limit: {LIMIT} requests per {WIN} s. Green dots are accepted, red are refused. <strong>Click the timeline to add a request</strong>. Drag
+          the black dot to check any 10 s span. “Boundary burst” sends many requests around the 10 s mark.
         </>
       }
       controls={
@@ -568,15 +567,15 @@ export function WindowAlgorithms() {
           <Readouts cols={4}>
             <Readout label="Accepted" value={`${acceptedTimes.length} / ${times.length}`} color={C.green} />
             <Readout label="Worst 10 s span" value={worst.count} sub={worst.count > LIMIT ? `${fmt(worst.count / LIMIT, 1)}× the limit!` : "within the limit"} color={worst.count > LIMIT ? C.red : C.green} />
-            <Readout label="In probe window" value={inProbe} sub={`(${fmt(probe - WIN, 1)}, ${fmt(probe, 1)}] s`} />
-            <Readout label={algo === "counter" ? "Counter estimate" : "Probe's fixed window"} value={algo === "counter" ? fmt(estimate, 2) : `${curr} so far`} sub={algo === "counter" ? `${prev} × ${fmt(overlap, 2)} + ${curr}` : `window ${w * WIN}–${w * WIN + WIN} s`} />
+            <Readout label="In the checked span" value={inProbe} sub={`(${fmt(probe - WIN, 1)}, ${fmt(probe, 1)}] s`} />
+            <Readout label={algo === "counter" ? "Counter estimate" : "This fixed window"} value={algo === "counter" ? fmt(estimate, 2) : `${curr} so far`} sub={algo === "counter" ? `${prev} × ${fmt(overlap, 2)} + ${curr}` : `window ${w * WIN}–${w * WIN + WIN} s`} />
           </Readouts>
         </div>
       }
     >
       <Narration>{algoText[algo]}</Narration>
       <div className="mt-3">
-        <Plot x={[0, T_END]} y={[0, 3]} height={210} xTicks={[0, 10, 20, 30, 40]} yTicks={[]} xLabel="time (s)" ariaLabel="Timeline of requests with rate-limit decisions and a draggable 10-second probe window">
+        <Plot x={[0, T_END]} y={[0, 3]} height={210} xTicks={[0, 10, 20, 30, 40]} yTicks={[]} xLabel="time (s)" ariaLabel="Timeline of accepted and refused requests, with a 10-second span you can drag">
           {(s) => (
             <>
               {[0, 1, 2, 3].map((k) => (
@@ -612,7 +611,7 @@ export function WindowAlgorithms() {
                   <title>{`t = ${fmt(t, 1)} s: ${ok[i] ? "accepted" : "rejected"} (click to remove)`}</title>
                 </circle>
               ))}
-              <DragPoint s={s} x={probe} y={0.6} lock="y" label="Probe window end time" color={C.ink} r={7} step={0.5} xRange={[WIN, T_END]} onChange={(x) => setProbe(x)} />
+              <DragPoint s={s} x={probe} y={0.6} lock="y" label="End of the 10 s span you are checking" color={C.ink} r={7} step={0.5} xRange={[WIN, T_END]} onChange={(x) => setProbe(x)} />
             </>
           )}
         </Plot>
@@ -621,7 +620,7 @@ export function WindowAlgorithms() {
           items={[
             { label: "Accepted", color: C.green, shape: "dot" },
             { label: "Rejected", color: C.red, shape: "dot" },
-            { label: "Probe: last 10 s", color: C.indigo, shape: "box" },
+            { label: "Checked span: 10 s", color: C.indigo, shape: "box" },
             { label: "Worst span (if over limit)", color: C.red, shape: "box" },
           ]}
         />
@@ -738,10 +737,10 @@ function stepDist(s: DSimState, dt: number, mode: DistMode, rate: number, skew: 
 }
 
 const MODE_TEXT: Record<DistMode, string> = {
-  local: `Each server keeps its own in-memory counter with the full limit of ${DLIMIT}. Behind a load balancer with 3 servers, the client actually gets up to 3 × ${DLIMIT} = ${3 * DLIMIT} per window.`,
-  split: `Each server enforces ⌊${DLIMIT} / 3⌋ = ${Math.floor(DLIMIT / 3)}, so the client never gets its full ${DLIMIT}. Worse, with skewed routing the busy server rejects early while the others sit on unused quota: set the rate to 1 req/s (under the limit) with skewed routing and you still see 429s.`,
-  atomic: `One shared counter in Redis: INCR is atomic, so concurrent requests each see a distinct value and exactly ${DLIMIT} get through per window. Cost: a network round trip (sub-millisecond in the same region) on every request.`,
-  race: `GET, compare, then SET is a read-modify-write race: two concurrent requests read the same value, both pass, and one increment is lost. The counter under-counts, so more than ${DLIMIT} get through. Use INCR or a Lua script.`,
+  local: `Each server keeps its own count, with the full limit of ${DLIMIT}. With 3 servers, the client can get up to 3 × ${DLIMIT} = ${3 * DLIMIT} per window.`,
+  split: `Each server allows ⌊${DLIMIT} / 3⌋ = ${Math.floor(DLIMIT / 3)} (rounded down), so the client never gets all ${DLIMIT}. If one server gets most requests, it says no while others have room. Try 1 req/s with skewed routing: under the limit, yet you see 429s.`,
+  atomic: `One shared count in Redis. INCR adds 1 and returns the new number in one step, so no two requests see the same number. Only ${DLIMIT} get through per window. The price: one trip to Redis for each request.`,
+  race: `GET, compare, then SET: two requests read the same number, both pass, and one count is lost. So more than ${DLIMIT} can get through. Use INCR or a Lua script.`,
 };
 
 export function DistributedLimiter() {
@@ -802,9 +801,8 @@ export function DistributedLimiter() {
       title="Rate limiting across many servers"
       caption={
         <>
-          One client sends pairs of concurrent requests through a load balancer to 3 API servers. The limit is <strong>{DLIMIT} requests per{" "}
-          {DWIN} s window</strong> for this API key. Compare per-server counters with a shared Redis counter, and the atomic INCR with a racy GET +
-          SET.
+          One client sends requests two at a time. A load balancer passes them to 3 API servers. The limit is <strong>{DLIMIT} requests per{" "}
+          {DWIN} s window</strong>. Compare a count on each server with one shared count in Redis, done safely (INCR) or unsafely (GET + SET).
         </>
       }
       controls={
@@ -863,7 +861,7 @@ export function DistributedLimiter() {
               <>
                 <div className={last.status === "ok" ? "text-emerald-400" : "text-rose-400"}>{last.status === "ok" ? "HTTP/1.1 200 OK" : "HTTP/1.1 429 Too Many Requests"}</div>
                 <div>X-RateLimit-Limit: {DLIMIT}</div>
-                <div>X-RateLimit-Remaining: {central || mode === "split" ? last.remaining : `${last.remaining} (this server)`}</div>
+                <div>X-RateLimit-Remaining: {central ? last.remaining : `${last.remaining} (this server)`}</div>
                 <div>X-RateLimit-Reset: {last.reset}</div>
                 {last.status === "429" && <div className="text-rose-300">Retry-After: {last.reset}</div>}
               </>

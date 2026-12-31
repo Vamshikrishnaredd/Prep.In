@@ -172,31 +172,31 @@ export function ReplicationLag() {
   useAnimationFrame(running, (dt) => setSt(stepR(st, dt, lag, sync, ryw, auto, coin)));
 
   const story = sync
-    ? "Synchronous replication to Follower A: the leader only acknowledges after A has applied the write, so writes take longer (watch the write latency), but A is never behind an acknowledged write."
+    ? "Synchronous copy to Follower A: the leader says OK only after A has the change. Writes take longer (watch the write time), but A is never behind a write you got OK for."
     : ryw
-      ? "Read-your-writes: the client remembers the log position of its last write; a follower that hasn't reached it can't serve the read, so it goes to the leader instead. No more stale reads of your own data."
+      ? "Read-your-writes: the app remembers how far in the log your last write is. A follower that is not that far cannot answer, so the read goes to the leader. You no longer see old copies of your own data."
       : st.stale > 0
-        ? "Stale read! You saved v" + st.myLast + " and got an OK, but your next read went to a follower that hasn't received it yet. To the user, their edit vanished."
-        : "You update your profile (write to the leader), then reload the page (read from a random follower). Followers apply the change only after the replication lag.";
+        ? "Old read! You saved v" + st.myLast + " and got an OK, but your next read went to a follower that does not have it yet. To you, your edit is gone."
+        : "You change your profile (a write to the leader), then reload (a read from either follower). A follower gets the change only after the replication lag.";
 
   return (
     <Figure
-      title="Replication lag: why your edit 'disappears'"
-      caption="Writes go to the leader and stream asynchronously to two followers (B lags 1.6× more than A). Reads are spread over followers. Raise the lag, watch for red stale reads, then fix them with synchronous replication or read-your-writes routing."
+      title="Replication lag: why your edit seems to vanish"
+      caption="Writes go to the leader, which sends them on to two followers without waiting (B is 1.6× slower than A). Reads go to the followers. Raise the lag and watch for red old reads. Then switch on a fix."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider label="Replication lag (Follower A)" value={lag} min={0.2} max={3} step={0.1} onChange={setLag} format={(v) => `${fmt(v, 1)} s`} />
             <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
               <Toggle label="Sync to Follower A" checked={sync} onChange={setSync} />
-              <Toggle label="Read-your-writes routing" checked={ryw} onChange={setRyw} />
+              <Toggle label="Read-your-writes" checked={ryw} onChange={setRyw} />
               <Toggle label="Auto: write, then read" checked={auto} onChange={setAuto} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Fresh reads" value={st.fresh} color={OUT.ok} />
-            <Readout label="Stale reads" value={st.stale} color={st.stale ? OUT.fail : undefined} />
-            <Readout label="Last write latency" value={st.writeMs === null ? "–" : `${Math.round(st.writeMs)} ms`} sub="until the client got OK" />
+            <Readout label="Old reads" value={st.stale} color={st.stale ? OUT.fail : undefined} />
+            <Readout label="Last write time" value={st.writeMs === null ? "–" : `${Math.round(st.writeMs)} ms`} sub="until you got OK" />
             <Readout label="Follower lag" value={`A: ${st.leader - st.followers[0]} · B: ${st.leader - st.followers[1]}`} sub="versions behind" />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
@@ -216,7 +216,7 @@ export function ReplicationLag() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={330} ariaLabel="A client, a leader database and two followers with replication arrows">
+        <ArchCanvas width={720} height={330} ariaLabel="You, a leader database and two followers, with arrows showing copying">
           <Wire pts={[rightOf(RC), lIn()]} arrow />
           {RF.map((f, i) => (
             <g key={i}>
@@ -234,11 +234,11 @@ export function ReplicationLag() {
               label={`Follower ${i ? "B" : "A"} · v${st.followers[i]}`}
               sub={st.followers[i] < st.leader ? `${st.leader - st.followers[i]} behind` : "up to date"}
               status={st.followers[i] < st.myLast ? "slow" : "ok"}
-              badge={st.followers[i] < st.myLast ? "stale" : undefined}
+              badge={st.followers[i] < st.myLast ? "old" : undefined}
             />
           ))}
           <CanvasText x={(RL.x + RF[0].x) / 2 - 36} y={180} size={10.5} color={C.aqua}>
-            {sync ? "sync" : "async"} log shipping
+            {sync ? "sync" : "async"} log copy
           </CanvasText>
           <PacketLayer packets={st.packets} />
         </ArchCanvas>
@@ -401,21 +401,21 @@ export function FailoverLab() {
 
   const story =
     s.failoverAt !== null
-      ? `The leader is dead. Writes are rejected until the failure is detected (${Math.round(F_DETECT * 1000)} ms here) and the most up-to-date follower is promoted.`
+      ? `The leader is dead. Writes are turned away until this is noticed (${Math.round(F_DETECT * 1000)} ms here) and the most up-to-date follower takes over.`
       : lost > 0
-        ? `${lost} write${lost > 1 ? "s were" : " was"} acknowledged to clients and then lost: the promoted follower never received ${lost > 1 ? "them" : "it"}. That is the price of asynchronous replication.`
+        ? `${lost} write${lost > 1 ? "s were" : " was"} confirmed with OK and then lost: the new leader never got ${lost > 1 ? "them" : "it"}. That is the price of not waiting.`
         : blocked > 0 && mode === "sync"
-          ? "Fully synchronous: a follower is down, so no write can be acknowledged. Durability is perfect, availability is not."
+          ? "Fully synchronous: a follower is down, so no write gets an OK. No confirmed write is lost, but the database stops taking writes."
           : mode === "async"
-            ? "Asynchronous: the leader acknowledges immediately (fast) and ships the write to followers afterwards. Kill the leader mid-stream."
+            ? "Asynchronous: the leader says OK at once (fast) and sends the write to followers later. Kill the leader while writes are flowing."
             : mode === "semi"
-              ? "Semi-synchronous: the leader waits until at least one follower has the write. Kill the leader: the promoted follower has every acknowledged write."
-              : "Synchronous to all followers: the slowest follower sets the write latency, and any follower failure blocks writes.";
+              ? "Semi-synchronous: the leader waits until one follower has the write. Kill the leader: the new leader has every write that got OK."
+              : "Synchronous to all: the slowest follower sets the write time, and any dead follower stops writes.";
 
   return (
     <Figure
-      title="Failover lab: what does the new leader know?"
-      caption="Each square is a write (numbered). Filled = stored on that node; red = acknowledged to the client but lost. Writes arrive every 55 ms (slowed down); DB 2 and DB 3 receive them after different delays. Kill the leader, then bring it back."
+      title="Failover lab: what does the new leader have?"
+      caption="Each square is a numbered write. Filled = saved on that machine; red = confirmed with OK but lost. A write arrives every 55 ms (shown slowed down). DB 2 and DB 3 get it after different waits. Kill the leader, then bring it back."
       controls={
         <div className="space-y-4">
           <Segmented
@@ -432,10 +432,10 @@ export function FailoverLab() {
             ]}
           />
           <Readouts cols={4}>
-            <Readout label="Write ack latency" value={s.lastAckMs === null ? "–" : `${Math.round(s.lastAckMs / 10)} ms`} sub="slowed down 10×" />
-            <Readout label="Acknowledged" value={acked} />
-            <Readout label="Acked then lost" value={lost} color={lost ? C.red : undefined} />
-            <Readout label="Rejected / blocked" value={`${s.rejected} / ${blocked}`} color={s.rejected + blocked ? C.orange : undefined} />
+            <Readout label="Time to OK" value={s.lastAckMs === null ? "–" : `${Math.round(s.lastAckMs / 10)} ms`} sub="slowed down 10×" />
+            <Readout label="Got OK" value={acked} />
+            <Readout label="OK, then lost" value={lost} color={lost ? C.red : undefined} />
+            <Readout label="Refused / stuck" value={`${s.rejected} / ${blocked}`} color={s.rejected + blocked ? C.orange : undefined} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
             <PlayPause playing={playing} onChange={setPlaying} />
@@ -454,7 +454,7 @@ export function FailoverLab() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={340} ariaLabel="Three database nodes with their replicated write logs">
+        <ArchCanvas width={720} height={340} ariaLabel="Three database machines and the writes each one has saved">
           {FB.map((b, i) => {
             const n = s.nodes[i];
             const have = new Set(n.log);
@@ -491,13 +491,13 @@ export function FailoverLab() {
           })}
           {recent.map((w, k) => (
             <text key={w.id} x={264 + k * 28} y={330} textAnchor="middle" fontSize={9.5} fontWeight={700} fill={w.lost && w.acked ? C.red : w.acked ? C.green : C.faint}>
-              {w.lost && w.acked ? "LOST" : w.acked ? "ack" : "…"}
+              {w.lost && w.acked ? "LOST" : w.acked ? "OK" : "…"}
             </text>
           ))}
           <PacketLayer packets={packets} />
           {s.discarded > 0 && (
             <CanvasText x={150} y={330} color={C.orange} size={10.5}>
-              old leader discarded {s.discarded} unreplicated write{s.discarded > 1 ? "s" : ""}
+              old leader threw away {s.discarded} uncopied write{s.discarded > 1 ? "s" : ""}
             </CanvasText>
           )}
         </ArchCanvas>
@@ -576,24 +576,24 @@ export function ShardingHotspots() {
 
   let story: string;
   if (load === "time" && strat === "range")
-    story = "Range-partitioning by timestamp: every new event has a 'now' timestamp, so 100% of writes hit the last shard while the others sit idle. Classic hot partition.";
+    story = "Ranges by time: every new event is from now, so 100% of writes hit the last shard and the others sit idle. This is the classic hot shard.";
   else if (load === "celebrity" && !salt)
-    story = `One key (user 424242, a celebrity) gets 30% of all traffic. ${strat === "hash" ? "Hashing spreads keys, not load on a single key:" : "Its range shard is"} shard ${hotIdx + 1} handles ${pct(maxShare, 0)}. Try salting the hot key.`;
+    story = `One key (user 424242, a film star) gets 30% of all traffic. ${strat === "hash" ? "A hash spreads keys, not the traffic of one key:" : "It sits in one range, so"} shard ${hotIdx + 1} handles ${pct(maxShare, 0)}. Switch on “Split the hot key”.`;
   else if (load === "celebrity" && salt)
-    story = `Salting: writes for the hot key go to key#0…key#7 ${strat === "hash" ? "which hash to different shards, so the load spreads" : "but range partitioning keeps them adjacent, so it doesn't help here: switch to hash"}. Reads must now gather all 8 pieces.`;
+    story = `Salting (splitting one key into several): writes for the hot key go to key#0…key#7, ${strat === "hash" ? "which hash to different shards, so the load spreads" : "but ranges keep them side by side, so it does not help here: switch to hash"}. A read must now collect all 8 pieces.`;
   else if (strat === "hash")
-    story = "Hash partitioning: hash(key) mod N scatters keys evenly, so load is balanced for almost any key pattern. The price: range queries (all events in March) must ask every shard.";
-  else story = "Range partitioning by user id with uniformly random ids: balanced, and range scans stay on one shard. It breaks when keys arrive in order (time) or one key is hot.";
+    story = "Hash rule: hash(key) mod N spreads keys evenly, so load is balanced for almost any set of keys. The price: “all events in March” must ask every shard.";
+  else story = "Ranges by user id, with random ids: balanced, and a small range of ids is read from one shard. It breaks when keys arrive in order (time) or one key is hot.";
 
   return (
     <Figure
-      title="Range vs hash sharding, and the hot partition"
-      caption="Requests flow through a router to four shards; the bars show each shard's share of traffic (ideal = 25%). Pick a workload and a strategy and find the combination that melts one shard."
+      title="Range or hash sharding, and the hot shard"
+      caption="Requests go through a router (it picks the shard) to four shards. Each shows its share of the traffic (ideal = 25%). Find the traffic and rule that overload one shard."
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap gap-4">
             <Segmented
-              label="Partition by"
+              label="Split by"
               value={strat}
               onChange={setStrat}
               options={[
@@ -602,21 +602,21 @@ export function ShardingHotspots() {
               ]}
             />
             <Segmented
-              label="Workload"
+              label="Traffic"
               value={load}
               onChange={setLoad}
               options={[
                 { value: "uniform", label: "Random user ids" },
-                { value: "time", label: "Time-series events" },
-                { value: "celebrity", label: "Celebrity key" },
+                { value: "time", label: "Events by time" },
+                { value: "celebrity", label: "One star user" },
               ]}
             />
-            {load === "celebrity" && <Toggle label="Salt the hot key (×8)" checked={salt} onChange={setSalt} />}
+            {load === "celebrity" && <Toggle label="Split the hot key (×8)" checked={salt} onChange={setSalt} />}
           </div>
           <Readouts cols={3}>
             <Readout label="Hottest shard" value={`#${hotIdx + 1}: ${pct(maxShare, 0)}`} color={skew > 1.5 ? C.red : C.green} />
-            <Readout label="Skew (max / ideal)" value={`${fmt(skew, 2)}×`} sub="1.00× = perfectly balanced" />
-            <Readout label="Capacity wasted" value={pct(1 - 1 / skew, 0)} sub="the cluster saturates when the hottest shard does" />
+            <Readout label="Unevenness" value={`${fmt(skew, 2)}×`} sub="biggest ÷ ideal; 1.00× is even" />
+            <Readout label="Room wasted" value={pct(1 - 1 / skew, 0)} sub="all are full when the hottest is" />
           </Readouts>
           <PlayPause playing={playing} onChange={setPlaying} />
         </div>
@@ -624,7 +624,7 @@ export function ShardingHotspots() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={340} ariaLabel="Requests routed to four shards with per-shard load bars">
+        <ArchCanvas width={720} height={340} ariaLabel="Requests sent to four shards, each with a bar for its load">
           <Wire pts={[rightOf(SRC), [ROUTER.x - ROUTER.w / 2, ROUTER.y]]} arrow />
           {SHB.map((b, i) => (
             <Wire key={i} pts={[[ROUTER.x + ROUTER.w / 2, ROUTER.y], [b.x - b.w / 2, b.y]]} arrow />
@@ -695,10 +695,10 @@ function assign(strat: RStrat, n: number): number[] {
 }
 
 const RS_TEXT: Record<RStrat, string> = {
-  mod: "hash(key) mod N: changing N changes almost every key's remainder, so about N/(N+1) of all data moves. Resharding = rewriting nearly the whole dataset.",
-  ring: "Consistent hashing: the new shard takes over a few arcs of the ring, so only about 1/(N+1) of the keys move, all of them to the new shard.",
-  fixed: "Fixed partitions (e.g. 24 partitions, as in Kafka, Elasticsearch or Riak): keys never change partition; whole partitions are reassigned to the new node, so ~1/(N+1) of the data moves.",
-  split: "Range splitting (Bigtable, HBase, MongoDB): split the biggest range in two and hand one half to the new shard. Only that half moves, but balance depends on which range you split.",
+  mod: "hash(key) mod N: a new N changes most remainders, so about N/(N+1) of the data moves. You copy most of everything.",
+  ring: "Consistent hashing: keys and shards sit on a circle. The new shard takes a few stretches of it, so only about 1/(N+1) of keys move, all to the new shard.",
+  fixed: "Fixed partitions (24 here; Kafka, Elasticsearch and Riak use this idea): a key never changes partition. Whole partitions move to the new shard, so about 1/(N+1) of the data moves.",
+  split: "Range split (Bigtable, HBase, MongoDB): cut the biggest range in two and give one half to the new shard. Only that half moves, but balance depends on which range you cut.",
 };
 
 export function ReshardingCost() {
@@ -714,13 +714,13 @@ export function ReshardingCost() {
 
   return (
     <Figure
-      title="Resharding cost: add one shard, count the moves"
-      caption="120 keys, coloured by the shard that stores them. Press 'Add shard' to go from N to N+1: keys with a ring changed shards and must be copied across the network while the system is live."
+      title="Add one shard and count the moves"
+      caption="120 keys, coloured by their shard. Press “Add shard” to go from N to N+1. Keys with a dark outline changed shard and must be copied while the system runs."
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap gap-4">
             <Segmented
-              label="Placement"
+              label="Method"
               value={strat}
               onChange={(v) => {
                 setStrat(v);
@@ -757,7 +757,7 @@ export function ReshardingCost() {
           <Readouts cols={3}>
             <Readout label="Keys moved" value={`${moved} / ${NK}`} color={moved / NK > 0.5 ? C.red : C.green} />
             <Readout label="Fraction moved" value={pct(moved / NK, 0)} sub={`theory ≈ ${pct(expected, 0)}`} />
-            <Readout label="Minimum possible" value={pct(ideal, 0)} sub="the new shard's fair share" />
+            <Readout label="Fair share" value={pct(ideal, 0)} sub="what the new shard should take" />
           </Readouts>
         </div>
       }
@@ -807,27 +807,27 @@ export function FanoutTail() {
 
   return (
     <Figure
-      title="Why cross-shard queries are slow: the tail at scale"
-      caption="A query that cannot be routed to one shard (a secondary-index lookup, a global sort) is sent to every shard and must wait for the slowest reply. Each shard is slow on a small fraction p of requests (its p99 if p = 1%)."
+      title="Why asking every shard is slow"
+      caption="Some questions, such as a search by tag, must go to every shard and wait for the slowest reply. Each shard is slow for a small share p of requests (p = 1% means 1 in 100)."
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Shards queried (fan-out)" value={n} min={1} max={100} step={1} onChange={setN} format={(v) => String(v)} />
+            <Slider label="Shards asked (fan-out)" value={n} min={1} max={100} step={1} onChange={setN} format={(v) => String(v)} />
             <Segmented
-              label="Per-shard slow probability"
+              label="Chance one shard is slow"
               value={p}
               onChange={setP}
               options={[
                 { value: 0.001, label: "0.1%" },
-                { value: 0.01, label: "1% (p99)" },
+                { value: 0.01, label: "1%" },
                 { value: 0.05, label: "5%" },
               ]}
             />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-3">
             <Readouts cols={2}>
-              <Readout label="P(query is slow)" value={pct(prob, 1)} color={prob > 0.3 ? C.red : C.green} sub="1 − (1 − p)^N" />
-              <Readout label="Equivalent" value={`p${fmt(100 * (1 - prob), 1)} of the query`} sub="= the shards' p99" />
+              <Readout label="Query is slow" value={pct(prob, 1)} color={prob > 0.3 ? C.red : C.green} sub="1 − (1 − p)^N" />
+              <Readout label="Same as" value={`p${fmt(100 * (1 - prob), 1)} of the query`} sub="one shard’s p99 becomes this" />
             </Readouts>
             <Button onClick={() => setSeed(newSeed())}>Run one query</Button>
           </div>
@@ -835,7 +835,7 @@ export function FanoutTail() {
       }
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem]">
-        <Plot x={[1, 100]} y={[0, 1]} height={280} xLabel="shards queried N" yLabel="P(at least one slow reply)" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="Probability a fan-out query is slow versus number of shards">
+        <Plot x={[1, 100]} y={[0, 1]} height={280} xLabel="shards asked N" yLabel="chance of a slow reply" formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="Chance that a query is slow, against the number of shards asked">
           {(s) => (
             <>
               <FnPath s={s} f={(x) => 1 - (1 - 0.001) ** x} color={C.aqua} width={1.5} dash="4 4" />

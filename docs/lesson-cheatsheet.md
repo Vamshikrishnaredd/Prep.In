@@ -159,7 +159,7 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
-## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`, `python`, `sql`)
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`, `probability`, `linear-algebra`, `calculus`, `python`, `sql`, `dsa`, `system-design`)
 
 Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
 term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
@@ -278,6 +278,38 @@ term again in each lesson that uses it: readers don't come in order.
 - window: the rows a row may look at. partition: the pile it stays in. frame: how far back and ahead it looks.
 - index: the sorted list at the back of the book. page: one block read from the disk. query plan: the route the database chose.
 - grain: what one row stands for. fan-out: rows multiplied by a join.
+
+**DSA words** (`dsa`): plain word first, proper term in bold right after. The reader knows a little Python at most.
+
+- algorithm: a recipe of exact steps. data structure: a way of keeping things so that some steps become cheap. n: how many things there are.
+- O(1): the same work however many. O(log n): one more look when n doubles. O(n): twice as many, twice the work. O(n²): twice as many, four
+  times the work. worst case: the unluckiest input. amortized: the average over many operations, a rare dear one paid by many cheap ones.
+- array: boxes in a row, numbered from 0. index: the box number. pointer: a finger on one box, or a note that says where the next card is.
+- in place: without a second copy. space: extra memory, not counting the input. invariant: something that stays true at every step.
+- stack: a pile of plates (last in, first out). queue: a line at a counter (first in, first out). deque: a line open at both ends.
+- hash map: a notebook where the name tells you the page. collision: two names, same page. load factor: how full the notebook is.
+- node: one card. linked list: cards that each point to the next. tree: cards that point to several below. root: the top card. leaf: nothing
+  below it. height: how many levels. heap: a tree where every card is at least as small (or large) as the ones under it.
+- graph: places joined by roads. vertex or node: a place. edge: a road. weight: its length or cost. BFS: ring by ring. DFS: one path to its end.
+- recursion: a task that asks a smaller copy of itself. base case: the smallest one, answered directly. backtracking: try, undo, try the next.
+- greedy: take what looks best now. dynamic programming: solve small cases once, write them down, reuse them. memo: the written-down answers.
+- stable sort: equal items keep their old order. pivot: the item that others are compared with. relax an edge: check if this road gives a shorter way.
+
+**System design words** (`system-design`)
+
+- client: the phone or browser that asks. server: a computer that answers. request: one question. latency: how long one answer takes.
+- throughput: answers per second. QPS: questions per second. capacity: the most it can do. utilization: the busy share of the time.
+- scale up (vertical): one bigger machine. scale out (horizontal): more machines. stateless: the server keeps nothing about you between requests.
+- load balancer: the person at the door who sends you to a free counter. health check: “are you still there?”.
+- cache: a small shelf nearby with copies. hit: it was on the shelf. miss: it was not. evict: throw one out to make room. TTL: a use-by time.
+- replica: a full copy. leader: the copy that takes the changes. follower: a copy that repeats them. lag: how far behind it is.
+- shard or partition: one part of the data, on its own machine. shard key: the column that decides which part. hot shard: the part with too much work.
+- consistency: everybody sees the same latest value. availability: you always get an answer. network partition: the line between machines is cut.
+- quorum: enough copies that two groups must share one. N copies, W must confirm a write, R are asked on a read.
+- queue: a rail where jobs wait. producer: puts jobs on. consumer: takes them off. backlog or lag: jobs waiting. ack: “done, cross it off”.
+- idempotent: doing it twice gives the same result as doing it once. dead-letter queue: the tray for jobs that keep failing.
+- rate limit: at most so many requests in a time. SLA: a promise about speed or uptime. p99: 99 of 100 requests are faster than this.
+- feature: an input number for a model. drift: the world changes and the model's inputs with it. A/B test: two groups, two versions, compare.
 
 ## Model interpretability track (`interpretability`)
 

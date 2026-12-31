@@ -130,25 +130,25 @@ export function ParenChecker() {
 
   const story =
     s.length === 0
-      ? "The empty string is balanced."
+      ? "No brackets at all counts as fine."
       : cur.kind === "start"
-        ? "Scan left to right. Openers wait on the stack; each closer must match the most recent unmatched opener, which is exactly the top of the stack."
+        ? "Read left to right. Openers wait on the stack. Each closer must match the newest open one, which is on top."
         : cur.kind === "push"
-          ? `'${ch}' is an opener: push it. It will have to be closed before anything below it.`
+          ? `'${ch}' is an opener: push it. It must close before anything below it.`
           : cur.kind === "pop"
-            ? `'${ch}' closes the '${s[popped]}' on top (from index ${popped}): pop. That pair is done.`
+            ? `'${ch}' closes the '${s[popped]}' on top (from position ${popped}): pop. That pair is done.`
             : cur.kind === "bad-empty"
               ? `'${ch}' is a closer, but the stack is empty: nothing to close. Return False.`
               : cur.kind === "bad-top"
-                ? `'${ch}' needs '${OPEN_OF[ch]}' on top, but the top is '${s[cur.stack[cur.stack.length - 1]]}'. Brackets cross: return False.`
+                ? `'${ch}' needs '${OPEN_OF[ch]}' on top, but the top is '${s[cur.stack[cur.stack.length - 1]]}'. The pairs cross: return False.`
                 : cur.kind === "ok"
-                  ? `End of string and the stack is empty: every opener was closed in the right order. Valid. O(n) time, O(n) space.`
-                  : `End of string, but ${cur.stack.length} opener${cur.stack.length > 1 ? "s are" : " is"} still waiting on the stack: invalid.`;
+                  ? `The end, and the stack is empty: every opener was closed in the right order. Fine. O(n) time and space.`
+                  : `The end, but ${cur.stack.length} opener${cur.stack.length > 1 ? "s are" : " is"} still waiting on the stack: not fine.`;
 
   return (
     <Figure
-      title="Valid parentheses: the stack remembers what must close next"
-      caption="Type your own brackets (other characters are ignored). Matched pairs light up in the same color. The stack always holds the openers that are still waiting, innermost on top."
+      title="Checking brackets: the stack remembers what must close next"
+      caption="Type your own brackets (other signs are ignored). Matched pairs light up in the same color. The stack holds the open ones still waiting, newest on top."
       controls={
         <div className="space-y-3">
           <TextField
@@ -235,7 +235,7 @@ function monoTrace(t: readonly number[]): MonoStep[] {
 
 const MONO_CODE_DAYS = `def daily_temperatures(t):
     ans = [0] * len(t)
-    stack = []                  # indices; temps strictly decreasing
+    stack = []                  # positions; temps never go up
     for i, x in enumerate(t):
         while stack and t[stack[-1]] < x:
             j = stack.pop()
@@ -245,7 +245,7 @@ const MONO_CODE_DAYS = `def daily_temperatures(t):
 
 const MONO_CODE_NGE = `def next_greater(nums):
     ans = [-1] * len(nums)
-    stack = []                  # indices; values strictly decreasing
+    stack = []                  # positions; values never go up
     for i, x in enumerate(nums):
         while stack and nums[stack[-1]] < x:
             j = stack.pop()
@@ -279,17 +279,17 @@ export function MonotonicStack() {
 
   const story =
     cur.kind === "start"
-      ? "The stack keeps the days still waiting for a warmer day. Their temperatures are strictly decreasing from bottom to top, which is why it's called a monotonic stack."
+      ? "The stack keeps the days still waiting for a warmer day. From bottom to top their temperatures never go up. So it is called a monotonic stack."
       : cur.kind === "pop"
-        ? `Day ${cur.i} (${TEMPS[cur.i]}°) is warmer than day ${cur.j} (${TEMPS[cur.j]}°) on top of the stack. Day ${cur.j} finally has its answer: ${mode === "days" ? `${cur.i} − ${cur.j} = ${cur.i - cur.j} days` : `${TEMPS[cur.i]}`}. Pop it.`
+        ? `Day ${cur.i} (${TEMPS[cur.i]}°) is warmer than day ${cur.j} (${TEMPS[cur.j]}°) on top of the stack. Day ${cur.j} gets its answer: ${mode === "days" ? `${cur.i} − ${cur.j} = ${cur.i - cur.j} days` : `${TEMPS[cur.i]}`}. Pop it.`
         : cur.kind === "push"
-          ? `Nothing left on the stack is colder than ${TEMPS[cur.i]}°, so day ${cur.i} joins the waiting list. The stack stays decreasing.`
-          : `Done. Days still on the stack never get a warmer day (answer ${mode === "days" ? "0" : "−1"}). ${cur.pushes} pushes + ${cur.pops} pops ≤ 2n = ${2 * n}: O(n) despite the nested while loop.`;
+          ? `Nothing left on the stack is colder than ${TEMPS[cur.i]}°, so day ${cur.i} joins the waiting list. The order holds.`
+          : `Done. Days still on the stack never get a warmer day (answer ${mode === "days" ? "0" : "−1"}). ${cur.pushes} pushes + ${cur.pops} pops is at most 2 × ${n} = ${2 * n}. So the work is O(n).`;
 
   return (
     <Figure
       title="Monotonic stack: daily temperatures"
-      caption="Bars are temperatures. Blue bars are on the stack (waiting); arcs connect each day to its first warmer day as soon as it is found. Every index is pushed once and popped at most once, so the total work is linear."
+      caption="Bars are temperatures. Blue bars wait on the stack. An arc joins each day to its first warmer day. Each day is pushed once and popped at most once."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -310,7 +310,7 @@ export function MonotonicStack() {
       <div className="mt-3 grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <div className="min-w-0">
-            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Temperature bars with arcs to the next warmer day">
+            <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Temperature bars, with arcs from each day to its first warmer day">
               {TEMPS.map((v, k) => {
                 const active = k === cur.i;
                 const waiting = inStack.has(k);
@@ -473,8 +473,8 @@ export function StackQueueGame() {
     setFeedback({
       ok,
       text: ok
-        ? `Yes: ${expected} comes out. ${lifo ? "It was the last one in, so it is the first one out." : "It has waited longest, so it is the first one out."}`
-        : `No, ${expected} comes out, not ${x}. ${lifo ? "A stack always removes the newest item (the top)." : "A queue always removes the oldest item (the front)."}`,
+        ? `Yes: ${expected} comes out. ${lifo ? "It is the newest one in the pile." : "It has waited longest in the line."}`
+        : `No, ${expected} comes out, not ${x}. ${lifo ? "A stack removes the newest item (the top)." : "A queue removes the oldest item (the front)."}`,
     });
     setK(k + 1);
   }
@@ -482,7 +482,7 @@ export function StackQueueGame() {
   return (
     <Figure
       title="Game: what comes out next?"
-      caption="Run the operation tape. Pushes happen when you press Next; at every pop you have to predict which item leaves. Switch between stack and queue: same tape, different order out."
+      caption="Follow the list of steps. Press Next to push. At each pop, guess which letter leaves. Then switch between stack and queue: same steps, different order out."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Segmented
@@ -499,10 +499,10 @@ export function StackQueueGame() {
           </span>
           <div className="flex-1" />
           <Button variant="ghost" onClick={() => restart(newSeed())}>
-            New tape
+            New steps
           </Button>
           <Button variant="primary" onClick={advance} disabled={awaitingPop || finished}>
-            {finished ? "Tape finished" : "Next op →"}
+            {finished ? "All done" : "Next step →"}
           </Button>
         </div>
       }
@@ -559,7 +559,7 @@ export function StackQueueGame() {
             </div>
           ) : (
             <div className="rounded-xl bg-zinc-50 p-3 text-[14px] text-zinc-600 ring-1 ring-zinc-200">
-              {finished ? "Tape finished. Try the other structure on the same tape, or get a new tape." : nextOp && "push" in nextOp ? `Next: push ${nextOp.push}. Press Next.` : ""}
+              {finished ? "All done. Try the other kind on the same steps, or get new steps." : nextOp && "push" in nextOp ? `Next: push ${nextOp.push}. Press Next.` : ""}
             </div>
           )}
           {feedback && (
@@ -618,13 +618,13 @@ function dequeTrace(nums: readonly number[], k: number): DqStep[] {
 const DQ_CODE = `from collections import deque
 
 def max_sliding_window(nums, k):
-    dq, out = deque(), []         # indices; values decreasing
+    dq, out = deque(), []         # positions; values going down
     for i, x in enumerate(nums):
         while dq and nums[dq[-1]] <= x:
-            dq.pop()              # can never be a max again
+            dq.pop()              # can never be the biggest again
         dq.append(i)
         if dq[0] <= i - k:
-            dq.popleft()          # front slid out of the window
+            dq.popleft()          # front left the window
         if i >= k - 1:
             out.append(nums[dq[0]])
     return out`;
@@ -645,21 +645,21 @@ export function SlidingMaxDeque() {
 
   const story =
     cur.kind === "start"
-      ? "The deque holds indices whose values are decreasing from front to back. The front is always the current window's maximum."
+      ? "The deque holds positions whose values go down from front to back. The front is the biggest in the window."
       : cur.kind === "popback"
-        ? `${x} arrives. ${SW_NUMS[cur.gone]} (index ${cur.gone}) is ≤ ${x} and older, so it can never be the maximum of any future window: pop it from the back.`
+        ? `${x} arrives. ${SW_NUMS[cur.gone]} (position ${cur.gone}) is older and not bigger than ${x}. It can never be the biggest again: pop it from the back.`
         : cur.kind === "push"
-          ? `Append index ${cur.i} (value ${x}) at the back. The deque is still decreasing.`
+          ? `Add position ${cur.i} (value ${x}) at the back. The values still go down.`
           : cur.kind === "expire"
-            ? `Index ${cur.gone} at the front is outside the window [${winFrom}, ${cur.i}]: pop it from the front.`
+            ? `Position ${cur.gone} at the front is outside the window (positions ${winFrom} to ${cur.i}): pop it from the front.`
             : cur.kind === "emit"
-              ? `Window [${winFrom}, ${cur.i}] is full; its maximum is the front: nums[${front}] = ${SW_NUMS[front]}.`
-              : `Done: ${cur.out.length} window maxima in O(n). Each index entered and left the deque at most once.`;
+              ? `The window (positions ${winFrom} to ${cur.i}) is full. Its biggest is at the front: nums[${front}] = ${SW_NUMS[front]}.`
+              : `Done: ${cur.out.length} window answers in O(n). Each position joined and left the deque at most once.`;
 
   return (
     <Figure
-      title="Sliding window maximum with a monotonic deque"
-      caption="The blue bracket is the window of size k. The deque keeps only candidates that could still become a maximum; a new value evicts every smaller value behind it. Change k and replay."
+      title="Sliding window maximum: the biggest number in each window"
+      caption="The blue bracket is the window, k numbers wide. The deque keeps only numbers that could still be the biggest. A new number removes older ones that are not bigger. Change k and replay."
       controls={
         <div className="space-y-3">
           <Slider
@@ -707,7 +707,7 @@ export function SlidingMaxDeque() {
             </div>
           </div>
           <div>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">output (max of each window)</div>
+            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">output (biggest in each window)</div>
             <div className="flex min-h-9 flex-wrap gap-1.5">
               {cur.out.map((v, j) => (
                 <span key={j} className="pi-pop rounded-md px-2 py-0.5 font-mono text-[13px] font-semibold" style={{ background: C.green, color: textOn(C.green) }}>
@@ -718,7 +718,7 @@ export function SlidingMaxDeque() {
           </div>
           <Readouts cols={2}>
             <Readout label="Windows" value={`${cur.out.length} / ${Math.max(0, n - k + 1)}`} />
-            <Readout label="Naive cost" value={`${Math.max(0, n - k + 1) * k} ops`} sub="k per window" />
+            <Readout label="Plain way" value={`${Math.max(0, n - k + 1) * k} looks`} sub="k per window" />
           </Readouts>
         </div>
         <CodeTrace code={DQ_CODE} active={DQ_LINES[cur.kind]} size="xs" />
@@ -741,7 +741,7 @@ export function MinStackDemo() {
   ]);
   const [nextId, setNextId] = useState(3);
   const [val, setVal] = useState(6);
-  const [msg, setMsg] = useState("Each entry stores (value, minimum of everything at or below it). getMin() just reads the top pair.");
+  const [msg, setMsg] = useState("Each box stores a pair: the value, and the smallest value at or below it. getMin() reads the top pair.");
   const top = stack[stack.length - 1];
 
   function push(v: number) {
@@ -749,19 +749,19 @@ export function MinStackDemo() {
     const m = top ? Math.min(v, top.m) : v;
     setStack([...stack, { v, m, id: nextId }]);
     setNextId(nextId + 1);
-    setMsg(`push(${v}): new min = min(${v}, ${top ? top.m : "∞"}) = ${m}. Stored alongside it, so it is still known after later pushes and pops.`);
+    setMsg(`push(${v}): new minimum = min(${v}, ${top ? top.m : "∞"}) = ${m}. It is saved with the value, so later pops can find it.`);
   }
   function pop() {
     if (!top) return;
     const below = stack[stack.length - 2];
     setStack(stack.slice(0, -1));
-    setMsg(`pop() removed ${top.v}. The minimum instantly reverts to ${below ? below.m : "nothing (empty)"}: it was saved in the pair below, no rescan needed.`);
+    setMsg(`pop() removed ${top.v}. The minimum is now ${below ? below.m : "nothing (empty)"}. The pair below had saved it, so no search is needed.`);
   }
 
   return (
     <Figure
-      title="Min stack: O(1) getMin by remembering history"
-      caption="Push and pop values. A single 'current min' variable would break on pop (what was the min before?). Storing the running minimum with every entry answers getMin in O(1) for the cost of O(n) extra space."
+      title="Min stack: find the smallest at once"
+      caption="Push and pop values. One “smallest” variable would fail after a pop. Saving the smallest so far at every level makes getMin O(1). It costs O(n) extra space."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-3">

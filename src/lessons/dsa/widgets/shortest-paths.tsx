@@ -49,17 +49,17 @@ function dijkstra(names: readonly string[], edges: readonly WEdge[], directed: b
   const snap = (kind: DStep["kind"], text: string, cur = -1, to = -1, edgeKey: string | null = null) => {
     out.push({ kind, text, dist: dist.slice(), prev: prev.slice(), settled: settled.slice(), pq: pq.map((p) => [p[0], p[1]] as [number, number]), cur, to, edgeKey });
   };
-  snap("init", `Start: dist[${names[src]}] = 0 and every other node is ∞. Push (0, ${names[src]}) onto the priority queue.`);
+  snap("init", `Start: dist[${names[src]}] = 0 and every other node is ∞. Put (0, ${names[src]}) into the priority queue.`);
   let guard = 0;
   while (pq.length > 0 && guard++ < 400) {
     pq.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const [d, u] = pq.shift()!;
     if (d > dist[u] || settled[u]) {
-      snap("stale", `Pop (${d}, ${names[u]}): stale entry, because dist[${names[u]}] is already ${dist[u]}. Skip it (this is lazy deletion).`);
+      snap("stale", `Pop (${d}, ${names[u]}): an old (stale) entry, because dist[${names[u]}] is already ${dist[u]}. Skip it (this is lazy deletion).`);
       continue;
     }
     settled[u] = true;
-    snap("pop", `Pop (${d}, ${names[u]}), the smallest key in the queue. Dijkstra locks in dist[${names[u]}] = ${d} and now relaxes every edge out of ${names[u]}.`, u);
+    snap("pop", `Pop (${d}, ${names[u]}), the smallest distance in the queue. Dijkstra locks dist[${names[u]}] = ${d}. Now it checks every edge out of ${names[u]}.`, u);
     for (const { v, w } of adj[u]) {
       const nd = d + w;
       const key = ekey(u, v, directed);
@@ -72,9 +72,9 @@ function dijkstra(names: readonly string[], edges: readonly WEdge[], directed: b
           prev[v] = u;
           settled[v] = false;
           pq.push([nd, v]);
-          snap("reopen", `Relax ${label} (w=${w}): ${d} + ${w} = ${nd} < ${old}, the locked value. Re-open ${names[v]} and push (${nd}, ${names[v]}) again. Correct, but a node can now be processed many times.`, u, v, key);
+          snap("reopen", `Relax ${label} (w=${w}): ${d} + ${w} = ${nd} < ${old}, the locked value. Re-open ${names[v]} and push (${nd}, ${names[v]}) again. This fixes it, but a node can now be done many times.`, u, v, key);
         } else {
-          snap("blocked", `Relax ${label} (w=${w}) would give ${nd}, better than dist[${names[v]}] = ${dist[v]}. But ${names[v]} is already settled, and plain Dijkstra never looks back, so the better path is missed.`, u, v, key);
+          snap("blocked", `Relax ${label} (w=${w}) would give ${nd}, better than dist[${names[v]}] = ${dist[v]}. But ${names[v]} is already settled (finished). Plain Dijkstra never looks back, so it misses the better path.`, u, v, key);
         }
         continue;
       }
@@ -83,7 +83,7 @@ function dijkstra(names: readonly string[], edges: readonly WEdge[], directed: b
         dist[v] = nd;
         prev[v] = u;
         pq.push([nd, v]);
-        snap("relax", `Relax ${label} (w=${w}): ${d} + ${w} = ${nd} < ${dstr(old)}. Update dist[${names[v]}] = ${nd}, parent = ${names[u]}, push (${nd}, ${names[v]}).`, u, v, key);
+        snap("relax", `Relax ${label} (w=${w}): ${d} + ${w} = ${nd} < ${dstr(old)}. Set dist[${names[v]}] = ${nd}, parent (came from) = ${names[u]}, push (${nd}, ${names[v]}).`, u, v, key);
       } else {
         snap("noop", `Relax ${label} (w=${w}): ${d} + ${w} = ${nd} is not better than dist[${names[v]}] = ${dist[v]}. No change.`, u, v, key);
       }
@@ -92,8 +92,8 @@ function dijkstra(names: readonly string[], edges: readonly WEdge[], directed: b
   snap(
     "done",
     reopen
-      ? "Queue empty. With re-opening, the final distances are right even with a negative edge."
-      : "Queue empty. The blue edges are the shortest-path tree: following parents back from any node gives its cheapest route.",
+      ? "Queue empty. With re-opening, the final distances are right, even with the negative edge."
+      : "Queue empty. The blue edges show the best routes. Follow the parents back from any node to read its cheapest route.",
   );
   return out;
 }
@@ -143,7 +143,7 @@ function DijkstraPanel({
             edges={edges}
             width={width}
             height={height}
-            ariaLabel="Weighted graph with Dijkstra distances"
+            ariaLabel="Places joined by roads with costs, and the best distance so far"
             look={(id) => {
               if (id === s.cur) return { fill: tint(C.orange, 0.5), stroke: C.orange, ring: C.orange };
               if (id === s.to) return { fill: tint(bad ? C.red : C.yellow, 0.55), stroke: bad ? C.red : C.yellow, ring: bad ? C.red : C.yellow };
@@ -162,7 +162,7 @@ function DijkstraPanel({
         </div>
         <div className="min-w-0 space-y-3">
           <ChipList
-            title="Priority queue (min-heap of (dist, node))"
+            title="Priority queue: (dist, node), smallest first"
             head="pop →"
             empty="empty"
             items={s.pq.map(([d, v], k) => ({
@@ -248,11 +248,11 @@ export function DijkstraWalkthrough() {
   const steps = useMemo(() => dijkstra(G1_NAMES, G1_EDGES, false, src, false), [src]);
   return (
     <Figure
-      title="Dijkstra, one relaxation at a time"
+      title="Dijkstra, one edge at a time"
       caption={
         <>
-          Step through and watch the queue. <Key color={C.aqua}>settled</Key> nodes are final, <Key color={C.yellow}>in queue</Key> nodes carry a tentative distance, and the
-          orange edge is the one being relaxed. Try source A, then source G: the tree changes shape. Note how B first gets 4 and is improved to 3 once C is settled.
+          Step through and watch the queue. <Key color={C.aqua}>settled</Key> nodes are finished. <Key color={C.yellow}>in queue</Key> nodes have a distance that may still drop. The
+          orange edge is being checked. Try source (start) A, then G: the blue routes change. From A, B first gets 4, then 3 once C is finished.
         </>
       }
       controls={<Segmented label="Source" options={G1_NAMES.map((n, i) => ({ value: i, label: n }))} value={src} onChange={setSrc} />}
@@ -293,18 +293,18 @@ export function NegativeEdgeBreaksDijkstra() {
   const wrong = G2_NAMES.filter((_, i) => final[i] !== truth[i]);
   return (
     <Figure
-      title="Break Dijkstra with one negative edge"
-      caption="Slide the weight of B→A. At -1 or above the greedy order still works (S→B→A costs 3 or more, never beating 3). Below that, A is settled at 3 before B is even popped, and plain Dijkstra keeps the wrong answer. Switch on re-opening to see the patch, and why it is not free."
+      title="Fool Dijkstra with one negative edge"
+      caption="Slide the weight of B→A. At -1 or above, the answer is still right: S→B→A costs 3 or more, so it never beats 3. Below -1, A is finished at 3 before B is popped, and plain Dijkstra keeps the wrong answer. Switch on re-opening to see the fix and its extra work."
       controls={
         <div className="grid gap-3 sm:grid-cols-2">
           <Slider label="Weight of B→A" value={w} onChange={setW} min={-6} max={0} step={1} format={(v) => String(v)} />
-          <Toggle label="Re-open settled nodes (re-insertion variant)" checked={reopen} onChange={setReopen} />
+          <Toggle label="Re-open finished nodes (re-insertion)" checked={reopen} onChange={setReopen} />
         </div>
       }
     >
       <Readouts cols={3}>
-        <Readout label="True dist to A" value={String(truth[1])} sub={`min(3, 4 ${w < 0 ? "−" : "+"} ${Math.abs(w)})`} />
-        <Readout label="Dijkstra gets (end)" value={String(final[1])} color={final[1] === truth[1] ? "#0f766e" : C.red} />
+        <Readout label="Real best to A" value={String(truth[1])} sub={`min(3, 4 ${w < 0 ? "−" : "+"} ${Math.abs(w)})`} />
+        <Readout label="Dijkstra gets" value={String(final[1])} color={final[1] === truth[1] ? "#0f766e" : C.red} />
         <Readout label="Verdict" value={wrong.length === 0 ? "Correct" : `Wrong: ${wrong.join(", ")}`} color={wrong.length === 0 ? "#0f766e" : C.red} />
       </Readouts>
       <div className="mt-3">
@@ -363,7 +363,7 @@ function bfTrace(names: readonly string[], edges: readonly WEdge[], src: number)
   const push = (kind: BStep["kind"], text: string, round: number, ei: number, roundDone: boolean, improved: boolean) => {
     out.push({ kind, text, round, ei, roundDone, improved, dist: dist.slice(), prev: prev.slice(), hist: hist.map((h) => h.slice()) });
   };
-  push("init", `Start: dist[${names[src]}] = 0, all others ∞. Each round relaxes every edge once, in the fixed order of the edge list. A shortest path has at most V−1 = ${n - 1} edges, so ${n - 1} rounds are enough.`, 0, -1, false, false);
+  push("init", `Start: dist[${names[src]}] = 0, all others ∞. Each round checks every edge once, in the same order. With no negative cycle, a shortest path has at most V−1 = ${n - 1} edges, so ${n - 1} rounds are enough.`, 0, -1, false, false);
   for (let r = 1; r <= n; r++) {
     let any = false;
     edges.forEach((e, ei) => {
@@ -371,10 +371,10 @@ function bfTrace(names: readonly string[], edges: readonly WEdge[], src: number)
       let improved = false;
       let text: string;
       if (!Number.isFinite(dist[e.u])) {
-        text = `Round ${r}, edge ${label}: dist[${names[e.u]}] is still ∞, so there is nothing to relax yet.`;
+        text = `Round ${r}, edge ${label}: dist[${names[e.u]}] is still ∞, so there is nothing to check yet.`;
       } else if (dist[e.u] + e.w < dist[e.v]) {
         const nd = dist[e.u] + e.w;
-        text = `Round ${r}, edge ${label}: ${dist[e.u]} + ${e.w} = ${nd} < ${dstr(dist[e.v])}. Update dist[${names[e.v]}] = ${nd}.`;
+        text = `Round ${r}, edge ${label}: ${dist[e.u]} + ${e.w} = ${nd} < ${dstr(dist[e.v])}. Set dist[${names[e.v]}] = ${nd}.`;
         dist[e.v] = nd;
         prev[e.v] = e.u;
         improved = true;
@@ -387,11 +387,11 @@ function bfTrace(names: readonly string[], edges: readonly WEdge[], src: number)
       push("edge", text, r, ei, last, improved);
     });
     if (!any) {
-      push("converged", `Round ${r} changed nothing, so the distances have converged (after ${r - 1} useful round${r - 1 === 1 ? "" : "s"}) and we can stop early. No negative cycle.`, r, -1, true, false);
+      push("converged", `Round ${r} changed nothing, so the distances are final (after ${r - 1} useful round${r - 1 === 1 ? "" : "s"}). We can stop early. No negative cycle.`, r, -1, true, false);
       break;
     }
     if (r === n) {
-      push("cycle", `Round ${n} (= V) still improved a distance. Without a negative cycle that is impossible after V−1 rounds, so a negative cycle is reachable from ${names[src]}. The red nodes keep dropping forever.`, r, -1, true, true);
+      push("cycle", `Round ${n} (= V) still improved a distance. That cannot happen after V−1 rounds without a negative cycle. So one can be reached from ${names[src]}. The red nodes could keep dropping forever.`, r, -1, true, true);
     }
   }
   return out;
@@ -435,7 +435,7 @@ function BfPanel({ cycle }: { cycle: boolean }) {
             edges={gedges}
             width={450}
             height={300}
-            ariaLabel="Directed graph with negative edges for Bellman-Ford"
+            ariaLabel="Places joined by one-way roads, some with negative costs"
             look={(id) => {
               if (flaggedNodes.has(id)) return { fill: tint(C.red, 0.7), stroke: C.red, ring: C.red };
               if (cur && cur.v === id && s.improved) return { fill: tint(C.green, 0.55), stroke: C.green, ring: C.green };
@@ -499,8 +499,8 @@ export function BellmanFordRounds() {
   const [cycle, setCycle] = useState(false);
   return (
     <Figure
-      title="Bellman-Ford: relax everything, V−1 times"
-      caption="Every round blindly relaxes all edges. Watch the table converge, with negative edges handled correctly. Then switch on the negative cycle (x→t becomes -6, so t→x→t costs 5−6 = −1 per lap): the distances never settle, and the V-th round still improves, which is exactly the detection test."
+      title="Bellman-Ford: check every edge, round after round"
+      caption="Every round checks all edges. Watch the table stop changing, with negative edges handled correctly. Then switch on the negative cycle: x→t becomes -6, so one lap t→x→t costs 5−6 = −1. The distances never settle. Round V still improves, and that is the test."
       controls={<Toggle label="Add a negative cycle (x→t = -6)" checked={cycle} onChange={setCycle} />}
     >
       <BfPanel key={String(cycle)} cycle={cycle} />
@@ -614,21 +614,21 @@ function GridPanel({ algo }: { algo: Algo }) {
   const rc = (id: number) => `(${Math.floor(id / COLS)}, ${id % COLS})`;
   const text =
     st.i === 0
-      ? `Start with S in the frontier. ${algo === "bfs" ? "BFS pops the oldest cell (FIFO), so it explores in rings by number of moves." : algo === "dijkstra" ? "Dijkstra pops the cell with the smallest cost so far, so it explores in rings by total cost (mud is expensive)." : "A* pops the smallest cost-so-far plus Manhattan distance to G, so it leans toward the goal."}`
+      ? `Start with S in the frontier (the waiting cells). ${algo === "bfs" ? "BFS takes the oldest cell first, so it spreads in rings by number of moves." : algo === "dijkstra" ? "Dijkstra takes the cell with the smallest cost so far, so it spreads by total cost (mud is expensive)." : "A* takes the smallest cost so far plus rows and columns left to G, so it leans toward the goal."}`
       : st.atEnd
-        ? `Goal reached after expanding ${res.expanded} cells. Path: ${res.moves} moves, total cost ${res.cost}.${algo === "bfs" ? " BFS minimises moves, not cost, so it happily wades through mud." : ""}`
-        : `Expansion ${st.i}: cell ${rc(s.cur)}. Its unvisited neighbours join the frontier (yellow).`;
+        ? `Goal reached after opening ${res.expanded} cells. Path: ${res.moves} moves, total cost ${res.cost}.${algo === "bfs" ? " BFS counts moves, not cost, so it walks through mud." : ""}`
+        : `Step ${st.i}: open cell ${rc(s.cur)}. New or cheaper neighbours join the waiting cells (yellow).`;
   return (
     <div className="space-y-3">
       <Readouts cols={3}>
-        <Readout label="Cells expanded" value={`${s.closed.length}`} sub={`of ${total} total for this run`} />
+        <Readout label="Cells opened" value={`${s.closed.length}`} sub={`of ${total} total for this run`} />
         <Readout label="Path cost" value={st.atEnd ? String(res.cost) : "…"} color={algo === "bfs" ? C.red : "#0f766e"} sub={st.atEnd ? `${res.moves} moves` : undefined} />
-        <Readout label="Frontier size" value={String(s.frontier.length)} />
+        <Readout label="Cells waiting" value={String(s.frontier.length)} />
       </Readouts>
       <GridBoard
         rows={ROWS}
         cols={COLS}
-        ariaLabel="Grid with walls and mud showing search expansion"
+        ariaLabel="Grid with walls and mud, showing which cells the search opens"
         maxWidth={620}
         cell={(r, c) => {
           const id = r * COLS + c;
@@ -660,11 +660,11 @@ export function GridSearchCompare() {
   const [algo, setAlgo] = useState<Algo>("bfs");
   return (
     <Figure
-      title="BFS vs Dijkstra vs A* on a muddy grid"
+      title="BFS, Dijkstra and A* on a muddy grid"
       caption={
         <>
-          Each step is a cell expansion. Brown cells marked 5 are mud (moving in costs 5); every other move costs 1. <Key color={C.yellow}>frontier</Key> cells wait in the
-          queue, blue cells are expanded. Compare the three runs: same grid, same start and goal, very different amounts of work and, for BFS, a different (worse) path.
+          Each step opens one cell. Brown cells marked 5 are mud: moving in costs 5. Every other move costs 1. <Key color={C.yellow}>frontier</Key> cells wait in the
+          queue, and blue cells are done. Compare the three runs. The work differs, and BFS finds a worse path.
         </>
       }
       controls={
@@ -686,7 +686,7 @@ export function GridSearchCompare() {
           <thead className="bg-zinc-50 text-zinc-500">
             <tr>
               <th className="px-2 py-1 text-left font-semibold">Algorithm</th>
-              <th className="px-2 py-1 text-right font-semibold">Cells expanded</th>
+              <th className="px-2 py-1 text-right font-semibold">Cells opened</th>
               <th className="px-2 py-1 text-right font-semibold">Moves</th>
               <th className="px-2 py-1 text-right font-semibold">Path cost</th>
             </tr>

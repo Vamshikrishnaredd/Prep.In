@@ -88,9 +88,16 @@ function stepQ(s: QSim, dt: number, lambda: number, consumers: number, svc: numb
     } else if (f.payload.kind === "out") {
       const w = workers[f.payload.c];
       w.incoming = false;
+      // It can land a moment before the last message is finished: finish that one first.
+      let rest = 0;
+      if (w.busy) {
+        rest = Math.max(0, w.left);
+        w.done++;
+        processed++;
+      }
       w.busy = true;
       w.dur = svc * (0.75 + 0.5 * rng());
-      w.left = w.dur;
+      w.left = w.dur + rest;
     }
   }
 
@@ -137,13 +144,15 @@ function stepQ(s: QSim, dt: number, lambda: number, consumers: number, svc: numb
       processed++;
     }
   }
+  // The next message sets off just before a consumer is free, so flying across the screen costs no working time.
+  const fly = Math.min(0.4, svc * 0.5);
   for (let k = 0; k < consumers && queue.length > 0; k++) {
     const i = (rr + k) % consumers;
     const w = workers[i];
-    if (!w.busy && !w.incoming) {
+    if (!w.incoming && (!w.busy || w.left <= fly)) {
       const id = queue.shift() as number;
       w.incoming = true;
-      flights.push({ id, from: "queue", to: `c${i}`, t: 0, dur: 0.4, color: C.blue, shape: "square", r: 5, payload: { kind: "out", c: i } });
+      flights.push({ id, from: "queue", to: `c${i}`, t: 0, dur: fly, color: C.blue, shape: "square", r: 5, payload: { kind: "out", c: i } });
       rr = (i + 1) % consumers;
     }
   }
@@ -190,7 +199,7 @@ export function QueueBacklog() {
       y: H / 2,
       w: 124,
       label: "Producer",
-      sub: blocked ? "blocked" : `λ = ${fmt(lambda, 1)} msg/s`,
+      sub: blocked ? "must wait" : `λ = ${fmt(lambda, 1)} msg/s`,
       kind: "service",
       color: C.blue,
       tone: blocked ? "warn" : "normal",
@@ -222,7 +231,7 @@ export function QueueBacklog() {
         kind: "worker",
         color: C.aqua,
         tone: w.busy ? "active" : "normal",
-        level: w.busy ? 1 - w.left / w.dur : 0,
+        level: w.busy ? Math.max(0, 1 - w.left / w.dur) : 0,
         badge: w.done ? `✓${w.done}` : undefined,
         badgeColor: C.green,
       };
@@ -236,31 +245,33 @@ export function QueueBacklog() {
   const packets = flightsToPackets(sim.flights.filter((f) => valid.has(f.to) && valid.has(f.from)));
 
   const verdict =
-    rho >= 1
+    Math.abs(lambda - capacity) < 0.05
+      ? "Messages come in exactly as fast as the consumers can work, with nothing to spare. Random clumps make the line long, and it has no spare time to shrink. Add a consumer or slow the producer."
+      : rho >= 1
       ? mode === "unbounded"
-        ? `Overloaded: λ = ${fmt(lambda, 1)} msg/s but the consumers can only do ${fmt(capacity, 1)} msg/s, so the backlog grows by about ${fmt(lambda - capacity, 1)} every second, forever. A bigger queue only delays the crash. Add consumers or slow the producer.`
+        ? `Too much work: ${fmt(lambda, 1)} msg/s come in, but the consumers can do only ${fmt(capacity, 1)} msg/s. The backlog grows by about ${fmt(lambda - capacity, 1)} every second. A bigger queue only delays the trouble. Add consumers or slow the producer.`
         : mode === "reject"
-          ? `Overloaded, but the queue is capped at ${QCAP}. Once it is full the broker rejects new messages (red), and the producer must retry later or drop them. Memory stays bounded; work is shed.`
-          : `Overloaded, and the full queue pushes back: the producer is blocked until there is room, so its effective rate falls to the consumers' ${fmt(capacity, 1)} msg/s. That is back-pressure: the slowdown propagates upstream instead of piling up in memory.`
+          ? `Too much work, but the queue holds at most ${QCAP}. When it is full, the broker rejects new messages (red). The producer must retry later or drop them. Memory use stays limited.`
+          : `Too much work, so the full queue pushes back. The producer waits until there is room, and slows to the consumers' ${fmt(capacity, 1)} msg/s. That is back-pressure: the slowness travels back to the sender.`
       : rho > 0.85
-        ? `Utilization ρ = ${fmt(rho, 2)}: capacity exceeds demand, yet random clumps of arrivals make the line long and jumpy. Queueing theory says waiting time grows like ρ / (1 − ρ), so it explodes as ρ → 1. Run well below 100%.`
-        : `Utilization ρ = ${fmt(rho, 2)}: consumers keep up. The queue is usually near empty; when a clump of messages arrives (try the burst button) the queue absorbs it and the consumers drain it at their own pace.`;
+        ? `Utilization ρ = ${fmt(rho, 2)}: there is enough capacity, but random clumps of messages make the line long and jumpy. In simple models the wait grows like ρ / (1 − ρ), so it shoots up near 1. Stay well below 1.`
+        : `Utilization ρ = ${fmt(rho, 2)}: the consumers keep up. The queue is usually near empty. Press Burst: the queue holds the extra messages, and the consumers clear them at their own pace.`;
 
   return (
     <Figure
       title="Producer, queue, consumers: watch the backlog"
       caption={
         <>
-          Each square is a message. The producer sends at a random (Poisson) rate λ; each consumer handles about 1/(processing time) messages per
-          second. When λ exceeds total capacity the queue grows without bound. Try: add a third consumer, hit <strong>Burst</strong> to see the queue
-          absorb a spike, then switch the overflow policy to see back-pressure.
+          Each square is a message. The producer sends λ messages a second, at random moments. Each consumer does about 1 ÷ (processing time) a second. If
+          more comes in than can be done, a queue with no limit keeps growing. Try a third consumer, press <strong>Burst</strong>, then change what a
+          full queue does.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider
-              label="Producer rate λ"
+              label="Messages sent (λ)"
               value={lambda}
               min={0}
               max={10}
@@ -272,13 +283,13 @@ export function QueueBacklog() {
               format={(v) => `${fmt(v, 1)} msg/s`}
             />
             <Slider label="Consumers" value={consumers} min={1} max={MAXC} step={1} onChange={setConsumers} format={(v) => String(v)} />
-            <Slider label="Processing time" value={svc} min={0.2} max={2} step={0.05} onChange={setSvc} format={(v) => `${fmt(v * 1000, 0)} ms`} />
+            <Slider label="Time per message" value={svc} min={0.2} max={2} step={0.05} onChange={setSvc} format={(v) => `${fmt(v * 1000, 0)} ms`} />
           </ControlGrid>
           <Readouts cols={5}>
             <Readout label="Capacity c·μ" value={`${fmt(capacity, 1)}/s`} color={C.aqua} />
             <Readout label="Utilization ρ" value={fmt(rho, 2)} sub={rho >= 1 ? "overloaded" : "λ / (c·μ)"} />
-            <Readout label="Queue depth" value={depth} color={C.blue} />
-            <Readout label="Wait for new msg" value={`${fmt(waitS, 1)} s`} sub="depth / capacity" />
+            <Readout label="Messages waiting" value={depth} color={C.blue} />
+            <Readout label="Wait for a new one" value={`${fmt(waitS, 1)} s`} sub="waiting ÷ capacity" />
             <Readout label={mode === "reject" ? "Rejected" : "Processed"} value={mode === "reject" ? sim.rejected : sim.processed} color={mode === "reject" ? C.red : C.green} />
           </Readouts>
           <div className="flex flex-wrap items-end gap-3">
@@ -291,9 +302,9 @@ export function QueueBacklog() {
                 if (m === "unbounded") setSim({ ...sim, waiting: 0 });
               }}
               options={[
-                { value: "unbounded", label: "Unbounded" },
-                { value: "reject", label: `Cap ${QCAP}: reject` },
-                { value: "block", label: `Cap ${QCAP}: block producer` },
+                { value: "unbounded", label: "No limit" },
+                { value: "reject", label: `Limit ${QCAP}: reject` },
+                { value: "block", label: `Limit ${QCAP}: producer waits` },
               ]}
             />
             <div className="flex-1" />
@@ -320,7 +331,7 @@ export function QueueBacklog() {
                     <g>
                       <line x1={right - QCAP * 17.5 + 8.75} x2={right - QCAP * 17.5 + 8.75} y1={q.y - q.h / 2 - 3} y2={q.y + q.h / 2 + 3} stroke={C.red} strokeWidth={2} strokeDasharray="3 2" />
                       <text x={right - QCAP * 17.5 + 8.75} y={q.y + q.h / 2 + 26} textAnchor="middle" fontSize={10} fill={C.red}>
-                        cap
+                        limit
                       </text>
                     </g>
                   )}
@@ -333,7 +344,7 @@ export function QueueBacklog() {
                     </text>
                   )}
                   <text x={right + 6} y={q.y - q.h / 2 - 7} textAnchor="end" fontSize={10} fill={C.muted}>
-                    head →
+                    next out →
                   </text>
                 </g>
               );
@@ -341,7 +352,7 @@ export function QueueBacklog() {
           </ArchCanvas>
         </div>
         <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <Spark label="Queue depth, last 30 s" values={sim.history} max={QCAP} color={C.blue} threshold={mode === "unbounded" ? undefined : QCAP} thresholdLabel="cap" height={44} width={420} />
+          <Spark label="Messages waiting, last 30 s" values={sim.history} max={QCAP} color={C.blue} threshold={mode === "unbounded" ? undefined : QCAP} thresholdLabel="limit" height={44} width={420} />
           <div className="flex flex-wrap gap-1.5 sm:justify-end">
             <Chip color={C.blue}>■ message</Chip>
             {mode === "reject" && <Chip color={C.red}>■ rejected</Chip>}
@@ -506,9 +517,8 @@ export function PubSubVsWorkQueue() {
       title="Work queue vs pub/sub: who gets each message?"
       caption={
         <>
-          Same publisher, two delivery models. In a <strong>work queue</strong> the workers compete: each message goes to exactly one of them, which
-          spreads load. In <strong>pub/sub</strong> every subscription gets its own copy, so independent services react to the same event. Turn on the
-          slow subscriber: only its own subscription backs up.
+          Two ways to hand out messages. In a <strong>work queue</strong> each message goes to one worker, so the work is shared. In{" "}
+          <strong>pub/sub</strong> every subscription gets its own copy. In pub/sub, switch on the slow reader: only its own line grows.
         </>
       }
       controls={
@@ -637,7 +647,7 @@ function buildScript(sem: Sem, fails: boolean[][]): Phase[] {
 const PHASE_TEXT: Record<Sem, Record<PhaseKind, (m: number, a: number) => string>> = {
   amo: {
     deliver: (m) => `Broker hands order #${m + 1} to the consumer.`,
-    ack: (m) => `At-most-once: the consumer acknowledges immediately, so the broker deletes order #${m + 1} before any work is done.`,
+    ack: (m) => `At-most-once: the consumer acks at once, so the broker deletes order #${m + 1} before any work is done.`,
     charge: (m) => `Consumer charges $${ORDERS[m]} for order #${m + 1}. Done.`,
     crash: (m) => `The consumer crashes before charging order #${m + 1}…`,
     lost: (m) => `…and the message is gone: it was already acked. Order #${m + 1} is never charged. Lost forever.`,
@@ -646,23 +656,23 @@ const PHASE_TEXT: Record<Sem, Record<PhaseKind, (m: number, a: number) => string
     redeliver: () => "",
   },
   alo: {
-    deliver: (m, a) => (a ? `Broker redelivers order #${m + 1} (attempt ${a + 1}).` : `Broker hands order #${m + 1} to the consumer; it becomes invisible to others until acked.`),
-    charge: (m, a) => (a ? `The consumer charges $${ORDERS[m]} for order #${m + 1} AGAIN: a duplicate side effect.` : `Consumer charges $${ORDERS[m]} for order #${m + 1}.`),
+    deliver: (m, a) => (a ? `Broker redelivers order #${m + 1} (attempt ${a + 1}).` : `Broker hands order #${m + 1} to the consumer; it is hidden from others until acked.`),
+    charge: (m, a) => (a ? `The consumer charges $${ORDERS[m]} for order #${m + 1} AGAIN: the customer pays twice.` : `Consumer charges $${ORDERS[m]} for order #${m + 1}.`),
     ack: (m) => `Consumer acks only after the work succeeded; the broker deletes order #${m + 1}.`,
     crash: (m) => `The consumer crashes after charging but before acking order #${m + 1}.`,
-    redeliver: (m) => `No ack before the visibility timeout, so the broker assumes failure and makes order #${m + 1} visible again.`,
+    redeliver: (m) => `No ack came before the hiding time ran out (visibility timeout), so the broker shows order #${m + 1} again.`,
     lost: () => "",
     "check-new": () => "",
     "check-dup": () => "",
   },
   idem: {
     deliver: (m, a) => (a ? `Broker redelivers order #${m + 1} (attempt ${a + 1}).` : `Broker hands order #${m + 1} (idempotency key order-${m + 1}) to the consumer.`),
-    "check-new": (m) => `Key order-${m + 1} not in the processed table: this is new work.`,
-    charge: (m) => `Charge $${ORDERS[m]} and record key order-${m + 1} in the same transaction.`,
+    "check-new": (m) => `Key order-${m + 1} is not in the processed table: this is new work.`,
+    charge: (m) => `Charge $${ORDERS[m]} and save key order-${m + 1} in the same all-or-nothing step.`,
     "check-dup": (m) => `Key order-${m + 1} is already recorded: skip the charge, just ack. The duplicate is harmless.`,
     ack: (m) => `Ack: the broker deletes order #${m + 1}.`,
-    crash: (m) => `The consumer crashes after charging but before acking order #${m + 1}.`,
-    redeliver: (m) => `Visibility timeout expires: the broker redelivers order #${m + 1}.`,
+    crash: (m) => `The consumer crashes before it can ack order #${m + 1}. The charge is already made.`,
+    redeliver: (m) => `The hiding time (visibility timeout) ends: the broker sends order #${m + 1} again.`,
     lost: () => "",
   },
 };
@@ -749,10 +759,10 @@ export function DeliverySemantics() {
   ];
   const text = finished
     ? lostN
-      ? `Done. ${lostN} order${lostN > 1 ? "s were" : " was"} never charged: at-most-once loses messages whenever the consumer dies between ack and work.`
+      ? `Done. ${lostN} order${lostN > 1 ? "s were" : " was"} never charged: at-most-once loses a message if the consumer dies between ack and work.`
       : dupes
-        ? `Done. ${dupes} duplicate charge${dupes > 1 ? "s" : ""}: the customer paid $${chargedTotal} instead of $${expected}. At-least-once never loses a message but may deliver it more than once.`
-        : `Done. Every order charged exactly once ($${chargedTotal}). ${sem === "idem" ? "At-least-once delivery + an idempotent consumer = effectively-once processing." : "No failures this run: reroll or raise the crash rate."}`
+        ? `Done. ${dupes} duplicate charge${dupes > 1 ? "s" : ""}: the customer paid $${chargedTotal} instead of $${expected}. At-least-once resends instead of losing, so a message may arrive more than once.`
+        : `Done. Every order charged exactly once ($${chargedTotal}). ${sem === "idem" ? "At-least-once delivery + an idempotent consumer = effectively once." : "No repeats this run: pick new crashes or raise the crash chance."}`
     : cur
       ? PHASE_TEXT[sem][cur.kind](cur.msg, cur.attempt)
       : "";
@@ -762,9 +772,8 @@ export function DeliverySemantics() {
       title="Delivery guarantees: lost, duplicated or exactly once?"
       caption={
         <>
-          Six payment messages, the same crashes, three consumer designs. The crash always strikes at the same moment: between the two steps
-          &quot;do the work&quot; and &quot;acknowledge&quot;. Whether that loses a message or duplicates it depends only on which step comes first. Switch
-          the mode and replay.
+          Six payments, the same crashes, three consumer designs. A crash always comes between “do the work” and “ack”. The order of those two steps
+          decides if a message is lost or repeated. Switch the design and replay.
         </>
       }
       controls={
@@ -786,7 +795,7 @@ export function DeliverySemantics() {
             />
           </div>
           <ControlGrid cols={2}>
-            <Slider label="Crash probability per attempt" value={p} min={0} max={0.6} step={0.05} onChange={setP} format={(v) => `${Math.round(v * 100)}%`} hint="Used when you reroll the failures." />
+            <Slider label="Crash chance per try" value={p} min={0} max={0.6} step={0.05} onChange={setP} format={(v) => `${Math.round(v * 100)}%`} hint="Used when you pick new crashes." />
             <Slider label="Speed" value={speed} min={0.5} max={4} step={0.5} onChange={setSpeed} format={(v) => `${v}×`} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
@@ -797,7 +806,7 @@ export function DeliverySemantics() {
                 setPlaying(true);
               }}
             >
-              Reroll failures
+              New crashes
             </Button>
             <Button
               onClick={() => {
@@ -828,7 +837,7 @@ export function DeliverySemantics() {
         </div>
       }
     >
-      <Narration>{clock === 0 && !playing ? "Press Play. Each order flows broker → consumer → payments DB, and the consumer acks back to the broker." : text}</Narration>
+      <Narration>{clock === 0 && !playing ? "Press Play. Each order goes from broker to consumer to payments database, and the consumer acks the broker." : text}</Narration>
       <div className="mt-3">
         <ArchCanvas width={720} height={200} nodes={nodes} edges={edges} packets={packets} ariaLabel="Broker delivering payment messages to a consumer that charges a database">
           {(g) => {
@@ -876,7 +885,7 @@ export function DeliverySemantics() {
       </div>
       <div className="mt-3">
         <Readouts cols={4}>
-          <Readout label="Expected revenue" value={`$${expected}`} />
+          <Readout label="Should charge" value={`$${expected}`} />
           <Readout label="Actually charged" value={`$${chargedTotal}`} color={chargedTotal === expected ? C.green : C.red} />
           <Readout label="Lost messages" value={lostN} color={lostN ? C.red : undefined} />
           <Readout label="Duplicate charges" value={dupes} color={dupes ? C.red : undefined} />
@@ -993,7 +1002,7 @@ export function DeadLetterQueue() {
       y: 100,
       w: 132,
       label: "Consumer",
-      sub: cur ? (cur.phase === "work" ? `attempt ${cur.attempt}` : `retry in ${fmt(cur.left, 1)} s`) : "idle",
+      sub: cur ? (cur.phase === "work" ? `try ${cur.attempt}` : `retry in ${fmt(cur.left, 1)} s`) : "idle",
       kind: "worker",
       color: C.aqua,
       tone: stuck ? (cur?.phase === "backoff" ? "warn" : "bad") : cur ? "active" : "normal",
@@ -1001,45 +1010,44 @@ export function DeadLetterQueue() {
       levelColor: cur?.phase === "backoff" ? C.yellow : C.aqua,
     },
     { id: "done", x: 660, y: 100, w: 100, label: "Done", sub: `${sim.processed} ok`, kind: "store", color: C.green },
-    { id: "dlq", x: 500, y: 222, w: 200, h: 36, kind: "queue", label: "Dead-letter queue", sub: dlqOn ? `${sim.dlq.length} parked · alert if > 0` : "disabled", color: C.violet, tone: dlqOn ? "normal" : "dim" },
+    { id: "dlq", x: 500, y: 222, w: 200, h: 36, kind: "queue", label: "Dead-letter queue", sub: dlqOn ? `${sim.dlq.length} set aside · alarm if > 0` : "off", color: C.violet, tone: dlqOn ? "normal" : "dim" },
   ];
   const edges: ArchEdge[] = [
     { from: "prod", to: "queue" },
     { from: "queue", to: "cons", tone: cur ? "active" : "normal" },
     { from: "cons", to: "done", color: C.green },
-    { from: "cons", to: "dlq", dashed: true, tone: dlqOn ? "normal" : "dim", label: dlqOn ? `after ${maxAttempts} attempts` : undefined, color: C.violet },
+    { from: "cons", to: "dlq", dashed: true, tone: dlqOn ? "normal" : "dim", label: dlqOn ? `after ${maxAttempts} tries` : undefined, color: C.violet },
   ];
   const packets = flightsToPackets(sim.flights);
 
   const text = stuck
     ? dlqOn
-      ? `Message #${cur?.m.id} is poison (a malformed payload): every attempt throws. Retrying with exponential backoff (0.4 s, 0.8 s, 1.6 s…), and after attempt ${maxAttempts} it will be parked in the DLQ so the line can move.`
-      : `Message #${cur?.m.id} is poison: every attempt throws, so the consumer retries it forever with growing backoff (attempt ${cur?.attempt}). Strict FIFO means the ${sim.queue.length} messages behind it are stuck too: head-of-line blocking. Turn on the dead-letter queue.`
+      ? `Message #${cur?.m.id} is poison (broken data): every try fails. The waits double (0.4 s, 0.8 s, 1.6 s…). After try ${maxAttempts} it moves to the dead-letter queue, so the line can move.`
+      : `Message #${cur?.m.id} is poison: every try fails, so the consumer retries it for ever (try ${cur?.attempt}). This queue keeps strict order, so the ${sim.queue.length} messages behind it are stuck too. Turn on the dead-letter queue.`
     : sim.dlq.length
-      ? `Flowing again. ${sim.dlq.length} poison message${sim.dlq.length > 1 ? "s" : ""} parked in the DLQ for a human (or a fixed deploy) to inspect and redrive. Alert on DLQ depth: a silent DLQ is lost data.`
-      : "Messages flow from the producer through the FIFO queue to a single consumer. Violet diamonds are poison messages that can never succeed. Watch what happens when one reaches the head.";
+      ? `Flowing again. ${sim.dlq.length} poison message${sim.dlq.length > 1 ? "s" : ""} set aside in the dead-letter queue, for a person to check and send again after a fix. Set an alarm on it: a forgotten one means lost work.`
+      : "Messages go through a first-in, first-out queue to one consumer. Violet diamonds are poison messages that can never succeed. Watch what happens when one reaches the front.";
 
   return (
     <Figure
       title="Poison messages and the dead-letter queue"
       caption={
         <>
-          A message that fails every time (bad schema, a bug, a deleted row) is a <em>poison message</em>. Blind retries turn one bad message into an
-          outage. A <strong>max-attempts</strong> limit plus a <strong>dead-letter queue</strong> isolates it. Watch the backlog chart when you toggle
-          the DLQ.
+          A message that fails every time (bad data, a bug, a deleted row) is a <em>poison message</em>. Retrying it for ever can stop all the work.
+          A <strong>limit on tries</strong> plus a <strong>dead-letter queue</strong> sets it aside. Switch the queue on and watch the backlog chart.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Toggle label="Dead-letter queue" checked={dlqOn} onChange={setDlqOn} />
-            <Slider label="Max attempts" value={maxAttempts} min={1} max={6} step={1} onChange={setMaxAttempts} format={(v) => String(v)} />
-            <Slider label="Poison rate" value={poisonRate} min={0} max={0.3} step={0.01} onChange={setPoisonRate} format={(v) => `${Math.round(v * 100)}%`} />
+            <Slider label="Most tries" value={maxAttempts} min={1} max={6} step={1} onChange={setMaxAttempts} format={(v) => String(v)} />
+            <Slider label="Share of poison" value={poisonRate} min={0} max={0.3} step={0.01} onChange={setPoisonRate} format={(v) => `${Math.round(v * 100)}%`} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Processed" value={sim.processed} color={C.green} />
-            <Readout label="Failed attempts" value={sim.retries} color={C.yellow} />
-            <Readout label="In DLQ" value={sim.dlq.length} color={C.violet} />
+            <Readout label="Failed tries" value={sim.retries} color={C.yellow} />
+            <Readout label="Set aside" value={sim.dlq.length} color={C.violet} />
             <Readout label="Backlog" value={sim.queue.length} color={sim.queue.length > 8 ? C.red : C.blue} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
@@ -1080,7 +1088,7 @@ export function DeadLetterQueue() {
                   })}
                   {cur && (
                     <text x={g.node("cons").x} y={g.node("cons").y - 34} textAnchor="middle" fontSize={11} fontWeight={700} fill={cur.m.poison ? C.red : C.aqua}>
-                      {cur.m.poison ? (cur.phase === "backoff" ? `✗ failed · backoff ${fmt(cur.dur, 1)} s` : `#${cur.m.id} ✗ throws…`) : `#${cur.m.id}`}
+                      {cur.m.poison ? (cur.phase === "backoff" ? `✗ failed · wait ${fmt(cur.dur, 1)} s` : `#${cur.m.id} ✗ fails…`) : `#${cur.m.id}`}
                     </text>
                   )}
                 </g>
@@ -1292,21 +1300,20 @@ export function KafkaPartitions() {
 
   const text =
     sim.rebalance > 0
-      ? "Rebalance: the group coordinator revokes and reassigns partitions. Consumption pauses for every member while it happens, which is why constant scaling up and down hurts."
+      ? "Rebalance: Kafka hands out the partitions again. Here every consumer pauses meanwhile. Newer settings pause fewer, but changing the group often still hurts."
       : idle > 0
-        ? `${Cn} consumers but only ${P} partition${P > 1 ? "s" : ""}: ${idle} consumer${idle > 1 ? "s sit" : " sits"} idle. A partition is consumed by at most one member of a group, so partitions cap a group's parallelism.`
+        ? `${Cn} consumers but only ${P} partition${P > 1 ? "s" : ""}: ${idle} consumer${idle > 1 ? "s sit" : " sits"} idle. In a group, a partition has at most one consumer, so partitions limit how many can work at once.`
         : keyed
-          ? `Keyed: hash(key) mod ${P} sends every message of a user to the same partition, and one consumer reads each partition in offset order, so per-user order holds (out-of-order events stay at ${sim.violations}). There is no order across partitions.`
-          : `No key: messages are spread round-robin, so a user's events land in different partitions that are read at different speeds. Out-of-order processing per user: ${sim.violations} so far.`;
+          ? `With keys: hash(key) mod ${P} sends all of one user's messages to the same partition. One consumer reads it in order (out-of-order count: ${sim.violations}). There is no order across partitions.`
+          : `No key: messages go to the partitions in turn. One user's events land in different partitions, read at different speeds. Out of order so far: ${sim.violations}.`;
 
   return (
     <Figure
       title="Kafka partitions, consumer groups and ordering"
       caption={
         <>
-          Each partition is an append-only log; colored cells are messages, labeled by user key and per-user sequence number (A3 = user A&apos;s third
-          event). A triangle marks each partition&apos;s committed offset; faded cells are consumed. Try 6 consumers with 3 partitions, then switch off
-          the key and watch the out-of-order counter.
+          Each partition is a log: new messages go at the end. A cell such as A3 is user A&apos;s third event. The triangle marks how far reading has
+          been saved (the committed offset); faded cells are done. Try 6 consumers with 3 partitions, then turn off the key.
         </>
       }
       controls={
@@ -1323,7 +1330,7 @@ export function KafkaPartitions() {
                 setSim(initKSim(v));
               }}
               format={(v) => String(v)}
-              hint="Changing it recreates the topic."
+              hint="Changing it starts the topic again."
             />
             <Slider
               label="Consumers in the group"
@@ -1337,13 +1344,13 @@ export function KafkaPartitions() {
               }}
               format={(v) => String(v)}
             />
-            <Slider label="Produce rate" value={rate} min={0.5} max={5} step={0.1} onChange={setRate} format={(v) => `${fmt(v, 1)} msg/s`} />
+            <Slider label="Messages sent" value={rate} min={0.5} max={5} step={0.1} onChange={setRate} format={(v) => `${fmt(v, 1)} msg/s`} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Active consumers" value={`${Cn - idle} / ${Cn}`} sub={idle ? `${idle} idle` : "all busy"} />
-            <Readout label="Total lag" value={lag} color={lag > 12 ? C.red : C.blue} />
+            <Readout label="Active consumers" value={`${Cn - idle} / ${Cn}`} sub={idle ? `${idle} idle` : "none left out"} />
+            <Readout label="Total lag (waiting)" value={lag} color={lag > 12 ? C.red : C.blue} />
             <Readout label="Processed" value={sim.processed} />
-            <Readout label="Out-of-order per user" value={sim.violations} color={sim.violations ? C.red : C.green} />
+            <Readout label="Out of order" value={sim.violations} color={sim.violations ? C.red : C.green} />
           </Readouts>
           <div className="flex flex-wrap items-end gap-2">
             <Segmented
@@ -1355,7 +1362,7 @@ export function KafkaPartitions() {
               }}
               options={[
                 { value: "key", label: "Partition by key (user id)" },
-                { value: "rr", label: "No key (round-robin)" },
+                { value: "rr", label: "No key (in turn)" },
               ]}
             />
             <div className="flex-1" />

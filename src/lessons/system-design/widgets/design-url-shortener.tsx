@@ -96,14 +96,14 @@ export function Estimator() {
 
   return (
     <Figure
-      title="Back-of-envelope estimator"
-      caption="Every number is recomputed from the four sliders. Round-number arithmetic is the point: 86,400 seconds in a day, 365 days in a year."
+      title="Rough sums for your shortener"
+      caption="Move the four sliders and every number is worked out again. A day has 86,400 seconds, a year 365 days."
       controls={
         <ControlGrid cols={2}>
           <Slider label="New URLs per day (millions)" value={perDayM} onChange={setPerDayM} min={1} max={500} step={1} format={(v) => `${v} M`} />
-          <Slider label="Read : write ratio" value={ratio} onChange={setRatio} min={1} max={1000} step={1} format={(v) => `${v} : 1`} />
-          <Slider label="Retention (years)" value={years} onChange={setYears} min={1} max={20} step={1} format={(v) => `${v} y`} />
-          <Slider label="Bytes per record" value={bytes} onChange={setBytes} min={100} max={2000} step={50} format={(v) => `${v} B`} />
+          <Slider label="Reads for each write" value={ratio} onChange={setRatio} min={1} max={1000} step={1} format={(v) => `${v} : 1`} />
+          <Slider label="Years we keep links" value={years} onChange={setYears} min={1} max={20} step={1} format={(v) => `${v} y`} />
+          <Slider label="Bytes per line" value={bytes} onChange={setBytes} min={100} max={2000} step={50} format={(v) => `${v} B`} />
         </ControlGrid>
       }
     >
@@ -112,9 +112,9 @@ export function Estimator() {
         <Readout label="Reads / s" value={human(readsPs)} color={C.green} sub="average" />
         <Readout label="Peak reads / s" value={human(peakReads)} color={C.orange} sub={`${PEAK}x average`} />
         <Readout label="Code length" value={`${k} chars`} color={C.violet} sub={`62^${k} = ${human(space)}`} />
-        <Readout label="Total URLs" value={human(total)} color={C.blue} sub={`${years} y retention`} />
-        <Readout label="Storage" value={bytesH(storage)} color={C.magenta} sub="all records" />
-        <Readout label="Cache (hot 20%)" value={bytesH(cache)} color={C.aqua} sub="upper bound" />
+        <Readout label="Total URLs" value={human(total)} color={C.blue} sub={`kept ${years} years`} />
+        <Readout label="Storage" value={bytesH(storage)} color={C.magenta} sub="all lines" />
+        <Readout label="Cache (hot 20%)" value={bytesH(cache)} color={C.aqua} sub="at most" />
         <Readout label="Reads / day" value={human(readsDay)} color={C.green} sub="new/day x ratio" />
       </Readouts>
 
@@ -123,7 +123,7 @@ export function Estimator() {
         <div>reads/s = writes/s x {ratio} = <b>{group(readsPs)}</b>, peak = x{PEAK} = <b>{group(peakReads)}</b></div>
         <div>total URLs = {group(perDay)} x 365 x {years} = <b>{group(total)}</b></div>
         <div>storage = total x {bytes} B = <b>{bytesH(storage)}</b></div>
-        <div>cache = 0.2 x min(reads/day, total) x {bytes} B = <b>{bytesH(cache)}</b> (ceiling: reads repeat, so distinct URLs are far fewer)</div>
+        <div>cache = 0.2 x min(reads/day, total) x {bytes} B = <b>{bytesH(cache)}</b> (at most: reads repeat, so there are far fewer different URLs)</div>
         <div>code length = smallest k with 62^k &gt;= {group(total)} → <b>k = {k}</b></div>
       </div>
 
@@ -168,10 +168,11 @@ function scramble(id: number): number {
 }
 
 type Srv = { lo: number; hi: number; cur: number };
-type KgsState = { next: number; servers: Srv[]; wasted: number; log: { id: number; text: string }[]; seq: number };
+type KgsState = { next: number; calls: number; servers: Srv[]; wasted: number; log: { id: number; text: string }[]; seq: number };
 
 const KGS_INIT: KgsState = {
   next: 1,
+  calls: 0,
   servers: [
     { lo: 0, hi: 0, cur: 0 },
     { lo: 0, hi: 0, cur: 0 },
@@ -183,7 +184,7 @@ const KGS_INIT: KgsState = {
 };
 
 function issue(s: KgsState, idx: number, size: number, scr: boolean): KgsState {
-  let { next } = s;
+  let { next, calls } = s;
   const srv = { ...s.servers[idx] };
   let leased = "";
   if (srv.cur >= srv.hi) {
@@ -191,36 +192,37 @@ function issue(s: KgsState, idx: number, size: number, scr: boolean): KgsState {
     srv.hi = next + size;
     srv.cur = srv.lo;
     next += size;
-    leased = ` (leased range [${group(srv.lo)}, ${group(srv.hi)}) from coordinator)`;
+    calls += 1;
+    leased = ` (got block [${group(srv.lo)}, ${group(srv.hi)}) from the helper)`;
   }
   const id = srv.cur;
   srv.cur += 1;
   const key = pad(toBase62(scr ? scramble(id) : id), KEY_LEN);
   const servers = s.servers.map((x, i) => (i === idx ? srv : x));
-  const entry = { id: s.seq, text: `App ${"ABC"[idx]} issued id ${group(id)} → ${key}${leased}` };
-  return { ...s, next, servers, seq: s.seq + 1, log: [entry, ...s.log].slice(0, 30) };
+  const entry = { id: s.seq, text: `App ${"ABC"[idx]} used number ${group(id)} → ${key}${leased}` };
+  return { ...s, next, calls, servers, seq: s.seq + 1, log: [entry, ...s.log].slice(0, 30) };
 }
 
 function crash(s: KgsState, idx: number): KgsState {
   const srv = s.servers[idx];
   const lost = Math.max(0, srv.hi - srv.cur);
   const servers = s.servers.map((x, i) => (i === idx ? { lo: 0, hi: 0, cur: 0 } : x));
-  const entry = { id: s.seq, text: `App ${"ABC"[idx]} crashed: ${group(lost)} unused ids in its range are skipped forever (harmless)` };
+  const entry = { id: s.seq, text: `App ${"ABC"[idx]} crashed: ${group(lost)} unused numbers in its block are skipped for good (no harm)` };
   return { ...s, servers, wasted: s.wasted + lost, seq: s.seq + 1, log: [entry, ...s.log].slice(0, 30) };
 }
 
 const APPROACH_NOTES: Record<Approach, { pros: string[]; cons: string[] }> = {
   counter: {
-    pros: ["No collisions by construction", "Shortest possible codes", "Trivial to implement and reason about"],
-    cons: ["One counter is a coordination bottleneck and a single point of failure", "Sequential codes are guessable and enumerable (scraping, privacy leaks)", "Reveals how many URLs you have created"],
+    pros: ["No two links ever get the same code", "Shortest possible codes", "Easy to build and explain"],
+    cons: ["All servers wait on one counter, and if it stops, no new links", "Codes go in order, so people can guess and list them", "Shows how many URLs you have made"],
   },
   hash: {
-    pros: ["Stateless on the app server: same long URL gives the same code (free dedupe)", "No central counter to coordinate", "Nothing to pre-allocate"],
-    cons: ["Truncation makes collisions inevitable (birthday paradox)", "Every write needs a check-then-insert, and a retry with a salt on collision", "Same URL from two users shares one code, which breaks per-user analytics and expiry"],
+    pros: ["Server keeps nothing: same long URL gives the same code, stored once", "No shared counter", "Nothing to set aside in advance"],
+    cons: ["Cutting the hash short means some codes will clash", "Each write must check first, and retry with extra text (a salt) on a clash", "Two users with one URL share a code, so their counts and end dates mix"],
   },
   kgs: {
-    pros: ["No collisions and no DB lookup on the write path", "App servers allocate locally: the coordinator is touched once per range", "Scramble the ids and codes stop being guessable"],
-    cons: ["Extra component (coordinator or key DB) that must be highly available", "A crashed server wastes the rest of its range (fine: the space is huge)", "Must hand out each range exactly once (persist the high-water mark)"],
+    pros: ["No clashes, so no database check when saving", "A server hands out numbers itself and asks the helper once per block", "Scramble the numbers and codes are hard to guess"],
+    cons: ["One more part (the helper) that must stay up", "A crashed server wastes the rest of its block (fine: there are so many codes)", "No block may be given twice (save the next free number safely)"],
   },
 };
 
@@ -267,17 +269,17 @@ export function KeyGenExplorer() {
 
   return (
     <Figure
-      title="Three ways to mint a short code"
-      caption="Switch approach, then poke it. The hash is a deterministic 32-bit stand-in for MD5/SHA (real digests are longer but you still truncate them, so the maths is identical)."
+      title="Three ways to make a short code"
+      caption="Pick a way, then try it. The hash here is a small stand-in for real ones (MD5, SHA). Real ones are longer, but you cut them short too."
       controls={
         <Segmented
-          label="Approach"
+          label="Way"
           value={mode}
           onChange={setMode}
           options={[
             { value: "counter", label: "Base62 counter" },
             { value: "hash", label: "Hash + truncate" },
-            { value: "kgs", label: "Pre-generated ranges" },
+            { value: "kgs", label: "Blocks of numbers" },
           ]}
         />
       }
@@ -285,7 +287,7 @@ export function KeyGenExplorer() {
       {mode === "counter" && (
         <div className="space-y-3">
           <label className="block text-[13px] font-medium text-zinc-700">
-            Type an auto-increment id
+            Type the next number
             <input
               value={text}
               onChange={(e) => setText(e.target.value.replace(/[^0-9]/g, "").slice(0, 15))}
@@ -298,15 +300,15 @@ export function KeyGenExplorer() {
               <thead className="bg-zinc-50 text-zinc-500">
                 <tr>
                   <th className="px-3 py-1.5">n</th>
-                  <th className="px-3 py-1.5">n div 62</th>
-                  <th className="px-3 py-1.5">n mod 62</th>
-                  <th className="px-3 py-1.5">digit</th>
+                  <th className="px-3 py-1.5">62s in n</th>
+                  <th className="px-3 py-1.5">left over</th>
+                  <th className="px-3 py-1.5">sign</th>
                 </tr>
               </thead>
               <tbody>
                 {steps.length === 0 && (
                   <tr>
-                    <td className="px-3 py-1.5" colSpan={4}>0 encodes as the single digit 0</td>
+                    <td className="px-3 py-1.5" colSpan={4}>0 is written as the single sign 0</td>
                   </tr>
                 )}
                 {steps.map((s, i) => (
@@ -321,8 +323,8 @@ export function KeyGenExplorer() {
             </table>
           </div>
           <Narration>
-            Read the digits from the bottom up: <b className="font-mono" style={{ color: C.violet }}>{encoded}</b> ({encoded.length} chars). The first remainder is the least significant digit, which is why
-            sequential ids change only the last character. Alphabet: 0-9, a-z, A-Z (62 symbols). Try 61, 62, 3844 and 125000000000.
+            Read the signs from the bottom up: <b className="font-mono" style={{ color: C.violet }}>{encoded}</b> ({encoded.length} chars). The first left over is the last sign, so
+            next-door numbers usually differ only at the end. The 62 signs: 0-9, a-z, A-Z. Try 125, 1000, 61, 62, 3844, 125000000000.
           </Narration>
         </div>
       )}
@@ -339,22 +341,22 @@ export function KeyGenExplorer() {
           </label>
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-zinc-700">
             <Chip color={C.blue}>hash = 0x{h.toString(16).padStart(8, "0")}</Chip>
-            <span>→ low {kLen} base62 digits →</span>
+            <span>→ keep the last {kLen} signs →</span>
             <Chip color={C.violet} solid>{hashCode}</Chip>
           </div>
           <ControlGrid cols={2}>
-            <Slider label="Code length k" value={kLen} onChange={setKLen} min={2} max={5} step={1} format={(v) => `${v} chars (${human(Math.pow(62, v))} codes)`} />
+            <Slider label="Signs in a code (k)" value={kLen} onChange={setKLen} min={2} max={5} step={1} format={(v) => `${v} chars (${human(Math.pow(62, v))} codes)`} />
             <Slider label="URLs already stored" value={n} onChange={setN} min={100} max={20000} step={100} format={(v) => group(v)} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Collisions (simulated)" value={group(collisions)} color={C.red} sub={`${group(n)} distinct URLs hashed`} />
-            <Readout label="Collisions (birthday formula)" value={expected < 10 ? expected.toFixed(2) : group(expected)} color={C.orange} sub="n - m(1 - (1 - 1/m)^n)" />
-            <Readout label="50% chance of a first collision" value={`~${group(fifty)} URLs`} color={C.violet} sub="1.1774 sqrt(m)" />
+            <Readout label="Clashes (tried out)" value={group(collisions)} color={C.red} sub={`${group(n)} different URLs hashed`} />
+            <Readout label="Clashes (by formula)" value={expected < 10 ? expected.toFixed(2) : group(expected)} color={C.orange} sub="n - m(1 - (1 - 1/m)^n)" />
+            <Readout label="Even chance of a first clash" value={`~${group(fifty)} URLs`} color={C.violet} sub="1.1774 sqrt(m)" />
           </Readouts>
-          <Meter label="Fraction of the code space that is already taken" value={n} max={m} display={`${((n / m) * 100).toFixed(3)} %`} color={C.blue} />
+          <Meter label="Share of all codes already taken" value={n} max={m} display={`${((n / m) * 100).toFixed(3)} %`} color={C.blue} />
           <Narration>
-            With m = {human(m)} codes you hit your first collision after only about {group(fifty)} URLs, long before the space is full. That is the birthday paradox, and it is why hash-and-truncate needs a
-            unique index plus a retry (append a salt and hash again) on every collision.
+            With m = {human(m)} codes, a first clash is as likely as not after only about {group(fifty)} URLs, long before the codes run out. This is called the birthday paradox. So hash-and-truncate needs a
+            no-duplicates rule in the database, and a retry (add extra text and hash again) on each clash.
           </Narration>
         </div>
       )}
@@ -363,7 +365,7 @@ export function KeyGenExplorer() {
         <div className="space-y-3">
           <ControlGrid cols={2}>
             <Segmented
-              label="Range size handed out"
+              label="Numbers in one block"
               value={String(rangeSize)}
               onChange={(v) => setRangeSize(Number(v))}
               options={[
@@ -372,16 +374,16 @@ export function KeyGenExplorer() {
                 { value: "1000", label: "1,000" },
               ]}
             />
-            <Toggle label="Scramble ids into unguessable codes" checked={scr} onChange={setScr} />
+            <Toggle label="Scramble numbers so codes are hard to guess" checked={scr} onChange={setScr} />
           </ControlGrid>
           <div className="grid gap-2 sm:grid-cols-3">
             {kgs.servers.map((s, i) => (
               <div key={i} className="rounded-xl border border-zinc-200 bg-white p-3">
                 <div className="mb-1 flex items-center justify-between text-[13px] font-semibold text-zinc-800">
                   App {"ABC"[i]}
-                  <span className="font-mono text-[11px] font-normal text-zinc-500">{s.hi ? `[${group(s.lo)}, ${group(s.hi)})` : "no range"}</span>
+                  <span className="font-mono text-[11px] font-normal text-zinc-500">{s.hi ? `[${group(s.lo)}, ${group(s.hi)})` : "no block"}</span>
                 </div>
-                <Meter label="range used" value={s.hi ? s.cur - s.lo : 0} max={s.hi ? s.hi - s.lo : 1} display={s.hi ? `${group(s.cur - s.lo)} / ${group(s.hi - s.lo)}` : "-"} color={[C.blue, C.green, C.orange][i]} />
+                <Meter label="block used" value={s.hi ? s.cur - s.lo : 0} max={s.hi ? s.hi - s.lo : 1} display={s.hi ? `${group(s.cur - s.lo)} / ${group(s.hi - s.lo)}` : "-"} color={[C.blue, C.green, C.orange][i]} />
                 <div className="mt-2 flex gap-2">
                   <Button size="sm" onClick={() => setKgs((st) => issue(st, i, rangeSize, scr))}>Shorten</Button>
                   <Button size="sm" variant="ghost" onClick={() => setKgs((st) => crash(st, i))}>Crash</Button>
@@ -390,11 +392,11 @@ export function KeyGenExplorer() {
             ))}
           </div>
           <Readouts cols={3}>
-            <Readout label="Coordinator next id" value={group(kgs.next)} color={C.violet} sub="persisted high-water mark" />
-            <Readout label="Ids wasted by crashes" value={group(kgs.wasted)} color={C.red} sub={`of ${human(Number(KEY_SPACE))} possible`} />
-            <Readout label="Coordinator calls" value={group(Math.round((kgs.next - 1) / rangeSize))} color={C.blue} sub="roughly one per range" />
+            <Readout label="Helper’s next number" value={group(kgs.next)} color={C.violet} sub="saved safely" />
+            <Readout label="Numbers lost in crashes" value={group(kgs.wasted)} color={C.red} sub={`of ${human(Number(KEY_SPACE))} possible`} />
+            <Readout label="Calls to the helper" value={group(kgs.calls)} color={C.blue} sub="one per block" />
           </Readouts>
-          <EventLog items={kgs.log} empty="Press Shorten on any app server. The first press on each leases a range." height="h-36" />
+          <EventLog items={kgs.log} empty="Press Shorten on any app server. Its first press fetches a block." height="h-36" />
         </div>
       )}
 
@@ -490,7 +492,7 @@ export function RequestPath() {
   const [browser, setBrowser] = useState<string[]>([]);
   const [anim, setAnim] = useState<Anim>(null);
   const [stats, setStats] = useState<Stats>(STATS0);
-  const [note, setNote] = useState("Pick a key and press Redirect. The first read misses the cache; the second hits it. Then flip 301 and click again.");
+  const [note, setNote] = useState("Pick a code and press Redirect. The first read is not in the cache; the second is. Then switch to 301 and click again.");
   const [log, setLog] = useState<{ id: number; text: string }[]>([]);
 
   useAnimationFrame(anim !== null, (dt) => setAnim((a) => stepAnim(a, dt)));
@@ -506,7 +508,7 @@ export function RequestPath() {
     const nextStats: Stats = { ...stats, clicks: stats.clicks + 1, sent: stats.sent + 1 };
     if (viaBrowser) {
       setStats(nextStats);
-      const msg = `Click on /${key}: the browser had a cached 301, so it jumped straight to the long URL. The service never saw this click, so analytics undercounts.`;
+      const msg = `Click on /${key}: the browser remembered a 301, so it went straight to the long URL. Our server never saw this click, so the count is too low.`;
       setNote(msg);
       addLog(msg);
       return;
@@ -520,8 +522,8 @@ export function RequestPath() {
     setStats(nextStats);
     if (cache && !isHit) setCached((c) => [...c, key]);
     if (code === 301) setBrowser((b) => [...b, key]);
-    const where = isHit ? "served from the cache" : replicas ? "read from a replica" : "read from the primary";
-    const shardTxt = shards ? ` (shard ${shardOf(key) === 0 ? "A" : "B"} owns this key)` : "";
+    const where = isHit ? "served from the cache" : replicas ? "read from a copy (replica)" : "read from the main database";
+    const shardTxt = shards ? ` (shard ${shardOf(key) === 0 ? "A" : "B"} holds this code)` : "";
     const msg = `GET /${key}: ${where}${shardTxt}, answered ${code} ${code === 301 ? "Moved Permanently: the browser will remember it" : "Found: the browser asks us again next time"}.`;
     setNote(msg);
     addLog(msg);
@@ -530,7 +532,7 @@ export function RequestPath() {
 
   const shorten = () => {
     const nk = pad(toBase62(START_ID + keys.length), 7);
-    const msg = `POST /shorten: app server took the next id from its range, encoded it as ${nk}, and wrote it to ${shards ? `shard ${shardOf(nk) === 0 ? "A" : "B"}` : "the primary"}. Writes always go to a primary.`;
+    const msg = `POST /shorten: the app server took the next number from its block, wrote it as ${nk}, and wrote it to ${shards ? `shard ${shardOf(nk) === 0 ? "A" : "B"}` : "the main database"}. Writes always go to a main copy (primary).`;
     setKeys((k) => [...k, nk].slice(-6));
     setSel(Math.min(keys.length, 5));
     setStats((s) => ({ ...s, sent: s.sent + 1 }));
@@ -547,7 +549,7 @@ export function RequestPath() {
     setKeys(INITIAL_KEYS);
     setSel(0);
     setLog([]);
-    setNote("Reset. Caches and browser memory are empty again.");
+    setNote("Reset. The cache and the browser memory are empty again.");
   };
 
   const active = anim ? anim.hops[anim.i].to : "";
@@ -595,13 +597,13 @@ export function RequestPath() {
   return (
     <Figure
       title="Follow a request through the system"
-      caption="Blue is a request, green a response, orange a cache miss, violet the redirect. Turn the components on one at a time and watch the path change."
+      caption="Blue is a request, green an answer, orange “not in the cache”, violet the redirect. Turn parts on one at a time and watch the path."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={3}>
-            <Toggle label="Cache (cache-aside)" checked={cache} onChange={setCache} />
-            <Toggle label="Read replicas" checked={replicas} onChange={setReplicas} />
-            <Toggle label="Shard by key (2 shards)" checked={shards} onChange={setShards} />
+            <Toggle label="Cache (small shelf)" checked={cache} onChange={setCache} />
+            <Toggle label="Read copies" checked={replicas} onChange={setReplicas} />
+            <Toggle label="Split data (2 shards)" checked={shards} onChange={setShards} />
           </ControlGrid>
           <ControlGrid cols={2}>
             <Segmented
@@ -613,7 +615,7 @@ export function RequestPath() {
                 { value: "302", label: "302 temporary" },
               ]}
             />
-            <Segmented label="Key to open" value={String(Math.min(sel, keys.length - 1))} onChange={(v) => setSel(Number(v))} options={keys.map((k, i) => ({ value: String(i), label: k }))} />
+            <Segmented label="Code to open" value={String(Math.min(sel, keys.length - 1))} onChange={(v) => setSel(Number(v))} options={keys.map((k, i) => ({ value: String(i), label: k }))} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
             <Button onClick={redirect} disabled={busy}>Redirect /{key}</Button>
@@ -630,9 +632,9 @@ export function RequestPath() {
       <div className="mt-3">
         <Readouts cols={4}>
           <Readout label="Cache hit rate" value={hitRate} color={C.aqua} sub={`${stats.hits} hit, ${stats.misses} miss`} />
-          <Readout label="DB reads" value={String(stats.reads)} color={C.orange} sub="redirects that reached a DB" />
-          <Readout label="Real clicks" value={String(stats.clicks)} color={C.blue} sub="what users did" />
-          <Readout label="Clicks the service saw" value={String(stats.seen)} color={undercount > 0 ? C.red : C.green} sub={undercount > 0 ? `${undercount} invisible (301 cached)` : "analytics is exact"} />
+          <Readout label="DB reads" value={String(stats.reads)} color={C.orange} sub="clicks that reached a database" />
+          <Readout label="Real clicks" value={String(stats.clicks)} color={C.blue} sub="what people did" />
+          <Readout label="Clicks our server saw" value={String(stats.seen)} color={undercount > 0 ? C.red : C.green} sub={undercount > 0 ? `${undercount} unseen (301 remembered)` : "the count is exact"} />
         </Readouts>
       </div>
       <div className="mt-3">
@@ -652,12 +654,12 @@ const RESERVED = ["api", "admin", "login", "static", "health", "www"];
 const TAKEN = ["promo", "sale", "docs"];
 
 function checkAlias(a: string): { ok: boolean; why: string } {
-  if (a.length < 3 || a.length > 16) return { ok: false, why: "Length must be 3 to 16 characters." };
-  if (!/^[A-Za-z0-9_-]+$/.test(a)) return { ok: false, why: "Only letters, digits, - and _ are allowed (no slashes, dots or spaces, which would break routing and enable path tricks)." };
-  if (RESERVED.includes(a.toLowerCase())) return { ok: false, why: "Reserved: it would shadow one of our own routes." };
-  if (TAKEN.includes(a)) return { ok: false, why: "Already taken. The unique index on the key column rejects the INSERT, and we return 409 Conflict." };
-  if (/^[0-9a-zA-Z]{7}$/.test(a)) return { ok: false, why: "Seven alphanumeric characters is the shape of generated keys. Blocking it keeps custom aliases from colliding with future generated ones." };
-  return { ok: true, why: "Free. Stored with the same INSERT as a generated key, so the unique index is the only arbiter." };
+  if (a.length < 3 || a.length > 16) return { ok: false, why: "It must be 3 to 16 characters long." };
+  if (!/^[A-Za-z0-9_-]+$/.test(a)) return { ok: false, why: "Only letters, digits, - and _ are allowed (no slashes, dots or spaces: they would confuse web address paths)." };
+  if (RESERVED.includes(a.toLowerCase())) return { ok: false, why: "Reserved: it would hide one of our own pages." };
+  if (TAKEN.includes(a)) return { ok: false, why: "Already taken. The database allows each code once, so it refuses, and we answer 409 (conflict)." };
+  if (/^[0-9a-zA-Z]{7}$/.test(a)) return { ok: false, why: "Seven letters or digits looks like a code we make. Blocking it stops a clash with a future one." };
+  return { ok: true, why: "Free. It is saved like any code, and the database itself blocks duplicates." };
 }
 
 const NODE_CAP = 100_000;
@@ -677,8 +679,8 @@ export function EdgeCases() {
 
   return (
     <Figure
-      title="The three questions interviewers ask next"
-      caption="Hot keys, custom aliases and expiry are where a design either holds up or quietly breaks."
+      title="Three follow-up questions"
+      caption="A viral link, a chosen code and an end date: designs often break here."
       controls={
         <Segmented
           label="Topic"
@@ -695,17 +697,17 @@ export function EdgeCases() {
       {topic === "hot" && (
         <div className="space-y-3">
           <ControlGrid cols={2}>
-            <Slider label="Requests/s for ONE key" value={rps} onChange={setRps} min={1000} max={2_000_000} step={1000} format={(v) => group(v)} />
-            <Slider label="Cache copies of that key" value={replicas} onChange={setReplicas} min={1} max={16} step={1} format={(v) => `${v}`} />
+            <Slider label="Requests a second for ONE code" value={rps} onChange={setRps} min={1000} max={2_000_000} step={1000} format={(v) => group(v)} />
+            <Slider label="Cache copies of that code" value={replicas} onChange={setReplicas} min={1} max={16} step={1} format={(v) => `${v}`} />
           </ControlGrid>
-          <Toggle label={`1-second in-process cache on each of ${apps} app servers`} checked={micro} onChange={setMicro} />
+          <Toggle label={`Each of ${apps} app servers keeps it for 1 second`} checked={micro} onChange={setMicro} />
           <Meter label="Load on the busiest cache node" value={perNode} max={NODE_CAP} warnAt={0.8} display={`${group(perNode)} / ${group(NODE_CAP)} ops/s`} color={C.aqua} />
           <Narration>
             {perNode > NODE_CAP
-              ? "That node is saturated: every request for this key hashes to the same cache shard, so adding shards does not help. Replicate the key or absorb reads in the app tier."
+              ? "That cache machine is overloaded. All requests for this code go to the same one, so more shards do not help. Make copies, or let app servers keep it."
               : perNode > NODE_CAP * 0.8
-                ? "Close to the limit. One more spike and this shard queues."
-                : "Comfortable. Replicating a hot key across nodes, or giving each app server a tiny TTL cache, caps the per-node load regardless of fame."}
+                ? "Close to the limit. One more jump and requests start to wait."
+                : "Comfortable. Copies on more cache machines, or a short-lived copy inside each app server, lower the load on each one."}
           </Narration>
         </div>
       )}
@@ -727,11 +729,11 @@ export function EdgeCases() {
       )}
       {topic === "expiry" && (
         <div className="space-y-3">
-          <Slider label="Link lifetime (TTL)" value={ttl} onChange={setTtl} min={1} max={365} step={1} format={(v) => `${v} days`} />
-          <Meter label="Live rows at steady state (100 M new/day x TTL)" value={ttl * 100e6} max={365 * 100e6} display={`${human(ttl * 100e6)} rows`} color={C.green} />
+          <Slider label="How long a link lives (TTL)" value={ttl} onChange={setTtl} min={1} max={365} step={1} format={(v) => `${v} days`} />
+          <Meter label="Lines alive once it settles (100 M new/day x TTL)" value={ttl * 100e6} max={365 * 100e6} display={`${human(ttl * 100e6)} rows`} color={C.green} />
           <Narration>
-            Store an <span className="font-mono">expires_at</span> column. Expire <b>lazily</b>: on every read, compare to now and answer 404/410 if past (also set the cache TTL to the remaining lifetime so a cached copy
-            cannot outlive the link). Reclaim space <b>in the background</b>: a sweeper deletes expired rows in small batches off-peak. Never run one giant delete at peak; it locks and floods replication.
+            Store an <span className="font-mono">expires_at</span> column. Check it <b>lazily</b> (only when read): if the date has passed, answer 404 or 410. Give the cache copy only the time left, so it
+            cannot outlive the link. Free space <b>in the background</b>: a cleaner deletes old rows in small batches at quiet hours. One giant delete at busy hours locks rows and floods the copies.
           </Narration>
         </div>
       )}

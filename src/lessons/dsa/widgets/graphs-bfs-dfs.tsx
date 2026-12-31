@@ -249,21 +249,21 @@ export function GridSearch() {
 
   const narration =
     i === 0
-      ? "Press Play. Both searches start at S and stop when they reach G. Paint walls on either grid first if you like."
+      ? "Press Play. Both walks start at S and stop at G. You can draw walls on either grid first."
       : bfsDone && dfsDone
         ? bfs.found
-          ? `BFS: shortest path of ${bfsLen} steps after expanding ${bfsExpanded} cells. DFS: a path of ${dfsLen} steps after entering ${dfsVisited} cells${dfsLen !== null && bfsLen !== null && dfsLen > bfsLen ? `: ${dfsLen - bfsLen} steps longer than necessary.` : "."}`
-          : "G is walled off: both searches exhaust everything reachable and report no path."
-        : `${bfsDone ? "BFS is done." : `BFS is expanding cells at distance ${bfs.dist[bfs.order[bi - 1]]}; its queue never holds more than two consecutive distances.`} ${dfsDone ? "DFS is done." : `DFS is ${dfsStack.length} cells deep on its current path.`}`;
+          ? `BFS: the shortest path is ${bfsLen} steps. It handled ${bfsExpanded} squares. DFS: its path is ${dfsLen} steps. It visited ${dfsVisited} squares${dfsLen !== null && bfsLen !== null && dfsLen > bfsLen ? `. That path is ${dfsLen - bfsLen} steps longer than needed.` : "."}`
+          : "G is walled off. Both walks try every square they can reach and find no path."
+        : `${bfsDone ? "BFS is done." : `BFS is at squares ${bfs.dist[bfs.order[bi - 1]]} steps from S. Its queue holds at most two neighbouring distances.`} ${dfsDone ? "DFS is done." : `DFS has ${dfsStack.length} squares on its current chain.`}`;
 
   return (
     <Figure
-      title="BFS ripples, DFS dives"
+      title="BFS spreads, DFS goes deep"
       caption={
         <>
-          Same grid, same start. BFS expands in rings of equal distance (numbers), so the first time it reaches G it has the <strong>shortest</strong>{" "}
-          path. DFS commits to one direction (up, right, down, left) and only backs up at dead ends; its stack is the current path (orange), and the path
-          it finds is just <em>a</em> path. Drag on a grid to draw or erase walls; use the brush to move S or G.
+          Same grid, same start. BFS spreads ring by ring; the numbers are steps from S. So the first time it reaches G, its path is the{" "}
+          <strong>shortest</strong>. DFS tries up, right, down, left, and steps back only at a dead end. Its stack (orange) is the current chain. The path
+          it finds is only <em>a</em> path. Drag on a grid to draw or erase walls. Use the brush to move S or G.
         </>
       }
       controls={
@@ -299,9 +299,9 @@ export function GridSearch() {
             <Toggle label="Show distances" checked={showDist} onChange={setShowDist} />
           </div>
           <Readouts cols={4}>
-            <Readout label="BFS expanded" value={bfsExpanded} color={C.blue} />
+            <Readout label="BFS squares done" value={bfsExpanded} color={C.blue} />
             <Readout label="BFS path" value={bfsDone ? (bfsLen ?? "none") : "…"} color={C.blue} />
-            <Readout label="DFS entered" value={dfsVisited} color={ROLE.active} />
+            <Readout label="DFS squares seen" value={dfsVisited} color={ROLE.active} />
             <Readout label="DFS path" value={dfsDone ? (dfsLen ?? "none") : "…"} color={ROLE.active} />
           </Readouts>
         </div>
@@ -312,7 +312,7 @@ export function GridSearch() {
         <div className="min-w-0 space-y-2">
           <div className="text-[13px] font-semibold text-zinc-800">BFS (queue)</div>
           <GridBoard rows={ROWS} cols={COLS} cell={bfsCell} onPaintStart={(r, c) => paint(r, c, true)} onPaint={(r, c) => paint(r, c, false)} ariaLabel="Grid explored by breadth-first search" />
-          <ChipList title="Queue (distance of each entry)" head="front" tail="back" items={queue.map((k) => ({ key: k, label: bfs.dist[k], color: ROLE.compare }))} max={22} />
+          <ChipList title="Queue (steps from S)" head="front" tail="back" items={queue.map((k) => ({ key: k, label: bfs.dist[k], color: ROLE.compare }))} max={22} />
           <CodeTrace
             code={BFS_CODE}
             line={bfsDone ? [lineOf(BFS_CODE, "if cell == goal")] : bi === 0 ? [lineOf(BFS_CODE, "q = deque")] : [lineOf(BFS_CODE, "q.popleft"), lineOf(BFS_CODE, "q.append(nb)")]}
@@ -322,7 +322,7 @@ export function GridSearch() {
           <div className="text-[13px] font-semibold text-zinc-800">DFS (recursion stack)</div>
           <GridBoard rows={ROWS} cols={COLS} cell={dfsCell} onPaintStart={(r, c) => paint(r, c, true)} onPaint={(r, c) => paint(r, c, false)} ariaLabel="Grid explored by depth-first search" />
           <ChipList
-            title={`Stack depth ${dfsStack.length} (top first)`}
+            title={`Stack: ${dfsStack.length} squares (newest first)`}
             items={dfsStack
               .slice()
               .reverse()
@@ -341,10 +341,10 @@ export function GridSearch() {
       <Legend
         className="mt-3"
         items={[
-          { label: "Expanded (shade = distance)", color: seq(0.5), shape: "box" },
+          { label: "Done (darker = farther)", color: seq(0.5), shape: "box" },
           { label: "In BFS queue", color: ROLE.compare, shape: "box" },
-          { label: "DFS current path", color: tint(ROLE.active, 0.25), shape: "box" },
-          { label: "DFS dead end (backtracked)", color: "#d4d4d8", shape: "box" },
+          { label: "DFS current chain", color: tint(ROLE.active, 0.25), shape: "box" },
+          { label: "DFS dead end (stepped back)", color: "#d4d4d8", shape: "box" },
           { label: "Path found", color: C.violet, shape: "box" },
           { label: "Wall", color: "#3f3f46", shape: "box" },
         ]}
@@ -404,17 +404,19 @@ export function AdjacencyViews() {
   const focus = hover ?? pick;
 
   const V = Math.round(10 ** logV);
-  const listBytes = (V + V * deg) * 8;
+  const maxDeg = Math.min(1000, V - 1); // a node can link to every other node, but not to itself
+  const links = Math.min(deg, maxDeg);
+  const listBytes = (V + V * links) * 8;
   const matrixBytes = (V * V) / 8;
 
   return (
     <Figure
-      title="Two ways to store the same graph"
+      title="One graph, stored two ways"
       caption={
         <>
-          Click a node, then another, to add or remove that edge; or click a matrix cell. The list stores only the edges that exist (O(V + E)), the
-          matrix stores every possible pair (O(V²)) but answers “is there an edge u→v?” in O(1). Real graphs are sparse, which is why interview code
-          almost always uses a dict of lists.
+          Click a circle, then another, to add or remove that link. You can also click a box in the table. The list keeps only the links that exist
+          (O(V + E) memory). The table (matrix) keeps every possible pair (O(V²)), but answers “is there a link u→v?” in one look, O(1). Most real graphs
+          have few links, so interview code usually uses a dict of lists.
         </>
       }
       controls={
@@ -425,6 +427,8 @@ export function AdjacencyViews() {
               checked={directed}
               onChange={(v) => {
                 setDirected(v);
+                // A→B and B→A become one two-way link.
+                if (!v) setEdges(edges.filter(([a, b], i) => !edges.some(([c, d], j) => j < i && c === b && d === a)));
                 setPick(null);
               }}
             />
@@ -439,8 +443,8 @@ export function AdjacencyViews() {
           <div className="rounded-xl border border-zinc-200 bg-white p-3">
             <div className="mb-2 text-[12px] font-semibold text-zinc-700">Scale it up: a social network</div>
             <ControlGrid cols={2}>
-              <Slider label="Vertices V" value={logV} min={2} max={9} step={0.5} onChange={setLogV} format={(v) => (10 ** v).toExponential(0).replace("e+", "×10^")} />
-              <Slider label="Average degree" value={deg} min={1} max={1000} step={1} onChange={setDeg} />
+              <Slider label="Nodes V" value={logV} min={2} max={9} step={0.5} onChange={setLogV} format={(v) => (10 ** v).toExponential(0).replace("e+", "×10^")} />
+              <Slider label="Links per node (average)" value={links} min={1} max={maxDeg} step={1} onChange={setDeg} />
             </ControlGrid>
             <Readouts cols={2}>
               <Readout label="Adjacency list" value={fmtBytes(listBytes)} color={C.blue} sub="(V + V·deg) × 8 bytes" />
@@ -452,8 +456,8 @@ export function AdjacencyViews() {
     >
       <Narration>
         {pick !== null
-          ? `${AL_NAMES[pick]} selected: click another node to toggle the edge ${AL_NAMES[pick]}${directed ? "→" : "–"}?`
-          : `V = ${AL_N}, E = ${edges.length}. The list holds ${entries} entries${directed ? "" : " (each undirected edge appears twice)"}; the matrix always holds ${AL_N * AL_N} cells, ${AL_N * AL_N - entries} of them zero.`}
+          ? `${AL_NAMES[pick]} picked. Click another circle to add or remove the link ${AL_NAMES[pick]}${directed ? "→" : "–"}?`
+          : `V = ${AL_N}, E = ${edges.length}. The list holds ${entries} entries${directed ? "" : " (each two-way link appears twice)"}; the matrix always holds ${AL_N * AL_N} boxes, ${AL_N * AL_N - entries} of them 0.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <GraphSvg
@@ -471,7 +475,7 @@ export function AdjacencyViews() {
               setPick(null);
             }
           }}
-          ariaLabel="Graph with six nodes; click two nodes to toggle an edge"
+          ariaLabel="Graph with six circles; click two circles to add or remove a link"
         />
         <div className="min-w-0 space-y-3">
           <div>
@@ -569,7 +573,7 @@ type KahnState = { indeg: number[]; ready: number[]; order: number[]; touched: n
 function kahnStart(edges: readonly [number, number][]): KahnState {
   const indeg = COURSES.map((_, v) => edges.filter((e) => e[1] === v).length);
   const ready = COURSES.map((_, i) => i).filter((i) => indeg[i] === 0);
-  return { indeg, ready, order: [], touched: [], last: null, msg: `In-degree = number of unmet prerequisites. Courses with in-degree 0 (${ready.map((i) => COURSES[i]).join(", ")}) can be taken right away: they start in the queue.` };
+  return { indeg, ready, order: [], touched: [], last: null, msg: `In-degree = how many courses you still need first. ${ready.map((i) => COURSES[i]).join(", ")} have 0, so you can take them now. They start in the queue.` };
 }
 
 function kahnStep(s: KahnState, edges: readonly [number, number][], pick?: number): KahnState {
@@ -589,12 +593,12 @@ function kahnStep(s: KahnState, edges: readonly [number, number][], pick?: numbe
       }
     }
   const order = [...s.order, u];
-  let msg = `Take ${COURSES[u]}. ${touched.length ? `Decrement the in-degree of ${touched.map((x) => COURSES[x]).join(", ")}.` : "Nothing depends on it."}${freed.length ? ` ${freed.map((x) => COURSES[x]).join(", ")} just hit 0 and join the queue.` : ""}`;
+  let msg = `Take ${COURSES[u]}. ${touched.length ? `Lower the in-degree of ${touched.map((x) => COURSES[x]).join(", ")} by 1.` : "No course waits for it."}${freed.length ? ` Now at 0 and added to the queue: ${freed.map((x) => COURSES[x]).join(", ")}.` : ""}`;
   if (!ready.length) {
     msg +=
       order.length === COURSES.length
-        ? ` Done: all ${COURSES.length} courses scheduled. Every edge points forward in this order.`
-        : ` Queue empty but only ${order.length} of ${COURSES.length} courses are scheduled: the rest wait on each other. That is a cycle.`;
+        ? ` Done: all ${COURSES.length} courses are in order. Every arrow points forward.`
+        : ` The queue is empty, but only ${order.length} of ${COURSES.length} courses are in order. The rest are stuck behind a loop.`;
   }
   return { indeg, ready, order, touched, last: u, msg };
 }
@@ -648,26 +652,33 @@ export function KahnTopoSort() {
 
   return (
     <Figure
-      title="Topological sort: schedule the courses"
+      title="Topological sort: put courses in order"
       caption={
         <>
-          Each arrow means “must come before”; the number inside each course is its current in-degree. Kahn’s algorithm repeatedly takes a course with
-          no unmet prerequisites and removes its outgoing arrows. Switch on <strong>You choose</strong> to pick from the queue yourself: any ready course
-          is valid, so a DAG usually has many topological orders. Then add the circular prerequisite and watch the queue run dry.
+          Each arrow means “must come first”. The number in a circle is its in-degree: the arrows still coming in. Kahn’s algorithm takes a course with 0
+          and removes its outgoing arrows, again and again. Switch on <strong>You choose</strong> to pick the course yourself. Any ready course is fine, so
+          there are usually many correct orders. Then add the loop and watch the queue run dry.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Toggle
-              label="Add circular prerequisite (Algos → Data Str)"
+              label="Add a loop (Algos → Data Str)"
               checked={cycle}
               onChange={(v) => {
                 setCycle(v);
                 restart(v);
               }}
             />
-            <Toggle label="You choose" checked={choose} onChange={setChoose} />
+            <Toggle
+              label="You choose"
+              checked={choose}
+              onChange={(v) => {
+                setChoose(v);
+                setPlaying(false);
+              }}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" onClick={() => restart()} disabled={hist.length === 1}>
@@ -735,10 +746,10 @@ export function KahnTopoSort() {
                   }
                 : undefined
             }
-            ariaLabel="Course prerequisite graph with in-degree counts"
+            ariaLabel="Courses joined by arrows, with in-degree numbers"
           />
           <div className="grid gap-2 sm:grid-cols-2">
-            <ChipList title="Queue (in-degree 0)" head="front" items={s.ready.map((i) => ({ key: i, label: COURSES[i], color: ROLE.compare }))} empty={stuck ? "empty: stuck on a cycle" : "empty"} />
+            <ChipList title="Ready queue (in-degree 0)" head="front" items={s.ready.map((i) => ({ key: i, label: COURSES[i], color: ROLE.compare }))} empty={stuck ? "empty: stuck on a loop" : "empty"} />
             <ChipList title="Order" items={s.order.map((i, j) => ({ key: i, label: `${j + 1}. ${COURSES[i]}`, color: ROLE.done }))} empty="nothing yet" />
           </div>
         </div>
@@ -770,14 +781,14 @@ function islandTrace(land: readonly boolean[]): IslandTrace {
   const n = IR * IC;
   const labelAt = new Array(n).fill(Infinity);
   const island = new Array(n).fill(-1);
-  const frames: IslandTrace["frames"] = [{ scan: -1, cell: null, count: 0, msg: "Scan the grid row by row. Each unvisited land cell starts a new island, which a DFS then floods." }];
+  const frames: IslandTrace["frames"] = [{ scan: -1, cell: null, count: 0, msg: "Look at the grid row by row. Each new land square starts a new island. A DFS then fills that island." }];
   let count = 0;
   const sink = (k: number, id: number) => {
     const r = Math.floor(k / IC);
     const c = k % IC;
     if (r < 0 || r >= IR || c < 0 || c >= IC || !land[k] || island[k] >= 0) return;
     island[k] = id;
-    frames.push({ scan: frames[frames.length - 1].scan, cell: k, count, msg: `Flood island #${id + 1}: mark (${r}, ${c}) and recurse into its 4 neighbours.` });
+    frames.push({ scan: frames[frames.length - 1].scan, cell: k, count, msg: `Filling island #${id + 1}: mark (${r}, ${c}), then try its 4 neighbours.` });
     labelAt[k] = frames.length - 1;
     if (r > 0) sink(k - IC, id);
     if (c < IC - 1) sink(k + 1, id);
@@ -787,11 +798,11 @@ function islandTrace(land: readonly boolean[]): IslandTrace {
   for (let k = 0; k < n; k++) {
     if (land[k] && island[k] < 0) {
       count++;
-      frames.push({ scan: k, cell: null, count, msg: `Unvisited land at (${Math.floor(k / IC)}, ${k % IC}): island count → ${count}. Flood-fill it so it is never counted again.` });
+      frames.push({ scan: k, cell: null, count, msg: `New land at (${Math.floor(k / IC)}, ${k % IC}). Island count is now ${count}. Fill the whole island so it is not counted again.` });
       sink(k, count - 1);
     }
   }
-  frames.push({ scan: n, cell: null, count, msg: `Scan complete: ${count} island${count === 1 ? "" : "s"}. Every cell was looked at a constant number of times: O(rows × cols).` });
+  frames.push({ scan: n, cell: null, count, msg: `Done: ${count} island${count === 1 ? "" : "s"}. Each square was looked at only a few times: O(rows × cols).` });
   return { labelAt, island, scanAt: [], frames };
 }
 
@@ -833,8 +844,8 @@ export function IslandCounter() {
       title="Count the islands"
       caption={
         <>
-          Islands are connected components of land under 4-neighbour adjacency. The outer loop finds a seed, the inner DFS (or BFS) floods the whole
-          component so it is counted exactly once. Paint land or water by dragging, then replay: diagonal touches do not connect islands.
+          An island is a group of land squares that touch side by side. The outer loop finds a first square. A DFS (or BFS) then fills the whole island,
+          so it is counted once. Drag to paint land or water, then press Play. Squares that touch only at a corner are not joined.
         </>
       }
       controls={

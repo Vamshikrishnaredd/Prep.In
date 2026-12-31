@@ -47,7 +47,7 @@ function fixedTrace(a: readonly number[], k: number): FixedState[] {
   let bestLo = 0;
   out.push({
     line: 2, lo: 0, hi: k - 1, sum: s, best: NaN, bestLo: -1, add: null, drop: null, r: null,
-    msg: `Pay full price once: add the first k = ${k} numbers to get s = ${s}. This is the only time we loop over a whole window.`,
+    msg: `Add the first k = ${k} numbers: s = ${s}. This is the only time you add up a whole window.`,
   });
   out.push({
     line: 3, lo: 0, hi: k - 1, sum: s, best, bestLo, add: null, drop: null, r: null,
@@ -57,17 +57,17 @@ function fixedTrace(a: readonly number[], k: number): FixedState[] {
     const lo = r - k;
     out.push({
       line: 4, lo, hi: r - 1, sum: s, best, bestLo, add: null, drop: null, r,
-      msg: `r = ${r}. Window [${lo}..${r - 1}] has sum ${s}. Slide it one step right without recomputing.`,
+      msg: `r = ${r}. Window [${lo}..${r - 1}] has sum ${s}. Slide it one step right. Do not add it all again.`,
     });
     s += a[r];
     out.push({
       line: 5, lo, hi: r, sum: s, best, bestLo, add: r, drop: null, r,
-      msg: `Add the entering element a[${r}] = ${a[r]}: s = ${s}. The window briefly has k + 1 elements.`,
+      msg: `Add the number coming in, a[${r}] = ${a[r]}: s = ${s}. For a moment the window holds k + 1 numbers.`,
     });
     s -= a[r - k];
     out.push({
       line: 6, lo: lo + 1, hi: r, sum: s, best, bestLo, add: null, drop: lo, r,
-      msg: `Drop the leaving element a[${lo}] = ${a[lo]}: s = ${s}. That is the sum of a[${lo + 1}..${r}], computed in 2 operations instead of ${k}.`,
+      msg: `Take out the number leaving, a[${lo}] = ${a[lo]}: s = ${s}. That is the sum of a[${lo + 1}..${r}]. It took 2 steps, not a fresh add of ${k} numbers.`,
     });
     const improved = s > best;
     if (improved) {
@@ -76,12 +76,12 @@ function fixedTrace(a: readonly number[], k: number): FixedState[] {
     }
     out.push({
       line: 7, lo: lo + 1, hi: r, sum: s, best, bestLo, add: null, drop: null, r,
-      msg: improved ? `${s} beats the old best, so best = ${best} (window starts at ${bestLo}).` : `${s} does not beat best = ${best}. Keep going.`,
+      msg: improved ? `${s} is bigger than the old best, so best = ${best} (window starts at box ${bestLo}).` : `${s} is not bigger than best = ${best}. Keep going.`,
     });
   }
   out.push({
     line: 8, lo: bestLo, hi: bestLo + k - 1, sum: best, best, bestLo, add: null, drop: null, r: null,
-    msg: `Done: the best window of size ${k} starts at index ${bestLo} with sum ${best}. Each element entered once and left once.`,
+    msg: `Done: the best window of size ${k} starts at box ${bestLo} with sum ${best}. Each number came in once and left at most once.`,
   });
   return out;
 }
@@ -101,7 +101,7 @@ export function FixedWindowFigure() {
   return (
     <Figure
       title="Fixed window of size k"
-      caption="Step through. The orange rings mark the best window found so far."
+      caption="Step through. Orange rings mark the best window so far."
       controls={
         <Segmented
           label="Window size k"
@@ -125,7 +125,7 @@ export function FixedWindowFigure() {
             spans={spans}
             topLanes={1}
             bottomLanes={1}
-            ariaLabel="Array with the current window outlined"
+            ariaLabel="Row of numbers with the current window outlined"
           />
           <Vars
             items={[
@@ -177,29 +177,29 @@ function longestTrace(s: string): LongState[] {
   let bestL = 0;
   const push = (line: number | number[], r: number, spanTo: number, conflict: number | null, msg: string) =>
     out.push({ line, l, r, spanTo, last: [...last.entries()], best, bestL, conflict, msg });
-  push([2, 3], -1, -1, null, "Start with an empty last-seen map, l = 0 and best = 0. The window is empty.");
+  push([2, 3], -1, -1, null, "Start with an empty map of last-seen letters, l = 0 and best = 0. The window is empty.");
   for (let r = 0; r < s.length; r++) {
     const ch = s[r];
     const seen = last.get(ch);
     if (seen !== undefined && seen >= l) {
-      push(5, r, r - 1, seen, `r = ${r}, ch = '${ch}'. Last seen at ${seen}, which is inside the window [${l}..${r - 1}]: a repeat! The window must shrink.`);
+      push(5, r, r - 1, seen, `r = ${r}, letter '${ch}'. Last seen at box ${seen}, inside the window [${l}..${r - 1}]. It is a repeat, so the window must shrink.`);
       l = seen + 1;
-      push(6, r, r - 1, null, `Jump l to ${l}, just past the old '${ch}'. Everything left of l is now forgotten. No need to move l one step at a time.`);
+      push(6, r, r - 1, null, `Jump l to ${l}, just past the old '${ch}'. Boxes left of l are out. You do not move l one step at a time.`);
     } else if (seen !== undefined) {
-      push(5, r, r - 1, null, `r = ${r}, ch = '${ch}'. It was seen at ${seen}, but that is left of l = ${l}, so the entry is stale. Not a repeat of anything in the window.`);
+      push(5, r, r - 1, null, `r = ${r}, letter '${ch}'. Seen at box ${seen}, but that is left of l = ${l}. The note is old (stale), so this is not a repeat.`);
     } else {
-      push(5, r, r - 1, null, `r = ${r}, ch = '${ch}'. Never seen before, so the window can grow.`);
+      push(5, r, r - 1, null, `r = ${r}, letter '${ch}'. Never seen before, so the window can grow.`);
     }
     last.set(ch, r);
-    push(7, r, r, null, `Record last['${ch}'] = ${r}. The window is now [${l}..${r}] with all-distinct characters.`);
+    push(7, r, r, null, `Write down last['${ch}'] = ${r}. The window is now [${l}..${r}], with no repeated letter.`);
     const len = r - l + 1;
     if (len > best) {
       best = len;
       bestL = l;
     }
-    push(8, r, r, null, len === best && bestL === l ? `Length ${len} is a new best.` : `Length ${len} does not beat best = ${best}.`);
+    push(8, r, r, null, len === best && bestL === l ? `Length ${len} is a new best.` : `Length ${len} is not longer than best = ${best}.`);
   }
-  push(9, s.length - 1, s.length - 1, null, `Return ${best}. Each character was visited by r exactly once.`);
+  push(9, s.length - 1, s.length - 1, null, `Return ${best}. r visited each letter exactly once.`);
   return out;
 }
 
@@ -222,12 +222,12 @@ export function LongestUniqueFigure() {
 
   return (
     <Figure
-      title="Variable window: longest substring without repeats"
-      caption="Type your own string (up to 20 characters). The red cell is the earlier copy that caused a shrink."
+      title="Variable window: longest run of letters with no repeat"
+      caption="Type your own text (up to 20 letters). The red box is the earlier copy that made the window shrink."
       controls={
         <div className="space-y-2">
           <TextField
-            label="String"
+            label="Text"
             value={text}
             maxLength={20}
             onChange={(v) => {
@@ -241,7 +241,7 @@ export function LongestUniqueFigure() {
       }
     >
       {str.length === 0 ? (
-        <p className="text-sm text-zinc-500">Type at least one character.</p>
+        <p className="text-sm text-zinc-500">Type at least one letter.</p>
       ) : (
         <>
           <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
@@ -255,7 +255,7 @@ export function LongestUniqueFigure() {
                 spans={spans}
                 topLanes={1}
                 bottomLanes={1}
-                ariaLabel="String with the current window outlined"
+                ariaLabel="Text with the current window outlined"
               />
               <Vars
                 items={[
@@ -265,7 +265,7 @@ export function LongestUniqueFigure() {
                 ]}
               />
               <div>
-                <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">last (char to last index)</div>
+                <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">last (letter: last box seen)</div>
                 <div className="flex min-h-7 flex-wrap gap-1.5">
                   {s.last.length === 0 && <span className="text-xs text-zinc-400">empty</span>}
                   {s.last.map(([ch, idx]) => {
@@ -279,14 +279,14 @@ export function LongestUniqueFigure() {
                           color: stale ? C.faint : C.ink,
                           boxShadow: undefined,
                         }}
-                        title={stale ? "stale: left of l" : "inside the window"}
+                        title={stale ? "old: left of l" : "inside the window"}
                       >
                         {ch}: {idx}
                       </span>
                     );
                   })}
                 </div>
-                <p className="mt-1 text-[11px] text-zinc-500">Grey entries are stale (index &lt; l). That is why the code checks <code>last[ch] &gt;= l</code>.</p>
+                <p className="mt-1 text-[11px] text-zinc-500">Grey notes are old (box &lt; l). That is why the code checks <code>last[ch] &gt;= l</code>.</p>
               </div>
             </div>
           </div>
@@ -348,24 +348,24 @@ function minWindowTrace(s: string, t: string): MinState[] {
       counts: [...need.entries()].map(([c, n]) => [c, have.get(c) ?? 0, n] as [string, number, number]),
       formed, nNeed: need.size, best: best ? { ...best } : null, msg,
     });
-  push([2, 3, 4], -1, `need counts how many of each letter t requires (${[...need.entries()].map(([c, n]) => `${c}x${n}`).join(", ")}). formed counts how many distinct letters are fully satisfied.`);
+  push([2, 3, 4], -1, `need counts the letters t asks for (${[...need.entries()].map(([c, n]) => `${c}x${n}`).join(", ")}). formed counts how many different letters have enough copies.`);
   for (let r = 0; r < s.length; r++) {
     const ch = s[r];
     have.set(ch, (have.get(ch) ?? 0) + 1);
-    push(6, r, `Expand: r = ${r} takes in '${ch}'. have['${ch}'] = ${have.get(ch)}.`);
+    push(6, r, `Grow: r = ${r} takes in '${ch}'. have['${ch}'] = ${have.get(ch)}.`);
     const nd = need.get(ch);
     if (nd !== undefined && have.get(ch) === nd) {
       formed++;
-      push([7, 8], r, `have['${ch}'] just reached need['${ch}'] = ${nd}, so one more letter is satisfied: formed = ${formed} of ${need.size}.`);
+      push([7, 8], r, `have['${ch}'] just reached need['${ch}'] = ${nd}, so one more letter has enough copies: formed = ${formed} of ${need.size}.`);
     } else {
-      push(7, r, nd === undefined ? `'${ch}' is not in t, so it changes nothing about formed.` : `have['${ch}'] = ${have.get(ch)} versus need ${nd}: ${have.get(ch)! < nd ? "still short" : "already satisfied, extra copy"}. formed stays ${formed}.`);
+      push(7, r, nd === undefined ? `'${ch}' is not in t, so formed does not change.` : `have['${ch}'] = ${have.get(ch)} and need is ${nd}: ${have.get(ch)! < nd ? "still short" : "already enough, this is an extra copy"}. formed stays ${formed}.`);
     }
     while (formed === need.size) {
-      push(9, r, `formed = ${formed} = len(need): the window [${l}..${r}] contains everything. Now shrink from the left while it stays valid.`);
+      push(9, r, `formed = ${formed} = len(need): the window [${l}..${r}] has everything. Now shrink from the left while it still does.`);
       const len = r - l + 1;
       if (best === null || len < best.len) {
         best = { len, l };
-        push([10, 11], r, `Length ${len} is the shortest valid window so far: "${s.slice(l, r + 1)}".`);
+        push([10, 11], r, `Length ${len} is the shortest good window so far: "${s.slice(l, r + 1)}".`);
       } else {
         push(10, r, `Length ${len} is not shorter than best (${best.len}).`);
       }
@@ -375,16 +375,16 @@ function minWindowTrace(s: string, t: string): MinState[] {
       const nc = need.get(c);
       if (nc !== undefined && have.get(c)! < nc) {
         formed--;
-        push([13, 14], r, `have['${c}'] = ${have.get(c)} fell below need ${nc}: the window is no longer valid. formed = ${formed}.`);
+        push([13, 14], r, `have['${c}'] = ${have.get(c)} fell below need ${nc}: the window is missing a letter. formed = ${formed}.`);
       } else {
-        push(13, r, nc === undefined ? `'${c}' is not needed, so dropping it keeps the window valid.` : `have['${c}'] = ${have.get(c)} still meets need ${nc}: the window stays valid.`);
+        push(13, r, nc === undefined ? `'${c}' is not needed, so the window still has everything.` : `have['${c}'] = ${have.get(c)} is still enough (need ${nc}): the window still has everything.`);
       }
       l++;
       push(15, r, `l moves to ${l}.`);
     }
-    if (r < s.length - 1 || formed < need.size) push(9, r, `formed = ${formed} < ${need.size}: the window is invalid, so go expand r.`);
+    if (r < s.length - 1 || formed < need.size) push(9, r, `formed = ${formed} < ${need.size}: the window is missing something, so move r right.`);
   }
-  push(best ? 18 : 17, s.length - 1, best ? `Answer: "${s.slice(best.l, best.l + best.len)}" (length ${best.len}).` : `No window ever contained all of t, so return "".`);
+  push(best ? 18 : 17, s.length - 1, best ? `Answer: "${s.slice(best.l, best.l + best.len)}" (length ${best.len}).` : `No window ever held all of t, so return "".`);
   return out;
 }
 
@@ -411,7 +411,7 @@ export function MinWindowFigure() {
   return (
     <Figure
       title="Minimum window substring"
-      caption="Expand r until the window covers t, then shrink l for as long as it stays covered. Yellow cells are letters of t; orange rings mark the best window."
+      caption="Move r until the window has all letters of t. Then move l while it still does. Yellow boxes are letters of t. Orange rings mark the best window."
       controls={
         <div className="space-y-2">
           <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
@@ -443,7 +443,7 @@ export function MinWindowFigure() {
                 topLanes={1}
                 bottomLanes={1}
                 cell={44}
-                ariaLabel="String s with the current window outlined"
+                ariaLabel="Text s with the current window outlined"
               />
               <div>
                 <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">have / need for each letter of t</div>
@@ -532,14 +532,14 @@ export function PointerBudgetFigure() {
   return (
     <Figure
       title="Counting the work: each pointer only moves right"
-      caption="Left plot: fixed window with k = n / 2, additions and subtractions. Right plot: the left pointer l against r on a random string. l never decreases, so its total travel is at most n."
+      caption="Left chart: steps for a fixed window of size n / 2. Right chart: where l is, for each r, on random letters. l never goes back, so it moves at most n times."
       controls={
         <div className="grid gap-3 sm:grid-cols-3">
           <Slider label="Length n" value={n} onChange={setN} min={8} max={60} step={1} />
-          <Slider label="Alphabet size (right plot)" value={sigma} onChange={setSigma} min={2} max={12} step={1} />
+          <Slider label="Different letters (right chart)" value={sigma} onChange={setSigma} min={2} max={12} step={1} />
           <div className="flex items-end">
             <Button variant="secondary" size="sm" onClick={() => setSeed(newSeed())}>
-              New random string
+              New random text
             </Button>
           </div>
         </div>
@@ -547,7 +547,7 @@ export function PointerBudgetFigure() {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Plot x={[0, 60]} y={[0, 1000]} ariaLabel="Operation counts for brute force versus sliding window as n grows" xLabel="n" yLabel="operations" height={260} axes="frame" grid>
+          <Plot x={[0, 60]} y={[0, 1000]} ariaLabel="Steps for re-adding versus sliding as n grows" xLabel="n" yLabel="steps" height={260} axes="frame" grid>
             {(s) => (
               <>
                 <FnPath s={s} f={(x) => bruteWindowOps(x, Math.floor(x / 2))} from={2} to={60} color={C.red} />
@@ -557,7 +557,7 @@ export function PointerBudgetFigure() {
               </>
             )}
           </Plot>
-          <Legend items={[{ label: "Recompute each window: k(n-k+1)", color: C.red }, { label: "Slide: k + 2(n-k)", color: C.blue }]} />
+          <Legend items={[{ label: "Re-add each window: k(n-k+1)", color: C.red }, { label: "Slide: k + 2(n-k)", color: C.blue }]} />
         </div>
         <div>
           <Plot x={[0, n]} y={[0, n]} ariaLabel="Left pointer position against right pointer position" xLabel="r" yLabel="l" height={260} axes="frame" grid>
@@ -568,21 +568,21 @@ export function PointerBudgetFigure() {
               </>
             )}
           </Plot>
-          <p className="mt-1 text-xs text-zinc-500">Grey diagonal is l = r (an empty window). The blue staircase never goes down or left.</p>
+          <p className="mt-1 text-xs text-zinc-500">Grey slanted line is l = r (a window of one). The blue stairs never go down or left.</p>
         </div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <OpCounter label="Fixed window, recompute every time" value={brute} color={C.red} max={Math.max(brute, 1)} sub={`k = ${k}, n = ${n}: about n^2 / 4`} />
-        <OpCounter label="Fixed window, slide" value={slide} color={C.blue} max={Math.max(brute, 1)} sub="grows linearly in n" />
+        <OpCounter label="Fixed window, re-add every time" value={brute} color={C.red} max={Math.max(brute, 1)} sub={`k = ${k}, n = ${n}: about n^2 / 4`} />
+        <OpCounter label="Fixed window, slide" value={slide} color={C.blue} max={Math.max(brute, 1)} sub="grows in step with n" />
       </div>
       <Readouts cols={4}>
         <Readout label="r moves" value={String(n)} sub="exactly n" color={C.violet} />
-        <Readout label="l travel" value={String(walk.lTravel)} sub={`at most n = ${n}`} color={C.blue} />
+        <Readout label="l moves" value={String(walk.lTravel)} sub={`at most n = ${n}`} color={C.blue} />
         <Readout label="pointer steps total" value={String(n + walk.lTravel)} sub={`bound 2n = ${2 * n}`} />
-        <Readout label="restart-every-start scan" value={String(walk.brute)} sub="char checks, brute force" color={C.red} />
+        <Readout label="start again at every box" value={String(walk.brute)} sub="letters checked, brute force" color={C.red} />
       </Readouts>
       <p className="mt-2 text-xs text-zinc-500">
-        On a small alphabet the brute-force scan stops early at the first repeat, so it looks cheap. Its worst case is a string of all-distinct characters, where it checks about n^2 / 2 characters.
+        With few different letters, brute force hits a repeat soon and stops, so it looks cheap. Its worst case is text with no repeated letter. Then it checks about n^2 / 2 letters.
       </p>
     </Figure>
   );

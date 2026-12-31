@@ -332,16 +332,16 @@ export function ScaleOutSimulator() {
 
   let story: string;
   if (resizing && n === 1)
-    story = "Scaling up means stopping the machine and restarting it on bigger hardware. With one server that is downtime: every request fails until it is back.";
-  else if (resizing) story = "Rolling resize: one server restarts at a time while the load balancer sends traffic to the others. Slower to finish, but no outage.";
-  else if (crashed && n === 1) story = "The only server crashed. One machine is a single point of failure: no server, no service.";
-  else if (crashed) story = "Server 1 crashed and the load balancer routes around it. Capacity dropped, but users still get answers.";
+    story = "Scaling up means stopping the machine and starting it on a bigger one. With one server, every request fails until it is back.";
+  else if (resizing) story = "One server restarts at a time. The load balancer sends requests to the others. It takes longer, but the site stays up.";
+  else if (crashed && n === 1) story = "The only server crashed. It is a single point of failure: when it stops, everything stops.";
+  else if (crashed) story = "Server 1 crashed. The load balancer skips it. There is less capacity, but users still get answers.";
   else if (fleetTier === 3 && n === 1 && sim.util > 0.9)
-    story = "This is the biggest machine our toy cloud sells and it is still saturated. Vertical scaling has hit its ceiling: scale out instead.";
-  else if (sim.err > 0.05) story = "Overloaded: queues are full, so new requests are rejected (red). Add capacity, up or out.";
-  else if (sim.util > 0.8) story = "Utilization above 80%: requests now wait in the queue (dots left of the server) and latency climbs fast. Small load increases now hurt a lot.";
-  else if (sim.util < 0.3 && t > 3 && cost > 0.2) story = "Lots of idle capacity. In production an autoscaler would now remove servers to save money.";
-  else story = "Blue dots are requests, green/orange are fast/slow responses. Push the traffic slider up until the server struggles, then fix it by scaling up or out.";
+    story = "This is the biggest machine our toy cloud sells, and it is still full. You cannot scale up more: scale out instead.";
+  else if (sim.err > 0.05) story = "Overloaded: the lines are full, so new requests are refused (red). Add capacity, up or out.";
+  else if (sim.util > 0.8) story = "Busy share above 80%: requests now wait in line (dots left of the server) and latency climbs fast. A little more traffic hurts a lot.";
+  else if (sim.util < 0.3 && t > 3 && cost > 0.2) story = "Much of the capacity is idle. A real system could now shrink or remove servers by itself (autoscaling) to save money.";
+  else story = "Blue dots are requests. Green and orange dots are fast and slow answers. Raise the traffic until the server struggles, then scale up or out.";
 
   const reset = () => {
     setRng(() => mulberry32(42));
@@ -360,19 +360,19 @@ export function ScaleOutSimulator() {
 
   return (
     <Figure
-      title="Scale it: up (bigger box) or out (more boxes)"
+      title="Scale up (bigger machine) or out (more machines)"
       caption={
         <>
-          The animation runs in 10× slow motion. Each vCPU serves one request at a time (40 ms on average, so 25 req/s per vCPU); extra requests wait in
-          a queue of at most {QMAX}, and beyond that they are rejected. Try: traffic to 150 → scale up twice → crash the server → scale out instead.
+          Shown 10× slower than real. Each vCPU handles one request at a time (40 ms on average, so 25 a second). Up to {QMAX} more wait in line; the
+          rest are refused. Try: traffic to 150, scale up twice, crash the server, then scale out.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Offered traffic" value={lambda} min={10} max={500} step={5} onChange={setLambda} format={(v) => `${v} req/s`} />
+            <Slider label="Traffic sent" value={lambda} min={10} max={500} step={5} onChange={setLambda} format={(v) => `${v} req/s`} />
             <div className="flex flex-wrap items-end gap-2">
-              <Button onClick={scaleUp} disabled={fleetTier >= 3 || resizing} variant="primary" title="Replace each server with the next size up">
+              <Button onClick={scaleUp} disabled={fleetTier >= 3 || resizing} variant="primary" title="Swap each server for the next size up">
                 Scale up {fleetTier >= 3 ? "(max size)" : `→ ${TIERS[fleetTier + 1].vcpu} vCPU`}
               </Button>
               <Button onClick={scaleOut} disabled={n >= MAX_SERVERS} variant="primary">
@@ -384,20 +384,20 @@ export function ScaleOutSimulator() {
             </div>
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Offered / capacity" value={`${Math.round(offered)} / ${Math.round(capacity)}`} sub="req/s" />
-            <Readout label="CPU utilization" value={pct(sim.util, 0)} color={loadColor(sim.util)} />
-            <Readout label="Avg latency" value={`${Math.round(sim.lat)} ms`} sub="queue wait + service" />
+            <Readout label="Traffic / capacity" value={`${Math.round(offered)} / ${Math.round(capacity)}`} sub="req/s" />
+            <Readout label="CPU busy share" value={pct(sim.util, 0)} color={loadColor(sim.util)} />
+            <Readout label="Avg latency" value={`${Math.round(sim.lat)} ms`} sub="waiting + work" />
             <Readout label="Errors" value={pct(sim.err, 1)} color={sim.err > 0.02 ? C.red : undefined} sub="recent requests" />
             <Readout label="Throughput" value={`${Math.round(sim.thr)} req/s`} />
             <Readout label="Cost" value={`$${cost.toFixed(2)}/h`} sub={`${n} × ${TIERS[fleetTier].vcpu} vCPU`} />
           </Readouts>
           <div className="grid gap-2 sm:grid-cols-2">
-            <MiniChart label="Latency (last 20 s)" right={`${Math.round(sim.lat)} ms`} series={[{ values: sim.hist.map((h) => h.lat), color: C.orange }]} yMax={600} refLine={{ y: 200, label: "200 ms SLO" }} />
-            <MiniChart label="CPU utilization" right={pct(sim.util, 0)} series={[{ values: sim.hist.map((h) => h.util), color: C.blue }]} yMax={1} />
+            <MiniChart label="Latency (last 20 s)" right={`${Math.round(sim.lat)} ms`} series={[{ values: sim.hist.map((h) => h.lat), color: C.orange }]} yMax={600} refLine={{ y: 200, label: "200 ms goal" }} />
+            <MiniChart label="CPU busy share" right={pct(sim.util, 0)} series={[{ values: sim.hist.map((h) => h.util), color: C.blue }]} yMax={1} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PlayPause playing={playing} onChange={setPlaying} />
-            <Button onClick={spike}>Flash crowd ×3</Button>
+            <Button onClick={spike}>Sudden crowd ×3</Button>
             <Button onClick={crash}>Crash server 1</Button>
             <div className="flex-1" />
             <Button onClick={reset} variant="ghost">
@@ -409,7 +409,7 @@ export function ScaleOutSimulator() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={CW} height={CH} ariaLabel="Clients sending requests to one or more servers, with queues and CPU slots">
+        <ArchCanvas width={CW} height={CH} ariaLabel="Phones and browsers send requests to one or more servers, each with a waiting line">
           {CLIENTS.map((c, i) =>
             n === 1 ? (
               <Wire key={i} pts={[rightOf(c), [boxes[0].x - boxes[0].w / 2, boxes[0].y]]} arrow />
@@ -432,7 +432,7 @@ export function ScaleOutSimulator() {
           <PacketLayer packets={sim.packets} />
           {t < sim.spikeUntil && (
             <CanvasText x={62} y={26} color={C.red} weight={700} size={12}>
-              flash crowd ×3
+              sudden crowd ×3
             </CanvasText>
           )}
         </ArchCanvas>
@@ -499,18 +499,17 @@ export function HockeyStick() {
   const shown = Math.min(Math.round(L), 28);
   return (
     <Figure
-      title="Why latency explodes near 100% utilization"
+      title="Why latency shoots up near 100% busy"
       caption={
         <>
-          One server with random (Poisson) arrivals and random service times averaging 10 ms: the M/M/1 queue. Drag the orange handle along the
-          curve or use the slider. Then press <strong>Simulate</strong> to push 20,000 random requests through a simulated server at that load and
-          see where the measured average lands.
+          One server, random arrivals and random work times, 10 ms on average (the M/M/1 queue). Drag the orange dot or use the slider. Then press{" "}
+          <strong>Simulate</strong>: 20,000 random requests run at that load, and a dot shows the measured average.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Utilization ρ = λ / μ" value={rho} min={0.02} max={0.97} step={0.01} onChange={setRho} format={(v) => pct(v, 0)} hint="μ = 100 req/s, so λ = ρ × 100 req/s" />
+            <Slider label="Busy share ρ = λ / μ" value={rho} min={0.02} max={0.97} step={0.01} onChange={setRho} format={(v) => pct(v, 0)} hint="μ (the most per second) = 100, so arrivals λ = ρ × 100" />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <Toggle label="Show p99" checked={showP99} onChange={setShowP99} />
               <Toggle label="4 servers, one shared queue" checked={showPool} onChange={setShowPool} />
@@ -518,10 +517,10 @@ export function HockeyStick() {
           </ControlGrid>
           <Readouts cols={5}>
             <Readout label="Arrivals λ" value={`${Math.round(rho * 100)}/s`} />
-            <Readout label="Mean latency" value={`${fmt(mean, 0)} ms`} color={C.blue} sub={`${fmt(1 / (1 - rho), 1)}× service time`} />
+            <Readout label="Average latency" value={`${fmt(mean, 0)} ms`} color={C.blue} sub={`${fmt(1 / (1 - rho), 1)}× service time`} />
             <Readout label="p99 latency" value={`${fmt(p99, 0)} ms`} sub="4.6 × mean" />
-            <Readout label="In system L" value={fmt(L, 1)} sub="ρ / (1 − ρ)" />
-            <Readout label="Pooled (4 servers)" value={`${fmt(pooled, 1)} ms`} color={C.aqua} />
+            <Readout label="Inside, L" value={fmt(L, 1)} sub="ρ / (1 − ρ)" />
+            <Readout label="4 servers, shared" value={`${fmt(pooled, 1)} ms`} color={C.aqua} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={simulate} variant="primary">
@@ -538,11 +537,11 @@ export function HockeyStick() {
         x={[0, 1]}
         y={[0, 400]}
         height={330}
-        xLabel="utilization ρ"
-        yLabel="response time (ms)"
+        xLabel="busy share ρ"
+        yLabel="time per request (ms)"
         formatX={(v) => `${Math.round(v * 100)}%`}
         xTicks={[0, 0.2, 0.4, 0.6, 0.8, 1]}
-        ariaLabel="Mean and p99 response time versus utilization for an M/M/1 queue"
+        ariaLabel="Average and p99 time per request rise steeply as the busy share nears 100%"
       >
         {(s) => (
           <>
@@ -561,21 +560,21 @@ export function HockeyStick() {
                 {showP99 && <circle cx={s.x(r.rho)} cy={s.y(Math.min(r.p99, 399))} r={5} fill="#fff" stroke={C.orange} strokeWidth={2} />}
               </g>
             ))}
-            <DragPoint s={s} x={rho} y={Math.min(mean, 400)} color={C.orange} label="Operating point" xRange={[0.02, 0.97]} step={0.01} onChange={(x) => setRho(Math.round(Math.min(0.97, Math.max(0.02, x)) * 100) / 100)} />
+            <DragPoint s={s} x={rho} y={Math.min(mean, 400)} color={C.orange} label="Your busy share" xRange={[0.02, 0.97]} step={0.01} onChange={(x) => setRho(Math.round(Math.min(0.97, Math.max(0.02, x)) * 100) / 100)} />
           </>
         )}
       </Plot>
       <Legend
         className="mt-2"
         items={[
-          { label: "M/M/1 mean = S / (1 − ρ)", color: C.blue },
+          { label: "M/M/1 average = S / (1 − ρ)", color: C.blue },
           ...(showP99 ? [{ label: "M/M/1 p99 ≈ 4.6 S / (1 − ρ)", color: C.blue, dash: true }] : []),
-          ...(showPool ? [{ label: "M/M/4 mean (shared queue)", color: C.aqua }] : []),
-          { label: "Simulated mean (hollow: p99)", color: C.orange, shape: "dot" as const },
+          ...(showPool ? [{ label: "M/M/4 average (shared queue)", color: C.aqua }] : []),
+          { label: "Simulated average (hollow: p99)", color: C.orange, shape: "dot" as const },
         ]}
       />
       <div className="mt-4 rounded-xl bg-zinc-50 px-3 py-2 ring-1 ring-zinc-200">
-        <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Average requests in the system at {pct(rho, 0)}</div>
+        <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Average requests inside at {pct(rho, 0)}</div>
         <div className="min-w-0 overflow-hidden">
           {/* The queue grows to the left, so a phone shows the end next to the server. */}
           <svg viewBox="0 0 640 44" className="mt-1 block h-auto w-full max-sm:float-right max-sm:w-[34rem]" aria-hidden>
@@ -763,11 +762,11 @@ function stepS(st: SState, dt: number, mode: Mode, auto: boolean, rng: Rng): SSt
 
 const MODE_TEXT: Record<Mode, string> = {
   memory:
-    "Each server keeps the cart in its own memory. Round robin sends a user's next request to a different server, which has never seen their earlier items, so the cart they see jumps around (red).",
+    "Each server keeps carts in its own memory. Servers take turns (round robin), so your next request may reach one that never saw your items. The cart jumps around (red).",
   sticky:
-    "Sticky sessions pin each user to one server (via a cookie). Carts look right… until that server dies or is removed: its users are re-pinned elsewhere and their carts are gone. Load can also become uneven.",
+    "Sticky sessions: a cookie (a small note in your browser) keeps you on one server. Carts look right until that server dies. Its users move elsewhere and their carts are gone. Load can also become uneven.",
   shared:
-    "Servers are stateless: the cart lives in a shared session store (e.g. Redis). Any server can handle any request, and crashing a server loses nothing. The cost: one extra network hop per request.",
+    "Stateless: carts live in one shared store, such as Redis. Any server can serve anyone, and a crash loses no cart. The cost: one extra trip over the network each time.",
 };
 
 export function StatelessDemo() {
@@ -795,12 +794,12 @@ export function StatelessDemo() {
 
   return (
     <Figure
-      title="Where does the session live?"
-      caption="Each request adds one item to the user's cart and returns the cart size that server sees. Green = correct, red = wrong cart or error. Switch the mode, then crash Server 2 in each mode."
+      title="Where does the cart live?"
+      caption="Each request adds one item and shows the cart size the server sees. Green is right; red is a wrong cart or an error. Try each mode, then crash Server 2."
       controls={
         <div className="space-y-4">
           <Segmented
-            label="Session state"
+            label="Where carts are kept"
             value={mode}
             onChange={changeMode}
             options={[
@@ -812,7 +811,7 @@ export function StatelessDemo() {
           <Readouts cols={3}>
             <Readout label="Correct carts" value={st.served} color={OUT.ok} />
             <Readout label="Wrong carts" value={st.wrong} color={st.wrong ? OUT.fail : undefined} />
-            <Readout label="Errors (5xx)" value={st.failed} />
+            <Readout label="Errors" value={st.failed} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
             {USERS.map((u, i) => (
@@ -900,7 +899,7 @@ type Level = { name: string; story: string; demand: number; appCap: number; dbCa
 const LEVELS: Level[] = [
   {
     name: "Launch day",
-    story: "Traffic is 1,500 req/s. Each app server handles 500 req/s. Each request makes 1 DB read and 0.1 writes; the DB handles 5,000 queries/s.",
+    story: "1,500 requests a second. One app server handles 500. Each request makes 1 database (DB) read and 0.1 writes. The DB handles 5,000 queries a second.",
     demand: 1500,
     appCap: 500,
     dbCap: 5000,
@@ -912,7 +911,7 @@ const LEVELS: Level[] = [
   },
   {
     name: "Viral feed",
-    story: "Traffic is 3,000 req/s. App servers handle 1,000 req/s each. Rendering a feed makes 3 DB reads and 0.1 writes. A cache would absorb 90% of reads.",
+    story: "3,000 requests a second. One app server handles 1,000. Each feed page makes 3 DB reads and 0.1 writes. A cache would answer 90% of reads.",
     demand: 3000,
     appCap: 1000,
     dbCap: 5000,
@@ -924,7 +923,7 @@ const LEVELS: Level[] = [
   },
   {
     name: "Write storm",
-    story: "An IoT ingest API: 6,000 req/s, each doing 1.5 DB writes and 0.2 reads. App servers handle 1,500 req/s; the DB 5,000 queries/s (10,000 on the biggest box).",
+    story: "Sensors send 6,000 requests a second, each with 1.5 DB writes and 0.2 reads. One app server handles 1,500. The DB handles 5,000 queries a second (10,000 on the biggest machine).",
     demand: 6000,
     appCap: 1500,
     dbCap: 5000,
@@ -943,12 +942,14 @@ function utilsOf(L: Level, c: Cfg): Utils {
   const perShardReads = readsToDb / c.shards;
   const perShardWrites = (L.demand * L.writes) / c.shards;
   const dbCap = L.dbCap * (c.bigDb ? 2 : 1);
+  // Reads are shared by the primary and its replicas. Every replica also repeats every write.
+  const perCopy = (perShardWrites + perShardReads / (c.replicas + 1)) / dbCap;
   return {
     lb: L.demand / 50000,
     app: L.demand / (c.app * L.appCap),
     cache: c.cache ? (L.demand * L.reads) / 100000 : 0,
-    primary: (perShardWrites + perShardReads / (c.replicas + 1)) / dbCap,
-    replica: c.replicas ? perShardReads / (c.replicas + 1) / L.dbCap : 0,
+    primary: perCopy,
+    replica: c.replicas ? perCopy : 0,
   };
 }
 
@@ -1078,10 +1079,10 @@ export function BottleneckGame() {
     const done = nWorst <= 0.8;
     setMsg(
       wasteful
-        ? `Wasted move: the ${TIER_NAME[bn]} is still the bottleneck at ${pct(worst, 0)}, so throughput is unchanged at ${fmtNum(thr)} req/s.`
+        ? `Wasted move: the ${TIER_NAME[bn]} is still the slowest part at ${pct(worst, 0)}, so you still serve ${fmtNum(thr)} req/s.`
         : done
-          ? `Solved in ${moves + 1} move${moves ? "s" : ""} (par ${L.par}). Every component is at or below 80%: you have headroom for spikes.`
-          : `Throughput ${fmtNum(thr)} → ${fmtNum(nThr)} req/s. The bottleneck is now the ${TIER_NAME[bottleneck(nu)]} at ${pct(nWorst, 0)}.`,
+          ? `Solved in ${moves + 1} move${moves ? "s" : ""} (par ${L.par}). Every part is at 80% or less, so there is spare room for spikes.`
+          : `Served ${fmtNum(thr)} → ${fmtNum(nThr)} req/s. The bottleneck is now the ${TIER_NAME[bottleneck(nu)]} at ${pct(nWorst, 0)}.`,
     );
   };
 
@@ -1102,8 +1103,8 @@ export function BottleneckGame() {
       title="Game: find the bottleneck"
       caption={
         <>
-          Goal: get every component to 80% utilization or less (headroom for spikes) in as few moves as possible. A move on a tier that is not the
-          bottleneck changes nothing. Turn the meters off for hard mode and reason from the numbers in the brief, as you would in an interview.
+          Goal: make every part 80% busy or less, in as few moves as you can. A move away from the bottleneck does not help. For hard mode, hide the
+          meters and work it out from the brief.
         </>
       }
       controls={
@@ -1128,8 +1129,8 @@ export function BottleneckGame() {
             ))}
           </div>
           <Readouts cols={4}>
-            <Readout label="Throughput" value={`${fmtNum(thr)} / ${fmtNum(L.demand)}`} sub="served / offered req/s" color={thr < L.demand ? C.red : C.green} />
-            <Readout label="Worst utilization" value={meters ? pct(worst, 0) : "?"} color={meters ? loadColor(worst) : undefined} />
+            <Readout label="Throughput" value={`${fmtNum(thr)} / ${fmtNum(L.demand)}`} sub="served / sent, req/s" color={thr < L.demand ? C.red : C.green} />
+            <Readout label="Busiest part" value={meters ? pct(worst, 0) : "?"} color={meters ? loadColor(worst) : undefined} />
             <Readout label="Moves" value={`${moves}`} sub={`par ${L.par}`} />
             <Readout label="Wasted moves" value={wasted} color={wasted ? C.red : undefined} />
           </Readouts>
@@ -1150,10 +1151,10 @@ export function BottleneckGame() {
     >
       <Narration>
         {msg ??
-          `Level ${lv + 1}: ${L.name}. Requests are being dropped (red) wherever a component is over 100%. Which tier is the bottleneck? Fix that one first.`}
+          `Level ${lv + 1}: ${L.name}. Requests are dropped (red) where a part is over 100% busy. Which part is the bottleneck? Fix it first.`}
       </Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={330} ariaLabel="Users, load balancer, app tier, optional cache and sharded database with utilization meters">
+        <ArchCanvas width={720} height={330} ariaLabel="Users, load balancer, app servers, cache and database, each with a busy meter">
           <Wire pts={[rightOf(GU), leftOf(GLB)]} arrow />
           {apps.map((a, i) => (
             <Wire key={`a${i}`} pts={[rightOf(GLB), leftOf(a)]} opacity={0.7} />

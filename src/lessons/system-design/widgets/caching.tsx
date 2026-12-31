@@ -159,44 +159,44 @@ export function CacheAsideFlow() {
 
   return (
     <Figure
-      title="Cache-aside: hit → fast path, miss → database → populate"
+      title="Cache-aside: a hit is fast, a miss reads the database and saves a copy"
       caption={
         <>
-          Keys k1…k30 are requested with Zipf popularity (k1 most popular). The cache keeps the most recently used keys first and evicts from the
-          end (red). Green packets are hits, orange are misses that go to the database and then write the value into the cache (aqua).
+          Keys k1…k30 are asked for, k1 most often (Zipf). The cache lists the key used last first, and throws out from the
+          end (red). Green dots are hits. Orange dots are misses: they go to the database, then a copy goes into the cache (aqua).
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider label="Cache size" value={cap} min={1} max={12} step={1} onChange={setCap} format={(v) => `${v} of ${NKEYS} keys`} />
-            <Slider label="Popularity skew (Zipf s)" value={skew} min={0} max={1.6} step={0.1} onChange={setSkew} format={(v) => (v === 0 ? "uniform" : fmt(v, 1))} />
-            <Slider label="TTL" value={ttl} min={0} max={12} step={1} onChange={setTtl} format={(v) => (v === 0 ? "none" : `${v} s`)} />
+            <Slider label="How uneven (Zipf s)" value={skew} min={0} max={1.6} step={0.1} onChange={setSkew} format={(v) => (v === 0 ? "all equal" : fmt(v, 1))} />
+            <Slider label="TTL (use-by time)" value={ttl} min={0} max={12} step={1} onChange={setTtl} format={(v) => (v === 0 ? "none" : `${v} s`)} />
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Hit rate" value={pct(h, 0)} color={OUT.hit} sub={`last ${n} requests`} />
-            <Readout label="Avg latency" value={`${fmt(avg, 1)} ms`} sub={`${T_HIT} + (1 − h) × ${T_DB}`} />
-            <Readout label="Ideal hit rate" value={pct(ideal, 0)} sub={`top ${cap} keys cached`} />
-            <Readout label="DB reads" value={`${fmt(dbRate, 1)}/s`} sub="(slow motion)" />
+            <Readout label="Average wait" value={`${fmt(avg, 1)} ms`} sub={`${T_HIT} + (1 − h) × ${T_DB}`} />
+            <Readout label="Best fixed set" value={pct(ideal, 0)} sub={`top ${cap} keys cached`} />
+            <Readout label="Database reads" value={`${fmt(dbRate, 1)}/s`} sub="(slow motion)" />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
             <PlayPause playing={playing} onChange={setPlaying} />
-            <Button onClick={() => setSt({ ...st, cache: [], outcomes: [] })}>Flush cache (cold start)</Button>
+            <Button onClick={() => setSt({ ...st, cache: [], outcomes: [] })}>Empty the cache</Button>
           </div>
         </div>
       }
     >
       <Narration>
         {n < 10
-          ? "Watch the first requests: the cache starts empty, so everything misses. Popular keys get cached first and the hit rate climbs (warm-up)."
+          ? "Watch the first requests. The cache starts empty, so they miss. Popular keys get in first and the hit rate climbs (warm-up)."
           : skew === 0
-            ? `With uniform popularity a cache of ${cap}/${NKEYS} keys can only hit about ${pct(cap / NKEYS, 0)} of the time. Caching pays off because real traffic is skewed.`
+            ? `All keys are equally popular, so a cache of ${cap} of ${NKEYS} keys hits only about ${pct(cap / NKEYS, 0)} of the time. Caching pays off when a few keys are far more popular.`
             : ttl > 0 && ttl < 4
-              ? "A short TTL throws away even popular keys, so they keep missing. TTLs bound staleness but cost hit rate."
-              : `Hit rate ≈ ${pct(h, 0)}, so average latency ≈ ${fmt(avg, 1)} ms instead of ${T_HIT + T_DB} ms, and the database sees only the misses.`}
+              ? "A short TTL throws out even popular keys, so they keep missing. A TTL limits how old a copy gets, but costs hits."
+              : `Hit rate is about ${pct(h, 0)}. The average wait is ${fmt(avg, 1)} ms instead of ${T_HIT + T_DB} ms, and the database sees only the misses.`}
       </Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={330} ariaLabel="Client, app server, cache and database with packets for hits and misses">
+        <ArchCanvas width={720} height={330} ariaLabel="Client, app, cache and database, with moving dots for hits and misses">
           <Wire pts={[rightOf(KCL), leftOf(KAPP)]} arrow />
           <Wire pts={[rightOf(KAPP), CACHE_IN]} arrow />
           <Wire pts={[rightOf(KAPP), DB_IN]} arrow />
@@ -207,7 +207,7 @@ export function CacheAsideFlow() {
             Cache (LRU) · {st.cache.length}/{cap}
           </text>
           <text x={KCACHE.x + KCACHE.w / 2 - 14} y={KCACHE.y - KCACHE.h / 2 + 22} textAnchor="end" fontSize={10} fill={C.muted}>
-            most recent → least recent
+            used last → unused longest
           </text>
           {Array.from({ length: cap }, (_, i) => (
             <rect key={`slot${i}`} x={x0 + (i % perRow) * (slotW + 3)} y={y0 + Math.floor(i / perRow) * (slotH + 6)} width={slotW} height={slotH} rx={6} fill="#fafafa" stroke="#e4e4e7" strokeDasharray="3 3" />
@@ -307,10 +307,10 @@ function simulate(seq: string, cap: number, policy: Policy): Frame[] {
 }
 
 const ORDER_HINT: Record<Policy, string> = {
-  lru: "most recently used → least recently used (evicted next)",
-  lfu: "most frequently used → least (ties: least recent)",
-  fifo: "newest → oldest (evicted next)",
-  opt: "needed soonest → needed latest or never (evicted next)",
+  lru: "used last → unused longest (thrown out next)",
+  lfu: "used most → used least (tie: unused longest)",
+  fifo: "newest → oldest (thrown out next)",
+  opt: "needed soonest → needed last or never (thrown out next)",
 };
 
 export function EvictionStepper() {
@@ -328,26 +328,26 @@ export function EvictionStepper() {
   const shown = f?.order ?? [];
   const hitsSoFar = frames.slice(0, st.i).filter((x) => x.hit).length;
 
-  let story = `Cache holds ${cap} items. Press Play or Next to process the accesses one by one.`;
+  let story = `Cache holds ${cap} items. Press Play or Next to ask for them one at a time.`;
   if (f)
     story = f.hit
-      ? `Access ${f.key}: hit. ${policy === "lru" ? `${f.key} moves to the front (most recently used).` : policy === "lfu" ? `${f.key}'s count rises to ${f.freq[f.key]}.` : policy === "fifo" ? "FIFO doesn't reorder on a hit." : ""}`
+      ? `Ask for ${f.key}: hit. ${policy === "lru" ? `${f.key} moves to the front (used last).` : policy === "lfu" ? `${f.key}'s count goes up to ${f.freq[f.key]}.` : policy === "fifo" ? "FIFO does not move anything on a hit." : ""}`
       : f.evicted
-        ? `Access ${f.key}: miss. The cache is full, so ${POLICY_LABEL[policy]} evicts ${f.evicted}${policy === "lru" ? " (used longest ago)" : policy === "lfu" ? " (fewest uses while cached)" : policy === "fifo" ? " (inserted first)" : " (its next use is furthest in the future)"}.`
-        : `Access ${f.key}: miss. There is still room, so ${f.key} is simply added.`;
+        ? `Ask for ${f.key}: miss. The cache is full, so ${POLICY_LABEL[policy]} throws out ${f.evicted}${policy === "lru" ? " (unused longest)" : policy === "lfu" ? " (used fewest times while cached)" : policy === "fifo" ? " (came in first)" : " (needed again last, or never)"}.`
+        : `Ask for ${f.key}: miss. There is room, so ${f.key} is added.`;
 
   return (
     <Figure
-      title="Eviction policies, one access at a time"
-      caption="Pick an access pattern and a policy, then step through. The right end of the cache is always the next victim. The scoreboard runs every policy on the same sequence; OPT (Belady's algorithm) cheats by looking into the future, so it is the best any policy could do."
+      title="Eviction policies, one request at a time"
+      caption="Pick a request pattern and a policy, then step through. The right end of a full cache goes next. The scoreboard runs every policy on the same requests. OPT (Belady's method) looks into the future, so no real policy can beat it."
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap gap-4">
             <Segmented label="Policy" value={policy} onChange={setPolicy} options={(Object.keys(POLICY_LABEL) as Policy[]).map((p) => ({ value: p, label: POLICY_LABEL[p] }))} />
             <Segmented label="Cache size" value={cap} onChange={setCap} options={[2, 3, 4, 5].map((c) => ({ value: c, label: String(c) }))} />
           </div>
-          <Segmented label="Access pattern" value={seqKey} onChange={setSeqKey} options={Object.entries(SEQS).map(([k, v]) => ({ value: k, label: v.label }))} size="sm" />
-          <StepControls stepper={st} label={st.i === 0 ? "Ready" : `Access ${st.i} of ${frames.length}`} />
+          <Segmented label="Request pattern" value={seqKey} onChange={setSeqKey} options={Object.entries(SEQS).map(([k, v]) => ({ value: k, label: v.label }))} size="sm" />
+          <StepControls stepper={st} label={st.i === 0 ? "Ready" : `Request ${st.i} of ${frames.length}`} />
         </div>
       }
     >
@@ -390,7 +390,7 @@ export function EvictionStepper() {
         </div>
         {f?.evicted && (
           <div key={st.i} className="pi-pop mt-2 inline-flex items-center gap-2 rounded-lg bg-red-50 px-3 py-1 text-sm text-red-700 ring-1 ring-red-200">
-            evicted <span className="font-mono font-bold">{f.evicted}</span>
+            thrown out: <span className="font-mono font-bold">{f.evicted}</span>
           </div>
         )}
       </div>
@@ -408,7 +408,7 @@ export function EvictionStepper() {
         ))}
       </div>
       <div className="mt-2 text-xs text-zinc-500">
-        So far with {POLICY_LABEL[policy]}: {hitsSoFar} hits in {st.i} accesses.
+        So far with {POLICY_LABEL[policy]}: {hitsSoFar} hits in {st.i} requests.
       </div>
     </Figure>
   );
@@ -452,23 +452,23 @@ export function HitRateCurve() {
 
   return (
     <Figure
-      title="Hit rate vs cache size (1,000 keys, Zipf popularity)"
+      title="Hit rate vs cache size (1,000 keys, a few very popular)"
       caption={
         <>
-          The solid curve is the best possible cache: it holds exactly the k most popular keys. Dots are a real LRU cache simulated on 25,000
-          random requests. Drag the handle along the size axis (log scale). Raise the skew to see why small caches work so well on real traffic.
+          The solid line is the best fixed choice: always hold the k most popular keys. Dots are an LRU cache tried on 25,000
+          random requests. Drag the handle along the size axis, where each step is 10 times bigger. A higher skew means a more uneven popularity.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Skew (Zipf s)" value={s} min={0.4} max={1.4} step={0.05} onChange={setS} format={(v) => fmt(v, 2)} hint="web caches typically see s ≈ 0.6–1.0" />
+            <Slider label="How uneven (Zipf s)" value={s} min={0.4} max={1.4} step={0.05} onChange={setS} format={(v) => fmt(v, 2)} hint="web caches often see s of about 0.6–1.0" />
             <Slider label="Cache size" value={logSize} min={-1} max={2} step={0.02} onChange={setLogSize} format={() => `${k} keys (${fmt((k / ZN) * 100, 1, true)}%)`} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Best-case hit rate" value={pct(h, 1)} color={C.blue} />
-            <Readout label="Avg latency" value={`${fmt(lat, 1)} ms`} sub="1 ms hit, +20 ms miss" />
-            <Readout label="DB load" value={pct(1 - h, 0)} sub="of uncached traffic" />
+            <Readout label="Hit rate, fixed set" value={pct(h, 1)} color={C.blue} />
+            <Readout label="Average wait" value={`${fmt(lat, 1)} ms`} sub="1 ms hit, +20 ms miss" />
+            <Readout label="Database load" value={pct(1 - h, 0)} sub="of requests reach it" />
             <Readout label="Keys for 80% hits" value={`${for80} (${fmt((for80 / ZN) * 100, 1, true)}%)`} />
           </Readouts>
         </div>
@@ -478,12 +478,12 @@ export function HitRateCurve() {
         x={[-1, 2]}
         y={[0, 1]}
         height={320}
-        xLabel="cache size, % of keys (log scale)"
+        xLabel="cache size, % of keys (steps of ×10)"
         yLabel="hit rate"
         xTicks={[-1, 0, 1, 2]}
         formatX={(v) => `${10 ** v}%`}
         formatY={(v) => `${Math.round(v * 100)}%`}
-        ariaLabel="Hit rate versus cache size for a Zipf workload"
+        ariaLabel="Hit rate against cache size when a few keys are very popular"
       >
         {(sc) => (
           <>
@@ -504,8 +504,8 @@ export function HitRateCurve() {
       <Legend
         className="mt-2"
         items={[
-          { label: "Ideal: top-k keys cached", color: C.blue },
-          { label: "Simulated LRU", color: C.orange, dash: true },
+          { label: "Best fixed set: top k keys", color: C.blue },
+          { label: "LRU, simulated", color: C.orange, dash: true },
         ]}
       />
     </Figure>
@@ -518,19 +518,19 @@ export function HitRateCurve() {
 
 type WStrat = "through" | "back" | "around";
 type LogRow = { op: string; ms: number; note: string; bad?: boolean };
-type WState = { db: number; cache: number | null; dirty: boolean; next: number; log: LogRow[]; lost: number; anim: { route: Pt[]; t: number; color: string } | null };
+type WState = { db: number; cache: number | null; dirty: boolean; unsaved: number; next: number; log: LogRow[]; lost: number; anim: { route: Pt[]; t: number; color: string } | null };
 
 const WAPP: Box = { x: 90, y: 110, w: 100, h: 48 };
 const WCACHE: Box = { x: 330, y: 50, w: 150, h: 56 };
 const WDB: Box = { x: 330, y: 175, w: 150, h: 56 };
 
 const STRAT_TEXT: Record<WStrat, string> = {
-  through: "Write-through: every write updates the cache and the database before acknowledging. Reads right after are hits and never stale; writes pay both latencies.",
-  back: "Write-back (write-behind): writes go to the cache only and are acknowledged at once; dirty entries are flushed to the database later. Fastest writes, but a cache crash loses whatever was not flushed.",
-  around: "Write-around: writes go straight to the database and the cached copy is invalidated (deleted), so the next read misses and loads the fresh value. Good when written data is rarely read soon.",
+  through: "Write-through: each write changes the cache and the database, then says done. A read right after is a fresh hit. Each write waits for both.",
+  back: "Write-back: a write changes only the cache and says done at once. The database gets it later. Writes are fastest, but a cache crash loses what was not copied yet.",
+  around: "Write-around: a write goes to the database and the cached copy is deleted. The next read misses and fetches the new value. Good when new data is rarely read soon.",
 };
 
-const W0: WState = { db: 1, cache: 1, dirty: false, next: 2, log: [], lost: 0, anim: null };
+const W0: WState = { db: 1, cache: 1, dirty: false, unsaved: 0, next: 2, log: [], lost: 0, anim: null };
 
 export function WriteStrategies() {
   const [strat, setStrat] = useState<WStrat>("through");
@@ -545,14 +545,14 @@ export function WriteStrategies() {
 
   const write = () => {
     const v = w.next;
-    if (strat === "through") setW(push({ ...w, cache: v, db: v, next: v + 1 }, { op: `write x=${v}`, ms: 11, note: "cache + DB, then ack" }, [...toC, [WCACHE.x, WCACHE.y + 28], [WDB.x, WDB.y - 28], leftOf(WDB), rightOf(WAPP)], C.blue));
-    else if (strat === "back") setW(push({ ...w, cache: v, dirty: true, next: v + 1 }, { op: `write x=${v}`, ms: 1, note: "cache only, DB is behind (dirty)" }, [...toC, rightOf(WAPP)], C.blue));
+    if (strat === "through") setW(push({ ...w, cache: v, db: v, next: v + 1 }, { op: `write x=${v}`, ms: 11, note: "cache + database, then done" }, [...toC, [WCACHE.x, WCACHE.y + 28], [WDB.x, WDB.y - 28], leftOf(WDB), rightOf(WAPP)], C.blue));
+    else if (strat === "back") setW(push({ ...w, cache: v, dirty: true, unsaved: w.unsaved + 1, next: v + 1 }, { op: `write x=${v}`, ms: 1, note: "cache only, database is behind" }, [...toC, rightOf(WAPP)], C.blue));
     else {
       const stale = !invalidate && w.cache !== null;
       setW(
         push(
           { ...w, db: v, cache: invalidate ? null : w.cache, next: v + 1 },
-          { op: `write x=${v}`, ms: 10, note: invalidate ? "DB, then delete cached x" : "DB only; cache still holds the old x", bad: stale },
+          { op: `write x=${v}`, ms: 10, note: invalidate ? "database, then delete cached x" : "database only; cache keeps the old x", bad: stale },
           [...toD, rightOf(WAPP)],
           C.blue,
         ),
@@ -563,22 +563,23 @@ export function WriteStrategies() {
     if (w.cache !== null) {
       const stale = strat !== "back" && w.cache !== w.db;
       setW(push(w, { op: `read x → ${w.cache}`, ms: 1, note: stale ? `STALE: database has ${w.db}` : "cache hit", bad: stale }, [...toC, rightOf(WAPP)], stale ? OUT.fail : OUT.hit));
-    } else setW(push({ ...w, cache: w.db }, { op: `read x → ${w.db}`, ms: 11, note: "miss: read DB, fill cache" }, [...toC, rightOf(WAPP), leftOf(WDB), rightOf(WAPP), leftOf(WCACHE)], OUT.miss));
+    } else setW(push({ ...w, cache: w.db }, { op: `read x → ${w.db}`, ms: 11, note: "miss: read database, save a copy" }, [...toC, rightOf(WAPP), leftOf(WDB), rightOf(WAPP), leftOf(WCACHE)], OUT.miss));
   };
   const crash = () => {
-    const lostNow = strat === "back" && w.dirty ? w.next - 1 - w.db : 0;
+    const lostNow = w.unsaved; // confirmed writes that never reached the database
     setW({
       ...w,
       cache: null,
       dirty: false,
+      unsaved: 0,
       lost: w.lost + lostNow,
-      log: [{ op: "cache node crashes", ms: 0, note: lostNow ? `LOST ${lostNow} acknowledged write${lostNow > 1 ? "s" : ""}: DB still has x=${w.db}` : "nothing lost, cache refills on demand", bad: lostNow > 0 }, ...w.log].slice(0, 6),
+      log: [{ op: "cache node crashes", ms: 0, note: lostNow ? `LOST ${lostNow} confirmed write${lostNow > 1 ? "s" : ""}: database still has x=${w.db}` : "nothing lost, the cache fills again", bad: lostNow > 0 }, ...w.log].slice(0, 6),
       anim: null,
     });
   };
   const flush = () => {
     if (!w.dirty || w.cache === null) return;
-    setW(push({ ...w, db: w.cache, dirty: false }, { op: "background flush", ms: 0, note: `DB ← x=${w.cache}` }, [[WCACHE.x, WCACHE.y + 28], [WDB.x, WDB.y - 28]], C.aqua));
+    setW(push({ ...w, db: w.cache, dirty: false, unsaved: 0 }, { op: "background copy", ms: 0, note: `database gets x=${w.cache}` }, [[WCACHE.x, WCACHE.y + 28], [WDB.x, WDB.y - 28]], C.aqua));
   };
   const change = (s: WStrat) => {
     setStrat(s);
@@ -590,7 +591,7 @@ export function WriteStrategies() {
   return (
     <Figure
       title="Write-through vs write-back vs write-around"
-      caption="Write a few values, read, then crash the cache node. Watch the two copies of x (cache and database), the latency of each operation, and which strategy can return stale data or lose acknowledged writes."
+      caption="Write a few values, read, then crash the cache. Watch the two copies of x, the time each step takes, and which plan can give old data or lose writes."
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-4">
@@ -613,18 +614,18 @@ export function WriteStrategies() {
             <Button onClick={read}>Read x</Button>
             {strat === "back" && (
               <Button onClick={flush} disabled={!w.dirty}>
-                Flush dirty entry
+                Copy to database
               </Button>
             )}
-            <Button onClick={crash}>Crash cache node</Button>
+            <Button onClick={crash}>Crash the cache</Button>
             <div className="flex-1" />
             <Button variant="ghost" onClick={() => setW(W0)}>
               Reset
             </Button>
           </div>
           <Readouts cols={3}>
-            <Readout label="Write latency" value={avgWrite.length ? `${avgWrite[0].ms} ms` : "–"} />
-            <Readout label="Stale reads / anomalies" value={w.log.filter((r) => r.bad).length} color={w.log.some((r) => r.bad) ? C.red : undefined} sub="in the log below" />
+            <Readout label="Time for a write" value={avgWrite.length ? `${avgWrite[0].ms} ms` : "–"} />
+            <Readout label="Old-data warnings" value={w.log.filter((r) => r.bad).length} color={w.log.some((r) => r.bad) ? C.red : undefined} sub="in the log below" />
             <Readout label="Lost writes" value={w.lost} color={w.lost ? C.red : undefined} />
           </Readouts>
         </div>
@@ -632,12 +633,12 @@ export function WriteStrategies() {
     >
       <Narration>{STRAT_TEXT[strat]}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1fr)_17rem]">
-        <ArchCanvas width={430} height={230} ariaLabel="App, cache and database each holding a copy of x">
+        <ArchCanvas width={430} height={230} ariaLabel="An app, with a cache and a database that each hold x">
           <Wire pts={toC} arrow />
           <Wire pts={toD} arrow />
           <Wire pts={[[WCACHE.x, WCACHE.y + 28], [WDB.x, WDB.y - 28]]} dash="3 4" />
           <ArchNode {...WAPP} kind="server" label="App" />
-          <ArchNode {...WCACHE} kind="cache" label={w.cache === null ? "Cache: (empty)" : `Cache: x = ${w.cache}`} sub={w.dirty ? "dirty: not yet in DB" : "1 ms"} status={w.dirty ? "slow" : "ok"} badge={w.dirty ? "dirty" : undefined} />
+          <ArchNode {...WCACHE} kind="cache" label={w.cache === null ? "Cache: (empty)" : `Cache: x = ${w.cache}`} sub={w.dirty ? "not yet in database" : "1 ms"} status={w.dirty ? "slow" : "ok"} badge={w.dirty ? "dirty" : undefined} />
           <ArchNode {...WDB} kind="db" label={`Database: x = ${w.db}`} sub="10 ms" status={w.cache !== null && w.cache !== w.db && strat !== "back" ? "hot" : "ok"} />
           <PacketLayer packets={packet} ease />
         </ArchCanvas>
@@ -733,44 +734,44 @@ export function StampedeSim() {
 
   return (
     <Figure
-      title="Cache stampede: 100 hot keys, all cached at the same moment"
+      title="Cache stampede: 100 popular keys, all cached at the same moment"
       caption={
         <>
-          After a deploy, 100 hot keys (50 req/s each) are cached with the same 20 s TTL. Rebuilding a key costs a 500 ms database query. Turn on the
-          fixes one at a time and watch the database load (red bars exceed the database&apos;s 2,000 queries/s capacity).
+          After a new release, 100 popular keys (50 requests a second each) are cached with the same 20 s TTL. Rebuilding one takes a 500 ms database query.
+          Turn on the fixes one at a time. Red bars are above the 2,000 queries a second the database can do.
         </>
       }
       controls={
         <div className="space-y-4">
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <Toggle label="Jitter TTLs (±20%)" checked={jitter} onChange={setJitter} />
-            <Toggle label="Request coalescing (one rebuild per key)" checked={coalesce} onChange={setCoalesce} />
-            <Toggle label="Early probabilistic refresh" checked={early} onChange={setEarly} />
+            <Toggle label="Random TTLs (±20%)" checked={jitter} onChange={setJitter} />
+            <Toggle label="One rebuild per key" checked={coalesce} onChange={setCoalesce} />
+            <Toggle label="Refresh early, by chance" checked={early} onChange={setEarly} />
           </div>
           <Readouts cols={3}>
-            <Readout label="Peak DB load" value={`${fmtNum(res.peak)} q/s`} color={res.peak > DB_CAP ? C.red : C.green} sub={`capacity ${fmtNum(DB_CAP)} q/s`} />
-            <Readout label="DB queries (70 s)" value={fmtNum(res.dbTotal)} />
-            <Readout label="Requests that missed" value={pct(res.missFrac, 1)} sub="waited for a rebuild" />
+            <Readout label="Peak database load" value={`${fmtNum(res.peak)} q/s`} color={res.peak > DB_CAP ? C.red : C.green} sub={`it can do ${fmtNum(DB_CAP)} q/s`} />
+            <Readout label="Database queries (70 s)" value={fmtNum(res.dbTotal)} />
+            <Readout label="Requests that missed" value={pct(res.missFrac, 1)} sub="not found fresh" />
           </Readouts>
         </div>
       }
     >
       <Narration>
         {!jitter && !fixed
-          ? `Every 20 s all 100 keys expire together. During each 500 ms rebuild, every request for those keys misses and queries the database itself: a thundering herd of ${fmtNum(res.peak)} queries/s.`
+          ? `About every 20 s all 100 keys expire together. While they are rebuilt (500 ms), every request misses and asks the database: a thundering herd of ${fmtNum(res.peak)} queries a second.`
           : jitter && !fixed
-            ? "Jitter spreads the expiries over several seconds, so the herds no longer line up. Each key still stampedes on its own, but the peaks are far lower."
+            ? "Random TTLs spread the expiry times over several seconds, so the herds no longer line up. Each key still has its own small herd, but the peaks are far lower."
             : coalesce && !early
-              ? "Coalescing (a per-key lock or single-flight): the first miss rebuilds the key while the others wait for its result. One query per key per expiry, but requests still wait ~500 ms."
-              : "Early refresh: shortly before expiry, one request (chosen at random, more likely as expiry approaches) rebuilds the value in the background. The entry never actually expires, so nobody waits."}
+              ? "One rebuild per key (a lock, or single-flight): the first miss rebuilds and the others wait for it. One query per expiry, but those requests still wait up to 500 ms."
+              : "Early refresh: shortly before expiry, a request chosen by chance rebuilds the value in the background. The chance grows as expiry nears. The copy usually never expires, so nobody waits."}
       </Narration>
-      <Plot x={[0, S_END]} y={[0, yMax]} height={300} xLabel="time (s)" yLabel="database queries / s" formatY={(v) => fmtNum(v)} ariaLabel="Database queries per second over time">
+      <Plot x={[0, S_END]} y={[0, yMax]} height={300} xLabel="time (s)" yLabel="database queries a second" formatY={(v) => fmtNum(v)} ariaLabel="Database queries per second over time">
         {(s) => (
           <>
             <Bars s={s} data={bars} gap={0.5} />
             <HLine s={s} y={DB_CAP} color={C.red} dash="6 4" width={1.5} />
             <Label s={s} x={1} y={DB_CAP} dy={-6} color={C.red} size={11}>
-              DB capacity
+              database limit
             </Label>
           </>
         )}

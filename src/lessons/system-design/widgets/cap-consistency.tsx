@@ -94,7 +94,7 @@ function newlyLost(reps: Reps, hist: Record<number, number[]>, lost: readonly nu
 }
 
 const POS: Record<string, { x: number; y: number }> = { client: { x: 80, y: 150 }, A: { x: 300, y: 55 }, B: { x: 300, y: 245 }, C: { x: 590, y: 150 } };
-const lostText = (w: number) => ({ text: `conflict: write x=${w} silently discarded by last-write-wins`, color: C.violet });
+const lostText = (w: number) => ({ text: `conflict: last-write-wins threw away the write x=${w}, telling nobody`, color: C.violet });
 
 export function PartitionPlayground() {
   const [mode, setMode] = useState<Mode>("CP");
@@ -156,16 +156,16 @@ export function PartitionPlayground() {
         segs.push({ from: x, to: "client", start: 1.45, dur: 0.45, color: C.green, label: "OK" });
         start(
           segs,
-          "replicating to a majority…",
-          { reps, hist, log: [{ text: `write x=${v} via ${x}: OK on ${[x, ...ok].join(" + ")}${missed.length ? ` (${missed.join(", ")} unreachable, will catch up)` : ""}`, color: C.green }], stats: { ok: st.stats.ok + 1 } },
+          "copying to most replicas…",
+          { reps, hist, log: [{ text: `write x=${v} via ${x}: OK on ${[x, ...ok].join(" + ")}${missed.length ? ` (${missed.join(", ")} cannot be reached, will catch up)` : ""}`, color: C.green }], stats: { ok: st.stats.ok + 1 } },
           v,
         );
       } else {
         segs.push({ from: x, to: "client", start: 1.6, dur: 0.45, color: C.red, label: "ERR" });
         start(
           segs,
-          "waiting for a majority… timeout",
-          { reps: st.reps, hist: st.hist, log: [{ text: `write x=${v} via ${x}: ERROR, can't reach a majority. CP refuses rather than diverge.`, color: C.red }], stats: { errors: st.stats.errors + 1 } },
+          "waiting for most replicas… gave up",
+          { reps: st.reps, hist: st.hist, log: [{ text: `write x=${v} via ${x}: ERROR, cannot reach 2 of 3. CP refuses, so the copies do not split apart.`, color: C.red }], stats: { errors: st.stats.errors + 1 } },
           v,
         );
       }
@@ -174,7 +174,7 @@ export function PartitionPlayground() {
       segs.push({ from: x, to: "client", start: 0.45, dur: 0.45, color: C.green, label: "OK" });
       start(
         segs,
-        "accepted locally, replicating asynchronously…",
+        "saved here first, copying to the others later…",
         { reps, hist, log: [{ text: `write x=${v} via ${x}: OK${missed.length ? ` (never reached ${missed.join(", ")})` : ""}`, color: C.green }], stats: { ok: st.stats.ok + 1 } },
         v,
       );
@@ -192,13 +192,13 @@ export function PartitionPlayground() {
       if (ok.length + 1 >= 2) {
         const best = [x, ...ok].map((y) => st.reps[y]).reduce((a, b) => (b.ts > a.ts ? b : a));
         segs.push({ from: x, to: "client", start: 1.35, dur: 0.45, color: C.green, label: `x=${best.v}` });
-        start(segs, "reading from a majority…", { reps: st.reps, hist: st.hist, log: [{ text: `read via ${x}: x=${best.v}, the latest (a majority answered)`, color: C.green }], stats: { ok: st.stats.ok + 1 } });
+        start(segs, "asking most replicas…", { reps: st.reps, hist: st.hist, log: [{ text: `read via ${x}: x=${best.v}, the latest (2 or more replicas answered)`, color: C.green }], stats: { ok: st.stats.ok + 1 } });
       } else {
         segs.push({ from: x, to: "client", start: 1.5, dur: 0.45, color: C.red, label: "ERR" });
-        start(segs, "no majority reachable… timeout", {
+        start(segs, "cannot reach 2 of 3… gave up", {
           reps: st.reps,
           hist: st.hist,
-          log: [{ text: `read via ${x}: ERROR, ${x} is in the minority and won't risk a stale answer`, color: C.red }],
+          log: [{ text: `read via ${x}: ERROR, ${x} is on the smaller side and will not risk an old answer`, color: C.red }],
           stats: { errors: st.stats.errors + 1 },
         });
       }
@@ -206,10 +206,10 @@ export function PartitionPlayground() {
       const r = st.reps[x];
       const stale = r.ts < latest.ts;
       segs.push({ from: x, to: "client", start: 0.45, dur: 0.45, color: stale ? C.yellow : C.green, label: `x=${r.v}` });
-      start(segs, "answering from the local copy…", {
+      start(segs, "answering from its own copy…", {
         reps: st.reps,
         hist: st.hist,
-        log: [{ text: stale ? `read via ${x}: x=${r.v}, STALE (newest write is x=${latest.v})` : `read via ${x}: x=${r.v}`, color: stale ? C.yellow : C.green }],
+        log: [{ text: stale ? `read via ${x}: x=${r.v}, OLD (newest write is x=${latest.v})` : `read via ${x}: x=${r.v}`, color: stale ? C.yellow : C.green }],
         stats: stale ? { stale: st.stats.stale + 1, ok: st.stats.ok + 1 } : { ok: st.stats.ok + 1 },
       });
     }
@@ -223,12 +223,12 @@ export function PartitionPlayground() {
       return;
     }
     const ae = antiEntropy(st.reps, links);
-    setSt(settle({ ...st, links }, ae.reps, st.hist, [{ text: `${what}${ae.synced.length ? `: anti-entropy syncs ${ae.synced.join(", ")}` : ""}`, color: C.aqua }], {}));
+    setSt(settle({ ...st, links }, ae.reps, st.hist, [{ text: `${what}${ae.synced.length ? `: replicas repair each other, ${ae.synced.join(", ")}` : ""}`, color: C.aqua }], {}));
   }
 
   function toggleLink(l: LinkId) {
     const up = !st.links[l];
-    setLinks({ ...st.links, [l]: up }, up ? `link ${l[0]}–${l[1]} healed` : `link ${l[0]}–${l[1]} cut: network partition`);
+    setLinks({ ...st.links, [l]: up }, up ? `link ${l[0]}–${l[1]} healed` : `link ${l[0]}–${l[1]} cut: a network partition`);
   }
 
   // Animation of the current operation.
@@ -258,7 +258,7 @@ export function PartitionPlayground() {
         w: 132,
         h: 50,
         label: `Replica ${id}`,
-        sub: down ? "minority: refuses" : stale ? "stale copy" : "up to date",
+        sub: down ? "cut off: refuses" : stale ? "old copy" : "up to date",
         kind: "db",
         color: id === via ? C.indigo : C.faint,
         tone: down ? "bad" : stale ? "warn" : id === via ? "active" : "normal",
@@ -275,16 +275,16 @@ export function PartitionPlayground() {
   const status = st.op
     ? st.op.status
     : mode === "CP"
-      ? "CP (majority quorum): writes and reads need 2 of 3 replicas. During a partition the minority side returns errors instead of possibly stale data. Click a link to cut it, then write and read."
-      : "AP: every replica answers from its local copy and replicates in the background. During a partition both sides keep working, so reads can be stale and concurrent writes conflict. Heal the link to see last-write-wins pick a winner.";
+      ? "CP: each write and read needs 2 of the 3 replicas. During a cut, the smaller side gives an error, not an old value. Tap a line to cut it, then write and read."
+      : "AP: every replica answers from its own copy and tells the others later. During a cut both sides keep working, so reads can be old and writes can clash. Heal the line to see last-write-wins pick one.";
 
   return (
     <Figure
-      title="Partition playground: choose consistency or availability"
+      title="Cut the network: refuse, or answer anyway?"
       caption={
         <>
-          <strong>Click a link</strong> to cut it (or use &quot;Isolate C&quot;), pick which replica the client talks to, then write and read. Classic
-          experiment: isolate C, write via A, read via C, in both modes. For a conflict: in AP mode isolate C, write via A <em>and</em> via C, then heal.
+          <strong>Tap a line</strong> between replicas to cut it (or use &quot;Isolate C&quot;). Pick the replica to talk to, then write and read. Try
+          this in both modes: isolate C, write via A, read via C. For a clash: in AP mode isolate C, write via A <em>and</em> via C, then heal.
         </>
       }
       controls={
@@ -329,17 +329,17 @@ export function PartitionPlayground() {
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="Successful ops" value={st.stats.ok} color={C.green} />
-            <Readout label="Errors (unavailable)" value={st.stats.errors} color={C.red} />
-            <Readout label="Stale reads" value={st.stats.stale} color={C.yellow} />
-            <Readout label="Writes lost to LWW" value={st.stats.lost} color={C.violet} />
+            <Readout label="Successful requests" value={st.stats.ok} color={C.green} />
+            <Readout label="Errors (no answer)" value={st.stats.errors} color={C.red} />
+            <Readout label="Old-value reads" value={st.stats.stale} color={C.yellow} />
+            <Readout label="Writes thrown away" value={st.stats.lost} color={C.violet} />
           </Readouts>
         </div>
       }
     >
       <Narration>{status}</Narration>
       <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
-        <ArchCanvas width={700} height={300} nodes={nodes} edges={edges} packets={packets} onEdgeClick={(e) => e.id && toggleLink(e.id as LinkId)} ariaLabel="Three replicas with clickable network links and a client">
+        <ArchCanvas width={700} height={300} nodes={nodes} edges={edges} packets={packets} onEdgeClick={(e) => e.id && toggleLink(e.id as LinkId)} ariaLabel="Three replicas, a client, and lines between the replicas that you can tap to cut">
           {() => (
             <g>
               {drops.map((d) => (
@@ -433,12 +433,12 @@ export function QuorumPlayground() {
 
   return (
     <Figure
-      title="Quorum playground: does every read see the latest write?"
+      title="Does every read see the latest write?"
       caption={
         <>
-          A write is acknowledged once <strong>W</strong> replicas have it (orange, v2); the others still hold v1. A read asks <strong>R</strong>{" "}
-          replicas and keeps the newest version. <strong>Click replicas to choose the read set.</strong> If R + W &gt; N, every possible read set
-          overlaps the write set (gold ring) and the read is fresh. Latencies show the PACELC trade: bigger quorums wait for farther replicas.
+          A write is confirmed once <strong>W</strong> replicas have it (orange, new value v2). The others still hold v1. A read asks <strong>R</strong>{" "}
+          replicas and keeps the newest version. <strong>Tap replicas to choose the ones you read.</strong> If R + W &gt; N, every possible choice
+          shares a replica with the writes (gold ring), so you see v2. The waiting times show the cost: bigger groups wait for farther replicas.
         </>
       }
       controls={
@@ -486,10 +486,10 @@ export function QuorumPlayground() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="R + W vs N" value={`${r + w} ${strict ? ">" : "≤"} ${N}`} color={strict ? C.green : C.red} sub={strict ? "always overlaps" : "can miss the write"} />
-            <Readout label="P(stale read)" value={pct(pStale, 1)} sub={trials.n ? `simulated ${pct(trials.stale / trials.n, 1)} of ${trials.n}` : "random sets"} />
-            <Readout label="Write latency" value={`${writeLat} ms`} sub={`survives ${N - w} down`} />
-            <Readout label="Read latency" value={`${readLat} ms`} sub={`survives ${N - r} down`} />
+            <Readout label="R + W vs N" value={`${r + w} ${strict ? ">" : "≤"} ${N}`} color={strict ? C.green : C.red} sub={strict ? "always shares one" : "can miss the write"} />
+            <Readout label="Chance of old read" value={pct(pStale, 1)} sub={trials.n ? `test: ${pct(trials.stale / trials.n, 1)} of ${trials.n}` : "random choices"} />
+            <Readout label="Write wait" value={`${writeLat} ms`} sub={`survives ${N - w} down`} />
+            <Readout label="Read wait" value={`${readLat} ms`} sub={`survives ${N - r} down`} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             {(
@@ -526,14 +526,14 @@ export function QuorumPlayground() {
     >
       <Narration>
         {!readComplete
-          ? `Pick ${r - rs.length} more replica${r - rs.length > 1 ? "s" : ""} to read from.`
+          ? `Pick ${r - rs.length} more replica${r - rs.length > 1 ? "s" : ""} to read.`
           : fresh
-            ? `Fresh read: replica${overlap.length > 1 ? "s" : ""} ${overlap.map((i) => i + 1).join(", ")} ${overlap.length > 1 ? "are" : "is"} in both sets, so the newest version (v2) wins.${strict ? " With R + W > N this is guaranteed for any read set." : " Lucky this time: with R + W ≤ N some read sets miss every written replica."}`
-            : `Stale read: none of the ${r} replicas you asked has v2, so the client gets v1 even though the write was acknowledged. Possible only because R + W ≤ N.`}
+            ? `Up-to-date read: replica${overlap.length > 1 ? "s" : ""} ${overlap.map((i) => i + 1).join(", ")} ${overlap.length > 1 ? "are" : "is"} in both groups, so the newest version (v2) wins.${strict ? " With R + W > N any choice of reads does this." : " Lucky this time: with R + W ≤ N some choices miss every written replica."}`
+            : `Old read: none of the ${r} replicas you asked has v2. The client gets v1, although the write was confirmed. This can happen only because R + W ≤ N.`}
       </Narration>
       <div className="mt-3">
         <div className="min-w-0">
-          <svg viewBox="0 0 720 330" className="block h-auto w-full select-none" role="img" aria-label="Replicas around a coordinator, colored by version, with the read set outlined">
+          <svg viewBox="0 0 720 330" className="block h-auto w-full select-none" role="img" aria-label="Replicas around a middle machine, coloured by version. The ones you read have a dark ring.">
             {Array.from({ length: N }, (_, i) => {
               const p = pos(i);
               return (
@@ -595,16 +595,16 @@ export function QuorumPlayground() {
         </div>
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-full" style={{ background: C.orange }} /> has the new write (v2): the W set
+            <span className="size-3 rounded-full" style={{ background: C.orange }} /> has the new write (v2): the W group
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3 rounded-full" style={{ background: C.blue }} /> still v1
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-full border-[3px] border-zinc-900 bg-white" /> in the read set
+            <span className="size-3 rounded-full border-[3px] border-zinc-900 bg-white" /> you read it (R)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="size-3 rounded-full" style={{ background: C.yellow, opacity: 0.6 }} /> overlap
+            <span className="size-3 rounded-full" style={{ background: C.yellow, opacity: 0.6 }} /> in both
           </span>
         </div>
       </div>
@@ -650,6 +650,9 @@ function initGossip(): GState {
 
 const ROUND = 1.1;
 
+/** A node keeps a write only if its timestamp is not older than what it already has. */
+const putAt = (nodes: GNode[], node: number, v: number, ts: number) => nodes.map((n, i) => (i === node && ts >= n.ts ? { v, ts } : n));
+
 function gossipStep(s: GState, dt: number, rng: Rng): GState {
   let { roundAcc, round, pairs, sinceWrite, convergedAt } = s;
   let nodes = s.nodes;
@@ -691,8 +694,9 @@ export function GossipConvergence() {
   function writeAt(node: number, extraLog?: string) {
     const v = st.nextV;
     const ts = nodeClock(node);
-    const nodes = st.nodes.map((n, i) => (i === node ? { v, ts } : n));
-    const item: LogItem = { id: st.logId, text: `${extraLog ?? ""}node ${node + 1} writes v${v} at real time ${fmt(st.clock, 1)} s, timestamp ${fmt(ts, 1)}`, color: SERIES[v % SERIES.length] };
+    const nodes = putAt(st.nodes, node, v, ts);
+    const ignored = ts < st.nodes[node].ts ? `. Ignored: this node already holds timestamp ${fmt(st.nodes[node].ts, 1)}` : "";
+    const item: LogItem = { id: st.logId, text: `${extraLog ?? ""}node ${node + 1} writes v${v} at real time ${fmt(st.clock, 1)} s, timestamp ${fmt(ts, 1)}${ignored}`, color: SERIES[v % SERIES.length] };
     return { ...st, nodes, nextV: v + 1, sinceWrite: 0, convergedAt: null, log: [item, ...st.log].slice(0, 20), logId: st.logId + 1, written: [...st.written, { v, real: st.clock, ts, node }] };
   }
 
@@ -702,7 +706,7 @@ export function GossipConvergence() {
     const v2 = a.nextV;
     const real = st.clock + 0.5;
     const ts2 = real;
-    const nodes = a.nodes.map((n, i) => (i === 3 ? { v: v2, ts: ts2 } : n));
+    const nodes = putAt(a.nodes, 3, v2, ts2);
     const item: LogItem = { id: a.logId, text: `node 4 writes v${v2} 0.5 s LATER (real time ${fmt(real, 1)} s), timestamp ${fmt(ts2, 1)}`, color: SERIES[v2 % SERIES.length] };
     setSt({ ...a, nodes, nextV: v2 + 1, log: [item, ...a.log].slice(0, 20), logId: a.logId + 1, written: [...a.written, { v: v2, real, ts: ts2, node: 3 }] });
     if (!on) toggle();
@@ -712,6 +716,9 @@ export function GossipConvergence() {
   const winner = st.nodes.reduce((a, b) => (b.ts > a.ts ? b : a));
   const agree = st.nodes.filter((n) => n.ts === winner.ts).length;
   const lostNewest = latestReal && agree === GN && winner.v !== latestReal.v;
+  // How fast node 1's clock was when it made the winning write (the slider may have moved since).
+  const winWrite = st.written.find((x) => x.v === winner.v);
+  const lead = winWrite ? winWrite.ts - winWrite.real : 0;
 
   const phone = usePhone();
   const cx = 360;
@@ -724,29 +731,29 @@ export function GossipConvergence() {
   const f = st.roundAcc / ROUND;
 
   const text = !st.written.length
-    ? "Every node holds v0. Press “Write at a random node”: the new value starts on one replica and spreads by gossip. Each round, every node swaps state with one random peer and both keep the higher timestamp."
+    ? "Every node (replica) holds v0. Press “Write at a random node”. Each round, every node compares with one random other node, and both keep the higher timestamp. This is gossip."
     : lostNewest
-      ? `Converged on v${winner.v}, but the write that really happened last was v${latestReal?.v}. Node 1's clock runs ${fmt(skew, 1)} s fast, so its older write carries the bigger timestamp and last-write-wins silently drops the newer one.`
+      ? `All agree on v${winner.v}, but the last write in real time was v${latestReal?.v}. Node 1's clock was ${fmt(lead, 1)} s fast. So its older write has the bigger timestamp, and last-write-wins drops the newer one.`
       : agree === GN
-        ? `Converged: all ${GN} replicas hold v${winner.v} after ${st.convergedAt ?? st.sinceWrite} gossip round${(st.convergedAt ?? st.sinceWrite) === 1 ? "" : "s"}. Push-pull gossip spreads a value in about log₂(N) rounds plus a few for stragglers.`
-        : `${agree} of ${GN} replicas have v${winner.v}. Until all agree, a read may return an older value: that gap is the inconsistency window of eventual consistency.`;
+        ? `All agree: all ${GN} replicas hold v${winner.v} after ${st.convergedAt ?? st.sinceWrite} gossip round${(st.convergedAt ?? st.sinceWrite) === 1 ? "" : "s"}. Gossip usually needs about log₂(N) rounds, plus a few for late ones.`
+        : `${agree} of ${GN} replicas have v${winner.v}. Until all agree, a read may return an older value. That gap is the price of eventual consistency.`;
 
   return (
     <Figure
-      title="Eventual consistency: gossip and last-write-wins"
+      title="Copies catch up: gossip and last-write-wins"
       caption={
         <>
-          Six replicas exchange state with random peers each round (anti-entropy). Watch a write spread, then try two concurrent writes: last-write-wins
-          (LWW) keeps the one with the larger timestamp. Now give node 1 a fast clock and press <strong>Skew demo</strong>: node 4&apos;s write
-          happens later in real time, yet it loses.
+          Six replicas compare with random others each round (anti-entropy, the repair work). Watch a write spread. Then try two writes at once: last-write-wins
+          (LWW) keeps the one with the larger timestamp. Now give node 1 a fast clock and press <strong>Skew demo</strong>. Node 4&apos;s write
+          happens later in real time, but it loses.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Node 1 clock skew" value={skew} min={0} max={5} step={0.5} onChange={setSkew} format={(v) => `+${fmt(v, 1)} s`} hint="NTP keeps real clocks within milliseconds to ~100 ms; a bad VM can drift far more." />
+            <Slider label="Node 1 clock runs fast by" value={skew} min={0} max={5} step={0.5} onChange={setSkew} format={(v) => `+${fmt(v, 1)} s`} hint="Clock-sync tools usually keep real clocks within about 100 ms. A bad machine can be far more wrong." />
             <Readouts cols={2}>
-              <Readout label="Replicas agreeing" value={`${agree} / ${GN}`} color={agree === GN ? C.green : C.yellow} />
+              <Readout label="Replicas that agree" value={`${agree} / ${GN}`} color={agree === GN ? C.green : C.yellow} />
               <Readout label="Rounds since write" value={st.written.length ? st.sinceWrite : "—"} />
             </Readouts>
           </ControlGrid>
@@ -765,13 +772,13 @@ export function GossipConvergence() {
                 const a = writeAt(1);
                 const v2 = a.nextV;
                 const ts2 = st.clock + 0.01;
-                const nodes = a.nodes.map((n, i) => (i === 4 ? { v: v2, ts: ts2 } : n));
+                const nodes = putAt(a.nodes, 4, v2, ts2);
                 const item: LogItem = { id: a.logId, text: `node 5 writes v${v2} at the same moment, timestamp ${fmt(ts2, 2)}`, color: SERIES[v2 % SERIES.length] };
                 setSt({ ...a, nodes, nextV: v2 + 1, log: [item, ...a.log].slice(0, 20), logId: a.logId + 1, written: [...a.written, { v: v2, real: st.clock + 0.01, ts: ts2, node: 4 }] });
                 if (!on) toggle();
               }}
             >
-              Concurrent writes
+              Two writes at once
             </Button>
             <Button onClick={skewDemo} disabled={skew < 1}>
               Skew demo
@@ -791,7 +798,7 @@ export function GossipConvergence() {
         <Narration>{text}</Narration>
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="min-w-0">
-            <svg viewBox={phone ? `${cx - 172} -10 344 340` : "0 0 720 320"} className="pi-plot block h-auto w-full overflow-visible" style={{ ["--phone" as string]: "344 / 340" }} role="img" aria-label="Six replicas in a ring exchanging state by gossip">
+            <svg viewBox={phone ? `${cx - 172} -10 344 340` : "0 0 720 320"} className="pi-plot block h-auto w-full overflow-visible" style={{ ["--phone" as string]: "344 / 340" }} role="img" aria-label="Six replicas in a ring comparing values by gossip">
               {st.pairs.map(([a, b], k) => {
                 const p = pos(a);
                 const q = pos(b);
@@ -846,10 +853,10 @@ export function GossipConvergence() {
 
 type Model = "lin" | "seq" | "causal" | "eventual";
 const MODELS: { id: Model; name: string; one: string }[] = [
-  { id: "lin", name: "Linearizable", one: "Every op appears to take effect at one instant between its start and end; everyone agrees on that real-time order." },
-  { id: "seq", name: "Sequential", one: "Some single order of all ops exists that respects each process's own program order (but not real time across processes)." },
-  { id: "causal", name: "Causal", one: "Everyone sees causally related writes in cause-before-effect order; concurrent writes may be seen in different orders." },
-  { id: "eventual", name: "Eventual", one: "No guarantee on what reads return meanwhile; replicas converge once writes stop." },
+  { id: "lin", name: "Linearizable", one: "Each operation seems to happen at one instant between its start and end. All agree on that real-time order." },
+  { id: "seq", name: "Sequential", one: "There is one order of all operations that keeps each client's own order. Real time between clients may be ignored." },
+  { id: "causal", name: "Causal", one: "Everyone sees a cause before its effect. Writes that did not know of each other may appear in different orders." },
+  { id: "eventual", name: "Eventual", one: "No promise about what reads return meanwhile. Replicas agree once writes stop." },
 ];
 type HOp = { p: number; kind: "w" | "r"; key: "x" | "y"; v: number; s: number; e: number };
 type Hist = { name: string; ops: HOp[]; procs: number; strongest: Model; why: Record<Model, string> };
@@ -866,8 +873,8 @@ const HISTS: Hist[] = [
     strongest: "seq",
     why: {
       lin: "✗ P3's read starts after P2's read has already returned 1, so in real time it must also see 1. Returning 0 goes back in time.",
-      seq: "✓ The order r₃(x)=0, w₁(x)=1, r₂(x)=1 is legal and respects each process's own order. Sequential consistency ignores real time across processes.",
-      causal: "✓ Implied by sequential.",
+      seq: "✓ The order r₃(x)=0, w₁(x)=1, r₂(x)=1 is allowed and keeps each client's own order. Sequential consistency ignores real time between clients.",
+      causal: "✓ Sequential includes it.",
       eventual: "✓ Always allowed.",
     },
   },
@@ -883,9 +890,9 @@ const HISTS: Hist[] = [
     strongest: "eventual",
     why: {
       lin: "✗ Not even sequential.",
-      seq: "✗ P1 wrote 1 then 2, so any total order puts w(1) before w(2). P2 reading 2 and then 1 needs the opposite.",
-      causal: "✗ w(x)=1 causally precedes w(x)=2 (same process). P2 saw the effect before the cause. This also breaks the monotonic-reads session guarantee.",
-      eventual: "✓ A client bouncing between a fresh and a lagging replica sees exactly this.",
+      seq: "✗ P1 wrote 1 then 2, so any single order puts w(1) before w(2). P2 reading 2 and then 1 needs the opposite.",
+      causal: "✗ w(x)=1 comes before w(x)=2 (same client), like cause and effect. P2 saw them backwards. This also breaks monotonic reads.",
+      eventual: "✓ A client that switches between an up-to-date and a late replica sees exactly this.",
     },
   },
   {
@@ -899,9 +906,9 @@ const HISTS: Hist[] = [
     strongest: "eventual",
     why: {
       lin: "✗ Not even sequential.",
-      seq: "✗ In P1's own program order the write comes before the read, and no one else writes x, so the read must return 1.",
-      causal: "✗ Your own earlier write is in your causal past: causal consistency includes read-your-writes.",
-      eventual: "✓ Write to the leader, read from a lagging follower: the classic replication-lag bug.",
+      seq: "✗ In P1's own order the write comes before the read, and no one else writes x, so the read must return 1.",
+      causal: "✗ Your own earlier write is a cause for you: causal consistency includes read-your-writes.",
+      eventual: "✓ Write to the leader, read from a late follower (a copy): the classic replication-lag bug.",
     },
   },
   {
@@ -915,9 +922,9 @@ const HISTS: Hist[] = [
     ],
     strongest: "lin",
     why: {
-      lin: "✓ Place the write's linearization point at t ≈ 3.5: after P2's first read (which may return 0) and before P3's read. Overlapping ops may go either way.",
-      seq: "✓ Implied by linearizable.",
-      causal: "✓ Implied by linearizable.",
+      lin: "✓ Say the write takes effect at time 3.5: after P2's first read (which may return 0) and before P3's read. Overlapping operations may go either way.",
+      seq: "✓ Linearizable includes it.",
+      causal: "✓ Linearizable includes it.",
       eventual: "✓ Always allowed.",
     },
   },
@@ -936,8 +943,8 @@ const HISTS: Hist[] = [
     why: {
       lin: "✗ Not even sequential.",
       seq: "✗ P3 needs w(1) before w(2); P4 needs w(2) before w(1). No single order satisfies both.",
-      causal: "✓ The two writes are concurrent (neither saw the other), so different processes may observe them in different orders.",
-      eventual: "✓ Allowed (replicas must still converge to one value eventually).",
+      causal: "✓ The two writes are concurrent (neither saw the other), so different clients may see them in different orders.",
+      eventual: "✓ Allowed (replicas must still agree on one value in the end).",
     },
   },
   {
@@ -954,8 +961,8 @@ const HISTS: Hist[] = [
     why: {
       lin: "✗ Not even sequential.",
       seq: "✗ w(x)=1 → r₂(x)=1 → w(y)=1 → r₃(y)=1 → r₃(x) forces the last read to see 1.",
-      causal: "✗ P2 wrote y after reading x=1, so w(y) depends on w(x). P3 saw y=1 (the effect) and then x=0 (missing the cause). Think: a reply shown before the post it answers.",
-      eventual: "✓ Allowed: different keys replicate independently.",
+      causal: "✗ P2 wrote y after reading x=1, so y depends on x. P3 saw y=1 (the effect) and then x=0 (no cause). Think of a reply shown without the post it answers.",
+      eventual: "✓ Allowed: different keys (x and y) are copied separately.",
     },
   },
 ];
@@ -982,9 +989,9 @@ export function ConsistencyGame() {
       title="Game: name the strongest consistency model"
       caption={
         <>
-          Each bar is one operation by a process, from when it was called to when it returned (x and y start at 0). Pick the{" "}
-          <strong>strongest</strong> model under which this history is legal, then read why. The ladder on the right goes from strongest to weakest:
-          every history allowed by a model is also allowed by all models below it.
+          Each bar is one read or write by a client (P1, P2…), from its start to its end. x and y start at 0. Pick the{" "}
+          <strong>strongest</strong> model that allows this history, then read why. The ladder runs from strongest to weakest.
+          What one model allows, every model below it allows too.
         </>
       }
       controls={
@@ -1001,7 +1008,7 @@ export function ConsistencyGame() {
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14.5rem]">
         <div className="min-w-0">
           <div className="min-w-0">
-            <svg viewBox={`0 0 720 ${HH}`} className="block h-auto w-full" role="img" aria-label={`Operation history: ${hist.name}`}>
+            <svg viewBox={`0 0 720 ${HH}`} className="block h-auto w-full" role="img" aria-label={`History of reads and writes: ${hist.name}`}>
               {lanes.map((p) => (
                 <g key={p}>
                   <line x1={X0} x2={X1} y1={laneY(p)} y2={laneY(p)} stroke="#e4e4e7" strokeWidth={1.5} />

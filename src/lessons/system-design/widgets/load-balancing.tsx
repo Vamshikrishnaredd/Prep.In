@@ -42,12 +42,12 @@ const ALGO_LABEL: Record<Algo, string> = {
   p2c: "Power of 2 choices",
 };
 const ALGO_TEXT: Record<Algo, string> = {
-  rr: "Round robin hands requests to servers in turn. Simple and fair when servers and requests are identical, but blind: it keeps feeding a slow server its full share.",
-  wrr: "Weighted round robin gives Server 4 (twice the workers) two turns per cycle. Static weights fix known size differences, not unexpected slowness.",
-  least: "Least connections sends each request to the server with the fewest requests in flight. A slow server accumulates connections, so it automatically gets less new work.",
-  iphash: "IP hash maps each client to a server by hashing its IP: the same client always lands on the same server (watch the colours), but heavy clients can overload one server, and when the server set changes most clients move.",
-  random: "Random picks any healthy server. Fair on average, but short-term clumps create queues: a random server is often busier than average.",
-  p2c: "Power of two choices samples two random servers and picks the one with fewer connections. Almost as good as least connections, but needs no global view, so it scales to many load balancers.",
+  rr: "Round robin sends requests to the servers in turn. Simple and fair when servers and requests are alike. But it keeps giving a slow server its full share.",
+  wrr: "Weighted round robin gives Server 4 (twice the workers) two turns in each round. Fixed weights handle known size differences, not surprise slowness.",
+  least: "Least connections picks the server with the fewest unfinished requests for its size. Work piles up on a slow server, so it gets fewer new requests.",
+  iphash: "IP hash turns each client's network address into a server number. The same client lands on the same server (watch the colours). Heavy clients can overload it, and if the server list changes, most clients move.",
+  random: "Random picks any healthy server. Fair over a long time, but chance bunches requests together and lines form.",
+  p2c: "Power of two choices looks at two random servers and picks the less busy one. Almost as good as least connections, without checking every server.",
 };
 
 const NS = 4;
@@ -307,26 +307,26 @@ export function LoadBalancerPlayground() {
   let story = ALGO_TEXT[algo];
   if (st.dead.some((d, i) => d && st.healthy[i]))
     story = hcOn
-      ? "A server just died. Health checks need two failed pings in a row before the load balancer removes it; until then its requests fail (red)."
-      : "A server is dead but health checks are off, so the load balancer keeps sending it traffic and every one of those requests fails. Turn health checks on.";
-  else if (st.dead.some((d) => d)) story = "Health checks removed the dead server from rotation. The others absorb its share. Bring it back and it rejoins after two good pings.";
+      ? "A server just died. It takes two failed checks in a row before the load balancer removes it. Until then its requests fail (red)."
+      : "A server is dead but health checks are off. The load balancer keeps sending it requests, and all of them fail. Turn health checks on.";
+  else if (st.dead.some((d) => d)) story = "Health checks took the dead server off the list. The others take its share. Revive it and it returns after two good checks.";
   else if (st.slow.some((s) => s) && (algo === "rr" || algo === "wrr" || algo === "iphash" || algo === "random"))
-    story = `The slow server still passes health checks (it answers pings), so ${ALGO_LABEL[algo].toLowerCase()} keeps giving it a full share and its queue explodes. Switch to least connections or power of two choices.`;
+    story = `The slow server still passes health checks, so ${ALGO_LABEL[algo].toLowerCase()} keeps giving it a full share. Its line keeps growing. Switch to least connections or power of two choices.`;
 
   return (
     <Figure
       title="Load balancer playground"
       caption={
         <>
-          Request dots are coloured by client. Each server shows workers in use (filled squares), a queue (dots) and a load bar; Server 4 has
-          twice the workers. Try: pick an algorithm, make Server 2 slow, then kill Server 3 with health checks on and off.
+          Each dot is a request, coloured by client. A server shows busy workers (filled squares), a waiting line (dots) and a load bar. Server 4 has
+          twice the workers. Try: make Server 2 slow, then kill Server 3 with health checks on and off.
         </>
       }
       controls={
         <div className="space-y-4">
           <Segmented label="Algorithm" value={algo} onChange={setAlgo} options={(Object.keys(ALGO_LABEL) as Algo[]).map((a) => ({ value: a, label: ALGO_LABEL[a] }))} size="sm" />
           <ControlGrid cols={2}>
-            <Slider label="Arrival rate" value={rate} min={2} max={14} step={0.5} onChange={setRate} format={(v) => `${Math.round(v * 10)} req/s`} hint={`capacity now ≈ ${Math.round(capacity * 10)} req/s`} />
+            <Slider label="Requests arriving" value={rate} min={2} max={14} step={0.5} onChange={setRate} format={(v) => `${Math.round(v * 10)} req/s`} hint={`servers can handle ≈ ${Math.round(capacity * 10)} req/s`} />
             <div className="flex flex-wrap items-end gap-2">
               <Toggle label="Health checks" checked={hcOn} onChange={setHcOn} />
             </div>
@@ -345,10 +345,10 @@ export function LoadBalancerPlayground() {
             ))}
           </div>
           <Readouts cols={4}>
-            <Readout label="p50 latency" value={`${Math.round(p50)} ms`} />
-            <Readout label="p95 latency" value={`${Math.round(p95)} ms`} color={p95 > 400 ? C.red : undefined} />
+            <Readout label="p50 answer time" value={`${Math.round(p50)} ms`} />
+            <Readout label="p95 answer time" value={`${Math.round(p95)} ms`} color={p95 > 400 ? C.red : undefined} />
             <Readout label="Errors" value={st.errors} color={st.errors ? C.red : undefined} sub={`of ${st.done + st.errors} requests`} />
-            <Readout label="Utilization" value={pct(Math.min(1, rate / Math.max(capacity, 0.01)), 0)} color={loadColor(rate / Math.max(capacity, 0.01))} sub="offered / capacity" />
+            <Readout label="Busy share" value={pct(Math.min(1, rate / Math.max(capacity, 0.01)), 0)} color={loadColor(rate / Math.max(capacity, 0.01))} sub="arriving ÷ can handle" />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
             <PlayPause playing={playing} onChange={setPlaying} />
@@ -362,7 +362,7 @@ export function LoadBalancerPlayground() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={LCW} height={LCH} ariaLabel="Six clients, a load balancer and four servers with queues and health checks">
+        <ArchCanvas width={LCW} height={LCH} ariaLabel="Six clients, a load balancer and four servers with waiting lines and health checks">
           {LCLIENT.map((c, i) => (
             <Wire key={`c${i}`} pts={[rightOf(c), leftOf(LLB)]} opacity={0.6} />
           ))}
@@ -387,7 +387,7 @@ export function LoadBalancerPlayground() {
                   status={status}
                   load={st.dead[i] ? 0 : inflight[i] / (WORKERS[i] * 2)}
                 />
-                {!st.healthy[i] && !st.dead[i] && <Pill x={x0 + b.w - 4} y={b.y + b.h / 2} text="draining" color={C.muted} />}
+                {!st.healthy[i] && !st.dead[i] && <Pill x={x0 + b.w - 4} y={b.y + b.h / 2} text="waiting" color={C.muted} />}
                 {!st.healthy[i] && st.dead[i] && <Pill x={x0 + b.w - 14} y={b.y + b.h / 2} text="removed" color={C.red} />}
                 {Array.from({ length: WORKERS[i] }, (_, k) => (
                   <rect key={k} x={x0 + b.w - 12 - (WORKERS[i] - k) * 9} y={b.y - b.h / 2 + 8} width={7} height={7} rx={1.5} fill={k < s.active.length ? CCOL[s.active[k].client] : "#e4e4e7"} />
@@ -404,7 +404,7 @@ export function LoadBalancerPlayground() {
           <PacketLayer packets={st.packets} />
           {hcOn && (
             <CanvasText x={LLB.x} y={LLB.y + 46} size={10}>
-              pings every 100 ms · 2 misses = out
+              checks every 100 ms · 2 misses = out
             </CanvasText>
           )}
         </ArchCanvas>
@@ -524,22 +524,22 @@ export function AlgorithmRace() {
       title="Race: same 20,000 requests, six algorithms"
       caption={
         <>
-          Every algorithm gets the identical stream of requests (same arrival times, sizes and clients). Server 4 is twice as big; Server 1 is slowed
-          down by the factor you choose, which no static weight knows about. 25% of traffic comes from one client and 15% from another (think
-          corporate NATs). Bars are on a log scale.
+          Every algorithm gets the same requests (same arrival times, lengths and clients). Server 4 is twice as big. You choose how slow Server 1 is,
+          and fixed weights don&apos;t know it. One client sends 25% of requests and another 15% (like a whole office behind one address). Bars use a
+          log scale, so long bars are squeezed.
         </>
       }
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Load (offered / capacity)" value={load} min={0.3} max={0.95} step={0.05} onChange={setLoad} format={(v) => pct(v, 0)} />
+          <Slider label="Load (arriving ÷ can handle)" value={load} min={0.3} max={0.95} step={0.05} onChange={setLoad} format={(v) => pct(v, 0)} />
           <Slider label="Server 1 slowdown" value={slowF} min={1} max={8} step={0.5} onChange={setSlowF} format={(v) => `${v}×`} />
         </ControlGrid>
       }
     >
       <Narration>
         Best p99: <strong>{ALGO_LABEL[best]}</strong> ({fmt(res[best].p99, 0)} ms). Worst: <strong>{ALGO_LABEL[worst]}</strong> ({fmt(res[worst].p99, 0)} ms
-        {res[worst].p99 > 2000 ? ", its queue on one server never drains" : ""}).
-        {slowF > 1.5 ? " Algorithms that look at live connection counts adapt to the slow server; blind ones keep feeding it." : " With identical servers, the gap comes from random clumping and heavy clients."}
+        {res[worst].p99 > 2000 ? ", the line at one server never empties" : ""}).
+        {slowF > 1.5 ? " Rules that count unfinished requests adapt to the slow server. Rules that don't count keep feeding it." : " With little or no slowdown, the gap comes mostly from chance bunching and heavy clients."}
       </Narration>
       <div className="mt-3 space-y-2.5">
         {RACE_ALGOS.map((a) => {
@@ -628,7 +628,7 @@ export function L4vsL7() {
   return (
     <Figure
       title="L4 vs L7: what can the load balancer see?"
-      caption="Pick a request and a layer, then send it. A layer-4 balancer sees only IP addresses and ports (the HTTP inside is encrypted TLS bytes), so it spreads connections by a hash and every server must handle everything. A layer-7 balancer terminates TLS, reads the HTTP request and routes by path, header or cookie."
+      caption="Pick a request and a layer, then send it. A layer-4 balancer sees only IP addresses and ports, because the request is locked by TLS. It picks by a hash, so every server must handle everything. A layer-7 balancer unlocks TLS, reads the request and picks by path, header or cookie."
       controls={
         <div className="space-y-3">
           <div className="flex flex-wrap gap-4">
@@ -663,8 +663,8 @@ export function L4vsL7() {
     >
       <Narration>
         {layer === "l4"
-          ? `L4 decision: hash(src 203.0.113.7:${r.port}, dst 198.51.100.10:443) → backend ${pool + 1}. ${wrong ? `That box is the ${POOLS[pool].toLowerCase()} pool, so with L4 every backend must be able to serve every kind of request.` : "It happens to land on a suitable pool, by luck of the hash."} Cheap and fast: no TLS termination, millions of connections.`
-          : `L7 decision: TLS terminated at the balancer, HTTP parsed, rule "${rule?.when}" matched → ${POOLS[pool]}. Costs CPU per request, but enables path routing, canaries, header rewrites, retries and per-request balancing.`}
+          ? `Layer 4 choice: a hash of the sender 203.0.113.7:${r.port} and the target 198.51.100.10:443 gives backend ${pool + 1}. ${wrong ? `That box is in the ${POOLS[pool].toLowerCase()} group, so every backend must be able to serve every kind of request.` : "It lands on a suitable group only by luck of the hash."} Cheap and fast: nothing is unlocked, and it can carry millions of connections.`
+          : `Layer 7 choice: the balancer unlocks TLS, reads the request and matches the rule "${rule?.when}" → ${POOLS[pool]}. This costs more computer time, but it can route by path, send a few users to a new version, and retry.`}
       </Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-[15rem_minmax(0,1fr)]">
         <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
@@ -679,7 +679,7 @@ export function L4vsL7() {
             <Field label="ports" value={`${r.port} → 443`} visible hl={layer === "l4"} />
           </div>
           <div className="rounded-lg bg-white p-1.5 ring-1 ring-zinc-200">
-            <div className="px-1.5 text-[10px] font-semibold text-violet-600">HTTP (layer 7) {layer === "l4" && <span className="text-zinc-400">· encrypted by TLS</span>}</div>
+            <div className="px-1.5 text-[10px] font-semibold text-violet-600">HTTP (layer 7) {layer === "l4" && <span className="text-zinc-400">· locked by TLS</span>}</div>
             <Field label="line" value={`${r.method} ${r.path}`} visible={layer === "l7"} hl={rule?.when.startsWith("path")} />
             {r.headers.map((h) => (
               <Field key={h} label="header" value={h} visible={layer === "l7"} hl={rule !== undefined && !rule.when.startsWith("path") && h.toLowerCase().includes(rule.when.split(" ")[0].toLowerCase().replace(":", ""))} />
@@ -697,22 +697,22 @@ export function L4vsL7() {
             </div>
           )}
         </div>
-        <ArchCanvas width={720} height={330} ariaLabel="A client, a load balancer and four backend pools">
+        <ArchCanvas width={720} height={330} ariaLabel="A client, a load balancer and four groups of servers">
           {PB.map((b, i) => (
             <Wire key={i} pts={[rightOf(L7LB), leftOf(b)]} arrow color={i === pool ? C.violet : C.faint} width={i === pool ? 2.4 : 1.4} />
           ))}
           <Wire pts={[rightOf(L7C), leftOf(L7LB)]} arrow />
           <ArchNode {...L7C} kind="client" label="Browser" sub="203.0.113.7" />
-          <ArchNode {...L7LB} kind="lb" label={layer === "l4" ? "L4 balancer" : "L7 balancer"} sub={layer === "l4" ? "TCP passthrough" : "terminates TLS"} />
+          <ArchNode {...L7LB} kind="lb" label={layer === "l4" ? "L4 balancer" : "L7 balancer"} sub={layer === "l4" ? "passes bytes on" : "unlocks TLS"} />
           {PB.map((b, i) => (
             <ArchNode key={i} {...b} kind="server" color={SERIES[i]} label={layer === "l4" ? `Backend ${i + 1}` : POOLS[i]} sub={layer === "l4" ? POOLS[i].toLowerCase() : undefined} selected={i === pool} />
           ))}
           <CanvasText x={185} y={160} size={10.5}>
-            {layer === "l4" ? "TLS bytes, untouched" : "HTTPS"}
+            {layer === "l4" ? "locked bytes" : "HTTPS"}
           </CanvasText>
           {layer === "l7" && (
             <CanvasText x={420} y={330 - 12} size={10.5}>
-              re-encrypted or plain HTTP inside the datacenter
+              locked again, or plain HTTP, inside the data center
             </CanvasText>
           )}
           <PacketLayer packets={packet} ease />
@@ -772,6 +772,9 @@ function initH(): HState {
   };
 }
 
+/** Spare time for a heartbeat still on its way: 0.5 s on screen, shown as 50 ms. */
+const LATE_BEAT = 0.5;
+
 function stepH(h: HState, dt: number, interval: number, misses: number, rng: Rng): HState {
   const t = h.t + dt;
   let nextId = h.nextId;
@@ -794,8 +797,8 @@ function stepH(h: HState, dt: number, interval: number, misses: number, rng: Rng
     if (!partitioned)
       fresh.push({ id: nextId++, route: [[HB.x + 18, HB.y - HB.h / 2], [HA.x + 18, HA.y + HA.h / 2]], t: 0, dur: Math.min(0.5, interval * 0.8), r: 3.2, color: C.magenta, meta: { kind: "beat", from: "B" } });
   }
-  // B takes over after `misses` intervals of silence.
-  if (active === "A" && t - lastBeatAtB > interval * misses + 0.5) {
+  // B takes over after `misses` intervals of silence, plus a little time for a late heartbeat.
+  if (active === "A" && t - lastBeatAtB > interval * misses + LATE_BEAT) {
     active = "B";
     failovers++;
     if (h.aAlive) {
@@ -838,40 +841,40 @@ export function ActivePassiveFailover() {
 
   useAnimationFrame(running, (dt) => setH(stepH(h, dt, interval, misses, rng)));
 
-  const detection = interval * misses;
+  const detection = interval * misses + LATE_BEAT;
   const outageNow = h.outageStart !== null ? h.t - h.outageStart : null;
   const story =
     h.t < h.splitUntil
-      ? "Split brain risk! The heartbeats were lost but LB-A is alive, so the standby wrongly decided A was dead and grabbed the virtual IP. Real setups use fencing (STONITH) or a quorum/witness to stop two actives."
+      ? "Split brain risk! Heartbeats were lost but LB-A is alive. The standby wrongly thought A was dead and took the virtual IP. Real setups force the old one off (fencing) or ask a third machine (witness), so only one is active."
       : !h.aAlive && h.active === "A"
-        ? `LB-A is dead, but the standby only notices after ${misses} missed heartbeats (${fmt(detection * 100, 0)} ms). Until then every request is lost.`
+        ? `LB-A is dead, but the standby notices only after ${misses} missed heartbeats (${fmt(detection * 100, 0)} ms). Until then every request is lost.`
         : !h.aAlive
-          ? `Failover complete: LB-B owns the virtual IP (it announced it with a gratuitous ARP). The outage lasted about ${fmt((h.lastOutage || outageNow || 0) * 100, 0)} ms. Clients never changed the address they connect to.`
+          ? `The standby took over: LB-B now holds the virtual IP and told the local network. The outage lasted about ${fmt((h.lastOutage || outageNow || 0) * 100, 0)} ms. Clients kept using the same address.`
           : h.active === "B"
-            ? "LB-B is active after a failover; LB-A is healthy and now the standby."
-            : "Clients connect to one virtual IP owned by the active balancer (LB-A). The standby (LB-B) watches its heartbeats. Kill LB-A, or cut the heartbeat link to simulate a flaky network.";
+            ? "LB-B is now active after taking over. LB-A is healthy and is now the standby."
+            : "Clients connect to one virtual IP held by the active balancer (LB-A). The standby (LB-B) listens for its heartbeats. Kill LB-A, or drop the heartbeats to act like a shaky network.";
 
   return (
     <Figure
       title="Don't let the load balancer be the single point of failure"
       caption={
         <>
-          An active–passive pair (as with VRRP/keepalived): both balancers can serve, but only the active one owns the virtual IP. Faster heartbeats
-          and fewer allowed misses detect a dead balancer sooner, but a short network blip can then trigger a needless failover. Times are shown at
-          the same 10× slow motion as the rest of the page.
+          An active–passive pair (tools such as keepalived do this): both can serve, but only the active one holds the virtual IP. Faster heartbeats
+          and fewer allowed misses find a dead balancer sooner. But a short network glitch can then cause a needless takeover. Shown 10× slower than
+          real time.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider label="Heartbeat interval" value={interval} min={0.2} max={1.5} step={0.1} onChange={setInterval_} format={(v) => `${Math.round(v * 100)} ms`} />
-            <Slider label="Missed beats before failover" value={misses} min={1} max={6} step={1} onChange={setMisses} format={(v) => `${v}`} />
+            <Slider label="Missed beats before takeover" value={misses} min={1} max={6} step={1} onChange={setMisses} format={(v) => `${v}`} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Detection time" value={`${Math.round(detection * 100)} ms`} sub="interval × misses" />
+            <Readout label="Time to notice" value={`${Math.round(detection * 100)} ms`} sub="interval × misses + 50 ms spare" />
             <Readout label="Requests lost" value={h.dropped} color={h.dropped ? C.red : undefined} />
-            <Readout label="Failovers" value={h.failovers} />
-            <Readout label="Needless failovers" value={h.needless} color={h.needless ? C.orange : undefined} />
+            <Readout label="Takeovers" value={h.failovers} />
+            <Readout label="Needless takeovers" value={h.needless} color={h.needless ? C.orange : undefined} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-2">
             <PlayPause playing={playing} onChange={setPlaying} />
@@ -889,7 +892,7 @@ export function ActivePassiveFailover() {
     >
       <Narration>{story}</Narration>
       <div ref={root} className="mt-3">
-        <ArchCanvas width={720} height={330} ariaLabel="Clients connect to a virtual IP owned by one of two load balancers, which forward to three servers">
+        <ArchCanvas width={720} height={330} ariaLabel="Clients connect to a virtual IP held by one of two load balancers, which pass requests to three servers">
           <Wire pts={[rightOf(HC), VIP]} arrow />
           <Wire pts={[VIP, leftOf(HA)]} color={h.active === "A" ? C.violet : C.faint} width={h.active === "A" ? 2.2 : 1.2} dash={h.active === "A" ? undefined : "4 4"} />
           <Wire pts={[VIP, leftOf(HB)]} color={h.active === "B" ? C.violet : C.faint} width={h.active === "B" ? 2.2 : 1.2} dash={h.active === "B" ? undefined : "4 4"} />

@@ -179,13 +179,13 @@ function bubble(r: Rec) {
   const a = r.a;
   const n = a.length;
   const L = (s: string) => lineOf(CODE.bubble, s);
-  r.snap(L("n = len"), () => "Bubble sort sweeps left to right swapping out-of-order neighbours. Each pass carries the largest remaining value to the end.");
+  r.snap(L("n = len"), () => "Bubble sort walks left to right and swaps neighbours in the wrong order. Each pass carries the largest value left to the end.");
   for (let i = 0; i < n - 1; i++) {
     let swapped = false;
     for (let j = 0; j < n - 1 - i; j++) {
       r.cmp++;
       const out = a[j].v > a[j + 1].v;
-      r.snap(L("if a[j] > a[j + 1]"), () => `Pass ${i + 1}: compare ${a[j].v} and ${a[j + 1].v}${out ? ": out of order." : ": fine."}`, [
+      r.snap(L("if a[j] > a[j + 1]"), () => `Pass ${i + 1}: compare ${a[j].v} and ${a[j + 1].v}${out ? ": wrong order." : ": fine."}`, [
         [j, "cmp"],
         [j + 1, "cmp"],
       ]);
@@ -202,7 +202,7 @@ function bubble(r: Rec) {
     r.done[n - 1 - i] = true;
     if (!swapped) {
       r.done.fill(true);
-      r.snap(L("break"), () => `Pass ${i + 1} made no swaps, so every neighbour pair is in order: stop early. This is why bubble sort is O(n) on sorted input.`);
+      r.snap(L("break"), () => `Pass ${i + 1} made no swaps, so the list is sorted: stop early. So sorted input costs only one pass, O(n).`);
       return;
     }
   }
@@ -218,7 +218,7 @@ function insertion(r: Rec) {
     const key = a[i];
     let p = i;
     r.range = [0, i];
-    r.snap(L("key = a[i]"), () => `Take key = ${key.v}. Everything to its left (shaded) is already sorted; slide the key left until it fits.`, [[i, "key"]]);
+    r.snap(L("key = a[i]"), () => `Take the next card (the key) = ${key.v}. The shaded cards on its left are sorted. Slide the key left until it fits.`, [[i, "key"]]);
     while (p > 0) {
       r.cmp++;
       const bigger = a[p - 1].v > key.v;
@@ -230,12 +230,12 @@ function insertion(r: Rec) {
       r.mv++;
       r.swap(p - 1, p);
       p--;
-      r.snap(L("a[j + 1] = a[j]"), () => `Shift ${a[p + 1].v} one slot right.`, [
+      r.snap(L("a[j + 1] = a[j]"), () => `Shift ${a[p + 1].v} one place right.`, [
         [p + 1, "swap"],
         [p, "key"],
       ]);
     }
-    r.snap(L("a[j + 1] = key"), () => `Key ${key.v} drops into index ${p}. The sorted prefix grew by one.`, [[p, "key"]]);
+    r.snap(L("a[j + 1] = key"), () => `Key ${key.v} drops into place ${p} (places start at 0). The sorted part grew by one.`, [[p, "key"]]);
   }
   r.range = null;
   r.done.fill(true);
@@ -248,11 +248,11 @@ function selection(r: Rec) {
   const L = (s: string) => lineOf(CODE.selection, s);
   for (let i = 0; i < n - 1; i++) {
     let m = i;
-    r.snap(L("m = i"), () => `Pass ${i + 1}: scan the unsorted part for its minimum. Start with ${a[i].v}.`, [[i, "min"]]);
+    r.snap(L("m = i"), () => `Pass ${i + 1}: find the smallest card not placed yet. Start with ${a[i].v}.`, [[i, "min"]]);
     for (let j = i + 1; j < n; j++) {
       r.cmp++;
       const smaller = a[j].v < a[m].v;
-      r.snap(L("if a[j] < a[m]"), () => `Compare ${a[j].v} with the current minimum ${a[m].v}${smaller ? ": new minimum." : "."}`, [
+      r.snap(L("if a[j] < a[m]"), () => `Compare ${a[j].v} with the smallest so far, ${a[m].v}${smaller ? ": new smallest." : "."}`, [
         [j, "cmp"],
         [m, "min"],
       ]);
@@ -262,17 +262,17 @@ function selection(r: Rec) {
       r.mv++;
       r.swap(i, m);
       r.done[i] = true;
-      r.snap(L("a[i], a[m] ="), () => `One long-distance swap puts ${a[i].v} at index ${i}. (Jumping over equal keys is what makes selection sort unstable.)`, [
+      r.snap(L("a[i], a[m] ="), () => `One long swap puts ${a[i].v} at place ${i}. (Such jumps can pass equal keys, so selection sort is not stable.)`, [
         [i, "swap"],
         [m, "swap"],
       ]);
     } else {
       r.done[i] = true;
-      r.snap(L("if m != i"), () => `The minimum ${a[i].v} is already at index ${i}: no swap.`, [[i, "min"]]);
+      r.snap(L("if m != i"), () => `The smallest card, ${a[i].v}, is already at place ${i}: no swap.`, [[i, "min"]]);
     }
   }
   r.done.fill(true);
-  r.snap(L("return a"), () => "Sorted, with at most n − 1 swaps, but always n(n−1)/2 comparisons.");
+  r.snap(L("return a"), () => "Sorted. At most n − 1 swaps, but always n(n−1)/2 comparisons.");
 }
 
 function mergeSort(r: Rec) {
@@ -286,14 +286,14 @@ function mergeSort(r: Rec) {
     let i = 0;
     let j = 0;
     r.range = [lo, hi - 1];
-    r.snap(L("left, right ="), () => `Merge the sorted runs [${lo}..${mid - 1}] and [${mid}..${hi - 1}] by repeatedly taking the smaller head.`);
+    r.snap(L("left, right ="), () => `Merge the sorted piles at places [${lo}..${mid - 1}] and [${mid}..${hi - 1}]: take the smaller front card each time.`);
     for (let k = lo; k < hi; k++) {
       const li = k;
       const ri = k + (nl - i);
       if (i < nl && j < nr) {
         r.cmp++;
         const takeLeft = a[li].v <= a[ri].v;
-        r.snap(L("if j == len(right)"), () => `Heads: ${a[li].v} (left run) vs ${a[ri].v} (right run). Take the ${takeLeft ? (a[li].v === a[ri].v ? "left one: ties go left, which keeps merge sort stable." : "left one.") : "right one."}`, [
+        r.snap(L("if j == len(right)"), () => `Front cards: ${a[li].v} (left pile) and ${a[ri].v} (right pile). Take the ${takeLeft ? (a[li].v === a[ri].v ? "left one: ties go left, which keeps merge sort stable." : "left one.") : "right one."}`, [
           [li, "cmp"],
           [ri, "cmp"],
         ]);
@@ -315,7 +315,7 @@ function mergeSort(r: Rec) {
         if (fromLeft) i++;
         else j++;
         if (top) r.done[k] = true;
-        r.snap(L(fromLeft ? "a[k] = left[i]" : "a[k] = right[j]"), () => `The ${fromLeft ? "right" : "left"} run is used up: copy ${a[k].v} into a[${k}].`, [[k, "write"]]);
+        r.snap(L(fromLeft ? "a[k] = left[i]" : "a[k] = right[j]"), () => `The ${fromLeft ? "right" : "left"} pile is used up: copy ${a[k].v} into a[${k}].`, [[k, "write"]]);
       }
     }
   };
@@ -323,7 +323,7 @@ function mergeSort(r: Rec) {
     if (hi - lo <= 1) return;
     const mid = (lo + hi) >> 1;
     r.range = [lo, hi - 1];
-    r.snap(L("mid = (lo + hi)"), () => `Split [${lo}..${hi - 1}] at ${mid}: sort each half recursively, then merge.`);
+    r.snap(L("mid = (lo + hi)"), () => `Split [${lo}..${hi - 1}] at ${mid}: sort each half the same way, then merge.`);
     sort(lo, mid);
     sort(mid, hi);
     merge(lo, mid, hi);
@@ -331,7 +331,7 @@ function mergeSort(r: Rec) {
   sort(0, n);
   r.range = null;
   r.done.fill(true);
-  r.snap(L("merge(a, lo, mid, hi)"), () => "Sorted: log₂ n levels of merging, each level touching all n items.");
+  r.snap(L("merge(a, lo, mid, hi)"), () => "Sorted: about log₂ n levels of merging, each touching all n cards.");
 }
 
 function quick(r: Rec, randomPivot: boolean, seed: number) {
@@ -345,7 +345,7 @@ function quick(r: Rec, randomPivot: boolean, seed: number) {
     if (lo === hi) {
       r.done[lo] = true;
       r.range = [lo, hi];
-      r.snap(L("if lo >= hi"), () => `[${lo}..${hi}] has one element: already in place.`, [[lo, "pivot"]]);
+      r.snap(L("if lo >= hi"), () => `[${lo}..${hi}] has one card: already in place.`, [[lo, "pivot"]]);
       return;
     }
     r.range = [lo, hi];
@@ -354,19 +354,19 @@ function quick(r: Rec, randomPivot: boolean, seed: number) {
       if (k !== hi) {
         r.mv++;
         r.swap(k, hi);
-        r.snap(L("a[r], a[hi] ="), () => `Random pivot: swap ${a[hi].v} to the end of [${lo}..${hi}].`, [
+        r.snap(L("a[r], a[hi] ="), () => `Random pivot (the card to compare with): swap ${a[hi].v} to the end of [${lo}..${hi}].`, [
           [k, "swap"],
           [hi, "pivot"],
         ]);
       }
     }
     const pivot = a[hi];
-    r.snap(L("pivot = a[hi]"), () => `Partition [${lo}..${hi}] around pivot ${pivot.v}: smaller items go left of the "i" boundary.`, [[hi, "pivot"]]);
+    r.snap(L("pivot = a[hi]"), () => `Partition [${lo}..${hi}] around pivot ${pivot.v}: smaller cards are gathered on the left, up to place i.`, [[hi, "pivot"]]);
     let i = lo;
     for (let j = lo; j < hi; j++) {
       r.cmp++;
       const less = a[j].v < pivot.v;
-      r.snap(L("if a[j] < pivot"), () => `Is ${a[j].v} < ${pivot.v}? ${less ? "Yes: it joins the left region." : "No: leave it on the right."}`, [
+      r.snap(L("if a[j] < pivot"), () => `Is ${a[j].v} < ${pivot.v}? ${less ? "Yes: it joins the left group." : "No: leave it."}`, [
         [j, "cmp"],
         [hi, "pivot"],
       ]);
@@ -374,7 +374,7 @@ function quick(r: Rec, randomPivot: boolean, seed: number) {
         if (i !== j) {
           r.mv++;
           r.swap(i, j);
-          r.snap(L("a[i], a[j] ="), () => `Swap ${a[i].v} into the left region at index ${i}.`, [
+          r.snap(L("a[i], a[j] ="), () => `Swap ${a[i].v} into the left group at place ${i}.`, [
             [i, "swap"],
             [j, "swap"],
             [hi, "pivot"],
@@ -389,7 +389,7 @@ function quick(r: Rec, randomPivot: boolean, seed: number) {
     }
     r.done[i] = true;
     const p = i;
-    r.snap(L("a[i], a[hi] ="), () => `Pivot ${a[p].v} lands at index ${p}, its final position: everything left is smaller, everything right is ≥ ${a[p].v}.`, [[p, "pivot"]]);
+    r.snap(L("a[i], a[hi] ="), () => `Pivot ${a[p].v} lands at place ${p}, its final place: smaller cards are left of it, the rest (≥ ${a[p].v}) are right.`, [[p, "pivot"]]);
     qs(lo, p - 1);
     qs(p + 1, hi);
   };
@@ -421,7 +421,7 @@ function heapSort(r: Rec) {
       r.cmp++;
       const ok = a[i].v >= a[c].v;
       const cc = c;
-      r.snap(L("if a[i] >= a[c]"), () => `Parent ${a[i].v} vs larger child ${a[cc].v}: ${ok ? "heap order holds, stop." : "the child is bigger, swap down."}`, [
+      r.snap(L("if a[i] >= a[c]"), () => `Parent ${a[i].v} vs larger child ${a[cc].v}: ${ok ? "the parent is not smaller, stop." : "the child is bigger, swap down."}`, [
         [i, "cmp"],
         [cc, "cmp"],
       ]);
@@ -436,16 +436,16 @@ function heapSort(r: Rec) {
     }
   };
   r.range = [0, n - 1];
-  r.snap(L("for i in range(n // 2"), () => "Phase 1: build a max-heap bottom-up (parent of i is (i−1)//2, children are 2i+1 and 2i+2).");
+  r.snap(L("for i in range(n // 2"), () => "Step 1: build a max-heap (no parent smaller than its children), from the bottom up. Place i has children at 2i+1 and 2i+2.");
   for (let i = (n >> 1) - 1; i >= 0; i--) sift(i, n);
-  r.snap(L("for end in range"), () => `Max-heap built: the largest value, ${a[0].v}, sits at index 0.`, [[0, "pivot"]]);
+  r.snap(L("for end in range"), () => `Max-heap built: the largest value, ${a[0].v}, sits at place 0.`, [[0, "pivot"]]);
   for (let end = n - 1; end > 0; end--) {
     r.mv++;
     r.swap(0, end);
     r.done[end] = true;
     r.range = [0, end - 1];
     const e = end;
-    r.snap(L("a[0], a[end] ="), () => `Swap the max ${a[e].v} to index ${e}; the heap shrinks to [0..${e - 1}] and the new root sifts down.`, [
+    r.snap(L("a[0], a[end] ="), () => `Swap the max ${a[e].v} to place ${e}. The heap shrinks to [0..${e - 1}], and the new front card moves down.`, [
       [0, "swap"],
       [e, "swap"],
     ]);
@@ -453,7 +453,7 @@ function heapSort(r: Rec) {
   }
   r.range = null;
   r.done.fill(true);
-  r.snap(L("sift_down(a, 0, end)"), () => "Sorted, in place, in O(n log n) even in the worst case.");
+  r.snap(L("sift_down(a, 0, end)"), () => "Sorted, with no second list, in O(n log n) even in the worst case.");
 }
 
 function runSort(algo: Algo, input: readonly Item[], keep: boolean, opts: { randomPivot?: boolean; seed?: number } = {}) {
@@ -507,8 +507,8 @@ function barMarker(f: Frame, i: number): string | null {
 const ROLE_LEGEND = [
   { label: "Comparing", color: ROLE.compare, shape: "box" as const },
   { label: "Swapping / moving", color: ROLE.swap, shape: "box" as const },
-  { label: "Key / write", color: ROLE.active, shape: "box" as const },
-  { label: "Pivot / current min", color: ROLE.pivot, shape: "box" as const },
+  { label: "Key / written", color: ROLE.active, shape: "box" as const },
+  { label: "Pivot / smallest so far", color: ROLE.pivot, shape: "box" as const },
   { label: "In final position", color: ROLE.done, shape: "box" as const },
 ];
 
@@ -533,12 +533,12 @@ export function SortingVisualizer() {
 
   return (
     <Figure
-      title="Watch each algorithm think"
+      title="Watch each sort work, step by step"
       caption={
         <>
-          Every frame is one comparison or one move, and the matching Python line lights up. Try <strong>insertion</strong> on{" "}
-          <strong>nearly sorted</strong> (almost no work), then <strong>quick</strong> on <strong>reversed</strong> with the last-element pivot (every
-          partition is lopsided), then flip on the random pivot.
+          Steps show comparisons and moves, and the matching Python line lights up. Try <strong>insertion</strong> on{" "}
+          <strong>nearly sorted</strong> (little work). Then try <strong>quick</strong> on <strong>reversed</strong> with the last-element pivot: every
+          split is very uneven. Then switch to the random pivot.
         </>
       }
       controls={
@@ -584,7 +584,7 @@ export function SortingVisualizer() {
           </div>
           <ControlGrid cols={2}>
             <Slider
-              label="Array size n"
+              label="List size n"
               value={n}
               min={6}
               max={24}
@@ -711,12 +711,12 @@ export function SortRace() {
 
   return (
     <Figure
-      title="Race: six sorts, the same data"
+      title="Race: six sorts, the same cards"
       caption={
         <>
-          All six get an identical copy of the array and advance one operation (a comparison or a move) per tick, so the race measures work, not
-          wall-clock tricks. Change the input and the podium reshuffles: insertion and bubble fly on nearly sorted data, quick sort (last-element pivot)
-          collapses on reversed data, and the O(n log n) sorts barely notice.
+          All six get the same list. Each tick is one comparison or one move, so the race counts work, not seconds. Change the input and the order
+          of finishing changes. Insertion and bubble are fast on nearly sorted data. Quick sort (last-element pivot) is slow on reversed data. Merge
+          and heap change much less.
         </>
       }
       controls={
@@ -757,7 +757,7 @@ export function SortRace() {
           </div>
           <ControlGrid cols={2}>
             <Slider
-              label="Array size n"
+              label="List size n"
               value={n}
               min={12}
               max={60}
@@ -826,12 +826,12 @@ export function OpsGrowth() {
 
   return (
     <Figure
-      title="How the work grows with n"
+      title="How the work grows as the list gets longer"
       caption={
         <>
-          Measured counts from the same instrumented code (averaged over 3 arrays). Dashed guides: n²/2 and n·log₂ n. Toggle algorithms off to rescale.
-          On <strong>nearly sorted</strong> input insertion and bubble hug the floor; on <strong>reversed</strong> input quick sort with a last-element
-          pivot climbs the n²/2 curve exactly like selection sort.
+          Counts from the same code (an average of 3 lists; 1 for reversed). Dashed lines: n²/2 and n·log₂ n. Switch sorts off to zoom in. On{" "}
+          <strong>nearly sorted</strong> input, insertion and bubble stay low. On <strong>reversed</strong> input, quick sort with a last-element pivot
+          follows the n²/2 line, like selection sort.
         </>
       }
       controls={
@@ -868,11 +868,11 @@ export function OpsGrowth() {
               );
             })}
           </div>
-          <p className="text-xs text-zinc-500">Numbers on the chips are the counts at n = {nmax}.</p>
+          <p className="text-xs text-zinc-500">The numbers on the buttons are the counts at n = {nmax}.</p>
         </div>
       }
     >
-      <Plot x={[0, nmax + 4]} y={[0, ymax]} height={330} xLabel="array size n" yLabel={metric === "cmp" ? "comparisons" : "operations"} ariaLabel="Operation counts versus array size for six sorting algorithms">
+      <Plot x={[0, nmax + 4]} y={[0, ymax]} height={330} xLabel="list size n" yLabel={metric === "cmp" ? "comparisons" : "operations"} ariaLabel="Number of steps against list size for six sorts">
         {(s) => (
           <>
             <Polyline s={s} points={NS.map((n) => [n, (n * n) / 2] as [number, number])} color={C.faint} dash="5 5" width={1.5} />
@@ -954,7 +954,7 @@ function Roster({ algo, teams, sorted }: { algo: Algo; teams: number[]; sorted: 
       </div>
       {sorted && (
         <div className={`pi-pop mt-1 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold ${stable ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
-          {stable ? "Each team is still alphabetical ✓" : "Equal keys were reordered ✗"}
+          {stable ? "Each team is still in A to Z order ✓" : "Equal keys changed order ✗"}
         </div>
       )}
     </div>
@@ -975,9 +975,9 @@ export function StabilityDemo() {
       title="Stability: does a tie keep its order?"
       caption={
         <>
-          The roster starts <strong>sorted by name</strong>. Sorting it <strong>by team</strong> with a stable algorithm leaves every team alphabetical
-          for free (the subscripts stay 1, 2, 3). Unstable algorithms may scramble ties: selection sort&apos;s long swaps jump one equal key over another.
-          Unstable means &quot;no guarantee&quot;, so on some inputs it gets lucky; press New teams to hunt for a failure.
+          The list starts <strong>sorted by name</strong>. Sort it <strong>by team</strong> with a stable sort, and each team stays in A to Z order
+          (the small numbers stay 1, 2, 3). Unstable sorts may mix up ties: selection sort&apos;s long swaps jump over equal keys. Unstable means “no
+          promise”, so some inputs get lucky. Press New teams to find a failure.
         </>
       }
       controls={

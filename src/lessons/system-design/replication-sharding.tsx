@@ -1,42 +1,160 @@
+import Link from "next/link";
 import { Callout, CompareTable, Formula, InterviewQuestions, KeyIdeas, Lead, Section, StepsList, SubHeading } from "@/components/lesson/blocks";
 import { CodeBlock } from "@/components/lesson/code-block";
+import { BigIdea, Connections, Trap } from "@/components/lesson/memory";
 import { QuickCheck } from "@/components/lesson/quick-check";
+import { RecallCards } from "@/components/lesson/recall-cards";
 import { Tex } from "@/components/math/tex";
 import { FailoverLab, FanoutTail, ReplicationLag, ReshardingCost, ShardingHotspots } from "./widgets/replication-sharding";
+
+/** Left: one main book copied into two. Right: the customers split over two books. */
+function CopyOrSplitPicture() {
+  return (
+    <svg
+      viewBox="0 0 260 150"
+      className="h-auto w-full max-w-sm"
+      role="img"
+      aria-label="On the left, a main book with arrows to two copies that hold the same orders. On the right, two books, A to M and N to Z, that hold different orders."
+    >
+      <line x1={128} y1={6} x2={128} y2={144} stroke="#d4d4d8" strokeWidth={1.5} />
+      <text x={62} y={14} fontSize={11} textAnchor="middle" fill="#18181b">
+        Copy: for reads
+      </text>
+      <rect x={32} y={24} width={60} height={30} rx={5} fill="#4f46e5" />
+      <text x={62} y={43} fontSize={11} textAnchor="middle" fill="#ffffff">
+        main
+      </text>
+      {[32, 92].map((x) => (
+        <g key={x}>
+          <line x1={62} y1={54} x2={x} y2={88} stroke="#71717a" strokeWidth={1.5} />
+          <path d={`M ${x - 5} 85 L ${x + 5} 85 L ${x} 93 Z`} fill="#71717a" />
+          <rect x={x - 26} y={94} width={52} height={28} rx={5} fill="#e0e7ff" stroke="#4f46e5" />
+          <text x={x} y={112} fontSize={11} textAnchor="middle" fill="#3730a3">
+            copy
+          </text>
+        </g>
+      ))}
+      <text x={62} y={142} fontSize={10} textAnchor="middle" fill="#52525b">
+        same orders
+      </text>
+      <text x={194} y={14} fontSize={11} textAnchor="middle" fill="#18181b">
+        Split: for writes
+      </text>
+      {[
+        { x: 164, name: "A–M" },
+        { x: 226, name: "N–Z" },
+      ].map((b) => (
+        <g key={b.x}>
+          <line x1={b.x} y1={30} x2={b.x} y2={66} stroke="#ea580c" strokeWidth={2} />
+          <path d={`M ${b.x - 5} 64 L ${b.x + 5} 64 L ${b.x} 72 Z`} fill="#ea580c" />
+          <rect x={b.x - 27} y={74} width={54} height={48} rx={5} fill="#ffedd5" stroke="#ea580c" />
+          <text x={b.x} y={102} fontSize={12} textAnchor="middle" fill="#9a3412">
+            {b.name}
+          </text>
+        </g>
+      ))}
+      <text x={194} y={142} fontSize={10} textAnchor="middle" fill="#52525b">
+        different orders
+      </text>
+    </svg>
+  );
+}
 
 export default function ReplicationSharding() {
   return (
     <>
       <Lead>
         <p>
-          A single database eventually runs out of something: read capacity, write capacity, disk, or the patience of whoever is on call when it
-          dies. <strong>Replication</strong> copies the same data to several machines (for reads and survival); <strong>sharding</strong> splits
-          different data across machines (for writes and size). Interviewers expect you to know both, and especially their failure modes: stale
-          reads, lost writes on failover, hot partitions and expensive resharding.
+          A shop keeps all its orders in one book. One clerk with that book can do 40 actions an hour. Customers now ask for 100. What do you do:
+          make copies of the book, or cut it in two?
+        </p>
+        <p>
+          A database is that book. Copying it is called <strong>replication</strong>. Cutting it up is called <strong>sharding</strong>. They fix
+          different problems, and each one brings its own trouble.
         </p>
       </Lead>
 
+      <BigIdea
+        hook="Copy the data so more machines can answer reads. Split the data so each machine takes fewer writes."
+        because="A copy must receive every change, so copies never reduce the writing. A part receives only the changes for its own data."
+        mnemonic="Copy for readers, split for writers."
+      >
+        <CopyOrSplitPicture />
+      </BigIdea>
+
+      <Section id="by-hand" title="One order book, 40 actions an hour" eyebrow="Start here">
+        <p>
+          In one hour there are 90 look-ups (“where is my order?”) and 10 new orders. That is 100 actions, too much for one book. So you make 2
+          copies. Every new order goes into the main book first, and then into both copies. Look-ups are shared by all 3 books: 90 ÷ 3 = 30 each.
+        </p>
+        <CompareTable
+          head={["Setup", "New orders", "Look-ups", "Total each"]}
+          rows={[
+            ["1 book", "10", "90", "100"],
+            ["3 books", "10", "30", "40"]
+          ]}
+          caption="Actions per book in one hour. A book can do 40."
+        />
+        <p>
+          It fits exactly. There is one catch. A copy is written a little later than the main book. Look in a copy right after you order, and your
+          order may not be there yet.
+        </p>
+        <QuickCheck
+          kind="predict"
+          question="Festival time: 60 new orders an hour. How many copies do you need so that no book goes over 40 actions?"
+          options={["2 copies are still enough", "5 copies", "59 copies", "No number of copies is enough"]}
+          answer={3}
+          explanation="Every book must write every order. So each book has at least 60 actions, with 3 books or with 300. Copies share the look-ups, never the writing."
+        />
+        <p>
+          So you split instead. Customers with names A–M go in one book, and N–Z in another. If names are spread evenly, each book writes 30
+          orders. That leaves 10 actions for look-ups. Need more look-ups? Give each half its own copies. The price: to list all of today&apos;s
+          orders, you must open both books.
+        </p>
+        <SubHeading>Now give the parts their names</SubHeading>
+        <CompareTable
+          head={["What you just used", "Its name"]}
+          rows={[
+            ["The main book", "leader (also called primary)"],
+            ["The copies", "followers, or replicas"],
+            ["“A little later”", "replication lag"],
+            ["Look-ups and new orders", "reads and writes"],
+            ["Splitting the book in two", "sharding, or partitioning"],
+            ["One of the halves", "a shard, or partition"],
+            ["The first letter of the name", "shard key"],
+            ["One half much busier than the other", "hot shard"],
+            ["Opening both books to answer", "cross-shard query (scatter-gather)"],
+          ]}
+        />
+      </Section>
+
       <Section id="replication" title="Leader–follower replication" eyebrow="Basics">
         <p>
-          The most common setup: one <strong>leader</strong> (primary) accepts all writes and appends them to a log; <strong>followers</strong>{" "}
-          (replicas) replay that log. Reads can go to any copy. You get read scaling, a hot standby for failover, and copies closer to users.
+          The most common setup has one <strong>leader</strong>. It takes all the writes and lists each change in order, in a diary called a{" "}
+          <strong>log</strong>. The <strong>followers</strong> read the log and repeat the changes.
         </p>
+        <p>
+          Reads can go to any copy. So you can serve more reads, and you can keep copies close to users. If the leader dies, a follower can take
+          over. That takeover is called <strong>failover</strong>.
+        </p>
+        <p>Press “Write”, then “Read from B” at once. Watch what comes back.</p>
         <ReplicationLag />
         <p>
-          With asynchronous replication, followers are <em>eventually</em> consistent: they converge, but at any instant they may be behind.
-          Three guarantees fix the most visible anomalies:
+          <strong>Asynchronous</strong> means the leader does not wait for the followers. So followers are <em>eventually consistent</em>: they
+          catch up in the end, but right now they may be behind. Three promises fix the problems that users notice most:
         </p>
         <ul>
           <li>
-            <strong>Read-your-writes</strong>: after you write, your reads see it. Route a user&apos;s reads to the leader for a short time after
-            they write, or remember the log position of their last write and only read from replicas that have reached it.
+            <strong>Read-your-writes</strong>: after you save something, you see it. For a short time after your write, read from the leader. Or
+            note how far in the log your write is, and read only from a follower that has got that far.
           </li>
           <li>
-            <strong>Monotonic reads</strong>: you never see time go backwards (new value, then old). Pin each user to one replica.
+            <strong>Monotonic reads</strong>: you never go back in time (new value first, old value next). Send each user to the same follower
+            every time.
           </li>
           <li>
-            <strong>Consistent prefix</strong>: you see writes in an order that makes sense (an answer never before its question). Keep causally
-            related writes in the same partition.
+            <strong>Consistent prefix</strong>: you never see an answer before its question. Keep writes that depend on each other in the same
+            partition.
           </li>
         </ul>
         <QuickCheck
@@ -50,164 +168,266 @@ export default function ReplicationSharding() {
           answer={1}
           explanation={
             <>
-              Classic replication lag: the write was acknowledged by the leader, the reload read from an asynchronous follower that was a few seconds
-              behind. (A browser cache could do it too, but would not fix itself on the server&apos;s timeline.) Fix with read-your-writes routing.
+              This is replication lag. The leader said yes to the write. The reload read from a follower that was a few seconds behind. (An old
+              page stored in the browser could look the same, but it would not fix itself after a few seconds like this.) The fix is
+              read-your-writes.
             </>
           }
         />
       </Section>
 
-      <Section id="sync-async" title="Synchronous vs asynchronous, and failover" eyebrow="Core">
+      <Section id="sync-async" title="Wait for the followers, or not? And failover" eyebrow="Core">
         <p>
-          When does the leader say &quot;OK&quot;? That one choice trades write latency against durability, and it decides what a failover can
-          lose.
+          When does the leader say “OK, saved”? The clerk can say it after writing in the main book, or only after the copies
+          have it too. Waiting is slower. Not waiting can lose data if the main book burns.
+        </p>
+        <p>
+          Waiting for every follower is <strong>synchronous</strong>. Waiting for at least one is <strong>semi-synchronous</strong>. Choose a mode
+          below, then press the button that kills the leader.
         </p>
         <FailoverLab />
         <CompareTable
           head={["", "Asynchronous", "Semi-synchronous", "Synchronous (all)"]}
           rows={[
-            ["Leader acks after", "Writing locally", "At least one follower has it", "Every follower has it"],
-            ["Write latency", "Lowest", "+ one round trip to the fastest follower", "Set by the slowest follower"],
-            ["Data lost on failover", "Recent acknowledged writes can be lost", "None, if that follower is promoted", "None"],
-            ["Availability", "Writes continue if followers die", "Degrades to async if no follower answers", "Any follower failure blocks writes"],
-            ["Typical", "MySQL/Postgres default", "MySQL semi-sync, Postgres synchronous_standby_names", "Rare across regions; consensus (Raft) uses a majority instead"],
+            ["Leader says OK after", "Saving it itself", "At least one follower has it", "Every follower has it"],
+            ["Write time", "Shortest", "Plus one trip to the fastest follower", "Set by the slowest follower"],
+            ["Data lost on failover", "Recent “OK” writes can be lost", "None, if that follower takes over", "None"],
+            ["If followers die", "Writes go on", "Depends on the database (see the note below)", "Any dead follower stops writes"],
+            ["Where you meet it", "MySQL and PostgreSQL by default", "MySQL semi-sync, PostgreSQL synchronous_standby_names", "Rare across far regions"],
           ]}
         />
+        <Callout kind="note" title="Going deeper: what happens when no follower answers">
+          <p>
+            MySQL semi-sync waits for a set time, then falls back to asynchronous. From then on, a failover can lose “OK” writes. PostgreSQL does
+            not fall back: writes wait until a chosen follower answers. Some systems use <strong>consensus</strong> (a voting method such as Raft)
+            and wait for a majority, meaning more than half.
+          </p>
+        </Callout>
         <SubHeading>Failover, step by step</SubHeading>
         <StepsList
           items={[
-            { title: "Detect", body: "No heartbeat for a timeout. Too short: needless failovers during a GC pause or network blip. Too long: minutes of write downtime." },
-            { title: "Choose", body: "Promote the most up-to-date follower, ideally via a consensus system (etcd, ZooKeeper, Raft) so only one node wins." },
-            { title: "Reconfigure", body: "Point clients and the other followers at the new leader (DNS, proxy, service discovery)." },
-            { title: "Fence the old leader", body: "When it comes back it must become a follower and discard writes the new leader never saw; otherwise two leaders accept writes (split brain)." },
+            {
+              title: "Detect",
+              body: "The leader sends a regular “I am alive” signal (a heartbeat). None for too long means it is dead. Too short a wait: a brief freeze or network hiccup causes a needless failover. Too long: minutes with no writes.",
+            },
+            {
+              title: "Choose",
+              body: "Make the most up-to-date follower the leader. Best done by a voting service (etcd, ZooKeeper, Raft), so only one machine wins.",
+            },
+            { title: "Reconfigure", body: "Point the apps and the other followers at the new leader." },
+            {
+              title: "Fence the old leader",
+              body: "Fence means block it. If it returns, it must become a follower and throw away writes the new leader never saw. Otherwise two leaders accept writes. That is called split brain.",
+            },
           ]}
         />
-        <Callout kind="note">
+        <Callout kind="note" title="Going deeper: more than one leader, or none">
           <p>
-            Two other topologies exist. <strong>Multi-leader</strong> (one leader per region) gives local writes everywhere but must resolve
-            conflicting concurrent writes. <strong>Leaderless</strong> (Dynamo, Cassandra) writes to <Tex>W</Tex> of <Tex>N</Tex> replicas and
-            reads from <Tex>R</Tex>; choosing <Tex>{String.raw`W + R > N`}</Tex> makes every read quorum overlap the latest write quorum.
+            <strong>Multi-leader</strong> (for example one leader per region) gives fast local writes everywhere. But two leaders can change the
+            same thing at once, and you must settle the clash. <strong>Leaderless</strong> systems (Dynamo, Cassandra) have no leader. They send a
+            write to <Tex>N</Tex> copies and wait for <Tex>W</Tex> of them to confirm. A read asks <Tex>R</Tex> copies. If{" "}
+            <Tex>{String.raw`W + R > N`}</Tex>, every read asks at least one copy that took the latest write. That group is called a{" "}
+            <strong>quorum</strong>.
           </p>
         </Callout>
       </Section>
 
       <Section id="sharding" title="Sharding: splitting the data" eyebrow="Core">
         <p>
-          Replication copies everything everywhere, so it does not help when <em>writes</em> or <em>data size</em> outgrow one machine. Sharding
-          (partitioning) gives each machine a subset of the keys. Everything depends on the <strong>shard key</strong> and how keys map to
-          shards.
+          At festival time, copies did not help. When writes, or the data itself, are too big for one machine, give each machine only some of the
+          rows. Each row has a key, such as a customer name or id. The <strong>shard key</strong> is the column that decides which shard gets the
+          row.
         </p>
+        <p>
+          There are two common rules. <strong>Range partitioning</strong> gives each shard a stretch of keys, like A–M and N–Z.{" "}
+          <strong>Hash partitioning</strong> first runs the key through a <strong>hash</strong>: a function that turns it into a scrambled number.
+          Often you then take that number <code>mod N</code>, the remainder after dividing by the number of shards N.
+        </p>
+        <p>Try the three kinds of traffic, with both rules. Find the pair that overloads one shard.</p>
         <ShardingHotspots />
         <CompareTable
           head={["", "Range partitioning", "Hash partitioning"]}
           rows={[
-            ["Mapping", "Sorted key ranges: [a–f], [g–m], …", "hash(key) mod N, or hash ranges"],
-            ["Range scans", "Efficient: adjacent keys live together", "Must query every shard"],
-            ["Balance", "Skewed if keys arrive in order (timestamps, auto-increment ids)", "Even for almost any key distribution"],
-            ["Hot keys", "Hot", "Still hot: hashing spreads keys, not load on one key"],
-            ["Used by", "Bigtable/HBase, MongoDB ranged, Spanner", "Cassandra, DynamoDB, Redis Cluster, MongoDB hashed"],
+            ["Rule", "Sorted key ranges: [a–f], [g–m], …", "hash(key) mod N, or ranges of hashes"],
+            ["Read keys 100 to 200", "Cheap: neighbours sit together", "Must ask every shard"],
+            ["Balance", "Uneven if keys arrive in order (times, ids 1, 2, 3 …)", "Even for almost any set of keys"],
+            ["One very popular key", "Its shard is hot", "Still hot: a hash spreads keys, not the traffic of one key"],
+            ["Used by", "Bigtable, HBase, MongoDB ranged, Spanner", "Cassandra, DynamoDB, Redis Cluster, MongoDB hashed"],
           ]}
+        />
+        <Trap
+          title="Hashing the keys removes every hot shard"
+          wrong={<p>“We hash user ids, so a film star with 30% of the traffic is spread over 4 shards.”</p>}
+          right={<p>One key gives one hash, so one shard. That shard gets the 30%, plus its share of everyone else.</p>}
+          why="To spread one key, you must cut it into several keys (star#0 to star#7) and collect the pieces when you read."
         />
         <Callout kind="tip" title="Choosing a shard key">
           <p>
-            Pick a key that (1) spreads load evenly, (2) keeps the data a typical request needs on one shard (all of a user&apos;s rows, all of a
-            tenant&apos;s orders) and (3) won&apos;t change. <code>user_id</code> for a social app, <code>tenant_id</code> for SaaS,{" "}
-            <code>(sensor_id, day)</code> for time series. Avoid raw timestamps and auto-increment ids as range keys.
+            Pick a key that (1) spreads the load evenly and (2) never changes. It should also (3) keep what one request needs on one shard, such as
+            all of one user&apos;s rows. Good picks: <code>user_id</code> for a social app, <code>tenant_id</code> (the customer company) for business
+            software, <code>(sensor_id, day)</code> for readings over time. Do not use times or counting ids as range keys.
           </p>
         </Callout>
       </Section>
 
       <Section id="resharding" title="Resharding without moving everything" eyebrow="Advanced">
         <p>
-          Data grows, so shards get added. Every key whose shard changes must be copied while the system keeps serving traffic, so the placement
-          scheme determines how painful growth is.
+          Your shop grows, and two books are not enough. Adding shards and moving data to them is called <strong>resharding</strong>. Every moved
+          row must be copied while the shop stays open. So you want to move as few as you can.
         </p>
+        <p>Press “Add shard” for each method and compare how many keys move.</p>
         <ReshardingCost />
         <p>
-          The lesson: never use plain <code>hash mod N</code> for data that must move. Use consistent hashing, or create many more partitions than
-          machines up front (say 1,000 partitions on 10 nodes) and move whole partitions, or split ranges as they grow. The router keeps a small
-          map from partition to node, usually in a coordination service.
+          With <code>hash mod N</code>, a new N changes almost every remainder. Do not use it for data that must move. Instead, make many more
+          partitions than machines at the start, say 1,000 on 10 machines. Later, move whole partitions. You can also use{" "}
+          <Link href="/system-design/consistent-hashing" className="text-indigo-700 underline">
+            consistent hashing
+          </Link>
+          , or split a range when it grows too big. A small map from partition to machine tells each request where to go.
+        </p>
+        <p>
+          This code keeps 1024 partitions on 8 machines, then adds a ninth. <code>zlib.crc32</code> is a ready-made hash, and{" "}
+          <code>{"//"}</code> divides and drops the fraction.
         </p>
         <CodeBlock
           title="Fixed partitions: keys never change partition, partitions move between nodes"
-          code={`NUM_PARTITIONS = 1024                      # chosen once, far more than nodes
+          code={`import zlib
 
-def partition_of(key: str) -> int:
-    return murmur3(key) % NUM_PARTITIONS    # stable forever
+NUM_PARTITIONS = 1024                      # chosen once, far more than nodes
 
-# partition -> node map, stored in ZooKeeper/etcd and cached by routers
+def partition_of(key):
+    return zlib.crc32(key.encode()) % NUM_PARTITIONS    # never changes
+
+# partition -> node map (real systems keep it in ZooKeeper or etcd)
 assignment = {p: f"node-{p % 8}" for p in range(NUM_PARTITIONS)}
 
-def node_for(key: str) -> str:
-    return assignment[partition_of(key)]
+keys = ["anil", "bina", "meena", "ravi", "sara"]
+before = {k: assignment[partition_of(k)] for k in keys}
 
-# adding node-8: reassign ~1024/9 = 113 partitions to it, copy only those`}
-          highlightLines={[4, 7]}
+# add node-8: give it 1024 // 9 partitions, copy only those
+for i in range(NUM_PARTITIONS // 9):
+    assignment[i * 9] = "node-8"
+
+for k in keys:
+    print(k, partition_of(k), before[k], "->", assignment[partition_of(k)])
+print("partitions moved:", list(assignment.values()).count("node-8"))`}
+          highlightLines={[6, 9]}
+          output={`anil 205 node-5 -> node-5
+bina 988 node-4 -> node-4
+meena 508 node-4 -> node-4
+ravi 400 node-0 -> node-0
+sara 963 node-3 -> node-8
+partitions moved: 113`}
         />
+        <p>
+          <strong>In words:</strong> “sara” is in partition 963 before and after. Only the owner of partition 963 changes, from node-3 to node-8. The other four names stay where they were. 113 of 1024 partitions move, about 1 in 9, which is the new machine&apos;s fair share.
+        </p>
       </Section>
 
       <Section id="cross-shard" title="Secondary indexes and cross-shard queries" eyebrow="Advanced">
         <p>
-          Sharding by <code>user_id</code> makes &quot;get user 42&apos;s posts&quot; a single-shard query. But &quot;all posts tagged
-          #python&quot; has no shard key, so it needs a secondary index, and there are two ways to partition one:
+          Split by <code>user_id</code>, and “get the posts of user 42” asks one shard. But “all posts tagged #python” does not name a user. It
+          needs a second lookup list, by tag. That is a <strong>secondary index</strong>. You can split it in two ways:
         </p>
         <CompareTable
           head={["", "Local index (by document)", "Global index (by term)"]}
           rows={[
-            ["Where it lives", "Each shard indexes only its own rows", "The index itself is sharded by the indexed value"],
-            ["Writes", "One shard, synchronous and cheap", "Touch the data shard and an index shard (often async)"],
-            ["Reads by indexed value", "Scatter-gather to every shard", "One index shard, then fetch rows"],
+            ["Where it lives", "Each shard lists only its own rows", "The list itself is split by the tag"],
+            ["A write", "One shard, done at once, cheap", "Data shard, then index shard (often later)"],
+            ["A search by tag", "Ask every shard, then join the answers", "Ask one index shard, then fetch rows"],
             ["Examples", "MongoDB, Elasticsearch, Cassandra secondary indexes", "DynamoDB global secondary indexes"],
           ]}
         />
-        <p>Scatter-gather has a hidden cost: the query is as slow as the slowest shard.</p>
+        <p>
+          Asking every shard is called <strong>scatter-gather</strong>. You must wait for the slowest reply. Say each shard is slow 1 time in 100.
+          Such a time is beyond its <strong>p99</strong> (99 of 100 replies are faster). With more shards, the chance that at least one is slow
+          grows.
+        </p>
         <Formula
-          label="Fan-out tail latency"
+          label="Chance that a fan-out query is slow"
           tex={String.raw`P(\text{query slow}) = 1 - (1-p)^N`}
           where={[
-            [String.raw`p`, "probability one shard is slow (0.01 for its p99)"],
-            [String.raw`N`, "number of shards the query waits for"],
+            [String.raw`P(\text{query slow})`, "the chance that the whole query is slow"],
+            [String.raw`p`, "the chance that one shard is slow (0.01 here)"],
+            [String.raw`N`, "number of shards the query waits for (the fan-out)"],
           ]}
         >
-          With 100 shards and p = 1%, 63% of queries hit at least one slow shard: the shards&apos; p99 becomes the query&apos;s median-ish
-          experience. Hedged requests (send a backup request after the p95 delay) and fewer, larger shards per query help.
+          <strong>In words:</strong> a shard is quick with chance 0.99. Your two books are both quick with chance 0.99 × 0.99, so about 2% of
+          full lists are slow. With 100 shards it is 1 − 0.99¹⁰⁰ = 63%. A rare delay for one shard now hits most queries. The formula assumes
+          shards are slow independently of each other.
         </Formula>
+        <p>Drag the number of shards and watch the chance climb.</p>
         <FanoutTail />
+        <Callout kind="note" title="Going deeper: cutting the wait">
+          <p>
+            A <strong>hedged request</strong> helps: if a reply is later than 95% of replies, send the same question to a second copy. Use the first
+            answer. Fewer, larger shards per query also help.
+          </p>
+        </Callout>
         <Callout kind="pitfall">
           <p>
-            Joins and transactions across shards are expensive: cross-shard transactions need two-phase commit (slow, blocks on coordinator
-            failure). Design the shard key so the operations that must be atomic touch one shard, and denormalize data that is read together.
+            Joins (matching rows from two tables) and transactions (all-or-nothing changes) are costly across shards. A cross-shard transaction
+            needs <strong>two-phase commit</strong>: first ask every shard “ready?”, then tell them all to commit (make it final). It is slow, and shards can be
+            stuck waiting if the coordinator dies. So pick a shard key that keeps each all-or-nothing change on one shard. Also store data that is
+            read together in one place, even if that repeats it (<strong>denormalizing</strong>).
           </p>
         </Callout>
       </Section>
 
       <Section id="sql-nosql" title="SQL or NoSQL?" eyebrow="In practice">
+        <p>
+          <strong>SQL</strong> databases keep tables that you can join. <strong>NoSQL</strong> is the name for the other kinds. ACID means a group
+          of changes happens fully and safely, or not at all.
+        </p>
         <CompareTable
           head={["", "Relational (PostgreSQL, MySQL)", "Key-value / wide-column (DynamoDB, Cassandra)", "Document (MongoDB)"]}
           rows={[
-            ["Data model", "Tables, joins, constraints", "Key → value or partition key → sorted rows", "JSON documents"],
-            ["Transactions", "Multi-row ACID", "Single-key/partition (limited multi-item)", "Single document; multi-document since 4.0"],
-            ["Scaling writes", "Vertical, then manual or extension sharding (Citus, Vitess)", "Built-in partitioning, near-linear", "Built-in sharding"],
-            ["Query flexibility", "Ad-hoc SQL", "Access patterns designed up front", "Rich queries within a collection"],
-            ["Pick it when", "Relationships, consistency, unknown future queries", "Huge scale, simple known access patterns, high write rates", "Flexible schemas, nested data read as a whole"],
+            ["Shape of data", "Tables, joins, rules", "Key → value, or partition key → sorted rows", "JSON documents (nested fields)"],
+            ["Transactions", "ACID over many rows", "One key or partition (limited for many items)", "One document; many documents since 4.0"],
+            ["More writes", "Bigger machine, then shard by hand or with add-ons (Citus, Vitess)", "Splitting is built in, grows almost in step", "Splitting is built in"],
+            ["Questions you can ask", "Any SQL question", "Only those you planned for", "Rich queries inside one collection (group of documents)"],
+            ["Pick it when", "Linked data, strict correctness, new questions later", "Huge size, few known questions, very many writes", "Changing shapes, nested data read in one go"],
           ]}
         />
         <p>
-          A good interview answer is rarely &quot;NoSQL because it scales&quot;. Say: &quot;The core entities are relational and need
-          transactions, so Postgres with read replicas; the activity feed is append-heavy at 50k writes/s with one access pattern, so a
-          wide-column store partitioned by user_id.&quot; Many systems use both.
+          “NoSQL because it scales” is rarely a good interview answer. Say what the data needs. For example: “Orders are linked and need
+          transactions, so PostgreSQL with read replicas. The activity feed only adds rows, 50,000 a second, and is read one way. So a wide-column
+          store split by user_id.” Many systems use both.
         </p>
+      </Section>
+
+      <Section id="remember" title="Lock it in" eyebrow="Remember">
+        <p>Answer each card out loud before you turn it.</p>
+        <RecallCards
+          cards={[
+            { front: "Replication vs sharding: what is the difference?", back: "Replication: the same data on several machines, for reads and survival.\nSharding: different data on each machine, for writes and size." },
+            { front: "90 reads and 10 writes, 1 leader and 2 followers. Load on each machine?", back: "All 10 writes plus 90 ÷ 3 = 30 reads: 40 each. This assumes reads are shared evenly." },
+            { front: "Will more followers help when writes are too many?", back: "No. Every follower must repeat every write. 60 writes an hour means at least 60 actions on every copy. Shard instead." },
+            { front: "Why can you save a change and then not see it?", back: "Replication lag: the leader said OK, but your read went to a follower that had not applied the write yet. Fix: read-your-writes." },
+            { front: "Why is hash(key) mod N bad when you add a shard?", back: "Most remainders change. From N to N+1 about N/(N+1) of the keys move: 80% from 4 to 5." },
+            { front: "Does hashing the keys cure a hot key?", back: "No. One key still lands on one shard. Cache it, or cut it into sub-keys and add them up on read." },
+            { front: "Chance that a query over N shards is slow?", back: "1 − (1 − p)^N, if shards are slow independently. p = 1% and N = 100 gives 63%." },
+            { front: "When can a failover lose writes that were confirmed?", back: "With asynchronous replication, or semi-sync that has fallen back to it: the new leader may never have received them." },
+          ]}
+        />
+        <Connections
+          items={[
+            { href: "/system-design/consistent-hashing", title: "Consistent hashing", why: "Add a shard and move only a small part of the keys." },
+            { href: "/system-design/caching", title: "Caching", why: "Another way to take reads, and hot keys, off the database." },
+            { href: "/system-design/cap-consistency", title: "CAP and consistency", why: "What copies can promise when machines cannot reach each other." },
+          ]}
+        />
       </Section>
 
       <Section id="cheat-sheet" title="Cheat sheet">
         <KeyIdeas
           items={[
-            { title: "Replication", body: "Copies of all data: read scaling, failover, locality. Leader takes writes, followers replay its log." },
-            { title: "Lag anomalies", body: "Async followers are behind. Fix with read-your-writes (route by log position), monotonic reads (pin a replica)." },
-            { title: "Sync vs async", body: "Async: fast, can lose acknowledged writes on failover. Sync: durable, slower, less available. Semi-sync in between." },
-            { title: "Sharding", body: "Different data per machine for write throughput and size. Range: scans, hotspots. Hash: balance, no scans." },
-            { title: "Hot keys and resharding", body: "Salt or cache hot keys. Avoid hash mod N; use consistent hashing or many fixed partitions." },
-            { title: "Cross-shard", body: "Scatter-gather tail: 1 − (1 − p)^N. Co-locate data that is queried or updated together." },
+            { title: "Replication", body: "Full copies: more reads, failover, copies near users. The leader takes writes, followers repeat its log." },
+            { title: "Lag problems", body: "Async followers are behind. Use read-your-writes (check the log position) and monotonic reads (same follower each time)." },
+            { title: "Sync vs async", body: "Async: fast, can lose confirmed writes on failover. Sync: safe, slower, stops more easily. Semi-sync is in between." },
+            { title: "Sharding", body: "Different data per machine, for writes and size. Range: cheap range reads, hot spots. Hash: balance, but a range must ask all." },
+            { title: "Hot keys and resharding", body: "Split or cache hot keys. Avoid hash mod N; use consistent hashing or many fixed partitions." },
+            { title: "Cross-shard", body: "Scatter-gather is slow with chance 1 − (1 − p)^N. Keep data used together on one shard." },
           ]}
         />
       </Section>
@@ -219,9 +439,10 @@ def node_for(key: str) -> str:
             q: "What is the difference between replication and sharding? When do you need each?",
             a: (
               <p>
-                Replication stores the <em>same</em> data on several machines: it scales reads, provides failover and can put data near users, but
-                every replica still holds everything and every write goes to every replica. Sharding stores <em>different</em> data on each machine:
-                it scales writes and total size. Large systems do both: each shard is a small replicated group (e.g. a leader and two followers).
+                <strong>In short:</strong> replication copies the data, sharding splits it. Replication puts the <em>same</em> data on several
+                machines. It serves more reads, allows failover and can put data near users, but every copy holds everything and takes every write.
+                Sharding puts <em>different</em> data on each machine, so writes and total size can grow. Large systems do both: each shard is a
+                small group, such as a leader and two followers.
               </p>
             ),
           },
@@ -230,10 +451,10 @@ def node_for(key: str) -> str:
             q: "What is replication lag and what problems does it cause?",
             a: (
               <p>
-                The delay between a write committing on the leader and a follower applying it; usually milliseconds, but seconds or minutes under
-                heavy load or long transactions. Reads from lagging followers return stale data: users don&apos;t see their own edits, see values go
-                backwards across reloads, or see effects before causes. Mitigate with read-your-writes routing, pinning users to a replica, and
-                monitoring lag (taking badly lagging replicas out of the read pool).
+                <strong>In short:</strong> it is how far a follower is behind the leader. It is the delay between a write being saved on the leader
+                and applied on the follower: often milliseconds, but seconds or minutes under heavy load or with long transactions. Reads from a
+                late follower are old: users miss their own edits, see values go back on reload, or see an answer before its question. Fix it with
+                read-your-writes, send each user to one follower, and watch the lag (stop reading from followers that are far behind).
               </p>
             ),
           },
@@ -243,13 +464,14 @@ def node_for(key: str) -> str:
             a: (
               <>
                 <p>
-                  Detect the failure (missed heartbeats past a timeout), elect the most up-to-date replica (ideally through a consensus service),
-                  repoint clients and the remaining replicas, and fence the old primary so it cannot accept writes if it comes back.
+                  <strong>In short:</strong> notice it, promote a follower, redirect everyone, and block the old leader. You detect missed
+                  heartbeats past a time limit, pick the most up-to-date follower (ideally through a voting service), point apps and the other
+                  followers at it, and fence the old leader so it cannot take writes if it returns.
                 </p>
                 <p>
-                  What goes wrong: with async replication, writes acknowledged by the old primary but not yet replicated are lost (and can collide
-                  with reused auto-increment ids); a timeout that is too short triggers failovers during brief pauses; without fencing you get split
-                  brain with two primaries; clients with cached connections keep writing to the old node.
+                  What goes wrong: with async replication, confirmed writes that were not yet copied are lost (and new rows can reuse their counting
+                  ids). A time limit that is too short starts failovers during brief freezes. Without fencing you get two leaders (split brain).
+                  Apps with old open connections keep writing to the old machine.
                 </p>
               </>
             ),
@@ -259,10 +481,11 @@ def node_for(key: str) -> str:
             q: "How do you choose a shard key for a multi-tenant SaaS application?",
             a: (
               <p>
-                Usually <code>tenant_id</code>: almost every query is scoped to one tenant, so it stays on one shard and cross-tenant joins are rare.
-                The risk is skew: one huge tenant can outgrow a shard. Handle it by mapping tenants to shards through a directory (so a big tenant can
-                get a dedicated shard) or by using a composite key (<code>tenant_id, entity_id</code>) for the largest tenants. Avoid keys that change
-                and keys that arrive in order.
+                <strong>In short:</strong> usually the customer company&apos;s id, <code>tenant_id</code>. (SaaS is software rented online, and each
+                renting company is a tenant.) Almost every query is about one tenant, so it stays on one shard, and joins across tenants are rare.
+                The risk is that one huge tenant outgrows a shard. Keep a lookup table from tenant to shard, so a big tenant can get its own shard.
+                Or use a two-part key, <code>(tenant_id, entity_id)</code>, for the largest ones. Avoid keys that change and keys that arrive in
+                order.
               </p>
             ),
           },
@@ -271,9 +494,9 @@ def node_for(key: str) -> str:
             q: "Why is hash(key) mod N a bad sharding function?",
             a: (
               <p>
-                Changing N remaps almost every key: going from N to N+1 shards moves about N/(N+1) of all data (80% when going from 4 to 5). That is
-                a near-total data migration every time you grow, and caches keyed this way go cold at once. Consistent hashing moves only about
-                1/(N+1), all of it to the new node; fixed partitions (many more partitions than nodes) also move only what the new node takes over.
+                <strong>In short:</strong> when N changes, most keys move. From N to N+1 shards about N/(N+1) of all data moves (80% from 4 to 5).
+                So every time you grow, you copy most of the data, and caches keyed this way miss all at once. Consistent hashing moves only about
+                1/(N+1), all of it to the new machine. Many fixed partitions also move only what the new machine takes over.
               </p>
             ),
           },
@@ -282,11 +505,11 @@ def node_for(key: str) -> str:
             q: "A celebrity with 100M followers posts; one shard melts. How do you handle hot keys?",
             a: (
               <p>
-                Separate reads from writes. Reads of the celebrity&apos;s post: serve from caches (including in-process caches on app servers) and a
-                CDN, replicate the hot key under several cache keys. Writes concentrated on one key (likes, counters): split the key into k
-                sub-keys (<code>post:9#0…#15</code>) on different shards and sum them on read, or buffer increments and apply them in batches. For
-                feeds, don&apos;t fan out celebrity posts on write; merge them into followers&apos; feeds at read time. Detect hot keys automatically
-                so mitigation kicks in without a human.
+                <strong>In short:</strong> handle the reads with copies of that one item, and the writes by cutting it into pieces. Reads: serve the
+                post from caches (also a small one inside each app server) and a CDN (servers near users), or store it under several cache keys.
+                Writes to one key, such as a like counter: split it into sub-keys (<code>post:9#0</code> to <code>#15</code>) on different shards
+                and add them up on read, or collect the likes and write them in batches. For feeds, do not copy a celebrity&apos;s post into every
+                follower&apos;s feed when it is written. Add it when the feed is read. Detect hot keys automatically, so no person has to.
               </p>
             ),
           },
@@ -295,11 +518,12 @@ def node_for(key: str) -> str:
             q: "You need to go from 8 to 12 shards on a live system. How?",
             a: (
               <p>
-                Ideally the system already uses many fixed partitions (or consistent hashing), so this is reassigning partitions, not rehashing.
-                For each moving partition: snapshot-copy it to the new node, then stream ongoing changes (CDC/replication) until it catches up,
-                briefly block or dual-write that partition, flip the routing map entry atomically in the coordination service, and keep the old copy
-                for rollback. Throttle copying to protect latency, move a few partitions at a time, and verify with checksums. If the system used{" "}
-                <code>mod N</code>, first migrate to a partition directory, since a direct change would move most of the data at once.
+                <strong>In short:</strong> move a few partitions at a time, while the system keeps running. This is easy if you already have many
+                fixed partitions (or consistent hashing). For each partition that moves: copy a snapshot to the new machine, then send it the newer
+                changes until it has caught up (by replication, or CDC, a live stream of database changes). Pause writes to it briefly, or write to
+                both. Switch the routing map in one step, and keep the old copy in case you must go back. Limit the copy speed, and compare
+                checksums (short fingerprints of the data). If the system used <code>mod N</code>, first move to a partition map. A direct change
+                would move most of the data at once.
               </p>
             ),
           },
@@ -309,18 +533,21 @@ def node_for(key: str) -> str:
             a: (
               <>
                 <p>
-                  <strong>Estimate:</strong> 100M posts/day ≈ 1.2k writes/s (≈ 3k peak); reads ≈ 120k/s. Posts ~1 KB → 100 GB/day, ~36 TB/year
-                  before replication: too big and too write-heavy for one primary within a couple of years.
+                  <strong>In short:</strong> too big for one machine, so shard by user and give each shard followers.
                 </p>
                 <p>
-                  <strong>Design:</strong> shard posts by <code>user_id</code> (a user&apos;s posts are read together and written by one user) using
-                  many fixed partitions; each shard is a leader with two followers in different zones, semi-synchronous to one of them. Timelines
-                  are precomputed into a separate store keyed by follower; a cache absorbs hot posts. Global queries (search, hashtags) go to a
-                  separate search index fed by CDC rather than scatter-gather.
+                  <strong>Estimate:</strong> 100M posts a day ≈ 1.2k writes a second (≈ 3k at peak); reads ≈ 120k a second. At about 1 KB a post
+                  that is 100 GB a day, about 36 TB a year before copies: too big and too write-heavy for one leader within a couple of years.
                 </p>
                 <p>
-                  <strong>Trade-offs:</strong> read-your-writes for the author via leader reads right after posting; eventual consistency for
-                  everyone else; hot users handled by caching and fan-out-on-read.
+                  <strong>Design:</strong> shard posts by <code>user_id</code> (one user writes them, and they are read together), with many fixed
+                  partitions. Each shard is a leader and two followers in different data centres, semi-synchronous to one. Build each reader&apos;s
+                  timeline ahead of time in a separate store. A cache takes the hot posts. Search and hashtags go to a separate search index, fed by
+                  CDC (the change stream), not scatter-gather.
+                </p>
+                <p>
+                  <strong>Trade-offs:</strong> authors read from the leader just after posting, so they see their post. Others may see it a little
+                  late. Hot users are handled by caching, and by adding their posts to feeds at read time.
                 </p>
               </>
             ),

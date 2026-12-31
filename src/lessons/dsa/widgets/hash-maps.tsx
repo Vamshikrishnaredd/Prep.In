@@ -49,9 +49,9 @@ const HS_CODE = `def two_sum(nums, target):
     seen = {}                     # value -> index
     for i, x in enumerate(nums):
         need = target - x
-        if need in seen:          # O(1) average lookup
+        if need in seen:          # quick on average
             return seen[need], i
-        seen[x] = i               # store AFTER the lookup
+        seen[x] = i               # write AFTER asking
     return None`;
 
 const HS_LINES: Record<HStep["kind"], number[]> = { miss: [3, 4, 5], hit: [4, 5, 6], store: [7], none: [8] };
@@ -76,20 +76,20 @@ export function TwoSumHash() {
 
   const story =
     cur.kind === "miss"
-      ? `x = ${x}. Its partner would be ${target} − ${x} = ${cur.need}. Is ${cur.need} in the table? ${cur.seen.length ? "No" : "The table is empty, so no"}.`
+      ? `x = ${x}. It needs ${target} − ${x} = ${cur.need}. Is ${cur.need} in the table? ${cur.seen.length ? "No" : "The table is empty, so no"}.`
       : cur.kind === "store"
-        ? `Remember ${x} → index ${cur.i} for later elements to find. The table now has ${cur.seen.length} entr${cur.seen.length === 1 ? "y" : "ies"}.`
+        ? `Write down ${x} → box ${cur.i}, so later values can find it. The table now has ${cur.seen.length} entr${cur.seen.length === 1 ? "y" : "ies"}.`
         : cur.kind === "hit"
-          ? `x = ${x} needs ${cur.need}, and ${cur.need} is in the table at index ${hitIdx}! Answer (${hitIdx}, ${cur.i}) after ${lookups} O(1) lookups; brute force checks ${bf} pairs to find it.`
-          : `Scanned everything: no pair sums to ${target}. ${nums.length} lookups, versus all ${(nums.length * (nums.length - 1)) / 2} pairs for brute force.`;
+          ? `x = ${x} needs ${cur.need}, and ${cur.need} is in the table, from box ${hitIdx}! Answer (${hitIdx}, ${cur.i}) after ${lookups} lookups. Trying pairs one by one takes ${bf} sums.`
+          : `Checked every value: no pair adds up to ${target}. That was ${nums.length} lookups. Trying pairs takes all ${(nums.length * (nums.length - 1)) / 2} sums.`;
 
   return (
     <Figure
       title="Two-sum in one pass with a hash map"
       caption={
         <>
-          Instead of searching for a partner, ask the table: &quot;have I already seen target − x?&quot;. Each question is an O(1) average lookup, so
-          the whole scan is O(n). Try target 16: the 8 can&apos;t pair with itself because we look up <em>before</em> storing.
+          For each value x, ask the table: &quot;have I already seen target − x?&quot;. Each question costs O(1) on average, so one walk costs O(n).
+          Try target 16: the 8 cannot pair with itself, because we ask <em>before</em> we write it down.
         </>
       }
       controls={
@@ -116,7 +116,7 @@ export function TwoSumHash() {
       <div className="mt-4 grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-            <span>seen = {"{"} value → index {"}"}</span>
+            <span>seen = {"{"} value → box {"}"}</span>
             {cur.kind !== "none" && cur.kind !== "store" && (
               <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-mono normal-case tracking-normal text-zinc-700">
                 lookup {cur.need}
@@ -150,8 +150,8 @@ export function TwoSumHash() {
             )}
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <OpCounter label="Hash lookups" value={lookups} color={C.blue} max={(nums.length * (nums.length - 1)) / 2} sub="one per element, at most n" />
-            <OpCounter label="Brute-force pairs" value={bf} color={C.orange} max={(nums.length * (nums.length - 1)) / 2} sub="for the same answer" />
+            <OpCounter label="Table lookups" value={lookups} color={C.blue} max={(nums.length * (nums.length - 1)) / 2} sub="one per value, at most n" />
+            <OpCounter label="Pairs tried" value={bf} color={C.orange} max={(nums.length * (nums.length - 1)) / 2} sub="for the same answer" />
           </div>
         </div>
         <CodeTrace code={HS_CODE} active={HS_LINES[cur.kind]} size="xs" />
@@ -202,15 +202,15 @@ export function GroupAnagrams() {
 
   const story =
     done === 0
-      ? `Anagrams share the same letters, so give each word a key that ignores order: ${mode === "sorted" ? "its letters sorted" : "its letter counts"}. Words with equal keys land in the same bucket of a dict.`
+      ? `Anagrams use the same letters. So give each word a label that ignores order: ${mode === "sorted" ? "its letters sorted" : "its letter counts"}. Words with the same label go into the same group.`
       : done === WORDS.length && st.atEnd
-        ? `All ${WORDS.length} words placed in ${buckets.size} groups with one pass: O(n · k log k) with sorted keys (k = word length), O(n · k) with count keys.`
-        : `"${curWord}" → key "${curKey}". ${isNewBucket ? "No bucket has that key yet, so a new list is created." : `That key already exists, so "${curWord}" joins its anagrams.`}`;
+        ? `All ${WORDS.length} words are in ${buckets.size} groups after one walk. With n words of k letters: O(n · k log k) with sorted labels, O(n · k) with counts.`
+        : `"${curWord}" → key "${curKey}". ${isNewBucket ? "No group has that label yet, so a new list starts." : `That label exists, so "${curWord}" joins its anagrams.`}`;
 
   return (
     <Figure
-      title="Group anagrams: one key, one bucket"
-      caption="Each word is reduced to a canonical key; a dict from key to list collects the groups. Switch the key type: both give the same groups, but counting letters avoids the sort."
+      title="Group anagrams: one label, one group"
+      caption="Each word gets a label, the key. A dict keeps one list per key. Switch the key type: the groups are the same, but counting letters needs no sorting of the word."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -299,7 +299,7 @@ export function AnagramCounter() {
   return (
     <Figure
       title="Counting with a dict: valid anagram"
-      caption="Two strings are anagrams exactly when every character has the same count in both. Bars above the line count the first string, bars below count the second; red letters disagree. O(n) time, and O(k) space for k distinct characters."
+      caption="Two words are anagrams when every letter has the same count in both. This figure ignores spaces and capital letters. Top bars count the first word, bottom bars the second. Red letters differ. Time O(n), space O(k) for k different characters."
       controls={
         <div className="space-y-3">
           <ControlGrid cols={2}>
@@ -322,7 +322,7 @@ export function AnagramCounter() {
         {letters.length === 0
           ? "Type two strings."
           : ok
-            ? `Every character count matches (${letters.length} distinct characters): anagrams. Counter(s) == Counter(t) is True.`
+            ? `Every count matches (${letters.length} different characters): anagrams. Without spaces and capitals, Counter(s) == Counter(t) is True.`
             : `Not anagrams: ${bad.map((ch) => `'${ch}' appears ${ca.get(ch) ?? 0}× vs ${cb.get(ch) ?? 0}×`).join(", ")}.`}
       </Narration>
       <div className="mt-4 overflow-x-auto">
@@ -382,7 +382,7 @@ export function CollisionLab() {
   const [m, setM] = useState(8);
   const [autoResize, setAutoResize] = useState(true);
   const [look, setLook] = useState<number | null>(null);
-  const [event, setEvent] = useState("Six keys hashed with h(k) = k mod 8. Click any key to look it up and count the comparisons.");
+  const [event, setEvent] = useState("Six keys, each in bucket k mod 8 (the remainder after dividing by 8). Click a key to look it up and count the comparisons.");
 
   const buckets: number[][] = Array.from({ length: m }, () => []);
   for (const k of keys) buckets[k % m].push(k);
@@ -400,10 +400,10 @@ export function CollisionLab() {
     if (autoResize && next.length / m > 0.75 && m < 32) {
       setM(m * 2);
       setKeys(next);
-      setEvent(`${why} Load factor would pass 0.75, so the table doubled to ${m * 2} buckets and every key was rehashed with k mod ${m * 2}. That O(n) rehash is amortized over the inserts, like list.append.`);
+      setEvent(`${why} The load factor would pass 0.75, so the table doubled to ${m * 2} buckets. Every key moved to bucket k mod ${m * 2}. This O(n) move is rare, so its cost is shared over many adds.`);
     } else {
       setKeys(next);
-      setEvent(`${why} h(${k}) = ${k} mod ${m} = ${k % m}, so it joins bucket ${k % m} (chain length ${buckets[k % m].length + 1}).`);
+      setEvent(`${why} h(${k}) = ${k} mod ${m} = ${k % m}, so it joins bucket ${k % m}. That list now has ${buckets[k % m].length + 1} key(s).`);
     }
   }
 
@@ -419,10 +419,12 @@ export function CollisionLab() {
   }
 
   function adversarial() {
+    // If this key makes the table double, aim at the new table, so it still lands in bucket 0.
+    const size = autoResize && (keys.length + 1) / m > 0.75 && m < 32 ? m * 2 : m;
     let j = 1;
-    while (keys.includes(m * j)) j++;
-    const k = m * j;
-    insert(k, `Adversarial key ${k} (a multiple of ${m}).`);
+    while (keys.includes(size * j)) j++;
+    const k = size * j;
+    insert(k, `Adversarial key ${k} (a multiple of ${size}).`);
   }
 
   function lookup(k: number) {
@@ -431,19 +433,19 @@ export function CollisionLab() {
     const pos = b.indexOf(k);
     setEvent(
       pos >= 0
-        ? `get(${k}): hash to bucket ${k % m}, then compare against the chain until we find it: ${pos + 1} comparison${pos ? "s" : ""}.`
+        ? `get(${k}): go to bucket ${k % m}, then compare along its list until we find it: ${pos + 1} comparison${pos ? "s" : ""}.`
         : `get(${k}): bucket ${k % m} holds ${b.length} key${b.length === 1 ? "" : "s"}; all compared, not found: ${b.length} comparison${b.length === 1 ? "" : "s"}.`,
     );
   }
 
   return (
     <Figure
-      title="Inside a hash table: collisions, load factor and resizing"
+      title="Inside a hash table: collisions, fullness and resizing"
       caption={
         <>
-          Keys with the same hash share a bucket (here: a chain). With a decent hash and the load factor α = n/m kept bounded, chains stay short, so
-          lookups are O(1) on average. Press <strong>Adversarial key</strong> a few times: every key lands in one bucket, and a lookup degrades to a
-          linear scan, O(n).
+          Keys with the same bucket number form a short list, a chain. α = n/m is the load factor: keys per bucket. If keys spread well and α stays
+          small, a lookup is O(1) on average. <strong>Adversarial key</strong> adds a multiple of the bucket count. Switch resizing off and press it a few
+          times: one chain keeps growing. If all keys sat there, a lookup would read them all: O(n).
         </>
       }
       controls={
@@ -482,7 +484,7 @@ export function CollisionLab() {
             <Readout label="Keys n / buckets m" value={`${keys.length} / ${m}`} />
             <Readout label="Load factor α" value={fmt(alpha, 2)} color={alpha > 0.75 ? C.orange : C.green} />
             <Readout label="Longest chain" value={longest} color={longest > 4 ? C.red : undefined} />
-            <Readout label="Avg hit cost" value={fmt(avgHit, 2)} sub={`theory ≈ 1 + α/2 = ${fmt(1 + alpha / 2, 2)}`} />
+            <Readout label="Comparisons per hit" value={fmt(avgHit, 2)} sub={`even spread ≈ 1 + α/2 = ${fmt(1 + alpha / 2, 2)}`} />
           </Readouts>
         </div>
       }
@@ -598,15 +600,15 @@ export function DedupeRace() {
 
   const story =
     cur.k < 0
-      ? "Keep the first copy of each value, in order. A set answers \"seen it?\" in O(1); a list answers it by scanning."
+      ? "Keep the first copy of each value, in order. A set answers \"seen it?\" in O(1) on average. A list reads item by item."
       : cur.dup
-        ? `${STREAM[cur.k]} is already in the seen set: drop it. (A list would have scanned ${cur.out.indexOf(STREAM[cur.k]) + 1} element${cur.out.indexOf(STREAM[cur.k]) ? "s" : ""} to find out.)`
-        : `${STREAM[cur.k]} is new: add it to the set and the output. (A list would have scanned all ${cur.out.length - 1} kept values to be sure.)`;
+        ? `${STREAM[cur.k]} is already in the set: drop it. (A list would have read ${cur.out.indexOf(STREAM[cur.k]) + 1} item${cur.out.indexOf(STREAM[cur.k]) ? "s" : ""} to find out.)`
+        : `${STREAM[cur.k]} is new: add it to the set and the output. (A list would have read all ${cur.out.length - 1} kept values to be sure.)`;
 
   return (
     <Figure
-      title="Sets for membership: dedupe a stream"
-      caption="Step through the small stream, then switch to Scale up: the list-based version does a linear scan per item, so its total work grows quadratically while the set-based version stays linear."
+      title="Sets remove repeats fast"
+      caption="Step through the small row, then switch to Scale up. The list way reads its list for every item, so its work grows much faster than the row. The set way asks once per item."
       controls={
         <div className="space-y-3">
           <Segmented
@@ -623,9 +625,9 @@ export function DedupeRace() {
           ) : (
             <div className="flex flex-wrap items-end gap-4">
               <div className="min-w-[14rem] flex-1">
-                <Slider label="Stream length n" value={nIdx} min={1} max={curve.length - 1} step={1} onChange={setNIdx} format={() => groupDigits(nAt)} />
+                <Slider label="Number of items n" value={nIdx} min={1} max={curve.length - 1} step={1} onChange={setNIdx} format={() => groupDigits(nAt)} />
               </div>
-              <Toggle label="Log scale (y)" checked={logY} onChange={setLogY} />
+              <Toggle label="Log scale (each step ×10)" checked={logY} onChange={setLogY} />
             </div>
           )}
         </div>
@@ -658,7 +660,7 @@ export function DedupeRace() {
                 code={`def dedupe(xs):
     seen, out = set(), []
     for x in xs:
-        if x not in seen:     # O(1) average
+        if x not in seen:     # quick on average
             seen.add(x)
             out.append(x)
     return out`}
@@ -674,7 +676,7 @@ export function DedupeRace() {
       ) : (
         <>
           <Narration>
-            n = {groupDigits(nAt)}: the set does {groupDigits(nAt)} hash lookups; the list does {groupDigits(listAt)} comparisons, about{" "}
+            n = {groupDigits(nAt)}: the set does {groupDigits(nAt)} lookups; the list does {groupDigits(listAt)} comparisons, about{" "}
             {fmt(listAt / Math.max(1, nAt), 0)}× more work, and the gap keeps widening.
           </Narration>
           <div className="mt-3">
@@ -682,11 +684,11 @@ export function DedupeRace() {
               x={[0, BIG_N]}
               y={[0, yTop]}
               height={300}
-              xLabel="stream length n"
+              xLabel="number of items n"
               yLabel={logY ? "operations (log scale)" : "operations"}
               yTicks={logY ? [0, 1, 2, 3, 4, 5, 6] : 5}
               formatY={(v) => (logY ? pow10(v) : v >= 1e6 ? `${fmt(v / 1e6, 1)}M` : v >= 1e3 ? `${fmt(v / 1e3, 0)}k` : String(v))}
-              ariaLabel="Total work of list-based and set-based dedupe as the stream grows"
+              ariaLabel="Total work of the list way and the set way as the number of items grows"
             >
               {(s) => (
                 <>

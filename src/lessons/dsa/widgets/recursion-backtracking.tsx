@@ -39,12 +39,12 @@ function traceStack(kind: "fact" | "sum", n: number, broken: boolean): StackStat
       push({ label: `fact(${k})`, ret: null, note: `needs fact(${k - 1})` });
       snap(
         j === 0
-          ? `Call fact(${k}). With no base case it must call fact(${k - 1}) ... and that one calls fact(${k - 2}).`
-          : `Call fact(${k}). Still nothing stops the descent.`,
+          ? `Call fact(${k}). There is no base case, so it calls fact(${k - 1}). That one calls fact(${k - 2}).`
+          : `Call fact(${k}). Still nothing stops the calls.`,
       );
     }
     snap(
-      `RecursionError: maximum recursion depth exceeded. Nothing ever returned, so the stack only grew. Python stops at about 1000 frames; this demo cuts it off at ${STACK_LIMIT}.`,
+      `RecursionError: maximum recursion depth exceeded. No call ever returned, so the stack only grew. Python stops at about 1000 frames. This demo stops at ${STACK_LIMIT}.`,
       null,
       true,
     );
@@ -56,10 +56,10 @@ function traceStack(kind: "fact" | "sum", n: number, broken: boolean): StackStat
 
   const fact = (k: number): number => {
     push({ label: `fact(${k})`, ret: null, note: k <= 1 ? "base case" : `needs fact(${k - 1})` });
-    snap(k <= 1 ? `Call fact(${k}). The base case: no more recursion.` : `Call fact(${k}). ${k} > 1, so it must wait for fact(${k - 1}).`);
+    snap(k <= 1 ? `Call fact(${k}). This is the base case: it makes no more calls.` : `Call fact(${k}). ${k} > 1, so it must wait for fact(${k - 1}).`);
     if (k <= 1) {
       top().ret = 1;
-      snap(`fact(${k}) returns 1 immediately. This frame pops and the value 1 flows back down.`);
+      snap(`fact(${k}) returns 1 at once. Its frame is removed and the 1 goes to the frame below.`);
       stack.pop();
       return 1;
     }
@@ -67,7 +67,7 @@ function traceStack(kind: "fact" | "sum", n: number, broken: boolean): StackStat
     const v = k * r;
     top().ret = v;
     top().note = `${k} x ${r}`;
-    snap(`fact(${k - 1}) handed back ${r}. Now fact(${k}) = ${k} x ${r} = ${v}, and it returns ${v}.`, r);
+    snap(`fact(${k - 1}) gave back ${r}. Now fact(${k}) = ${k} x ${r} = ${v}, and it returns ${v}.`, r);
     stack.pop();
     return v;
   };
@@ -76,8 +76,8 @@ function traceStack(kind: "fact" | "sum", n: number, broken: boolean): StackStat
     push({ label: `total(i=${i})`, ret: null, note: i === xs.length ? "base case" : `needs total(i=${i + 1})` });
     snap(
       i === xs.length
-        ? `Call total(i=${i}). i == len(xs), the base case: an empty tail sums to 0.`
-        : `Call total(i=${i}). It owns xs[${i}] = ${xs[i]} and waits for the sum of everything after it.`,
+        ? `Call total(i=${i}). i == len(xs) is the base case. Nothing is left, so the sum is 0.`
+        : `Call total(i=${i}). It holds xs[${i}] = ${xs[i]} and waits for the sum of all items after it.`,
     );
     if (i === xs.length) {
       top().ret = 0;
@@ -89,13 +89,13 @@ function traceStack(kind: "fact" | "sum", n: number, broken: boolean): StackStat
     const v = xs[i] + r;
     top().ret = v;
     top().note = `${xs[i]} + ${r}`;
-    snap(`The tail returned ${r}. total(i=${i}) = xs[${i}] + ${r} = ${xs[i]} + ${r} = ${v}, and it returns ${v}.`, r);
+    snap(`The rest of the list added up to ${r}. total(i=${i}) = xs[${i}] + ${r} = ${xs[i]} + ${r} = ${v}, and it returns ${v}.`, r);
     stack.pop();
     return v;
   };
 
   const answer = kind === "fact" ? fact(n) : sum(0);
-  snap(`The stack is empty again. Final answer: ${answer}. Every frame was pushed once and popped once.`, answer);
+  snap(`The stack is empty again. Final answer: ${answer}. Every frame was added once and removed once.`, answer);
   return states;
 }
 
@@ -115,7 +115,7 @@ function StackRun({ states, kind, broken, n }: { states: StackState[]; kind: "fa
         <Readout label="Depth now" value={s.stack.length} />
         <Readout label="Max depth" value={s.maxDepth} />
         <Readout label="Calls so far" value={s.calls} />
-        <Readout label="Value flowing back" value={s.flow === null ? "-" : s.flow} color={C.green} />
+        <Readout label="Value coming back" value={s.flow === null ? "-" : s.flow} color={C.green} />
       </Readouts>
       <div className="grid gap-4 md:grid-cols-[1fr_1.15fr]">
         <pre className="overflow-x-auto rounded-xl bg-zinc-900 p-3 text-[12.5px] leading-relaxed text-zinc-100">{code}</pre>
@@ -158,8 +158,8 @@ export function CallStackFigure() {
   const states = useMemo(() => traceStack(kind, n, isBroken), [kind, n, isBroken]);
   return (
     <Figure
-      title="Watch the call stack grow and unwind"
-      caption="Frames pile up on the way down and the answer is built on the way back up. Flip on 'remove base case' to see why every recursion needs one."
+      title="Watch the call stack grow and shrink"
+      caption="Each call adds a frame (a note card) to the pile. Answers come back from the top. Switch on “Remove base case” to see what goes wrong."
       controls={
         <ControlGrid cols={3}>
           <Segmented
@@ -220,17 +220,17 @@ function buildSubsets(n: number): Built {
     b.step(
       id,
       "choose",
-      parent < 0 ? `Start with an empty path. We decide, element by element, whether to take it.` : `${verb}: path = ${fmtPath(path)}.`,
+      parent < 0 ? `Start with an empty path. For each item, take it or skip it.` : `${verb}: path = ${fmtPath(path)}.`,
     );
     if (i === n) {
       b.results.push(fmtPath(path));
-      b.step(id, "collect", `All ${n} decisions made, so this leaf is one complete subset. Record ${fmtPath(path)}.`);
+      b.step(id, "collect", `All ${n} items are decided, so this leaf is one subset. Save ${fmtPath(path)}.`);
     } else {
       rec(i + 1, [...path, i + 1], id, `+${i + 1}`, `Take ${i + 1}`);
       rec(i + 1, path, id, `−${i + 1}`, `Skip ${i + 1}`);
     }
-    if (parent >= 0) b.step(parent, "unchoose", `Branch "${edge}" is fully explored. Un-choose it: path back to ${b.nodes[parent].path}.`);
-    else b.step(id, "done", `Finished. ${b.results.length} subsets collected, which is 2^${n} = ${2 ** n}.`);
+    if (parent >= 0) b.step(parent, "unchoose", `Branch "${edge}" is done. Go back: the path is ${b.nodes[parent].path} again.`);
+    else b.step(id, "done", `Finished. ${b.results.length} subsets saved, which is 2^${n} = ${2 ** n}.`);
   };
   rec(0, [], -1, "", "");
   return b.finish();
@@ -240,15 +240,15 @@ function buildPerms(n: number): Built {
   const b = makeBuilder();
   const rec = (path: number[], parent: number, edge: string, picked: number) => {
     const id = b.add(parent, edge, fmtPath(path), path.length === n ? "result" : "inner");
-    b.step(id, "choose", parent < 0 ? "Start with an empty path. At each level we pick one unused element." : `Choose ${picked}: path = ${fmtPath(path)}.`);
+    b.step(id, "choose", parent < 0 ? "Start with an empty path. At each level, pick one unused item." : `Choose ${picked}: path = ${fmtPath(path)}.`);
     if (path.length === n) {
       b.results.push(fmtPath(path));
-      b.step(id, "collect", `The path uses all ${n} elements: record the permutation ${fmtPath(path)}.`);
+      b.step(id, "collect", `The path uses all ${n} items. Save the order ${fmtPath(path)}.`);
     } else {
       for (let e = 1; e <= n; e++) if (!path.includes(e)) rec([...path, e], id, `${e}`, e);
     }
-    if (parent >= 0) b.step(parent, "unchoose", `Un-choose ${picked}: path back to ${b.nodes[parent].path}, freeing ${picked} for other branches.`);
-    else b.step(id, "done", `Finished. ${b.results.length} permutations collected, which is ${n}! = ${b.results.length}.`);
+    if (parent >= 0) b.step(parent, "unchoose", `Un-choose ${picked}: the path is ${b.nodes[parent].path} again. Now ${picked} is free for other branches.`);
+    else b.step(id, "done", `Finished. ${b.results.length} permutations saved, which is ${n}! = ${b.results.length}.`);
   };
   rec([], -1, "", 0);
   return b.finish();
@@ -262,29 +262,29 @@ function buildCombos(target: number, prune: boolean): Built {
     const kind: TNode["kind"] = rem === 0 ? "result" : rem < 0 ? "fail" : "inner";
     const id = b.add(parent, edge, fmtPath(path), kind, String(rem));
     if (kind === "fail") {
-      b.step(id, "cut", `Add ${c}: remaining = ${rem} < 0. Overshot, so this call returns at once. That call was wasted work.`);
+      b.step(id, "cut", `Add ${c}: remaining = ${rem} < 0. Too much, so this call returns at once. It was wasted work.`);
     } else {
       b.step(
         id,
         "choose",
-        parent < 0 ? `Start: remaining = ${target}. Candidates ${fmtPath(CANDS)} may be reused.` : `Add ${c}: path = ${fmtPath(path)}, remaining = ${rem}.`,
+        parent < 0 ? `Start: remaining = ${target}. You may use each of ${fmtPath(CANDS)} again and again.` : `Add ${c}: path = ${fmtPath(path)}, remaining = ${rem}.`,
       );
       if (kind === "result") {
         b.results.push(fmtPath(path));
-        b.step(id, "collect", `Remaining is exactly 0: record ${fmtPath(path)}.`);
+        b.step(id, "collect", `Remaining is exactly 0. Save ${fmtPath(path)}.`);
       } else {
         for (let i = start; i < CANDS.length; i++) {
           const cand = CANDS[i];
           if (prune && cand > rem) {
             const cid = b.add(id, `+${cand}`, fmtPath([...path, cand]), "cut", "✂");
-            b.step(cid, "cut", `${cand} > remaining ${rem}. The list is sorted, so ${cand} and everything after it overshoot. Prune: do not even call.`);
+            b.step(cid, "cut", `${cand} > remaining ${rem}. The list is sorted, so ${cand} and all after it are too big. Prune: do not even call.`);
             break;
           }
           rec(i, rem - cand, [...path, cand], id, `+${cand}`, cand);
         }
       }
     }
-    if (parent >= 0) b.step(parent, "unchoose", `Back up: un-choose ${c}, path = ${b.nodes[parent].path}.`);
+    if (parent >= 0) b.step(parent, "unchoose", `Go back: un-choose ${c}, path = ${b.nodes[parent].path}.`);
     else b.step(id, "done", `Finished with ${b.results.length} combinations.`);
   };
   rec(0, target, [], -1, "", 0);
@@ -293,7 +293,7 @@ function buildCombos(target: number, prune: boolean): Built {
 
 const PHASE: Record<TStep["phase"], { label: string; color: string }> = {
   choose: { label: "CHOOSE", color: C.blue },
-  collect: { label: "COLLECT", color: C.green },
+  collect: { label: "SAVE", color: C.green },
   unchoose: { label: "UN-CHOOSE", color: C.orange },
   cut: { label: "CUT", color: C.red },
   done: { label: "DONE", color: "#71717a" },
@@ -322,7 +322,7 @@ function TreeCanvas({ built, step }: { built: Built; step: TStep }) {
   const phase = PHASE[step.phase];
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block w-full" style={{ minWidth: Math.min(W, 560), maxWidth: W * 1.25 }} role="img" aria-label="Recursion tree being explored depth first">
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto block w-full" style={{ minWidth: Math.min(W, 560), maxWidth: W * 1.25 }} role="img" aria-label="Tree of calls, explored one branch at a time">
         {nodes.map((nd) => {
           if (nd.parent < 0) return null;
           const p = nodes[nd.parent];
@@ -420,7 +420,7 @@ function TreeRun({ built, extra, legend }: { built: Built; extra: { label: strin
             {r}
           </code>
         ))}
-        {s.results === 0 && <span className="text-xs text-zinc-400">results collected at leaves appear here</span>}
+        {s.results === 0 && <span className="text-xs text-zinc-400">saved answers appear here</span>}
       </div>
       <Narration>{s.text}</Narration>
       <StepControls stepper={st} />
@@ -443,8 +443,8 @@ export function DecisionTreeFigure() {
   const total = mode === "subsets" ? 2 ** n : [1, 1, 2, 6, 24][n];
   return (
     <Figure
-      title="Grow a decision tree depth first"
-      caption="The blue path is the current partial solution. Every CHOOSE is matched by an UN-CHOOSE, which is exactly what makes backtracking correct. Leaves turn green and drop their path into the results."
+      title="Grow a decision tree, one branch at a time"
+      caption="The blue line is the half-built answer. Every CHOOSE is matched by an UN-CHOOSE. A finished leaf turns green and its path is saved."
       controls={
         <ControlGrid cols={2}>
           <Segmented
@@ -456,7 +456,7 @@ export function DecisionTreeFigure() {
             value={mode}
             onChange={(v) => setMode(v as "subsets" | "perms")}
           />
-          <Slider label="n (elements 1..n)" value={n} onChange={setN} min={2} max={4} step={1} />
+          <Slider label="n (items 1 to n)" value={n} onChange={setN} min={2} max={4} step={1} />
         </ControlGrid>
       }
     >
@@ -464,7 +464,7 @@ export function DecisionTreeFigure() {
         key={`${mode}-${n}`}
         built={built}
         extra={[{ label: mode === "subsets" ? `2^${n} expected` : `${n}! expected`, value: total, color: C.violet }]}
-        legend={mode === "subsets" ? "edge +k = take k (solid), −k = skip k (dashed)" : "edge label = element picked"}
+        legend={mode === "subsets" ? "line +k = take k (solid), −k = skip k (dashed)" : "line label = item picked"}
       />
     </Figure>
   );
@@ -478,12 +478,12 @@ export function CombinationSumFigure() {
   const callsOf = (b: Built) => b.nodes.filter((nd) => nd.kind !== "cut").length;
   return (
     <Figure
-      title="Pruning: combination sum"
-      caption={`Find all multisets of ${fmtPath(CANDS)} that add up to the target (reuse allowed). Node numbers show the remaining sum. Turn pruning off and watch overshooting branches (red) get called just to return immediately.`}
+      title="Pruning: add up to a target"
+      caption={`Find every way to add up to the target with ${fmtPath(CANDS)}. You may repeat numbers, and order does not count. The number in a dot is what remains. Turn pruning off and watch red calls that go too far.`}
       controls={
         <ControlGrid cols={2}>
           <Slider label="Target sum" value={target} onChange={setTarget} min={5} max={10} step={1} />
-          <Toggle label="Prune when candidate > remaining" checked={prune} onChange={setPrune} />
+          <Toggle label="Prune when the number > remaining" checked={prune} onChange={setPrune} />
         </ControlGrid>
       }
     >
@@ -494,7 +494,7 @@ export function CombinationSumFigure() {
           { label: "Total calls (full run)", value: callsOf(built), color: C.violet },
           { label: prune ? "Without pruning" : "With pruning", value: callsOf(other), color: "#71717a" },
         ]}
-        legend="red = overshoot (wasted call), orange scissors = pruned before calling, green = valid combination"
+        legend="red = too much (wasted call), orange scissors = pruned before calling, green = a right answer"
       />
     </Figure>
   );
@@ -515,7 +515,7 @@ function traceQueens(n: number): QState[] {
   let checks = 0;
   const snap = (kind: QKind, fr: number, fc: number, text: string) => states.push({ cols: [...cols], kind, fr, fc, nodes, backs, checks, text });
   const safe = (r: number, c: number) => cols.every((cc, rr) => cc !== c && Math.abs(cc - c) !== r - rr);
-  snap("start", 0, -1, `Empty ${n} x ${n} board. We fill one row at a time, so two queens can never share a row.`);
+  snap("start", 0, -1, `Empty ${n} x ${n} board. Fill one row at a time, so two queens never share a row.`);
   const rec = (r: number): boolean => {
     const skipped: number[] = [];
     let placed = false;
@@ -530,10 +530,10 @@ function traceQueens(n: number): QState[] {
       placed = true;
       const why = skipped.length ? `Columns ${skipped.join(", ")} are attacked or already tried. ` : "";
       if (r === n - 1) {
-        snap("solved", r, c, `Row ${r}: ${why}place the last queen at column ${c}. All ${n} queens are safe: first solution found.`);
+        snap("solved", r, c, `Row ${r}: ${why}place the last queen at column ${c}. All ${n} queens are safe. This is the first answer.`);
         return true;
       }
-      snap("place", r, c, `Row ${r}: ${why}place a queen at column ${c} (choose). Red squares in the rows below are now attacked.`);
+      snap("place", r, c, `Row ${r}: ${why}place a queen at column ${c} (choose). Red squares below are now attacked.`);
       if (rec(r + 1)) return true;
       cols.pop();
       backs++;
@@ -545,8 +545,8 @@ function traceQueens(n: number): QState[] {
       r,
       -1,
       placed
-        ? `Row ${r}: every column has been tried and none leads to a solution. Return failure to row ${r - 1}.`
-        : `Row ${r}: every square is attacked. Dead end: backtrack to row ${r - 1} without trying anything here.`,
+        ? `Row ${r}: every column was tried and none works. Go back to row ${r - 1}.`
+        : `Row ${r}: every square is attacked. Dead end: go back to row ${r - 1}.`,
     );
     return false;
   };
@@ -596,10 +596,10 @@ function QueensRun({ states, n }: { states: QState[]; n: number }) {
   return (
     <div className="space-y-4">
       <Readouts cols={4}>
-        <Readout label="Queens placed (nodes)" value={s.nodes} color={C.blue} />
-        <Readout label="Backtracks" value={s.backs} color={C.orange} />
+        <Readout label="Queens placed" value={s.nodes} color={C.blue} />
+        <Readout label="Times gone back" value={s.backs} color={C.orange} />
         <Readout label="Squares tested" value={s.checks} />
-        <Readout label="Brute force n^n boards" value={big(n ** n)} color="#71717a" sub={`C(${n * n},${n}) = ${big(chooseNK(n * n, n))} if rows are not fixed`} />
+        <Readout label="Blind way: n^n boards" value={big(n ** n)} color="#71717a" sub={`C(${n * n},${n}) = ${big(chooseNK(n * n, n))} if queens go anywhere`} />
       </Readouts>
       <div className="grid gap-4 md:grid-cols-[auto_1fr] md:items-start">
         <div className="mx-auto w-full max-w-[380px]">
@@ -630,7 +630,7 @@ function QueensRun({ states, n }: { states: QState[]; n: number }) {
               );
             })}
           </div>
-          <div className="mt-1.5 text-center text-xs text-zinc-500">red squares are attacked by a queen above; the orange ghost queen was just removed</div>
+          <div className="mt-1.5 text-center text-xs text-zinc-500">red squares are attacked by a queen above; the orange queen was just removed</div>
         </div>
         <div className="space-y-3">
           <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wide text-white" style={{ backgroundColor: kindColor[s.kind] }}>
@@ -638,8 +638,8 @@ function QueensRun({ states, n }: { states: QState[]; n: number }) {
           </span>
           <Narration>{s.text}</Narration>
           <div className="rounded-xl border border-zinc-200 bg-white p-3 text-sm leading-relaxed text-zinc-700">
-            Searching <b>every</b> solution for n = {n} places only <b className="text-zinc-900">{big(stats.nodes)}</b> queens in total ({stats.solutions} solutions found), versus{" "}
-            <b className="text-zinc-900">{big(n ** n)}</b> boards if you enumerated one queen per row blindly. Pruning cuts whole subtrees the moment a queen is attacked.
+            Finding <b>every</b> answer for n = {n} places only <b className="text-zinc-900">{big(stats.nodes)}</b> queens in total ({stats.solutions} answers found). The blind way, one queen per row, has{" "}
+            <b className="text-zinc-900">{big(n ** n)}</b> boards. Pruning drops a whole branch as soon as a square is attacked.
           </div>
         </div>
       </div>
@@ -649,7 +649,7 @@ function QueensRun({ states, n }: { states: QState[]; n: number }) {
           Skip 10 steps
         </Button>
         <Button size="sm" variant="ghost" onClick={() => st.set(states.length - 1)}>
-          Jump to the solution
+          Jump to the answer
         </Button>
       </div>
     </div>
@@ -662,7 +662,7 @@ export function NQueensFigure() {
   return (
     <Figure
       title="N-Queens: place, attack, backtrack"
-      caption="Queens go in row by row. When a row has no safe square the search retreats one row, moves that queen right, and tries again. Compare the queens placed with the brute-force count."
+      caption="Queens go in row by row. If a row has no safe square, go back one row and move that queen right. Compare the queens placed with the blind count."
       controls={<Slider label="Board size n" value={n} onChange={setN} min={4} max={8} step={1} />}
     >
       <QueensRun key={n} states={states} n={n} />
