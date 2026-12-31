@@ -1,0 +1,111 @@
+import type { Words } from "@/lib/i18n";
+
+/** Telugu for the figures of this lesson: the English text in the figure file is the key. */
+export const words: Words = {
+  /* the drawing under the title */
+  "A north-up grid of 81 squares: an outer ring, nine central squares for Brahma, and the head of the Vastu Purusha in the north-east corner":
+    "ఉత్తరం పైన ఉన్న 81 గడుల పటం: బయటి వలయం, మధ్యలో బ్రహ్మకు తొమ్మిది గడులు, ఈశాన్య మూలలో వాస్తు పురుషుడి తల",
+  head: "తల",
+  open: "ఖాళీ",
+
+  /* 64 or 81 */
+  "Two grids, one open centre": "రెండు పటాలు, ఖాళీగా ఉండే ఒకే మధ్య భాగం",
+  "Switch the grid, then tap any square.": "పటం మార్చి చూడండి, తర్వాత ఏ గడినైనా తాకండి.",
+  "81 squares": "81 గడులు",
+  "64 squares": "64 గడులు",
+  "A {n} by {n} grid, north at the top": "{n} అడ్డం, {n} నిలువు గడుల పటం, ఉత్తరం పైన",
+  "Squares in all": "మొత్తం గడులు",
+  "In the centre": "మధ్య భాగంలో",
+  "Outside the centre": "మధ్య భాగం బయట",
+  "Tap a square to check whether it belongs to the open centre.": "ఒక గడిని తాకి, అది ఖాళీగా ఉంచే మధ్య భాగంలో ఉందో లేదో చూడండి.",
+  "Centre square. It is one of the {n} squares of the Brahmasthana: keep it open and free of load.":
+    "ఇది మధ్య గడి. బ్రహ్మస్థానంలోని {n} గడులలో ఒకటి: దీన్ని ఖాళీగా, బరువు లేకుండా ఉంచండి.",
+  "Not a centre square. It lies outside the Brahmasthana.": "ఇది మధ్య గడి కాదు. బ్రహ్మస్థానం బయట ఉంది.",
+
+  /* the board */
+  "The 81-square mandala, north at the top": "81 గడుల మండలం, ఉత్తరం పైన",
+  "Row {r}, column {c}: {name}": "వరుస {r}, నిలువు వరుస {c}: {name}",
+  "Who holds each square?": "ఏ గడి ఏ దేవతది?",
+  "Tap any square. Green, amber and red show what the old text says about a door at an outer square. The switch shows the two ways the 81 squares are shared out: the drawing in common use, and the old text’s own.":
+    "ఏ గడినైనా తాకండి. బయటి గడిలో ద్వారం ఉంటే ప్రాచీన గ్రంథం ఏమంటుందో ఆకుపచ్చ, పసుపు, ఎరుపు రంగులు చూపిస్తాయి. 81 గడులను రెండు రకాలుగా పంచుతారు: సాధారణంగా వాడే బొమ్మ ఒకటి, ప్రాచీన గ్రంథం సొంత పద్ధతి ఒకటి. “సాధారణ బొమ్మ”, “ప్రాచీన గ్రంథం” బటన్లు ఆ రెండిటినీ మార్చి చూపిస్తాయి.",
+  All: "అన్నీ",
+  "Usual drawing": "సాధారణ బొమ్మ",
+  "Old text": "ప్రాచీన గ్రంథం",
+  Lesser: "అంత మంచిది కాదు",
+  Bad: "చెడ్డది",
+  "{verdict} door (old text)": "ద్వారానికి {verdict} (ప్రాచీన గ్రంథం)",
+  "Paler square: the edge deity in front holds it too": "లేత రంగు గడి: ముందున్న అంచు దేవతదే ఇది కూడా",
+  "Held by": "ఎవరిది",
+  "also written {name}": "{name} అని కూడా రాస్తారు",
+  "Squares held": "ఉన్న గడులు",
+  Ring: "వలయం",
+  Outer: "బయటి వలయం",
+  Inner: "లోపలి భాగం",
+  "outer ring, {side} side, position {n}": "బయటి వలయం, {side} వైపు, స్థానం {n}",
+  "ring round Brahma, {side} corner": "బ్రహ్మ చుట్టూ ఉన్న వలయం, {side} మూల",
+  "ring round Brahma, {side} side": "బ్రహ్మ చుట్టూ ఉన్న వలయం, {side} వైపు",
+  "second ring, {side} corner": "రెండో వలయం, {side} మూల",
+  "second ring, behind {side} position {n}": "రెండో వలయం, {side} వైపు స్థానం {n} వెనుక",
+  "Door here": "ఇక్కడ ద్వారం",
+  "No result": "ఫలితం లేదు",
+  "not an outer square": "ఇది బయటి గడి కాదు",
+  "Old text: {result}.": "ప్రాచీన గ్రంథం చెప్పే ఫలితం: {result}.",
+  "Present-day “32 entrance” lists count this position as favourable.": "నేటి “32 ద్వారాల” జాబితాలు ఈ స్థానాన్ని అనుకూలమైనదిగా లెక్కిస్తాయి.",
+  "Present-day “32 entrance” lists do not count this position as favourable.": "నేటి “32 ద్వారాల” జాబితాలు ఈ స్థానాన్ని అనుకూలమైనదిగా లెక్కించవు.",
+  "In the old text {name} also holds the square behind this one.": "ప్రాచీన గ్రంథంలో దీని వెనుక గడి కూడా {name} దేవతదే.",
+  "In the old text {name} holds this one square.": "ప్రాచీన గ్రంథంలో {name} దేవతకు ఈ ఒక్క గడే ఉంది.",
+  "One of Brahma’s {n} squares. This is the Brahmasthana, kept open.": "బ్రహ్మకు ఉన్న {n} గడులలో ఇది ఒకటి. ఇదే బ్రహ్మస్థానం, దీన్ని ఖాళీగా ఉంచుతారు.",
+  "An inner square. The door results are given only for the outer ring.": "ఇది లోపలి గడి. ద్వారం ఫలితాలు బయటి వలయానికి మాత్రమే చెప్పారు.",
+  "In the old text this square belongs to {name}, the deity of the edge square in front of it. The names at positions 3 to 7 of each side hold two squares each. The door results are given only for the outer ring.":
+    "ప్రాచీన గ్రంథంలో ఈ గడి {name} దేవతది; దీని ముందున్న అంచు గడి కూడా ఆ దేవతదే. ఒక్కో వైపు 3 నుంచి 7 వరకు ఉన్న స్థానాల దేవతలకు రెండేసి గడులు ఉంటాయి. ద్వారం ఫలితాలు బయటి వలయానికి మాత్రమే చెప్పారు.",
+  "In the old text {name} holds three squares, along one side of Brahma’s block.": "ప్రాచీన గ్రంథంలో {name} దేవతకు మూడు గడులు ఉన్నాయి; అవి బ్రహ్మ గడులకు ఒక వైపు వరుసగా ఉంటాయి.",
+  "In the old text {name} holds this one square. Five deities at each corner hold one square each: three on the edge and two inside.":
+    "ప్రాచీన గ్రంథంలో {name} దేవతకు ఈ ఒక్క గడే ఉంది. ప్రతి మూలలో ఐదుగురు దేవతలకు ఒక్కో గడి ఉంటుంది: ముగ్గురు అంచున, ఇద్దరు లోపల.",
+  "The outer ring has {n} squares.": "బయటి వలయంలో {n} గడులు ఉన్నాయి.",
+  "The {side} side, nine squares in order: {names}. The ninth, {last}, is the corner that starts the next side.":
+    "{side} వైపు తొమ్మిది గడులు వరుసగా: {names}. తొమ్మిదోది ({last}) తర్వాతి వైపు మొదలయ్యే మూల.",
+
+  /* folding into nine zones */
+  "Fold 81 squares into nine zones": "81 గడులను తొమ్మిది భాగాలుగా మడవండి",
+  "Tap a square or a zone, then switch the fold on and off.": "ఒక గడిని లేదా భాగాన్ని తాకండి, తర్వాత మడిచి, విప్పి చూడండి.",
+  "Fold into nine zones": "తొమ్మిది భాగాలుగా మడవండి",
+  "{n} squares": "{n} గడులు",
+  Zone: "భాగం",
+  Squares: "గడులు",
+  "{outer} outer · {inner} inner · {brahma} Brahma": "బయటివి {outer} · లోపలివి {inner} · బ్రహ్మవి {brahma}",
+  "Guardian of the zone": "ఈ భాగం పాలకుడు",
+  "The centre zone is exactly Brahma’s block: all {n} squares, no one else’s.": "మధ్య భాగం అంటే సరిగ్గా బ్రహ్మ గడులే: మొత్తం {n} గడులూ ఆయనవే, వేరే ఎవరివీ లేవు.",
+  "The {zone} zone holds these names: {names}.": "{zone} భాగంలో ఉన్న పేర్లు: {names}.",
+
+  /* what may stand at the centre */
+  "Can this go at the centre?": "ఇది మధ్య భాగంలో ఉండవచ్చా?",
+  "Sort each thing. You get the verdict at once.": "ఒక్కో దానికి జవాబు ఎంచుకోండి. సరైనదో కాదో వెంటనే తెలుస్తుంది.",
+  "Fine there": "ఉండవచ్చు",
+  "Keep it out": "అక్కడ వద్దు",
+  "Guides differ": "వ్యాసాలు విభేదిస్తాయి",
+  "A toilet": "టాయిలెట్",
+  "No toilet at the centre.": "మధ్య భాగంలో టాయిలెట్ వద్దు.",
+  "A courtyard open to the sky": "పైకప్పు లేని మండువా (లోపలి వాకిలి)",
+  "A courtyard keeps the centre open.": "మండువా ఉంటే మధ్య భాగం ఖాళీగా ఉంటుంది.",
+  "A staircase": "మెట్లు",
+  "No staircase at the centre.": "మధ్య భాగంలో మెట్లు వద్దు.",
+  "A dining table": "భోజనాల బల్ల",
+  "One guide allows it; two say to avoid it.": "ఒక వ్యాసం ఒప్పుకుంటుంది; రెండు వ్యాసాలు వద్దంటాయి.",
+  "A water tank or a pit": "నీళ్ల ట్యాంక్ లేదా గుంత",
+  "No pit and no tank at the centre.": "మధ్య భాగంలో గుంత వద్దు, ట్యాంక్ వద్దు.",
+  "A few light chairs": "కొన్ని తేలికైన కుర్చీలు",
+  "Light furniture is fine.": "తేలికైన ఫర్నిచర్ పర్వాలేదు.",
+  "A kitchen": "వంటగది",
+  "No kitchen at the centre.": "మధ్య భాగంలో వంటగది వద్దు.",
+  "A pillar": "పిల్లర్",
+  "One guide allows pillars if the middle stays clear. The usual advice is no pillars or heavy walls.":
+    "నడిమధ్య ఖాళీగా ఉంటే పిల్లర్లు పర్వాలేదని ఒక వ్యాసం ఒప్పుకుంటుంది. సాధారణ సలహా: పిల్లర్లు గానీ బరువైన గోడలు గానీ వద్దు.",
+  "A store room": "స్టోర్ రూమ్",
+  "No store at the centre.": "మధ్య భాగంలో స్టోర్ వద్దు.",
+  "A heavy cupboard or cot": "బరువైన బీరువా లేదా మంచం",
+  "No heavy furniture: the centre carries no load.": "బరువైన ఫర్నిచర్ వద్దు: మధ్య భాగం మీద బరువు ఉండకూడదు.",
+  "You sorted {n} of {all} correctly.": "{all} వాటిలో {n} సరిగ్గా చెప్పారు.",
+  "Sort again": "మళ్లీ ఆడండి",
+  "{n} of {all}": "{n} / {all}",
+  "Not quite. Answer: {answer}.": "ఇది కాదు. జవాబు: {answer}.",
+};

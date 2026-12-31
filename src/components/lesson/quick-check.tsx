@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useT } from "@/components/i18n/lang";
 
 /** A one-question multiple-choice check with instant feedback. */
 export function QuickCheck({
@@ -18,6 +19,7 @@ export function QuickCheck({
   /** "predict": ask before the figure, so the reader commits to a guess and then sees why. */
   kind?: "check" | "predict";
 }) {
+  const t = useT();
   const predict = kind === "predict";
   const [picked, setPicked] = useState<number | null>(null);
   const done = picked !== null;
@@ -25,9 +27,10 @@ export function QuickCheck({
   return (
     <div className="my-8 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
       <div className={`flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider ${predict ? "text-amber-600" : "text-indigo-600"}`}>
-        <span className={`flex size-5 items-center justify-center rounded-full text-[11px] text-white ${predict ? "bg-amber-500" : "bg-indigo-600"}`}>{predict ? "!" : "?"}</span>
-        {predict ? "Guess first" : "Quick check"}
-        {predict && <span className="font-normal normal-case tracking-normal text-zinc-500">· commit to an answer, then the figure shows why</span>}
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] text-white ${predict ? "bg-amber-500" : "bg-indigo-600"}`}>{predict ? "!" : "?"}</span>
+                <span className="shrink-0">{predict ? t("Guess first") : t("Quick check")}</span>
+
+        {predict && <span className="font-normal normal-case tracking-normal text-zinc-500">· {t("commit to an answer, then the figure shows why")}</span>}
       </div>
       <div className="mt-2 font-medium leading-relaxed text-zinc-900">{question}</div>
       <div className="mt-3 grid gap-2">
@@ -59,10 +62,10 @@ export function QuickCheck({
       </div>
       {done && (
         <div className={`mt-3 rounded-xl px-4 py-3 text-[14.5px] leading-relaxed ${right ? "bg-emerald-50 text-emerald-950" : "bg-amber-50 text-amber-950"}`}>
-          <span className="font-semibold">{right ? (predict ? "Good guess. " : "Correct. ") : predict ? "Not quite, and that is fine: a wrong guess still helps you remember. " : "Not quite. "}</span>
+          <span className="font-semibold">{right ? (predict ? t("Good guess.") : t("Correct.")) : predict ? t("Not quite, and that is fine: a wrong guess still helps you remember.") : t("Not quite.")} </span>
           {explanation}
           <button type="button" onClick={() => setPicked(null)} className="ml-2 text-sm font-medium text-indigo-700 underline-offset-2 hover:underline">
-            Try again
+            {t("Try again")}
           </button>
         </div>
       )}

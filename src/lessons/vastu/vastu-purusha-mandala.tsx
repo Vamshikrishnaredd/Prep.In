@@ -28,10 +28,11 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const TEXT_SUM = [BRAHMA, sum(SIDE_FOUR.map((m) => textSquares(m.names[0]))), sum(CORNER_PAIRS.flatMap((m) => m.names.map(textSquares))), EDGE_TWO * 2, EDGE_ONE];
 const USUAL_SUM = [BRAHMA, sum(SIDE_FOUR.map(blockSize)), sum(CORNER_PAIRS.map(blockSize)), OUTER];
 
-function MandalaPicture() {
+/** Shared with the Telugu lesson, which passes its own words. */
+export function MandalaPicture({ t = (text) => text }: { t?: (text: string) => string }) {
   return (
-    <svg viewBox="0 0 220 226" className="h-auto w-full max-w-sm" role="img" aria-label="A north-up grid of 81 squares: an outer ring, nine central squares for Brahma, and the head of the Vastu Purusha in the north-east corner">
-      <text x={110} y={13} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">N ↑</text>
+    <svg viewBox="0 0 220 226" className="h-auto w-full max-w-sm" role="img" aria-label={t("A north-up grid of 81 squares: an outer ring, nine central squares for Brahma, and the head of the Vastu Purusha in the north-east corner")}>
+      <text x={110} y={13} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">{t("N ↑")}</text>
       {CELLS.map(({ r, c, ring }) => (
         <rect key={`${r}-${c}`} x={11 + c * 22} y={20 + r * 22} width={20} height={20} rx={3} fill={ring === "brahma" ? "#f2a600" : ring === "outer" ? "#9db8e8" : "#e4e8ee"} />
       ))}
@@ -42,8 +43,8 @@ function MandalaPicture() {
         </g>
       ))}
       <circle cx={197} cy={30} r={9} fill="#18181b" />
-      <text x={165} y={34} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">head</text>
-      <text x={109} y={123} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">open</text>
+      <text x={165} y={34} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">{t("head")}</text>
+      <text x={109} y={123} textAnchor="middle" fontSize={11} fontWeight={700} fill="#18181b">{t("open")}</text>
     </svg>
   );
 }

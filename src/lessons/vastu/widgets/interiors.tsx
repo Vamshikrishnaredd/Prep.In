@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLang, useT, type T } from "@/components/i18n/lang";
 import { Figure } from "@/components/viz/figure";
 import { Button, Segmented } from "@/components/viz/controls";
 import { C } from "@/components/viz/colors";
@@ -104,18 +105,19 @@ const INTERIOR: {
 
 const SIDES: Side[] = ["N", "E", "S", "W"];
 const OPPOSITE: Record<Side, Side> = { N: "S", S: "N", E: "W", W: "E" };
-const lower = (s: Side) => FACING_NAME[s].toLowerCase();
+const lower = (s: Side, t: T) => t(FACING_NAME[s]).toLowerCase();
 const ANGLE: Record<Side, number> = { N: 0, E: 90, S: 180, W: 270 };
 
 function VerdictBox({ title, judge }: { title: string; judge: Judge }) {
+  const t = useT();
   const look = LOOK[judge.v];
   return (
     <div className="rounded-lg border-2 bg-white p-3 text-sm" style={{ borderColor: look.color }} aria-live="polite">
       <p className="font-semibold text-zinc-900">
         <span className="mr-2 inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: look.color }} />
-        {`${title}: ${look.label}`}
+        {`${title}: ${t(look.label)}`}
       </p>
-      <p className="mt-1 text-zinc-600">{judge.note}</p>
+      <p className="mt-1 text-zinc-600">{t(judge.note)}</p>
     </div>
   );
 }
@@ -126,21 +128,22 @@ function VerdictBox({ title, judge }: { title: string; judge: Judge }) {
 const WALL_TAG: Record<Side, { x: number; y: number }> = { N: { x: 130, y: 20 }, E: { x: 240, y: 130 }, S: { x: 130, y: 240 }, W: { x: 20, y: 130 } };
 
 export function BedHeadDial() {
+  const t = useT();
   const [head, setHead] = useState<Side>("N");
   const judge = INTERIOR.bedHead[head];
   const color = LOOK[judge.v].color;
   const feet = OPPOSITE[head];
 
   return (
-    <Figure title="Turn the bed" caption="Tap a wall to put the head of the bed there. North is at the top.">
+    <Figure title={t("Turn the bed")} caption={t("Tap a wall to put the head of the bed there. North is at the top.")}>
       <div className="space-y-3">
         <Segmented
-          label="Head of the bed at the"
-          options={SIDES.map((s) => ({ value: s, label: FACING_NAME[s] }))}
+          label={t("Head of the bed at the")}
+          options={SIDES.map((s) => ({ value: s, label: t(FACING_NAME[s]) }))}
           value={head}
           onChange={setHead}
         />
-        <svg viewBox="0 0 260 260" className="mx-auto block h-auto w-full" style={{ maxWidth: 320 }} role="img" aria-label={`A bedroom seen from above. The head of the bed is at the ${lower(head)} wall and the feet point ${lower(feet)}.`}>
+        <svg viewBox="0 0 260 260" className="mx-auto block h-auto w-full" style={{ maxWidth: 320 }} role="img" aria-label={t("A bedroom seen from above. The head of the bed is at the {head} wall and the feet point {feet}.", { head: lower(head, t), feet: lower(feet, t) })}>
           <rect x={40} y={40} width={180} height={180} fill="#fafafa" stroke={C.ink} strokeWidth={3} />
           <g transform={`rotate(${ANGLE[head]} 130 130)`}>
             {/* drawn with the head at the top, then turned */}
@@ -155,15 +158,15 @@ export function BedHeadDial() {
             <g key={s} onClick={() => setHead(s)} style={{ cursor: "pointer" }}>
               <circle cx={WALL_TAG[s].x} cy={WALL_TAG[s].y} r={17} fill={head === s ? color : "#eef1f4"} />
               <text x={WALL_TAG[s].x} y={WALL_TAG[s].y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill={head === s ? "#ffffff" : C.ink}>
-                {s === "N" ? "N ↑" : s}
+                {s === "N" ? t("N ↑", undefined, "short") : t(s)}
               </text>
             </g>
           ))}
         </svg>
         <p className="text-center text-sm text-zinc-700">
-          {`Head at the ${lower(head)} wall, so the sleeper's feet point ${lower(feet)}.`}
+          {t("Head at the {head} wall, so the sleeper's feet point {feet}.", { head: lower(head, t), feet: lower(feet, t) })}
         </p>
-        <VerdictBox title={`Head to the ${lower(head)}`} judge={judge} />
+        <VerdictBox title={t("Head to the {head}", { head: lower(head, t) })} judge={judge} />
       </div>
     </Figure>
   );
@@ -193,36 +196,38 @@ function touches(a: Zone, b: Zone) {
   return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
 }
 
-const where = (z: Zone) => (z === "C" ? "the centre" : `the ${DIRECTION[z].name.toLowerCase()}`);
-const zoneList = (zs: Zone[]) => zs.map(where).join(" or ");
+const where = (z: Zone, t: T) => (z === "C" ? t("the centre") : t("the {zone}", { zone: t(DIRECTION[z].name).toLowerCase() }));
+const zoneList = (zs: Zone[], t: T) => zs.map((z) => where(z, t)).join(t(" or "));
 
-function judgeItem(item: Item, placed: Placed): Judge | null {
+function judgeItem(item: Item, placed: Placed, t: T): Judge | null {
   const z = placed[item];
   if (!z) return null;
   if (item === "stove") {
     return z === INTERIOR.stoveZone
       ? { v: "best", note: "The stove belongs in the south-east of the room, the fire corner." }
-      : { v: "off", note: `The guides put the stove in ${where(INTERIOR.stoveZone)} of the room, not in ${where(z)}.` };
+      : { v: "off", note: t("The guides put the stove in {place} of the room, not in {actual}.", { place: where(INTERIOR.stoveZone, t), actual: where(z, t) }) };
   }
   if (item === "sink") {
     if (placed.stove && touches(z, placed.stove)) {
       return { v: "avoid", note: "The sink is right beside the stove. Guides want the two apart. (This figure counts squares that share an edge as beside.)" };
     }
     return INTERIOR.sinkZones.includes(z)
-      ? { v: "good", note: `The sink goes in ${zoneList(INTERIOR.sinkZones)}, away from the stove.` }
-      : { v: "off", note: `The guides put the sink in ${zoneList(INTERIOR.sinkZones)}.` };
+      ? { v: "good", note: t("The sink goes in {zones}, away from the stove.", { zones: zoneList(INTERIOR.sinkZones, t) }) }
+      : { v: "off", note: t("The guides put the sink in {zones}.", { zones: zoneList(INTERIOR.sinkZones, t) }) };
   }
   if (item === "water") {
     return z === INTERIOR.waterZone
       ? { v: "best", note: "Drinking water is kept in the north-east." }
-      : { v: "off", note: `The guides keep drinking water in ${where(INTERIOR.waterZone)}.` };
+      : { v: "off", note: t("The guides keep drinking water in {zone}.", { zone: where(INTERIOR.waterZone, t) }) };
   }
   return z === INTERIOR.fridgeBadZone
     ? { v: "avoid", note: "Guides contradict each other about the fridge. The one point they share: not the north-east." }
-    : { v: "disputed", note: `Guides contradict each other about the fridge. Here it is at least out of ${where(INTERIOR.fridgeBadZone)}, the one point they share.` };
+    : { v: "disputed", note: t("Guides contradict each other about the fridge. Here it is at least out of {zone}, the one point they share.", { zone: where(INTERIOR.fridgeBadZone, t) }) };
 }
 
 export function KitchenPlacer() {
+  const t = useT();
+  const te = useLang() === "te";
   const [item, setItem] = useState<Item>("stove");
   const [placed, setPlaced] = useState<Placed>({});
 
@@ -235,15 +240,15 @@ export function KitchenPlacer() {
     });
 
   return (
-    <Figure title="Fit out the kitchen" caption="Pick a thing, then tap a square of the room. One thing per square. North is at the top.">
+    <Figure title={t("Fit out the kitchen")} caption={t("Pick a thing, then tap a square of the room. One thing per square. North is at the top.")}>
       <div className="space-y-3">
-        <Segmented options={ITEMS} value={item} onChange={setItem} />
+        <Segmented options={ITEMS.map((it) => ({ value: it.value, label: t(it.label) }))} value={item} onChange={setItem} />
         <div className="mx-auto max-w-sm">
-          <p className="text-center text-sm font-bold text-zinc-900">N ↑</p>
+          <p className="text-center text-sm font-bold text-zinc-900">{t("N ↑")}</p>
           <div className="grid grid-cols-3 gap-1 rounded-lg border-4 border-zinc-800 p-1">
             {ZONE_GRID.flat().map((zone) => {
               const here = ITEMS.find((it) => placed[it.value] === zone);
-              const judge = here ? judgeItem(here.value, placed) : null;
+              const judge = here ? judgeItem(here.value, placed, t) : null;
               return (
                 <button
                   key={zone}
@@ -252,28 +257,28 @@ export function KitchenPlacer() {
                   className="flex aspect-square min-w-0 flex-col items-center justify-center rounded-md border-2 bg-zinc-50 p-1 text-center"
                   style={{ borderColor: judge ? LOOK[judge.v].color : "#e4e4e7" }}
                 >
-                  <span className="text-[11px] text-zinc-500">{zone === "C" ? "Centre" : zone}</span>
-                  <span className="text-xs font-semibold leading-tight text-zinc-900">{here ? here.label : "·"}</span>
+                  <span className="text-[11px] text-zinc-500">{te ? t(DIRECTION[zone].name) : zone === "C" ? "Centre" : zone}</span>
+                  <span className="text-xs font-semibold leading-tight text-zinc-900">{here ? t(here.label) : "·"}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-center text-xs font-semibold text-zinc-500">S</p>
+          <p className="text-center text-xs font-semibold text-zinc-500">{t("S")}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
           {ITEMS.map((it) => {
-            const judge = judgeItem(it.value, placed);
+            const judge = judgeItem(it.value, placed, t);
             return judge ? (
-              <VerdictBox key={it.value} title={it.label} judge={judge} />
+              <VerdictBox key={it.value} title={t(it.label)} judge={judge} />
             ) : (
               <div key={it.value} className="rounded-lg border border-dashed border-zinc-300 p-3 text-sm text-zinc-500">
-                {`${it.label}: not placed yet`}
+                {t("{item}: not placed yet", { item: t(it.label) })}
               </div>
             );
           })}
         </div>
         <Button variant="ghost" size="sm" onClick={() => setPlaced({})}>
-          Clear the kitchen
+          {t("Clear the kitchen")}
         </Button>
       </div>
     </Figure>
@@ -285,6 +290,8 @@ export function KitchenPlacer() {
 const ACTIVITIES = Object.keys(INTERIOR.facing) as Activity[];
 
 export function FacingPicker() {
+  const t = useT();
+  const te = useLang() === "te";
   const [activity, setActivity] = useState<Activity>("toilet");
   const [face, setFace] = useState<Side>("E");
   const info = INTERIOR.facing[activity];
@@ -292,11 +299,11 @@ export function FacingPicker() {
   const color = LOOK[judge.v].color;
 
   return (
-    <Figure title="Which way do you face?" caption="Choose the toilet seat or another activity, then turn the person. North is at the top.">
+    <Figure title={t("Which way do you face?")} caption={t("Choose the toilet seat or another activity, then turn the person. North is at the top.")}>
       <div className="space-y-3">
-        <Segmented options={ACTIVITIES.map((a) => ({ value: a, label: INTERIOR.facing[a].label }))} value={activity} onChange={setActivity} />
-        <Segmented label="You face" options={SIDES.map((s) => ({ value: s, label: FACING_NAME[s] }))} value={face} onChange={setFace} />
-        <svg viewBox="0 0 220 220" className="mx-auto block h-auto w-full" style={{ maxWidth: 260 }} role="img" aria-label={`Seen from above: a person ${info.doing}, facing ${lower(face)}.`}>
+        <Segmented options={ACTIVITIES.map((a) => ({ value: a, label: t(INTERIOR.facing[a].label) }))} value={activity} onChange={setActivity} />
+        <Segmented label={t("You face")} options={SIDES.map((s) => ({ value: s, label: t(FACING_NAME[s]) }))} value={face} onChange={setFace} />
+        <svg viewBox="0 0 220 220" className="mx-auto block h-auto w-full" style={{ maxWidth: 260 }} role="img" aria-label={t("Seen from above: a person {doing}, facing {face}.", { doing: t(info.doing), face: lower(face, t) })}>
           <circle cx={110} cy={110} r={88} fill="#fafafa" stroke="#d4d4d8" strokeWidth={2} />
           <g transform={`rotate(${ANGLE[face]} 110 110)`}>
             {activity === "toilet" ? (
@@ -311,16 +318,16 @@ export function FacingPicker() {
             <path d="M110 90 L110 48 M99 60 L110 46 L121 60" fill="none" stroke={color} strokeWidth={6} strokeLinecap="round" />
           </g>
           {SIDES.map((s) => {
-            const x = s === "E" ? 209 : s === "W" ? 11 : 110;
+            const x = s === "E" ? (te ? 205 : 209) : s === "W" ? 11 : 110;
             const y = s === "N" ? 17 : s === "S" ? 214 : 115;
             return (
               <text key={s} x={x} y={y} textAnchor="middle" fontSize={14} fontWeight={700} fill={face === s ? C.ink : C.muted} onClick={() => setFace(s)} style={{ cursor: "pointer" }}>
-                {s === "N" ? "N ↑" : s}
+                {s === "N" ? t("N ↑", undefined, "short") : t(s)}
               </text>
             );
           })}
         </svg>
-        <VerdictBox title={`${info.label}, facing ${lower(face)}`} judge={judge} />
+        <VerdictBox title={t("{label}, facing {face}", { label: t(info.label), face: lower(face, t) })} judge={judge} />
       </div>
     </Figure>
   );
@@ -346,7 +353,7 @@ const ROOMS: Record<"bedroom" | "kitchen", Thing[]> = {
     { id: "wardrobe", label: "Wardrobe", kind: "wardrobe", wall: "N", x: 24, y: 34, w: 96, h: 36 },
     { id: "mirror", label: "Mirror", kind: "mirror", wall: "S", facesBed: true, x: 206, y: 284, w: 80, h: 22 },
     { id: "locker", label: "Locker ↑", kind: "locker", back: "S", opens: "N", x: 100, y: 266, w: 70, h: 40 },
-    { id: "clock", label: "Clock", kind: "clock", wall: "E", x: 248, y: 196, w: 48, h: 32 },
+    { id: "clock", label: "Clock", kind: "clock", wall: "E", x: 226, y: 196, w: 70, h: 32 },
   ],
   kitchen: [
     { id: "stove", label: "Stove", kind: "stove", cook: "S", x: 214, y: 264, w: 70, h: 42 },
@@ -363,103 +370,105 @@ interface Finding {
   lines: string[];
 }
 
-const walls = (ws: Side[]) => ws.map(lower).join(" or ");
+const walls = (ws: Side[], t: T) => ws.map((s) => lower(s, t)).join(t(" or "));
 
-function check(t: Thing): Finding {
-  const zone = zoneAt(t.x + t.w / 2, t.y + t.h / 2, ROOM);
+function check(thing: Thing, t: T): Finding {
+  const zone = zoneAt(thing.x + thing.w / 2, thing.y + thing.h / 2, ROOM);
   const rule = (ok: boolean, good: string, bad: string): Finding => ({ broken: !ok, lines: [ok ? good : bad] });
-  switch (t.kind) {
+  switch (thing.kind) {
     case "bed": {
-      const head = INTERIOR.bedHead[t.head];
+      const head = INTERIOR.bedHead[thing.head];
       const headBad = head.v === "never" || head.v === "avoid";
       const partBad = zone !== INTERIOR.bedPart;
       return {
         broken: headBad || partBad,
         lines: [
-          `The head is at the ${lower(t.head)} wall. ${head.note}`,
+          t("The head is at the {head} wall. {note}", { head: lower(thing.head, t), note: t(head.note) }),
           partBad
-            ? `The bed is in ${where(zone)} part of the room. It belongs in ${where(INTERIOR.bedPart)} part.`
-            : `The bed is in ${where(zone)} part of the room, as it should be.`,
+            ? t("The bed is in {zone} part of the room. It belongs in {want} part.", { zone: where(zone, t), want: where(INTERIOR.bedPart, t) })
+            : t("The bed is in {zone} part of the room, as it should be.", { zone: where(zone, t) }),
         ],
       };
     }
     case "wardrobe":
       return rule(
-        INTERIOR.wardrobeWalls.includes(t.wall),
-        `The wardrobe is on the ${lower(t.wall)} wall, which the guides allow.`,
-        `The wardrobe is on the ${lower(t.wall)} wall. It belongs on the south, south-west or west side.`,
+        INTERIOR.wardrobeWalls.includes(thing.wall),
+        t("The wardrobe is on the {wall} wall, which the guides allow.", { wall: lower(thing.wall, t) }),
+        t("The wardrobe is on the {wall} wall. It belongs on the south, south-west or west side.", { wall: lower(thing.wall, t) }),
       );
     case "mirror": {
-      const wallOk = INTERIOR.mirrorWalls.includes(t.wall);
-      const lines = [wallOk ? `The ${lower(t.wall)} wall is fine for a mirror.` : `Mirrors go on the ${walls(INTERIOR.mirrorWalls)} wall, not the ${lower(t.wall)} wall.`];
-      if (t.facesBed) lines.push("It faces the bed. A mirror should not face the bed.");
-      return { broken: !wallOk || t.facesBed, lines };
+      const wallOk = INTERIOR.mirrorWalls.includes(thing.wall);
+      const lines = [wallOk ? t("The {wall} wall is fine for a mirror.", { wall: lower(thing.wall, t) }) : t("Mirrors go on the {walls} wall, not the {wall} wall.", { walls: walls(INTERIOR.mirrorWalls, t), wall: lower(thing.wall, t) })];
+      if (thing.facesBed) lines.push(t("It faces the bed. A mirror should not face the bed."));
+      return { broken: !wallOk || thing.facesBed, lines };
     }
     case "locker":
       return rule(
-        t.back === INTERIOR.lockerBack && t.opens === INTERIOR.lockerOpens,
-        `Its back is to the ${lower(t.back)} wall and its door opens ${lower(t.opens)}. This is what two guides ask.`,
-        `Two guides ask for the back to the ${lower(INTERIOR.lockerBack)} wall and the door opening ${lower(INTERIOR.lockerOpens)}.`,
+        thing.back === INTERIOR.lockerBack && thing.opens === INTERIOR.lockerOpens,
+        t("Its back is to the {back} wall and its door opens {opens}. This is what two guides ask.", { back: lower(thing.back, t), opens: lower(thing.opens, t) }),
+        t("Two guides ask for the back to the {back} wall and the door opening {opens}.", { back: lower(INTERIOR.lockerBack, t), opens: lower(INTERIOR.lockerOpens, t) }),
       );
     case "clock":
       return rule(
-        INTERIOR.clockWalls.includes(t.wall),
-        `A clock on the ${lower(t.wall)} wall is as the guides ask.`,
-        `Clocks go on the ${walls(INTERIOR.clockWalls)} wall.`,
+        INTERIOR.clockWalls.includes(thing.wall),
+        t("A clock on the {wall} wall is as the guides ask.", { wall: lower(thing.wall, t) }),
+        t("Clocks go on the {walls} wall.", { walls: walls(INTERIOR.clockWalls, t) }),
       );
     case "storage":
       return rule(
-        INTERIOR.storageWalls.includes(t.wall),
-        `Heavy storage on the ${lower(t.wall)} side is right.`,
-        `Heavy storage goes on the ${walls(INTERIOR.storageWalls)} side.`,
+        INTERIOR.storageWalls.includes(thing.wall),
+        t("Heavy storage on the {wall} side is right.", { wall: lower(thing.wall, t) }),
+        t("Heavy storage goes on the {walls} side.", { walls: walls(INTERIOR.storageWalls, t) }),
       );
     case "door":
       return rule(
-        INTERIOR.kitchenDoorWalls.includes(t.wall),
-        `A kitchen door on the ${lower(t.wall)} side is allowed.`,
-        `A kitchen door goes on the ${walls(INTERIOR.kitchenDoorWalls)} side.`,
+        INTERIOR.kitchenDoorWalls.includes(thing.wall),
+        t("A kitchen door on the {wall} side is allowed.", { wall: lower(thing.wall, t) }),
+        t("A kitchen door goes on the {walls} side.", { walls: walls(INTERIOR.kitchenDoorWalls, t) }),
       );
     case "stove": {
-      const cook = INTERIOR.facing.cook.by[t.cook];
+      const cook = INTERIOR.facing.cook.by[thing.cook];
       const placeOk = zone === INTERIOR.stoveZone;
       return {
         broken: !placeOk || cook.v === "avoid",
         lines: [
-          placeOk ? `The stove is in ${where(zone)} of the room, which is right.` : `The stove belongs in ${where(INTERIOR.stoveZone)} of the room.`,
-          `The cook faces ${lower(t.cook)}. ${cook.note}`,
+          placeOk ? t("The stove is in {zone} of the room, which is right.", { zone: where(zone, t) }) : t("The stove belongs in {zone} of the room.", { zone: where(INTERIOR.stoveZone, t) }),
+          t("The cook faces {face}. {note}", { face: lower(thing.cook, t), note: t(cook.note) }),
         ],
       };
     }
     case "sink":
       return rule(
         INTERIOR.sinkZones.includes(zone),
-        "The sink is in the north or north-east, as the guides ask.",
-        `The sink is in ${where(zone)}, close to the stove. It goes in ${zoneList(INTERIOR.sinkZones)}, away from the stove.`,
+        t("The sink is in the north or north-east, as the guides ask."),
+        t("The sink is in {zone}, close to the stove. It goes in {zones}, away from the stove.", { zone: where(zone, t), zones: zoneList(INTERIOR.sinkZones, t) }),
       );
     case "water":
       return rule(
         zone === INTERIOR.waterZone,
-        "Drinking water in the north-east is right.",
-        `Drinking water is in ${where(zone)}. It goes in ${where(INTERIOR.waterZone)}.`,
+        t("Drinking water in the north-east is right."),
+        t("Drinking water is in {zone}. It goes in {want}.", { zone: where(zone, t), want: where(INTERIOR.waterZone, t) }),
       );
     case "fridge":
       return rule(
         zone !== INTERIOR.fridgeBadZone,
-        "Guides disagree about the fridge, but it is out of the north-east.",
-        "The fridge is in the north-east. Guides disagree about the fridge, but they share this one point: not there.",
+        t("Guides disagree about the fridge, but it is out of the north-east."),
+        t("The fridge is in the north-east. Guides disagree about the fridge, but they share this one point: not there."),
       );
   }
 }
 
 export function FindTheFaults() {
+  const t = useT();
+  const te = useLang() === "te";
   const [room, setRoom] = useState<"bedroom" | "kitchen">("bedroom");
   const [picked, setPicked] = useState<string | null>(null);
   const [tapped, setTapped] = useState<string[]>([]);
   const things = ROOMS[room];
-  const faults = things.filter((t) => check(t).broken);
-  const found = faults.filter((t) => tapped.includes(`${room}:${t.id}`)).length;
-  const current = things.find((t) => t.id === picked);
-  const finding = current ? check(current) : null;
+  const faults = things.filter((thing) => check(thing, t).broken);
+  const found = faults.filter((thing) => tapped.includes(`${room}:${thing.id}`)).length;
+  const current = things.find((thing) => thing.id === picked);
+  const finding = current ? check(current, t) : null;
 
   const tap = (id: string) => {
     setPicked(id);
@@ -467,12 +476,12 @@ export function FindTheFaults() {
   };
 
   return (
-    <Figure title="Find the faults" caption="Tap anything in the room. Some things break a rule and some are fine. North is at the top.">
+    <Figure title={t("Find the faults")} caption={t("Tap anything in the room. Some things break a rule and some are fine. North is at the top.")}>
       <div className="space-y-3">
         <Segmented
           options={[
-            { value: "bedroom", label: "Bedroom" },
-            { value: "kitchen", label: "Kitchen" },
+            { value: "bedroom", label: t("Bedroom") },
+            { value: "kitchen", label: t("Kitchen") },
           ]}
           value={room}
           onChange={(r) => {
@@ -480,42 +489,42 @@ export function FindTheFaults() {
             setPicked(null);
           }}
         />
-        <p className="text-center text-sm font-semibold text-zinc-800">{`Faults found: ${found} of ${faults.length}`}</p>
-        <svg viewBox="0 0 320 320" className="mx-auto block h-auto w-full" style={{ maxWidth: 380 }} role="group" aria-label={`A ${room} seen from above, north at the top`}>
-          <text x={160} y={19} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>N ↑</text>
-          <text x={9} y={175} textAnchor="middle" fontSize={12} fill={C.muted}>W</text>
-          <text x={311} y={175} textAnchor="middle" fontSize={12} fill={C.muted}>E</text>
+        <p className="text-center text-sm font-semibold text-zinc-800">{t("Faults found: {found} of {all}", { found, all: faults.length })}</p>
+        <svg viewBox="0 0 320 320" className="mx-auto block h-auto w-full" style={{ maxWidth: 380 }} role="group" aria-label={room === "bedroom" ? t("A bedroom seen from above, north at the top") : t("A kitchen seen from above, north at the top")}>
+          <text x={160} y={19} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
+          <text x={9} y={175} textAnchor="middle" fontSize={12} fill={C.muted}>{t("W")}</text>
+          <text x={311} y={175} textAnchor="middle" fontSize={te ? 10.5 : 12} fill={C.muted}>{t("E")}</text>
           <rect x={ROOM.x} y={ROOM.y} width={ROOM.w} height={ROOM.h} fill="#fafafa" stroke={C.ink} strokeWidth={4} />
           {room === "bedroom" ? (
             <>
               {/* door in the west wall, and the pillow at the head of the bed */}
               <line x1={20} y1={190} x2={20} y2={244} stroke="#fafafa" strokeWidth={5} />
               <path d="M20 190 L68 190 A48 48 0 0 1 20 238" fill="none" stroke={C.muted} strokeDasharray="4 3" />
-              <text x={30} y={258} fontSize={11} fill={C.muted}>door</text>
+              <text x={30} y={258} fontSize={te ? 12 : 11} fill={C.muted}>{t("door")}</text>
             </>
           ) : null}
-          {things.map((t) => {
-            const seen = tapped.includes(`${room}:${t.id}`);
-            const color = seen ? (check(t).broken ? FIT_COLOR.never : FIT_COLOR.best) : C.ink;
+          {things.map((thing) => {
+            const seen = tapped.includes(`${room}:${thing.id}`);
+            const color = seen ? (check(thing, t).broken ? FIT_COLOR.never : FIT_COLOR.best) : C.ink;
             return (
               <g
-                key={`${room}:${t.id}`}
-                onClick={() => tap(t.id)}
+                key={`${room}:${thing.id}`}
+                onClick={() => tap(thing.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    tap(t.id);
+                    tap(thing.id);
                   }
                 }}
                 tabIndex={0}
                 role="button"
-                aria-label={t.label}
+                aria-label={t(thing.label)}
                 style={{ cursor: "pointer" }}
               >
-                <rect x={t.x} y={t.y} width={t.w} height={t.h} rx={5} fill="#ffffff" stroke={color} strokeWidth={picked === t.id ? 4 : 2} />
-                {t.kind === "bed" ? <rect x={t.x + 18} y={t.y + 8} width={t.w - 36} height={22} rx={8} fill="#d4d4d8" /> : null}
-                <text x={t.x + t.w / 2} y={t.y + t.h / 2 + 5} textAnchor="middle" fontSize={13} fontWeight={600} fill={color}>
-                  {t.label}
+                <rect x={thing.x} y={thing.y} width={thing.w} height={thing.h} rx={5} fill="#ffffff" stroke={color} strokeWidth={picked === thing.id ? 4 : 2} />
+                {thing.kind === "bed" ? <rect x={thing.x + 18} y={thing.y + 8} width={thing.w - 36} height={22} rx={8} fill="#d4d4d8" /> : null}
+                <text x={thing.x + thing.w / 2} y={thing.y + thing.h / 2 + 5} textAnchor="middle" fontSize={13} fontWeight={600} fill={color}>
+                  {t(thing.label)}
                 </text>
               </g>
             );
@@ -524,19 +533,19 @@ export function FindTheFaults() {
             <g style={{ pointerEvents: "none" }}>
               <circle cx={249} cy={232} r={11} fill="#e4e4e7" stroke={C.ink} strokeWidth={2} />
               <path d="M249 245 L249 260 M243 254 L249 261 L255 254" fill="none" stroke={C.ink} strokeWidth={2} />
-              <text x={232} y={236} textAnchor="end" fontSize={11} fill={C.muted}>cook</text>
+              <text x={232} y={236} textAnchor="end" fontSize={te ? 12 : 11} fill={C.muted}>{t("cook")}</text>
             </g>
           ) : null}
         </svg>
         {current && finding ? (
           <div className="rounded-lg border-2 bg-white p-3 text-sm" style={{ borderColor: finding.broken ? FIT_COLOR.never : FIT_COLOR.best }} aria-live="polite">
-            <p className="font-semibold text-zinc-900">{`${current.label.replace(" ↑", "")}: ${finding.broken ? "breaks a rule" : "fine"}`}</p>
+            <p className="font-semibold text-zinc-900">{`${t(current.label).replace(" ↑", "")}: ${finding.broken ? t("breaks a rule") : t("fine")}`}</p>
             {finding.lines.map((line) => (
               <p key={line} className="mt-1 text-zinc-600">{line}</p>
             ))}
           </div>
         ) : (
-          <p className="text-center text-sm text-zinc-500">Nothing tapped yet.</p>
+          <p className="text-center text-sm text-zinc-500">{t("Nothing tapped yet.")}</p>
         )}
       </div>
     </Figure>

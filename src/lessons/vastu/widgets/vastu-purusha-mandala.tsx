@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLang, useT, type T } from "@/components/i18n/lang";
 import { ZoneMap } from "@/components/vastu/zone-map";
 import { C, mix, textOn } from "@/components/viz/colors";
 import { Button, Segmented, Toggle } from "@/components/viz/controls";
@@ -35,6 +36,15 @@ const TEXT_LABELS: { name: string; r: number; c: number; turn?: boolean }[] = [
   { name: "Mitra", r: 4, c: 2, turn: true },
 ];
 
+/** The name of a deity in the language of the page. In Telugu a door position is ఇంద్ర, the god himself ఇంద్రుడు. */
+const deity = (t: T, name: string) => t(name, undefined, "pada");
+
+/** rules.ts builds "outer ring, north side, position 3": this gives t() the sentence and its parts. */
+function place(t: T, where: string): string {
+  const m = /^(outer ring, |ring round Brahma, |second ring, behind |second ring, )([a-z-]+)( side, position | position | side| corner)(\d*)$/.exec(where);
+  return m ? t(`${m[1]}{side}${m[3]}${m[4] ? "{n}" : ""}`, { side: t(m[2]), n: m[4] }) : t(where);
+}
+
 /** A north-up 9 × 9 board. Outer squares show their position number, inner blocks their names. */
 function Grid9({
   fill,
@@ -49,12 +59,15 @@ function Grid9({
   dim?: (r: number, c: number) => boolean;
   share?: Share;
 }) {
+  const t = useT();
+    const te = useLang() === "te";
+  const size = te ? 13 : 12;
   return (
-    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="mx-auto block h-auto w-full" style={{ maxWidth: 440 }} role="group" aria-label="The 81-square mandala, north at the top">
-      <text x={SIZE / 2} y={15} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>N ↑</text>
-      <text x={SIZE / 2} y={SIZE - 6} textAnchor="middle" fontSize={13} fill={C.muted}>S</text>
-      <text x={10} y={SIZE / 2 + 4} textAnchor="middle" fontSize={13} fill={C.muted}>W</text>
-      <text x={SIZE - 10} y={SIZE / 2 + 4} textAnchor="middle" fontSize={13} fill={C.muted}>E</text>
+    <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="mx-auto block h-auto w-full" style={{ maxWidth: 440 }} role="group" aria-label={t("The 81-square mandala, north at the top")}>
+      <text x={SIZE / 2} y={15} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
+      <text x={SIZE / 2} y={SIZE - 6} textAnchor="middle" fontSize={13} fill={C.muted}>{t("S")}</text>
+      <text x={10} y={SIZE / 2 + 4} textAnchor="middle" fontSize={13} fill={C.muted}>{t("W")}</text>
+            <text x={SIZE - 10} y={SIZE / 2 + 4} textAnchor="middle" fontSize={te ? 11.5 : 13} fill={C.muted}>{t("E")}</text>
       {CELLS.map(({ r, c, cell }) => {
         const color = fill(r, c);
         const old = share === "text" ? mandalaTextCell(r, c) : null;
@@ -63,7 +76,7 @@ function Grid9({
             key={`${r}-${c}`}
             role="button"
             tabIndex={0}
-            aria-label={`Row ${r + 1}, column ${c + 1}: ${old ? old.name : cell.names.join(" and ")}`}
+            aria-label={t("Row {r}, column {c}: {name}", { r: r + 1, c: c + 1, name: old ? deity(t, old.name) : cell.names.map((x) => deity(t, x)).join(t(" and ")) })}
             onClick={() => onPick(r, c)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -93,8 +106,8 @@ function Grid9({
               const x = PAD + (c + 0.5) * CELL;
               const y = PAD + (r + 0.5) * CELL;
               return (
-                <text key={name} x={x} y={y + 4} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink} transform={turn ? `rotate(-90 ${x} ${y})` : undefined}>
-                  {name}
+                <text key={name} x={x} y={y + 4} textAnchor="middle" fontSize={size} fontWeight={600} fill={C.ink} transform={turn ? `rotate(-90 ${x} ${y})` : undefined}>
+                  {deity(t, name)}
                 </text>
               );
             })
@@ -102,8 +115,8 @@ function Grid9({
               const x = PAD + ((m.c0 + m.c1 + 1) / 2) * CELL;
               const y = PAD + ((m.r0 + m.r1 + 1) / 2) * CELL;
               return m.names.map((name, i) => (
-                <text key={name} x={x} y={y + 4 + (i - (m.names.length - 1) / 2) * 15} textAnchor="middle" fontSize={12} fontWeight={600} fill={C.ink}>
-                  {name}
+                <text key={name} x={x} y={y + 4 + (i - (m.names.length - 1) / 2) * 15} textAnchor="middle" fontSize={size} fontWeight={600} fill={C.ink}>
+                  {deity(t, name)}
                 </text>
               ));
             })}
@@ -118,6 +131,7 @@ function Grid9({
 /* ---------------------------------------------------------------- 64 or 81 */
 
 export function GridChoice() {
+  const t = useT();
   const [n, setN] = useState<"9" | "8">("9");
   const [pick, setPick] = useState<[number, number] | null>(null);
   const size = Number(n);
@@ -126,12 +140,12 @@ export function GridChoice() {
   const centreCount = all.filter(([r, c]) => isCentre(r, c)).length;
   const step = 288 / size;
   return (
-    <Figure title="Two grids, one open centre" caption="Switch the grid, then tap any square.">
+    <Figure title={t("Two grids, one open centre")} caption={t("Switch the grid, then tap any square.")}>
       <div className="flex justify-center">
         <Segmented
           options={[
-            { value: "9", label: "81 squares" },
-            { value: "8", label: "64 squares" },
+            { value: "9", label: t("81 squares") },
+            { value: "8", label: t("64 squares") },
           ]}
           value={n}
           onChange={(v) => {
@@ -140,8 +154,8 @@ export function GridChoice() {
           }}
         />
       </div>
-      <svg viewBox="0 0 320 320" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="group" aria-label={`A ${size} by ${size} grid, north at the top`}>
-        <text x={160} y={12} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 320 320" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="group" aria-label={t("A {n} by {n} grid, north at the top", { n: size })}>
+        <text x={160} y={12} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         {all.map(([r, c]) => (
           <rect
             key={`${size}-${r}-${c}`}
@@ -159,16 +173,16 @@ export function GridChoice() {
         ))}
       </svg>
       <Readouts cols={3}>
-        <Readout label="Squares in all" value={all.length} />
-        <Readout label="In the centre" value={centreCount} />
-        <Readout label="Outside the centre" value={all.length - centreCount} />
+        <Readout label={t("Squares in all")} value={all.length} />
+        <Readout label={t("In the centre")} value={centreCount} />
+        <Readout label={t("Outside the centre")} value={all.length - centreCount} />
       </Readouts>
       <Narration>
         {pick === null
-          ? "Tap a square to check whether it belongs to the open centre."
+          ? t("Tap a square to check whether it belongs to the open centre.")
           : isCentre(pick[0], pick[1])
-            ? `Centre square. It is one of the ${centreCount} squares of the Brahmasthana: keep it open and free of load.`
-            : "Not a centre square. It lies outside the Brahmasthana."}
+            ? t("Centre square. It is one of the {n} squares of the Brahmasthana: keep it open and free of load.", { n: centreCount })
+            : t("Not a centre square. It lies outside the Brahmasthana.")}
       </Narration>
     </Figure>
   );
@@ -189,6 +203,7 @@ const SIDE_NAME: Record<Side, string> = { N: "north", E: "east", S: "south", W: 
 const pale = (v: Verdict) => mix(VERDICT_COLOR[v], "#ffffff", 0.72);
 
 export function MandalaBoard() {
+  const t = useT();
   const [side, setSide] = useState<"all" | Side>("all");
   const [share, setShare] = useState<Share>("usual");
   const [pick, setPick] = useState<[number, number]>([0, 8]);
@@ -198,22 +213,25 @@ export function MandalaBoard() {
   const old = mandalaTextCell(r, c);
   const text = share === "text";
   const inSide = (row: number, col: number) => side === "all" || SIDE_CELLS[side].some(([a, b]) => a === row && b === col);
-  const sideList = side === "all" ? [] : SIDE_CELLS[side].map(([a, b]) => mandalaCell(a, b).names[0]);
+  const sideList = side === "all" ? [] : SIDE_CELLS[side].map(([a, b]) => deity(t, mandalaCell(a, b).names[0]));
+  const alt = (text ? old.pada : pada)?.alt;
 
   return (
     <Figure
-      title="Who holds each square?"
-      caption="Tap any square. Green, amber and red show what the old text says about a door at an outer square. The switch shows the two ways the 81 squares are shared out: the drawing in common use, and the old text’s own."
+      title={t("Who holds each square?")}
+      caption={t(
+        "Tap any square. Green, amber and red show what the old text says about a door at an outer square. The switch shows the two ways the 81 squares are shared out: the drawing in common use, and the old text’s own.",
+      )}
     >
       <div className="flex flex-col items-center gap-2">
         <Segmented
           size="sm"
           options={[
-            { value: "all", label: "All" },
-            { value: "E", label: "East" },
-            { value: "S", label: "South" },
-            { value: "W", label: "West" },
-            { value: "N", label: "North" },
+            { value: "all", label: t("All") },
+            { value: "E", label: t("East") },
+            { value: "S", label: t("South") },
+            { value: "W", label: t("West") },
+            { value: "N", label: t("North") },
           ]}
           value={side}
           onChange={setSide}
@@ -221,8 +239,8 @@ export function MandalaBoard() {
         <Segmented
           size="sm"
           options={[
-            { value: "usual", label: "Usual drawing" },
-            { value: "text", label: "Old text" },
+            { value: "usual", label: t("Usual drawing") },
+            { value: "text", label: t("Old text") },
           ]}
           value={share}
           onChange={setShare}
@@ -248,51 +266,64 @@ export function MandalaBoard() {
         {(["good", "mixed", "bad"] as Verdict[]).map((v) => (
           <span key={v} className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: VERDICT_COLOR[v] }} />
-            {VERDICT_WORD[v]} door (old text)
+            {t("{verdict} door (old text)", { verdict: t(VERDICT_WORD[v]) })}
           </span>
         ))}
         {text ? (
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: pale("bad") }} />
-            Paler square: the edge deity in front holds it too
+            {t("Paler square: the edge deity in front holds it too")}
           </span>
         ) : null}
       </div>
       <Readouts cols={3}>
         <Readout
-          label="Held by"
-          value={text ? old.name : cell.names.join(" / ")}
-          sub={(text ? old.pada : pada)?.alt ? `also written ${(text ? old.pada : pada)?.alt}` : undefined}
+          label={t("Held by")}
+          value={text ? deity(t, old.name) : cell.names.map((x) => deity(t, x)).join(" / ")}
+          sub={alt ? t("also written {name}", { name: deity(t, alt) }) : undefined}
         />
         {text ? (
-          <Readout label="Squares held" value={String(old.squares)} sub={old.where} />
+          <Readout label={t("Squares held")} value={String(old.squares)} sub={place(t, old.where)} />
         ) : (
-          <Readout label="Ring" value={cell.ring === "outer" ? "Outer" : cell.ring === "inner" ? "Inner" : "Brahma"} sub={cell.where} />
+          <Readout label={t("Ring")} value={t(cell.ring === "outer" ? "Outer" : cell.ring === "inner" ? "Inner" : "Brahma")} sub={place(t, cell.where)} />
         )}
         <Readout
-          label="Door here"
-          value={pada ? VERDICT_WORD[pada.bs] : "No result"}
+          label={t("Door here")}
+          value={t(pada ? VERDICT_WORD[pada.bs] : "No result")}
           color={pada ? VERDICT_COLOR[pada.bs] : undefined}
-          sub={pada ? pada.result : "not an outer square"}
+          sub={t(pada ? pada.result : "not an outer square")}
         />
       </Readouts>
       <Narration>
         {pada
-          ? `Old text: ${pada.result.toLowerCase()}.${pada.note ? ` ${pada.note}` : ""} Present-day “32 entrance” lists ${pada.modern ? "count this position as favourable" : "do not count this position as favourable"}.${
-              text ? (old.squares === 2 ? ` In the old text ${old.name} also holds the square behind this one.` : ` In the old text ${old.name} holds this one square.`) : ""
-            }`
+          ? [
+              t("Old text: {result}.", { result: t(pada.result).toLowerCase() }),
+              pada.note && t(pada.note),
+              t(pada.modern ? "Present-day “32 entrance” lists count this position as favourable." : "Present-day “32 entrance” lists do not count this position as favourable."),
+              text &&
+                t(old.squares === 2 ? "In the old text {name} also holds the square behind this one." : "In the old text {name} holds this one square.", { name: deity(t, old.name) }),
+            ]
+              .filter(Boolean)
+              .join(" ")
           : cell.ring === "brahma"
-            ? `One of Brahma’s ${BRAHMA} squares. This is the Brahmasthana, kept open.`
+            ? t("One of Brahma’s {n} squares. This is the Brahmasthana, kept open.", { n: BRAHMA })
             : !text
-              ? "An inner square. The door results are given only for the outer ring."
+              ? t("An inner square. The door results are given only for the outer ring.")
               : old.pada
-                ? `In the old text this square belongs to ${old.name}, the deity of the edge square in front of it. The names at positions 3 to 7 of each side hold two squares each. The door results are given only for the outer ring.`
+                ? t(
+                    "In the old text this square belongs to {name}, the deity of the edge square in front of it. The names at positions 3 to 7 of each side hold two squares each. The door results are given only for the outer ring.",
+                    { name: deity(t, old.name) },
+                  )
                 : old.hold === "three"
-                  ? `In the old text ${old.name} holds three squares, along one side of Brahma’s block.`
-                  : `In the old text ${old.name} holds this one square. Five deities at each corner hold one square each: three on the edge and two inside.`}
+                  ? t("In the old text {name} holds three squares, along one side of Brahma’s block.", { name: deity(t, old.name) })
+                  : t("In the old text {name} holds this one square. Five deities at each corner hold one square each: three on the edge and two inside.", { name: deity(t, old.name) })}{" "}
         {side === "all"
-          ? ` The outer ring has ${OUTER} squares.`
-          : ` The ${SIDE_NAME[side]} side, nine squares in order: ${sideList.join(", ")}. The ninth, ${sideList[8]}, is the corner that starts the next side.`}
+          ? t("The outer ring has {n} squares.", { n: OUTER })
+          : t("The {side} side, nine squares in order: {names}. The ninth, {last}, is the corner that starts the next side.", {
+              side: t(SIDE_NAME[side]),
+              names: sideList.join(", "),
+              last: sideList[8],
+            })}
       </Narration>
     </Figure>
   );
@@ -304,6 +335,8 @@ const zoneOf = (r: number, c: number): Zone => ZONE_GRID[Math.floor(r / 3)][Math
 const zoneName = (z: Zone) => DIRECTION[z].name;
 
 export function FoldBoard() {
+  const t = useT();
+  const te = useLang() === "te";
   const [folded, setFolded] = useState(false);
   const [zone, setZone] = useState<Zone>("NE");
   const inside = CELLS.filter((x) => zoneOf(x.r, x.c) === zone);
@@ -311,13 +344,13 @@ export function FoldBoard() {
   const names = [...new Set(inside.flatMap((x) => x.cell.names))];
   const info = DIRECTION[zone];
   const sizes = Object.fromEntries(
-    ZONE_GRID.flat().map((z) => [z, `${CELLS.filter((x) => zoneOf(x.r, x.c) === z).length} squares`]),
+    ZONE_GRID.flat().map((z) => [z, t("{n} squares", { n: CELLS.filter((x) => zoneOf(x.r, x.c) === z).length })]),
   ) as Record<Zone, string>;
 
   return (
-    <Figure title="Fold 81 squares into nine zones" caption="Tap a square or a zone, then switch the fold on and off.">
+    <Figure title={t("Fold 81 squares into nine zones")} caption={t("Tap a square or a zone, then switch the fold on and off.")}>
       <div className="flex justify-center">
-        <Toggle label="Fold into nine zones" checked={folded} onChange={setFolded} />
+        <Toggle label={t("Fold into nine zones")} checked={folded} onChange={setFolded} />
       </div>
       <div className="mt-3">
         {folded ? (
@@ -331,14 +364,14 @@ export function FoldBoard() {
         )}
       </div>
       <Readouts cols={3}>
-        <Readout label="Zone" value={zone === "C" ? "Centre" : info.name} sub={info.telugu} />
-        <Readout label="Squares" value={inside.length} sub={`${count("outer")} outer · ${count("inner")} inner · ${count("brahma")} Brahma`} />
-        <Readout label="Guardian of the zone" value={info.lord} />
+        <Readout label={t("Zone")} value={t(info.name)} sub={te ? <span lang="en">{info.name}</span> : <span lang="te">{info.telugu}</span>} />
+        <Readout label={t("Squares")} value={inside.length} sub={t("{outer} outer · {inner} inner · {brahma} Brahma", { outer: count("outer"), inner: count("inner"), brahma: count("brahma") })} />
+        <Readout label={t("Guardian of the zone")} value={t(info.lord)} />
       </Readouts>
       <Narration>
         {zone === "C"
-          ? `The centre zone is exactly Brahma’s block: all ${count("brahma")} squares, no one else’s.`
-          : `The ${zoneName(zone).toLowerCase()} zone holds these names: ${names.join(", ")}.`}
+          ? t("The centre zone is exactly Brahma’s block: all {n} squares, no one else’s.", { n: count("brahma") })
+          : t("The {zone} zone holds these names: {names}.", { zone: t(zoneName(zone)).toLowerCase(), names: names.map((x) => deity(t, x)).join(", ") })}
       </Narration>
     </Figure>
   );
@@ -363,6 +396,7 @@ const ITEMS: { thing: string; answer: Answer; why: string }[] = [
 ];
 
 export function CentreSort() {
+  const t = useT();
   const [i, setI] = useState(0);
   const [given, setGiven] = useState<Answer | null>(null);
   const [score, setScore] = useState(0);
@@ -371,11 +405,11 @@ export function CentreSort() {
   const right = given === item.answer;
 
   return (
-    <Figure title="Can this go at the centre?" caption="Sort each thing. You get the verdict at once.">
+    <Figure title={t("Can this go at the centre?")} caption={t("Sort each thing. You get the verdict at once.")}>
       {done ? (
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           <p className="text-lg font-semibold">
-            You sorted {score} of {ITEMS.length} correctly.
+            {t("You sorted {n} of {all} correctly.", { n: score, all: ITEMS.length })}
           </p>
           <Button
             onClick={() => {
@@ -384,15 +418,15 @@ export function CentreSort() {
               setScore(0);
             }}
           >
-            Sort again
+            {t("Sort again")}
           </Button>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-3 text-center">
           <p className="text-xs text-zinc-500">
-            {i + 1} of {ITEMS.length}
+            {t("{n} of {all}", { n: i + 1, all: ITEMS.length })}
           </p>
-          <p className="text-xl font-semibold">{item.thing}</p>
+          <p className="text-xl font-semibold">{t(item.thing)}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {(Object.keys(ANSWER_LABEL) as Answer[]).map((a) => (
               <Button
@@ -405,16 +439,16 @@ export function CentreSort() {
                   if (a === item.answer) setScore((s) => s + 1);
                 }}
               >
-                {ANSWER_LABEL[a]}
+                {t(ANSWER_LABEL[a])}
               </Button>
             ))}
           </div>
           {given !== null ? (
             <>
               <p className="font-semibold" style={{ color: right ? FIT_COLOR.best : FIT_COLOR.never }}>
-                {right ? "Correct." : `Not quite. Answer: ${ANSWER_LABEL[item.answer]}.`}
+                {right ? t("Correct.") : t("Not quite. Answer: {answer}.", { answer: t(ANSWER_LABEL[item.answer]) })}
               </p>
-              <p className="text-sm text-zinc-600">{item.why}</p>
+              <p className="text-sm text-zinc-600">{t(item.why)}</p>
               <Button
                 size="sm"
                 onClick={() => {
@@ -422,7 +456,7 @@ export function CentreSort() {
                   setGiven(null);
                 }}
               >
-                Next
+                {t("Next")}
               </Button>
             </>
           ) : null}

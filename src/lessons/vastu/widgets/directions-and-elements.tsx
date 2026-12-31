@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLang, useT } from "@/components/i18n/lang";
 import { ZoneMap } from "@/components/vastu/zone-map";
 import { C } from "@/components/viz/colors";
 import { Button, Slider } from "@/components/viz/controls";
@@ -21,28 +22,41 @@ const SUITS_NOTE: Partial<Record<Zone, string>> = { SE: "The south-east place fo
 const AVOID_NOTE: Partial<Record<Zone, string>> = { C: "Pillars are disputed: one guide allows them if the middle stays clear." };
 
 export function ZoneExplorer() {
+  const t = useT();
+  const te = useLang() === "te";
   const [zone, setZone] = useState<Zone>("NE");
   const d = DIRECTION[zone];
-  const text = Object.fromEntries(ZONES.map((z) => [z, elementWord(z)])) as Record<Zone, string>;
+  const text = Object.fromEntries(ZONES.map((z) => [z, t(elementWord(z))])) as Record<Zone, string>;
   return (
-    <Figure title="Tap a zone to read its card" caption="The coloured zones are the ones that carry one of the five elements. Planet pairings differ a little between authors.">
+    <Figure
+      title={t("Tap a zone to read its card")}
+      caption={t("The coloured zones are the ones that carry one of the five elements. Planet pairings differ a little between authors.")}
+    >
       <ZoneMap fill={ELEMENT_FILL} text={text} value={zone} onPick={setZone} />
       <div className="mt-3 rounded-xl border border-zinc-200 p-3 text-sm text-zinc-700" aria-live="polite">
         <p className="text-base font-bold text-zinc-900">
-          {d.name} · {d.sanskrit} · <span lang="te">{d.telugu}</span>
+          {te ? (
+            <>
+              {d.telugu} · <span lang="en">{d.name}</span>
+            </>
+          ) : (
+            <>
+              {d.name} · {d.sanskrit} · <span lang="te">{d.telugu}</span>
+            </>
+          )}
         </p>
         <p className="mt-1">
-          <b>{zone === "C" ? "Belongs to" : "Guardian"}:</b> {d.lord}, lord of {d.lordOf}
+          <b>{zone === "C" ? t("Belongs to") : t("Guardian")}:</b> {t(`${d.lord}, lord of ${d.lordOf}`)}
         </p>
         <p>
-          <b>Planet:</b> {d.planet ?? "none listed"} · <b>Element:</b> {d.element ?? "none listed"}
+          <b>{t("Planet")}:</b> {t(d.planet ?? "none listed")} · <b>{t("Element")}:</b> {t(d.element ?? "none listed")}
         </p>
-        <p className="mt-1">{d.nature}</p>
+        <p className="mt-1">{t(d.nature)}</p>
         <p className="mt-2">
-          <b className="text-green-800">Suits:</b> {d.suits.join(", ")}. {SUITS_NOTE[zone]}
+          <b className="text-green-800">{t("Suits")}:</b> {d.suits.map((x) => t(x)).join(", ")}. {t(SUITS_NOTE[zone] ?? "")}
         </p>
         <p>
-          <b className="text-red-800">Avoid:</b> {d.avoid.join(", ")}. {AVOID_NOTE[zone]}
+          <b className="text-red-800">{t("Avoid")}:</b> {d.avoid.map((x) => t(x)).join(", ")}. {t(AVOID_NOTE[zone] ?? "")}
         </p>
       </div>
     </Figure>
@@ -89,13 +103,14 @@ function judge(l: Levels): { ok: boolean; title: string; notes: string[] } {
 
 /** The same plot seen from the side, along the line from the south-west corner to the north-east corner. */
 function CornerToCorner({ levels }: { levels: Levels }) {
+  const t = useT();
   const top = (level: number) => 84 - level * 20;
   const [sw, mid, ne] = [top(levels.SW), top(levels.C), top(levels.NE)];
   const fall = levels.SW - levels.NE;
-  const word = fall > 0 ? "Rain water runs towards the north-east" : fall < 0 ? "Rain water runs towards the south-west" : "No fall from corner to corner";
+  const word = t(fall > 0 ? "Rain water runs towards the north-east" : fall < 0 ? "Rain water runs towards the south-west" : "No fall from corner to corner");
   const tone = fall > 0 ? "#15803d" : fall < 0 ? "#b91c1c" : C.muted;
   return (
-    <svg viewBox="0 0 300 140" className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={`The soil seen from the side, from the south-west corner to the north-east corner. ${word}.`}>
+    <svg viewBox="0 0 300 140" className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={t("The soil seen from the side, from the south-west corner to the north-east corner. {word}.", { word })}>
       <text x={150} y={14} textAnchor="middle" fontSize={12} fontWeight={700} fill={tone}>{word}</text>
       {fall > 0 && <path d="M 95 27 L 197 27 M 205 27 L 197 23 L 197 31 Z" fill={tone} stroke={tone} strokeWidth={2} strokeLinejoin="round" />}
       {fall < 0 && <path d="M 205 27 L 103 27 M 95 27 L 103 23 L 103 31 Z" fill={tone} stroke={tone} strokeWidth={2} strokeLinejoin="round" />}
@@ -103,30 +118,33 @@ function CornerToCorner({ levels }: { levels: Levels }) {
       <circle cx={40} cy={sw} r={3.5} fill={C.ink} />
       <circle cx={150} cy={mid} r={3.5} fill={C.ink} />
       <circle cx={260} cy={ne} r={3.5} fill={C.ink} />
-      <text x={16} y={119} fontSize={11} fontWeight={700} fill={C.ink}>South-west corner</text>
-      <text x={150} y={119} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>Centre</text>
-      <text x={284} y={119} textAnchor="end" fontSize={11} fontWeight={700} fill={C.ink}>North-east corner</text>
-      <text x={16} y={133} fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.SW]}</text>
-      <text x={150} y={133} textAnchor="middle" fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.C]}</text>
-      <text x={284} y={133} textAnchor="end" fontSize={11} fill={C.muted}>{LEVEL_WORD[levels.NE]}</text>
+      <text x={16} y={119} fontSize={11} fontWeight={700} fill={C.ink}>{t("South-west corner")}</text>
+      <text x={150} y={119} textAnchor="middle" fontSize={11} fontWeight={700} fill={C.ink}>{t("Centre")}</text>
+      <text x={284} y={119} textAnchor="end" fontSize={11} fontWeight={700} fill={C.ink}>{t("North-east corner")}</text>
+      <text x={16} y={133} fontSize={11} fill={C.muted}>{t(LEVEL_WORD[levels.SW])}</text>
+      <text x={150} y={133} textAnchor="middle" fontSize={11} fill={C.muted}>{t(LEVEL_WORD[levels.C])}</text>
+      <text x={284} y={133} textAnchor="end" fontSize={11} fill={C.muted}>{t(LEVEL_WORD[levels.NE])}</text>
     </svg>
   );
 }
 
 export function LevelsBoard() {
+  const t = useT();
   const [levels, setLevels] = useState<Levels>(START);
   const verdict = judge(levels);
   const fill = Object.fromEntries(ZONES.map((z) => [z, LEVEL_FILL[levels[z]]])) as Record<Zone, string>;
-  const text = Object.fromEntries(ZONES.map((z) => [z, LEVEL_WORD[levels[z]]])) as Record<Zone, string>;
+  const text = Object.fromEntries(ZONES.map((z) => [z, t(LEVEL_WORD[levels[z]])])) as Record<Zone, string>;
   return (
     <Figure
-      title="Try it: raise or lower the soil of the plot"
-      caption="The top drawing is the plot seen from above. Tap a square to change how high its soil stands: low, middle, high, then low again. The lower drawing is the same plot seen from the side, from the south-west corner to the north-east corner. Only the soil is shown, not the house or its slab. The check looks at the six zones the rule names, and at the north-east being lowest and the south-west highest."
+      title={t("Try it: raise or lower the soil of the plot")}
+      caption={t(
+        "The top drawing is the plot seen from above. Tap a square to change how high its soil stands: low, middle, high, then low again. The lower drawing is the same plot seen from the side, from the south-west corner to the north-east corner. Only the soil is shown, not the house or its slab. The check looks at the six zones the rule names, and at the north-east being lowest and the south-west highest.",
+      )}
     >
       <ZoneMap
         fill={fill}
         text={text}
-        ariaLabel="The plot seen from above, north at the top. Each square shows how high its soil stands."
+        ariaLabel={t("The plot seen from above, north at the top. Each square shows how high its soil stands.")}
         onPick={(z) => setLevels((l) => ({ ...l, [z]: (l[z] + 1) % 3 }))}
       />
       <CornerToCorner levels={levels} />
@@ -134,17 +152,17 @@ export function LevelsBoard() {
         className={`mt-3 rounded-xl border p-3 text-sm ${verdict.ok ? "border-green-300 bg-green-50 text-green-900" : "border-red-300 bg-red-50 text-red-900"}`}
         aria-live="polite"
       >
-        <p className="font-bold">{verdict.title}</p>
+        <p className="font-bold">{t(verdict.title)}</p>
         {verdict.notes.map((n) => (
-          <p key={n}>{n}</p>
+          <p key={n}>{t(n)}</p>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => setLevels(FLAT)}>
-          Make it flat
+          {t("Make it flat")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setLevels(START)}>
-          Start again
+          {t("Start again")}
         </Button>
       </div>
     </Figure>
@@ -161,20 +179,25 @@ const ROAD: Record<Side, { x: number; y: number; w: number; h: number }> = {
 };
 
 export function FacingPicker() {
+  const t = useT();
+  const te = useLang() === "te";
   const [side, setSide] = useState<Side>("S");
   const r = ROAD[side];
   const info = FACING_RANK[side];
   return (
-    <Figure title="Which facing is this plot?" caption="Choose the side the road is on. You can also tap a strip around the plot. Equal rank numbers mean the two sides are equally preferred.">
+    <Figure
+      title={t("Which facing is this plot?")}
+      caption={t("Choose the side the road is on. You can also tap a strip around the plot. Equal rank numbers mean the two sides are equally preferred.")}
+    >
       <div className="mb-3 flex flex-wrap justify-center gap-2">
         {SIDES.map((s) => (
           <Button key={s} size="sm" variant={s === side ? "primary" : "secondary"} onClick={() => setSide(s)}>
-            Road on {FACING_NAME[s].toLowerCase()}
+            {t("Road on {side}", { side: t(FACING_NAME[s]).toLowerCase() })}
           </Button>
         ))}
       </div>
-      <svg viewBox="0 0 260 260" className="mx-auto block h-auto w-full max-w-xs" role="img" aria-label={`A plot with the road on the ${FACING_NAME[side]} side, north at the top`}>
-        <text x={130} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 260 260" className="mx-auto block h-auto w-full max-w-xs" role="img" aria-label={t("A plot with the road on the {side} side, north at the top", { side: t(FACING_NAME[side]) })}>
+        <text x={130} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         {SIDES.map((s) => (
           <rect key={s} x={ROAD[s].x} y={ROAD[s].y} width={ROAD[s].w} height={ROAD[s].h} rx={4} fill="#eef1f4" style={{ cursor: "pointer" }} onClick={() => setSide(s)} />
         ))}
@@ -189,19 +212,27 @@ export function FacingPicker() {
           pointerEvents="none"
           transform={r.w < r.h ? `rotate(-90 ${r.x + r.w / 2} ${r.y + r.h / 2})` : undefined}
         >
-          ROAD
+          {t("ROAD")}
         </text>
         <rect x={66} y={66} width={128} height={128} fill="#f3ead6" stroke={C.ink} strokeWidth={2} />
-        <text x={130} y={134} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>Your plot</text>
+        <text x={130} y={134} textAnchor="middle" fontSize={14} fontWeight={700} fill={C.ink}>{t("Your plot")}</text>
       </svg>
       <div className="mt-3 rounded-xl border border-zinc-200 p-3 text-sm text-zinc-700" aria-live="polite">
         <p className="text-base font-bold text-zinc-900">
-          {FACING_NAME[side]} facing · <span lang="te">{FACING_TELUGU[side]}</span>
+          {te ? (
+            <>
+              {FACING_TELUGU[side]} · <span lang="en">{FACING_NAME[side]} facing</span>
+            </>
+          ) : (
+            <>
+              {FACING_NAME[side]} facing · <span lang="te">{FACING_TELUGU[side]}</span>
+            </>
+          )}
         </p>
         <p>
-          <b>Rank by road side:</b> {info.rank} (1 is the most preferred)
+          <b>{t("Rank by road side")}:</b> {t("{n} (1 is the most preferred)", { n: info.rank })}
         </p>
-        <p className="mt-1">{info.note}</p>
+        <p className="mt-1">{t(info.note)}</p>
       </div>
     </Figure>
   );
@@ -215,6 +246,7 @@ const LIMIT = 10;
 const NE_FROM = 33.75;
 
 export function CompassTurn() {
+  const t = useT();
   const [turn, setTurn] = useState(6);
   const inside = turn <= LIMIT;
   const strict =
@@ -223,12 +255,12 @@ export function CompassTurn() {
   const sixteen = turn >= NE_FROM ? "Counts as north-east facing." : "Not yet north-east facing.";
   return (
     <Figure
-      title="Turn the plot away from north"
-      caption="The slider turns the plot clockwise, so the side that looked north starts to look north-east."
-      controls={<Slider label="Turn from true directions" value={turn} onChange={setTurn} min={0} max={45} step={1} format={(v) => `${v}°`} />}
+      title={t("Turn the plot away from north")}
+      caption={t("The slider turns the plot clockwise, so the side that looked north starts to look north-east.")}
+      controls={<Slider label={t("Turn from true directions")} value={turn} onChange={setTurn} min={0} max={45} step={1} format={(v) => `${v}°`} />}
     >
-      <svg viewBox="0 0 260 240" className="mx-auto block h-auto w-full max-w-xs" role="img" aria-label={`A plot turned ${turn} degrees clockwise from north`}>
-        <text x={130} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 260 240" className="mx-auto block h-auto w-full max-w-xs" role="img" aria-label={t("A plot turned {n} degrees clockwise from north", { n: turn })}>
+        <text x={130} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <line x1={130} y1={26} x2={130} y2={130} stroke={C.muted} strokeDasharray="4 4" />
         <g transform={`rotate(${turn} 130 130)`}>
           <rect x={65} y={65} width={130} height={130} fill={inside ? "#dcefd9" : "#fde3cf"} stroke={C.ink} strokeWidth={2} />
@@ -241,13 +273,13 @@ export function CompassTurn() {
         aria-live="polite"
       >
         <p className="font-bold">
-          {inside ? `Within ${LIMIT}°: these lessons apply` : `More than ${LIMIT}°: outside what these lessons cover`}
+          {inside ? t("Within {n}°: these lessons apply", { n: LIMIT }) : t("More than {n}°: outside what these lessons cover", { n: LIMIT })}
         </p>
-        <p>Guides do not agree on the limit:</p>
+        <p>{t("Guides do not agree on the limit:")}</p>
         <ul className="list-disc pl-5">
-          <li>A strict guide (even 1° counts, 1–3° tolerable): {strict}</li>
-          <li>Another guide (1–2° ideal, up to 10° accepted): {wider}</li>
-          <li>A 16-zone scheme (north-east facing from {NE_FROM}°): {sixteen}</li>
+          <li>{t("A strict guide (even 1° counts, 1–3° tolerable): {verdict}", { verdict: t(strict) })}</li>
+          <li>{t("Another guide (1–2° ideal, up to 10° accepted): {verdict}", { verdict: t(wider) })}</li>
+          <li>{t("A 16-zone scheme (north-east facing from {from}°): {verdict}", { from: NE_FROM, verdict: t(sixteen) })}</li>
         </ul>
       </div>
     </Figure>

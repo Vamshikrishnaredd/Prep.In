@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLang, useT, type T } from "@/components/i18n/lang";
 import { C } from "@/components/viz/colors";
 import { Segmented, Slider, Toggle } from "@/components/viz/controls";
 import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
@@ -68,59 +69,63 @@ function cornerPoints(corner: Corner, state: CornerState): [number, number][] {
 }
 
 function CornerTester() {
+  const t = useT();
+  const te = useLang() === "te";
   const [state, setState] = useState<Record<Corner, CornerState>>({ NW: "plain", NE: "plain", SE: "plain", SW: "plain" });
   const corners: Corner[] = ["NW", "NE", "SE", "SW"];
   const points = corners.flatMap((c) => cornerPoints(c, state[c])).map((p) => p.join(",")).join(" ");
   const cuts = corners.filter((c) => state[c] === "cut");
   const badBulges = corners.filter((c) => c !== "NE" && state[c] === "bulge");
-  const names = (list: Corner[]) => list.map((c) => CORNER_NAME[c].toLowerCase()).join(", ");
+  const names = (list: Corner[]) => list.map((c) => t(CORNER_NAME[c]).toLowerCase()).join(", ");
   const tap = (c: Corner) => setState((s) => ({ ...s, [c]: NEXT[s[c]] }));
 
   let color = FIT_COLOR.best;
-  let title = "All four corners are whole";
-  let text = "A plain square or rectangle. This is what you look for.";
+  let title = t("All four corners are whole");
+  let text = t("A plain square or rectangle. This is what you look for.");
   if (state.NE === "cut") {
     color = FIT_COLOR.never;
-    title = "Cut north-east: the worst case";
-    text = "A missing corner is bad, and a missing north-east is the worst of all.";
+    title = t("Cut north-east: the worst case");
+    text = t("A missing corner is bad, and a missing north-east is the worst of all.");
   } else if (cuts.length > 0 || badBulges.length > 0) {
     color = FIT_COLOR.avoid;
-    title = "Guides say avoid";
+    title = t("Guides say avoid");
     text = [
-      cuts.length > 0 ? `Cut corner: ${names(cuts)}.` : "",
-      badBulges.length > 0 ? `Bulge outside the north-east: ${names(badBulges)}.` : "",
+      cuts.length > 0 ? t("Cut corner: {list}.", { list: names(cuts) }) : "",
+      badBulges.length > 0 ? t("Bulge outside the north-east: {list}.", { list: names(badBulges) }) : "",
     ].join(" ").trim();
   } else if (state.NE === "bulge") {
     color = FIT_COLOR.good;
-    title = "North-east bulge: good";
-    text = "This is the one extension that guides welcome.";
+    title = t("North-east bulge: good");
+    text = t("This is the one extension that guides welcome.");
   }
 
   return (
     <>
-      <svg viewBox="0 0 300 260" className="mx-auto block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label="A plot seen from above, north at the top, with corners you can change">
-        <text x={150} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 300 260" className="mx-auto block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label={t("A plot seen from above, north at the top, with corners you can change")}>
+        <text x={150} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <polygon points={points} fill={PLOT_FILL} stroke={color} strokeWidth={3} />
         {corners.map((c) => {
           const { x, y, sx, sy } = CORNER_AT[c];
           const cx = x - sx * 20;
           const cy = y - sy * 20;
           return (
-            <g key={c} onClick={() => tap(c)} style={{ cursor: "pointer" }} role="button" aria-label={`${CORNER_NAME[c]} corner: ${STATE_LABEL[state[c]]}. Tap to change.`}>
-              <rect x={cx - 22} y={cy - 22} width={44} height={44} rx={8} fill="transparent" stroke={C.muted} strokeDasharray="4 3" />
-              <text x={cx} y={cy - 2} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{c}</text>
-              <text x={cx} y={cy + 13} textAnchor="middle" fontSize={10} fill={C.muted}>{STATE_LABEL[state[c]]}</text>
+            <g key={c} onClick={() => tap(c)} style={{ cursor: "pointer" }} role="button" aria-label={t("{corner} corner: {state}. Tap to change.", { corner: t(CORNER_NAME[c]), state: t(STATE_LABEL[state[c]]) })}>
+              <rect x={cx - (te ? 28 : 22)} y={cy - 22} width={te ? 56 : 44} height={44} rx={8} fill="transparent" stroke={C.muted} strokeDasharray="4 3" />
+              <text x={cx} y={cy - 2} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{te ? t(CORNER_NAME[c]) : c}</text>
+              <text x={cx} y={cy + 13} textAnchor="middle" fontSize={te ? 12 : 10} fill={C.muted}>{t(STATE_LABEL[state[c]])}</text>
             </g>
           );
         })}
       </svg>
-      <p className="text-center text-xs text-zinc-500">Tap a corner: whole → cut → bulges → whole.</p>
+      <p className="text-center text-xs text-zinc-500">{t("Tap a corner: whole → cut → bulges → whole.")}</p>
       <Verdict color={color} title={title}>{text}</Verdict>
     </>
   );
 }
 
 function SideTester() {
+  const t = useT();
+  const te = useLang() === "te";
   const [front, setFront] = useState(30);
   const [back, setBack] = useState(30);
   const [depth, setDepth] = useState(40);
@@ -141,51 +146,51 @@ function SideTester() {
   let text: string;
   if (front === back) {
     if (front === depth) {
-      title = "Square: the best shape";
-      text = "Guides put the square first.";
+      title = t("Square: the best shape");
+      text = t("Guides put the square first.");
     } else if (ratio <= 1.5) {
       color = FIT_COLOR.good;
-      title = "Rectangle: good";
-      text = "The long side is at most 1.5 times the short side, so it passes even the strictest limit we found.";
+      title = t("Rectangle: good");
+      text = t("The long side is at most 1.5 times the short side, so it passes even the strictest limit we found.");
     } else if (ratio <= 2) {
       color = FIT_COLOR.ok;
-      title = "Long rectangle: most guides accept it";
-      text = "It is within 1 : 2, but beyond the 1 : 1.5 limit that one guide gives.";
+      title = t("Long rectangle: most guides accept it");
+      text = t("It is within 1 : 2, but beyond the 1 : 1.5 limit that one guide gives.");
     } else {
       color = FIT_COLOR.avoid;
-      title = "Too long";
-      text = "The long side is more than twice the short side. This is past the 1 : 2 limit.";
+      title = t("Too long");
+      text = t("The long side is more than twice the short side. This is past the 1 : 2 limit.");
     }
   } else {
     const gomukhi = front < back;
     const fits = gomukhi === (use === "home");
     color = fits ? FIT_COLOR.good : FIT_COLOR.avoid;
-    title = gomukhi ? "Gomukhi (cow-faced): narrow at the road, wide at the back" : "Shermukhi (lion-faced): wide at the road, narrow at the back";
+    title = gomukhi ? t("Gomukhi (cow-faced): narrow at the road, wide at the back") : t("Shermukhi (lion-faced): wide at the road, narrow at the back");
     text = fits
-      ? `Guides say this shape suits a ${use}.`
-      : `Guides name this shape for a ${gomukhi ? "home" : "shop"}, not for a ${use}.`;
+      ? t(use === "home" ? "Guides say this shape suits a home." : "Guides say this shape suits a shop.")
+      : t(gomukhi ? "Guides name this shape for a home, not for a shop." : "Guides name this shape for a shop, not for a home.");
   }
 
   return (
     <>
       <div className="mb-3 flex justify-center">
-        <Segmented label="I want to build a" options={[{ value: "home", label: "Home" }, { value: "shop", label: "Shop" }]} value={use} onChange={setUse} />
+        <Segmented label={t("I want to build a")} options={[{ value: "home", label: t("Home") }, { value: "shop", label: t("Shop") }]} value={use} onChange={setUse} />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Slider label="Width at the road" value={front} onChange={setFront} min={15} max={60} step={1} format={ftIn} />
-        <Slider label="Width at the back" value={back} onChange={setBack} min={15} max={60} step={1} format={ftIn} />
-        <Slider label="Depth" value={depth} onChange={setDepth} min={15} max={80} step={1} format={ftIn} />
+        <Slider label={t("Width at the road")} value={front} onChange={setFront} min={15} max={60} step={1} format={ftIn} />
+        <Slider label={t("Width at the back")} value={back} onChange={setBack} min={15} max={60} step={1} format={ftIn} />
+        <Slider label={t("Depth")} value={depth} onChange={setDepth} min={15} max={80} step={1} format={ftIn} />
       </div>
-      <svg viewBox="0 0 300 250" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label="The plot seen from above with the road on the north side">
-        <text x={150} y={15} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 300 250" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label={t("The plot seen from above with the road on the north side")}>
+        <text x={150} y={15} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <rect x={20} y={23} width={260} height={22} rx={4} fill={ROAD} />
-        <text x={150} y={38} textAnchor="middle" fontSize={11} fontWeight={600} fill="#ffffff">road</text>
+        <text x={150} y={38} textAnchor="middle" fontSize={11} fontWeight={600} fill="#ffffff">{t("road")}</text>
         <polygon points={`${fl},${top} ${fr},${top} ${br},${bottom} ${bl},${bottom}`} fill={PLOT_FILL} stroke={color} strokeWidth={3} />
       </svg>
       <Readouts cols={3}>
-        <Readout label="Area" value={`${Math.round(area)} sq ft`} />
-        <Readout label="In square yards" value={`${Math.round(area / SQFT_PER_SQYD)} sq yd`} sub="గజాలు" />
-        <Readout label="Long side ÷ short side" value={front === back ? `1 : ${r2(ratio)}` : "not a rectangle"} />
+        <Readout label={t("Area")} value={t("{n} sq ft", { n: Math.round(area) })} />
+        <Readout label={t("In square yards")} value={t("{n} sq yd", { n: Math.round(area / SQFT_PER_SQYD) })} sub={te ? "వాడుకలో “గజాలు”" : "గజాలు"} />
+        <Readout label={t("Long side ÷ short side")} value={front === back ? `1 : ${r2(ratio)}` : t("not a rectangle")} />
       </Readouts>
       <Verdict color={color} title={title}>{text}</Verdict>
     </>
@@ -193,11 +198,12 @@ function SideTester() {
 }
 
 export function ShapeTester() {
+  const t = useT();
   const [mode, setMode] = useState<"sides" | "corners">("sides");
   return (
-    <Figure title="Test a plot's shape" caption="The drawing with sliders puts the road on the north side. All sizes are only examples.">
+    <Figure title={t("Test a plot's shape")} caption={t("The drawing with sliders puts the road on the north side. All sizes are only examples.")}>
       <div className="mb-4 flex justify-center">
-        <Segmented options={[{ value: "sides", label: "Sides" }, { value: "corners", label: "Corners" }]} value={mode} onChange={setMode} />
+        <Segmented options={[{ value: "sides", label: t("Sides") }, { value: "corners", label: t("Corners") }]} value={mode} onChange={setMode} />
       </div>
       {mode === "sides" ? <SideTester /> : <CornerTester />}
     </Figure>
@@ -223,6 +229,7 @@ const OUTCOMES: Record<Outcome, { title: string; text: string; color: string }> 
 };
 
 export function SoilTests() {
+  const t = useT();
   const [test, setTest] = useState<SoilTest>("earth");
   const [earth, setEarth] = useState<Outcome>("over");
   const [water, setWater] = useState<Outcome>("stays");
@@ -236,10 +243,10 @@ export function SoilTests() {
   const waterTop = done && outcome === "gone" ? 160 : 94;
 
   return (
-    <Figure title="The two soil tests of the old text" caption="Choose a test and a result, then step through it. These are traditional tests, not an engineer's soil report.">
+    <Figure title={t("The two soil tests of the old text")} caption={t("Choose a test and a result, then step through it. These are traditional tests, not an engineer's soil report.")}>
       <div className="flex flex-col items-center gap-3">
         <Segmented
-          options={[{ value: "earth", label: "Refill test" }, { value: "water", label: "Water test" }]}
+          options={[{ value: "earth", label: t("Refill test") }, { value: "water", label: t("Water test") }]}
           value={test}
           onChange={(v) => {
             setTest(v);
@@ -247,12 +254,12 @@ export function SoilTests() {
           }}
         />
         {test === "earth" ? (
-          <Segmented label="Suppose that" options={[{ value: "over", label: "Earth is left" }, { value: "exact", label: "Just enough" }, { value: "short", label: "Too little" }]} value={earth} onChange={setEarth} size="sm" />
+          <Segmented label={t("Suppose that")} options={[{ value: "over", label: t("Earth is left") }, { value: "exact", label: t("Just enough") }, { value: "short", label: t("Too little") }]} value={earth} onChange={setEarth} size="sm" />
         ) : (
-          <Segmented label="Suppose that" options={[{ value: "stays", label: "Water stands" }, { value: "gone", label: "Water is gone" }]} value={water} onChange={setWater} size="sm" />
+          <Segmented label={t("Suppose that")} options={[{ value: "stays", label: t("Water stands") }, { value: "gone", label: t("Water is gone") }]} value={water} onChange={setWater} size="sm" />
         )}
       </div>
-      <svg viewBox="0 0 300 200" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label={`Side view of the soil pit. ${SOIL_STEPS[test][st.i]}`}>
+      <svg viewBox="0 0 300 200" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label={t("Side view of the soil pit. {step}", { step: t(SOIL_STEPS[test][st.i]) })}>
         <rect x={0} y={90} width={300} height={110} fill="#d9b98c" />
         <rect x={90} y={90} width={90} height={80} fill="#ffffff" stroke="#8a6a3f" strokeWidth={2} />
         {pitFull ? <rect x={91} y={earthTop} width={88} height={169 - earthTop} fill="#b58b56" /> : null}
@@ -263,14 +270,14 @@ export function SoilTests() {
         <line x1={78} y1={90} x2={78} y2={170} stroke={C.ink} strokeWidth={1.5} />
         <line x1={72} y1={90} x2={84} y2={90} stroke={C.ink} strokeWidth={1.5} />
         <line x1={72} y1={170} x2={84} y2={170} stroke={C.ink} strokeWidth={1.5} />
-        <text x={68} y={134} textAnchor="end" fontSize={11} fill={C.ink}>1 cubit</text>
+        <text x={68} y={134} textAnchor="end" fontSize={11} fill={C.ink}>{t("1 cubit")}</text>
       </svg>
       <StepControls stepper={st} />
-      <Narration>{SOIL_STEPS[test][st.i]}</Narration>
+      <Narration>{t(SOIL_STEPS[test][st.i])}</Narration>
       {done ? (
-        <Verdict color={result.color} title={result.title}>{result.text}</Verdict>
+        <Verdict color={result.color} title={t(result.title)}>{t(result.text)}</Verdict>
       ) : (
-        <p className="mt-3 text-center text-xs text-zinc-500">{`A cubit (hasta) is taken by most guides as ${ftIn(HASTA_IN / 12)}. Step to the end to read the result.`}</p>
+        <p className="mt-3 text-center text-xs text-zinc-500">{t("A cubit (hasta) is taken by most guides as {length}. Step to the end to read the result.", { length: ftIn(HASTA_IN / 12) })}</p>
       )}
     </Figure>
   );
@@ -280,29 +287,32 @@ export function SoilTests() {
 
 const SIDES: Side[] = ["N", "E", "S", "W"];
 
-function roadVerdict(on: Side[]): { color: string; title: string; text: string } {
-  if (on.length === 0) return { color: C.muted, title: "No road yet", text: "Switch on at least one road." };
-  if (on.length === 4) return { color: FIT_COLOR.best, title: "Roads on all four sides: the best", text: "Guides rate this above every other case." };
+function roadVerdict(on: Side[], t: T, te: boolean): { color: string; title: string; text: string } {
+  if (on.length === 0) return { color: C.muted, title: t("No road yet"), text: t("Switch on at least one road.") };
+  if (on.length === 4) return { color: FIT_COLOR.best, title: t("Roads on all four sides: the best"), text: t("Guides rate this above every other case.") };
   if (on.length === 3)
-    return { color: C.muted, title: "Three roads", text: "Our sources give no separate grade for three roads. Check each road for a street focus." };
+    return { color: C.muted, title: t("Three roads"), text: t("Our sources give no separate grade for three roads. Check each road for a street focus.") };
   if (on.length === 1) {
     const s = on[0];
     const { rank, note } = FACING_RANK[s];
     const color = rank === 1 ? FIT_COLOR.best : rank === 3 ? FIT_COLOR.ok : FIT_COLOR.avoid;
     const place = rank === 1 ? "first choice" : rank === 3 ? "next after north and east" : "last choice";
-    return { color, title: `${FACING_NAME[s]} facing (${FACING_TELUGU[s]}): ${place}`, text: note };
+    const title = te ? t("{side} facing: {place}", { side: t(FACING_NAME[s]), place: t(place) }) : `${FACING_NAME[s]} facing (${FACING_TELUGU[s]}): ${place}`;
+    return { color, title, text: t(note) };
   }
   const has = (a: Side, b: Side) => on.includes(a) && on.includes(b);
-  if (has("N", "E")) return { color: FIT_COLOR.best, title: "North + east: the best corner", text: "The two preferred sides together." };
-  if (has("S", "W")) return { color: FIT_COLOR.avoid, title: "South + west: the least liked corner", text: "Both roads are on the sides the tradition wants closed and heavy." };
-  if (has("N", "W")) return { color: FIT_COLOR.ok, title: "North + west: sources disagree", text: "One grades this corner high. Another calls it only average." };
-  return { color: FIT_COLOR.ok, title: "Sources disagree on this pair", text: "They agree on north + east as best and south + west as least liked. The other pairs have no agreed grade." };
+  if (has("N", "E")) return { color: FIT_COLOR.best, title: t("North + east: the best corner"), text: t("The two preferred sides together.") };
+  if (has("S", "W")) return { color: FIT_COLOR.avoid, title: t("South + west: the least liked corner"), text: t("Both roads are on the sides the tradition wants closed and heavy.") };
+  if (has("N", "W")) return { color: FIT_COLOR.ok, title: t("North + west: sources disagree"), text: t("One grades this corner high. Another calls it only average.") };
+  return { color: FIT_COLOR.ok, title: t("Sources disagree on this pair"), text: t("They agree on north + east as best and south + west as least liked. The other pairs have no agreed grade.") };
 }
 
 export function RoadSides() {
+  const t = useT();
+  const te = useLang() === "te";
   const [roads, setRoads] = useState<Record<Side, boolean>>({ N: false, E: true, S: false, W: false });
   const on = SIDES.filter((s) => roads[s]);
-  const v = roadVerdict(on);
+  const v = roadVerdict(on, t, te);
   const boxes: Record<Side, { x: number; y: number; w: number; h: number }> = {
     N: { x: 62, y: 30, w: 176, h: 28 },
     S: { x: 62, y: 212, w: 176, h: 28 },
@@ -310,22 +320,22 @@ export function RoadSides() {
     E: { x: 242, y: 62, w: 28, h: 146 },
   };
   return (
-    <Figure title="Which sides have a road?" caption="Switch roads on and off, or tap a strip in the drawing.">
+    <Figure title={t("Which sides have a road?")} caption={t("Switch roads on and off, or tap a strip in the drawing.")}>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {SIDES.map((s) => (
-          <Toggle key={s} label={`${FACING_NAME[s]} road`} checked={roads[s]} onChange={(c) => setRoads((r) => ({ ...r, [s]: c }))} />
+          <Toggle key={s} label={t("{side} road", { side: t(FACING_NAME[s]) })} checked={roads[s]} onChange={(c) => setRoads((r) => ({ ...r, [s]: c }))} />
         ))}
       </div>
-      <svg viewBox="0 0 300 260" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 320 }} role="img" aria-label="A plot with a possible road on each side, north at the top">
-        <text x={150} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox="0 0 300 260" className="mx-auto mt-3 block h-auto w-full" style={{ maxWidth: 320 }} role="img" aria-label={t("A plot with a possible road on each side, north at the top")}>
+        <text x={150} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <rect x={62} y={62} width={176} height={146} fill={PLOT_FILL} stroke={v.color} strokeWidth={3} />
-        <text x={150} y={140} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>plot</text>
+        <text x={150} y={140} textAnchor="middle" fontSize={15} fontWeight={700} fill={C.ink}>{t("plot")}</text>
         {SIDES.map((s) => {
           const b = boxes[s];
           return (
-            <g key={s} onClick={() => setRoads((r) => ({ ...r, [s]: !r[s] }))} style={{ cursor: "pointer" }} role="button" aria-label={`${FACING_NAME[s]} road ${roads[s] ? "on" : "off"}`}>
+            <g key={s} onClick={() => setRoads((r) => ({ ...r, [s]: !r[s] }))} style={{ cursor: "pointer" }} role="button" aria-label={t(roads[s] ? "{side} road on" : "{side} road off", { side: t(FACING_NAME[s]) })}>
               <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={5} fill={roads[s] ? ROAD : "#ffffff"} stroke={ROAD} strokeDasharray={roads[s] ? undefined : "4 3"} />
-              <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={roads[s] ? "#ffffff" : C.muted}>{s}</text>
+              <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 4} textAnchor="middle" fontSize={12} fontWeight={700} fill={roads[s] ? "#ffffff" : C.muted}>{t(s)}</text>
             </g>
           );
         })}
@@ -363,6 +373,8 @@ function halfBar(side: Side) {
 }
 
 export function StreetFocusBoard() {
+  const t = useT();
+  const te = useLang() === "te";
   const [pick, setPick] = useState<number | null>(null);
   const [seen, setSeen] = useState<number[]>([]);
   const [halves, setHalves] = useState(false);
@@ -372,15 +384,15 @@ export function StreetFocusBoard() {
   };
   const f = pick === null ? null : STREET_FOCUS[pick];
   return (
-    <Figure title="Street focus: eight ways a road can hit" caption="Each arrow is a road running straight at the plot. Guess first, then tap it.">
+    <Figure title={t("Street focus: eight ways a road can hit")} caption={t("Each arrow is a road running straight at the plot. Guess first, then tap it.")}>
       <div className="mb-2 flex justify-center">
-        <Toggle label="Shade the exalted halves" checked={halves} onChange={setHalves} />
+        <Toggle label={t("Shade the exalted halves")} checked={halves} onChange={setHalves} />
       </div>
-      <svg viewBox="0 0 300 300" className="mx-auto block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label="A plot with eight roads aimed at it, north at the top">
-        <text x={150} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
-        <text x={150} y={294} textAnchor="middle" fontSize={12} fill={C.muted}>S</text>
-        <text x={14} y={154} textAnchor="middle" fontSize={12} fill={C.muted}>W</text>
-        <text x={286} y={154} textAnchor="middle" fontSize={12} fill={C.muted}>E</text>
+      <svg viewBox="0 0 300 300" className="mx-auto block h-auto w-full" style={{ maxWidth: 340 }} role="img" aria-label={t("A plot with eight roads aimed at it, north at the top")}>
+        <text x={150} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
+        <text x={150} y={294} textAnchor="middle" fontSize={12} fill={C.muted}>{t("S")}</text>
+        <text x={14} y={154} textAnchor="middle" fontSize={12} fill={C.muted}>{t("W")}</text>
+        <text x={286} y={154} textAnchor="middle" fontSize={12} fill={C.muted}>{t("E")}</text>
         <rect x={80} y={80} width={140} height={140} fill={PLOT_FILL} stroke={C.muted} strokeWidth={2} />
         <line x1={150} y1={80} x2={150} y2={220} stroke={C.muted} strokeDasharray="4 4" />
         <line x1={80} y1={150} x2={220} y2={150} stroke={C.muted} strokeDasharray="4 4" />
@@ -397,7 +409,7 @@ export function StreetFocusBoard() {
           const endX = a.x2 - Math.sign(a.x2 - a.x1) * 13;
           const endY = a.y2 - Math.sign(a.y2 - a.y1) * 13;
           return (
-            <g key={s.name} onClick={() => choose(i)} style={{ cursor: "pointer" }} role="button" aria-label={`Road hitting the ${s.name.toLowerCase()}`}>
+            <g key={s.name} onClick={() => choose(i)} style={{ cursor: "pointer" }} role="button" aria-label={t("Road hitting the {name}", { name: t(s.name).toLowerCase() })}>
               <line x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} stroke="transparent" strokeWidth={46} />
               {pick === i ? <line x1={a.x1} y1={a.y1} x2={endX} y2={endY} stroke={C.ink} strokeWidth={22} /> : null}
               <line x1={a.x1} y1={a.y1} x2={endX} y2={endY} stroke={color} strokeWidth={16} />
@@ -407,13 +419,13 @@ export function StreetFocusBoard() {
         })}
       </svg>
       {f ? (
-        <Verdict color={FOCUS_COLOR[f.verdict]} title={`${f.name} (${f.telugu}): ${FOCUS_WORD[f.verdict]}`}>
-          {`${f.note} ${halves ? (f.verdict === "good" || f.verdict === "fair" ? "It lands on an exalted half." : "It misses the exalted half of that side.") : ""}`}
+        <Verdict color={FOCUS_COLOR[f.verdict]} title={te ? `${t(f.name)}: ${t(FOCUS_WORD[f.verdict])}` : `${f.name} (${f.telugu}): ${FOCUS_WORD[f.verdict]}`}>
+          {`${t(f.note)} ${halves ? (f.verdict === "good" || f.verdict === "fair" ? t("It lands on an exalted half.") : t("It misses the exalted half of that side.")) : ""}`}
         </Verdict>
       ) : (
-        <p className="mt-3 text-center text-xs text-zinc-500">Tap an arrow to read its verdict.</p>
+        <p className="mt-3 text-center text-xs text-zinc-500">{t("Tap an arrow to read its verdict.")}</p>
       )}
-      <p className="mt-2 text-center text-xs text-zinc-500">{`Tried ${seen.length} of ${STREET_FOCUS.length}`}</p>
+      <p className="mt-2 text-center text-xs text-zinc-500">{t("Tried {n} of {all}", { n: seen.length, all: STREET_FOCUS.length })}</p>
     </Figure>
   );
 }

@@ -9,25 +9,29 @@ import { CompassTurn, FacingPicker, LevelsBoard, ZoneExplorer } from "./widgets/
 
 const ELEMENT_ZONES: Zone[] = ["NE", "SE", "SW", "NW", "C"];
 
-function WeightPicture() {
+/** The drawings below are shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function WeightPicture({ t = same }: Words) {
   const shade: Record<Zone, string> = {
     NE: "#ffffff", N: "#f3ead6", E: "#f3ead6",
     NW: "#dcc59b", C: "#ffffff", SE: "#dcc59b",
     W: "#a98147", S: "#a98147", SW: "#6b4718",
   };
   return (
-    <svg viewBox="0 0 220 220" className="h-auto w-full max-w-sm" role="img" aria-label="Nine zones with north at the top: the north-east is the lightest and the south-west is the heaviest">
-      <text x={110} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">N ↑</text>
+    <svg viewBox="0 0 220 220" className="h-auto w-full max-w-sm" role="img" aria-label={t("Nine zones with north at the top: the north-east is the lightest and the south-west is the heaviest")}>
+      <text x={110} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">{t("N ↑")}</text>
       {ZONE_GRID.map((row, r) =>
         row.map((z, c) => (
           <g key={z}>
             <rect x={20 + c * 60} y={26 + r * 60} width={60} height={60} fill={shade[z]} stroke="#71717a" />
             <text x={50 + c * 60} y={53 + r * 60} textAnchor="middle" fontSize={12} fontWeight={700} fill={z === "SW" || z === "S" || z === "W" ? "#ffffff" : "#18181b"}>
-              {z === "C" ? "Centre" : z}
+              {t === same && z !== "C" ? z : t(DIRECTION[z].name)}
             </text>
             {z === "NE" || z === "SW" || z === "C" ? (
               <text x={50 + c * 60} y={70 + r * 60} textAnchor="middle" fontSize={11} fill={z === "SW" ? "#ffffff" : "#18181b"}>
-                {z === "NE" ? "light" : z === "SW" ? "heavy" : "open"}
+                {t(z === "NE" ? "light" : z === "SW" ? "heavy" : "open")}
               </text>
             ) : null}
           </g>
@@ -60,7 +64,7 @@ function Arrow({ from, to, color }: { from: [number, number]; to: [number, numbe
  * A side view cut from the south-west corner (left) to the north-east corner (right): the soil, the level floor
  * and the terrace on the roof slab. The falls are drawn far steeper than they are built.
  */
-function LevelsPicture() {
+export function LevelsPicture({ t = same }: Words) {
   const ink = "#18181b";
   const soft = "#52525b";
   const water = "#1d4ed8";
@@ -69,37 +73,39 @@ function LevelsPicture() {
       viewBox="0 0 360 236"
       className="mx-auto block h-auto w-full max-w-xl"
       role="img"
-      aria-label="Side view of a house from the south-west corner to the north-east corner. The soil of the plot and the top of the terrace both fall towards the north-east. The floor of the room is level."
+      aria-label={t(
+        "Side view of a house from the south-west corner to the north-east corner. The soil of the plot and the top of the terrace both fall towards the north-east. The floor of the room is level.",
+      )}
     >
-      <text x={8} y={15} fontSize={12} fontWeight={700} fill={ink}>South-west</text>
-      <text x={8} y={30} fontSize={11} fill={soft}>higher side</text>
-      <text x={352} y={15} textAnchor="end" fontSize={12} fontWeight={700} fill={ink}>North-east</text>
-      <text x={352} y={30} textAnchor="end" fontSize={11} fill={soft}>lower side</text>
+      <text x={8} y={15} fontSize={12} fontWeight={700} fill={ink}>{t("South-west")}</text>
+      <text x={8} y={30} fontSize={11} fill={soft}>{t("higher side")}</text>
+      <text x={352} y={15} textAnchor="end" fontSize={12} fontWeight={700} fill={ink}>{t("North-east")}</text>
+      <text x={352} y={30} textAnchor="end" fontSize={11} fill={soft}>{t("lower side")}</text>
 
       {/* 1. The soil of the plot. */}
       <polygon points="8,166 352,190 352,228 8,228" fill="#d8bf94" stroke="#7a5524" strokeWidth={1.5} />
       {/* The plinth: the soil under it slopes, its top is level. */}
       <polygon points="92,152 268,152 268,184.1 92,171.9" fill="#b8bec8" stroke={ink} />
-      <text x={180} y={169} textAnchor="middle" fontSize={10.5} fill={ink}>plinth</text>
+      <text x={180} y={169} textAnchor="middle" fontSize={10.5} fill={ink}>{t("plinth")}</text>
       {/* 2. The room and its level floor. */}
       <rect x={96} y={86} width={168} height={66} fill="#ffffff" stroke={ink} />
       <rect x={96} y={86} width={8} height={66} fill="#e4e4e7" stroke={ink} />
       <rect x={256} y={86} width={8} height={66} fill="#e4e4e7" stroke={ink} />
       <line x1={104} y1={152} x2={256} y2={152} stroke={ink} strokeWidth={2.5} />
-      <text x={180} y={102} textAnchor="middle" fontSize={10.5} fill={soft}>roof slab above</text>
-      <text x={180} y={142} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>2. Room floor: level</text>
+      <text x={180} y={102} textAnchor="middle" fontSize={10.5} fill={soft}>{t("roof slab above")}</text>
+      <text x={180} y={142} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>{t("2. Room floor: level")}</text>
       {/* 3. The roof slab: level underneath, and the terrace on top falls to the north-east. */}
       <polygon points="88,66 272,77 272,86 88,86" fill="#c9d0da" stroke={ink} />
       <polygon points="88,52 94,52 94,66.4 88,66" fill="#c9d0da" stroke={ink} />
       <polygon points="266,62.6 272,62.6 272,77 266,76.6" fill="#c9d0da" stroke={ink} />
-      <text x={180} y={46} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>3. Terrace: falls to the north-east</text>
+      <text x={180} y={46} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={ink}>{t("3. Terrace: falls to the north-east")}</text>
       <Arrow from={[118, 60.8]} to={[238, 68]} color={water} />
       {/* The rain water pipe at the north-east end. */}
       <path d="M 272 81 L 276 81 L 276 176" fill="none" stroke={water} strokeWidth={2} />
       <polygon points="272,174 280,174 276,182" fill={water} />
       <Arrow from={[16, 158.6]} to={[80, 163]} color={water} />
       <Arrow from={[288, 177.6]} to={[342, 181.3]} color={water} />
-      <text x={180} y={213} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="#3b2607">1. Soil of the plot: falls to the north-east</text>
+      <text x={180} y={213} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="#3b2607">{t("1. Soil of the plot: falls to the north-east")}</text>
     </svg>
   );
 }

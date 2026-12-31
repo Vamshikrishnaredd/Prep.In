@@ -12,18 +12,21 @@ const COMMON_PLOTS: [number, number][] = [
   [40, 60],
 ];
 
-function PlotPicture() {
+/** The drawing is shared with the Telugu lesson, which passes its own words. */
+const same = (text: string) => text;
+
+export function PlotPicture({ t = same }: { t?: (text: string) => string }) {
   return (
-    <svg viewBox="0 0 240 210" className="h-auto w-full max-w-sm" role="img" aria-label="A square plot, north up, high at the south-west, low at the north-east, with roads on the north and east">
-      <text x={104} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">N ↑</text>
+    <svg viewBox="0 0 240 210" className="h-auto w-full max-w-sm" role="img" aria-label={t("A square plot, north up, high at the south-west, low at the north-east, with roads on the north and east")}>
+      <text x={104} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">{t("N ↑")}</text>
       <rect x={30} y={22} width={188} height={20} fill="#8b95a1" />
-      <text x={104} y={36} textAnchor="middle" fontSize={11} fill="#ffffff">road</text>
+      <text x={104} y={36} textAnchor="middle" fontSize={11} fill="#ffffff">{t("road")}</text>
       <rect x={198} y={22} width={20} height={176} fill="#8b95a1" />
       <rect x={36} y={48} width={150} height={150} fill="#eef1f4" stroke="#008a17" strokeWidth={3} />
       <line x1={70} y1={164} x2={150} y2={84} stroke="#2563eb" strokeWidth={4} />
       <polygon points="158,76 153,93 141,81" fill="#2563eb" />
-      <text x={66} y={184} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">high SW</text>
-      <text x={138} y={68} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">low NE</text>
+      <text x={66} y={184} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">{t("high SW")}</text>
+      <text x={138} y={68} textAnchor="middle" fontSize={13} fontWeight={700} fill="#1f2937">{t("low NE")}</text>
     </svg>
   );
 }
@@ -157,7 +160,7 @@ export default function Lesson() {
         />
         <StreetFocusBoard />
         <p>
-          The four good hits are exactly the four <strong>exalted halves</strong> (ఉచ్ఛ) of Telugu practice: the east half of
+          The four good hits are exactly the four <strong>exalted halves</strong> (ఉచ్చ) of Telugu practice: the east half of
           the north side, the north half of the east side, the east half of the south side and the north half of the west
           side. Turn on the shading to see it. A dead-end plot is avoided unless the road hits a good half.
         </p>

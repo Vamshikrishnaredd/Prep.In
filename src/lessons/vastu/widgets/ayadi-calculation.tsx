@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useT, type T } from "@/components/i18n/lang";
 import { Button, ControlGrid, Segmented, Slider } from "@/components/viz/controls";
 import { Figure, Readout, Readouts } from "@/components/viz/figure";
 import { AREA_AYADI, AYADI, FIT_COLOR, GAJA_IN, GOOD_VARA, HASTA_IN, WEEKDAYS, YONIS, areaAyadi, ayadi, ftIn, remainder } from "@/lib/vastu/rules";
+import { mix } from "@/lib/i18n";
 
 const GOOD = FIT_COLOR.best;
 const BAD = FIT_COLOR.never;
@@ -13,16 +15,16 @@ const short = (v: number) => String(Math.round(v * 100) / 100);
 
 type Unit = "hasta" | "gaja";
 const UNIT_IN: Record<Unit, number> = { hasta: HASTA_IN, gaja: GAJA_IN };
-const UNIT_NAME: Record<Unit, string> = { hasta: "hastas", gaja: "gajas" };
-const UNIT_OPTIONS: { value: Unit; label: string }[] = [
-  { value: "hasta", label: `Hastas (${HASTA_IN} in)` },
-  { value: "gaja", label: `Gajas (${GAJA_IN} in)` },
+const unitOptions = (t: T): { value: Unit; label: string }[] => [
+  { value: "hasta", label: t("Hastas ({n} in)", { n: HASTA_IN }) },
+  { value: "gaja", label: t("Gajas ({n} in)", { n: GAJA_IN }) },
 ];
 
 function Verdict({ good, children }: { good: boolean; children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="rounded-lg border-2 px-3 py-2 text-sm" style={{ borderColor: good ? GOOD : BAD }}>
-      <span className="font-bold" style={{ color: good ? GOOD : BAD }}>{good ? "✓ Passes. " : "✗ Fails. "}</span>
+      <span className="font-bold" style={{ color: good ? GOOD : BAD }}>{good ? t("✓ Passes. ") : t("✗ Fails. ")}</span>
       {children}
     </div>
   );
@@ -32,6 +34,7 @@ function Verdict({ good, children }: { good: boolean; children: React.ReactNode 
 function SumCard({ name, meaning, from, value, times, mod, result }: {
   name: string; meaning: string; from: string; value: number; times: number; mod: number; result: number;
 }) {
+  const t = useT();
   const product = value * times;
   const whole = Math.round(product + 1e-9);
   const quotient = Math.floor(whole / mod);
@@ -40,20 +43,21 @@ function SumCard({ name, meaning, from, value, times, mod, result }: {
   return (
     <div className="min-w-0 rounded-lg border border-current/15 px-3 py-2 text-sm">
       <div className="flex items-baseline justify-between gap-2">
-        <span><b>{name}</b> <span className="opacity-70">({meaning})</span></span>
+        <span><b>{t(name)}</b> <span className="opacity-70">({t(meaning)})</span></span>
         <span className="text-xl font-bold tabular-nums">{result}</span>
       </div>
       <div className="tabular-nums opacity-80">
-        {from} {short(value)} × {times} = {short(product)}{exact ? "" : `, taken as ${whole}`}
+        {t(from)} {short(value)} × {times} = {short(product)}{exact ? "" : t(", taken as {whole}", { whole })}
       </div>
       <div className="tabular-nums opacity-80">
-        {whole} ÷ {mod} = {quotient}, left over {left}{left === 0 ? `, so it counts as ${mod}` : ""}
+        {whole} ÷ {mod} = {quotient}, {t("left over {left}", { left })}{left === 0 ? t(", so it counts as {mod}", { mod }) : ""}
       </div>
     </div>
   );
 }
 
 export function SixFormulaCalculator() {
+  const t = useT();
   const [length, setLength] = useState(30);
   const [breadth, setBreadth] = useState(22.5);
   const [hasta, setHasta] = useState(HASTA_IN);
@@ -61,19 +65,19 @@ export function SixFormulaCalculator() {
 
   return (
     <Figure
-      title="The six-formula calculator"
-      caption="Slide the size in steps of 3 inches. The distance all round is worked out from the length and the breadth. Then change only the hasta and watch the results move. The 18 inch hasta is the one most guides use. Other sizes on this slider are only for testing the effect."
+      title={t("The six-formula calculator")}
+      caption={t("Slide the size in steps of 3 inches. The distance all round is worked out from the length and the breadth. Then change only the hasta and watch the results move. The 18 inch hasta is the one most guides use. Other sizes on this slider are only for testing the effect.")}
     >
       <ControlGrid cols={2}>
-        <Slider label="Length" value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
-        <Slider label="Breadth" value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
-        <Slider label="One hasta" value={hasta} onChange={setHasta} min={16} max={22} step={0.5} format={(v) => `${v} in`} />
+        <Slider label={t("Length")} value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("Breadth")} value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("One hasta")} value={hasta} onChange={setHasta} min={16} max={22} step={0.5} format={(v) => t("{v} in", { v })} />
       </ControlGrid>
 
       <Readouts cols={3}>
-        <Readout label="Length in hastas" value={short(r.hastas.length)} />
-        <Readout label="Breadth in hastas" value={short(r.hastas.breadth)} />
-        <Readout label="All round, in hastas" value={short(r.hastas.perimeter)} />
+        <Readout label={t("Length in hastas")} value={short(r.hastas.length)} />
+        <Readout label={t("Breadth in hastas")} value={short(r.hastas.breadth)} />
+        <Readout label={t("All round, in hastas")} value={short(r.hastas.perimeter)} />
       </Readouts>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -84,13 +88,17 @@ export function SixFormulaCalculator() {
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <Verdict good={r.ayaBeatsVyaya}>
-          Aya {r.aya} {r.aya > r.vyaya ? "is larger than" : r.aya === r.vyaya ? "is equal to" : "is smaller than"} Vyaya {r.vyaya}. Income must be larger than expense.
+          {r.aya > r.vyaya
+            ? t("Aya {aya} is larger than Vyaya {vyaya}. Income must be larger than expense.", { aya: r.aya, vyaya: r.vyaya })
+            : r.aya === r.vyaya
+              ? t("Aya {aya} is equal to Vyaya {vyaya}. Income must be larger than expense.", { aya: r.aya, vyaya: r.vyaya })
+              : t("Aya {aya} is smaller than Vyaya {vyaya}. Income must be larger than expense.", { aya: r.aya, vyaya: r.vyaya })}
         </Verdict>
         <Verdict good={r.yoni.good}>
-          Yoni {r.yoni.n}: {r.yoni.name} ({r.yoni.meaning}). {r.yoni.note}
+          {t("Yoni {n}: {name} ({meaning}).", { n: r.yoni.n, name: t(r.yoni.name), meaning: t(r.yoni.meaning) })} {t(r.yoni.note)}
         </Verdict>
         <Verdict good={GOOD_VARA.includes(r.vara)}>
-          Vara {r.vara}: {WEEKDAYS[r.vara - 1]}. The Manasara counts Monday, Wednesday, Thursday and Friday as good.
+          {t("Vara {n}: {day}. The Manasara counts Monday, Wednesday, Thursday and Friday as good.", { n: r.vara, day: t(WEEKDAYS[r.vara - 1]) })}
         </Verdict>
       </div>
     </Figure>
@@ -98,6 +106,7 @@ export function SixFormulaCalculator() {
 }
 
 export function AreaCalculator() {
+  const t = useT();
   const [length, setLength] = useState(33);
   const [breadth, setBreadth] = useState(27);
   const [unit, setUnit] = useState<Unit>("gaja");
@@ -107,19 +116,23 @@ export function AreaCalculator() {
 
   return (
     <Figure
-      title="The area calculator"
-      caption="It starts at 33' × 27', which is 11 × 9 gajas. Switch to hastas: the house does not change, but the sums do."
+      title={t("The area calculator")}
+      caption={t("It starts at 33' × 27', which is 11 × 9 gajas. Switch to hastas: the house does not change, but the sums do.")}
     >
       <ControlGrid cols={2}>
-        <Slider label="Length" value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
-        <Slider label="Breadth" value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("Length")} value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("Breadth")} value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
       </ControlGrid>
       <div className="mt-2">
-        <Segmented label="Measure in" options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
+        <Segmented label={t("Measure in")} options={unitOptions(t)} value={unit} onChange={setUnit} />
       </div>
 
       <p className="mt-3 text-sm tabular-nums">
-        Area = {short(l)} × {short(b)} = <b>{short(r.area)} square {UNIT_NAME[unit]}</b>
+        {mix(t("Area = {l} × {b} = {result}"), {
+          l: short(l),
+          b: short(b),
+          result: <b key="result">{t(unit === "gaja" ? "{area} square gajas" : "{area} square hastas", { area: short(r.area) })}</b>,
+        })}
       </p>
 
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -130,10 +143,14 @@ export function AreaCalculator() {
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <Verdict good={r.dhanaBeatsRina}>
-          Dhana {r.dhana} {r.dhana > r.rina ? "is larger than" : r.dhana === r.rina ? "is equal to" : "is smaller than"} Rina {r.rina}. Wealth should be larger than debt.
+          {r.dhana > r.rina
+            ? t("Dhana {dhana} is larger than Rina {rina}. Wealth should be larger than debt.", { dhana: r.dhana, rina: r.rina })
+            : r.dhana === r.rina
+              ? t("Dhana {dhana} is equal to Rina {rina}. Wealth should be larger than debt.", { dhana: r.dhana, rina: r.rina })
+              : t("Dhana {dhana} is smaller than Rina {rina}. Wealth should be larger than debt.", { dhana: r.dhana, rina: r.rina })}
         </Verdict>
         <Verdict good={r.yoni.good}>
-          Yoni {r.yoni.n}: {r.yoni.name} ({r.yoni.meaning}). {r.yoni.note}
+          {t("Yoni {n}: {name} ({meaning}).", { n: r.yoni.n, name: t(r.yoni.name), meaning: t(r.yoni.meaning) })} {t(r.yoni.note)}
         </Verdict>
       </div>
     </Figure>
@@ -141,9 +158,10 @@ export function AreaCalculator() {
 }
 
 const NUDGES_IN = [-9, -6, -3, 0, 3, 6, 9];
-const nudgeName = (inches: number) => (inches === 0 ? "same" : `${inches > 0 ? "+" : "−"}${Math.abs(inches)}"`);
+const nudgeName = (inches: number, t: T) => (inches === 0 ? t("same") : `${inches > 0 ? "+" : "−"}${Math.abs(inches)}"`);
 
 export function NudgeTable() {
+  const t = useT();
   const [length, setLength] = useState(33);
   const [breadth, setBreadth] = useState(27);
   const [unit, setUnit] = useState<Unit>("gaja");
@@ -155,26 +173,26 @@ export function NudgeTable() {
 
   return (
     <Figure
-      title="Nudge the size"
-      caption="Each box is one nearby house: rows change the length, columns change the breadth. Green has a good yoni, red does not. Tap a box. On a phone, scroll the table sideways."
+      title={t("Nudge the size")}
+      caption={t("Each box is one nearby house: rows change the length, columns change the breadth. Green has a good yoni, red does not. Tap a box. On a phone, scroll the table sideways.")}
     >
       <ControlGrid cols={2}>
-        <Slider label="Length" value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
-        <Slider label="Breadth" value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("Length")} value={length} onChange={setLength} min={10} max={60} step={STEP_FT} format={ftIn} />
+        <Slider label={t("Breadth")} value={breadth} onChange={setBreadth} min={10} max={60} step={STEP_FT} format={ftIn} />
       </ControlGrid>
       <div className="mt-2">
-        <Segmented label="Measure in" options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
+        <Segmented label={t("Measure in")} options={unitOptions(t)} value={unit} onChange={setUnit} />
       </div>
 
       <div className="mt-3 overflow-x-auto">
         <table className="mx-auto border-separate border-spacing-1 text-center text-xs tabular-nums">
           <thead>
             <tr>
-              <th className="px-1 text-left font-medium">L ↓ B →</th>
+              <th className="px-1 text-left font-medium">{t("L ↓ B →")}</th>
               {NUDGES_IN.map((db) => (
                 <th key={db} className="min-w-14 font-medium">
                   {ftIn(breadth + db / 12)}
-                  <div className="opacity-60">{nudgeName(db)}</div>
+                  <div className="opacity-60">{nudgeName(db, t)}</div>
                 </th>
               ))}
             </tr>
@@ -184,7 +202,7 @@ export function NudgeTable() {
               <tr key={dl}>
                 <th className="px-1 text-left font-medium">
                   {ftIn(length + dl / 12)}
-                  <div className="opacity-60">{nudgeName(dl)}</div>
+                  <div className="opacity-60">{nudgeName(dl, t)}</div>
                 </th>
                 {NUDGES_IN.map((db) => {
                   const y = at(dl, db).yoni;
@@ -195,7 +213,7 @@ export function NudgeTable() {
                         type="button"
                         onClick={() => setPick({ dl, db })}
                         aria-pressed={on}
-                        aria-label={`${ftIn(length + dl / 12)} by ${ftIn(breadth + db / 12)}: ${y.name}, ${y.good ? "good" : "not good"}`}
+                        aria-label={t(y.good ? "{l} by {b}: {name}, good" : "{l} by {b}: {name}, not good", { l: ftIn(length + dl / 12), b: ftIn(breadth + db / 12), name: t(y.name) })}
                         className={on ? "h-11 w-14 rounded-md font-bold text-white ring-2 ring-current ring-offset-1" : "h-11 w-14 rounded-md text-white"}
                         style={{ backgroundColor: y.good ? GOOD : BAD }}
                       >
@@ -212,12 +230,18 @@ export function NudgeTable() {
       </div>
 
       <p className="mt-2 text-sm">
-        <b>{good} of {NUDGES_IN.length * NUDGES_IN.length}</b> nearby sizes have a good yoni.
+        {mix(t("{count} nearby sizes have a good yoni."), {
+          count: <b key="count">{t("{good} of {all}", { good, all: NUDGES_IN.length * NUDGES_IN.length })}</b>,
+        })}
       </p>
       <div className="mt-2">
         <Verdict good={chosen.yoni.good && chosen.dhanaBeatsRina}>
-          {ftIn(length + pick.dl / 12)} × {ftIn(breadth + pick.db / 12)} gives {chosen.yoni.name} ({chosen.yoni.n}). Dhana {chosen.dhana}, Rina {chosen.rina}:{" "}
-          {chosen.dhanaBeatsRina ? "dhana is larger than rina." : "dhana is not larger than rina."}
+          {t(
+            chosen.dhanaBeatsRina
+              ? "{l} × {b} gives {name} ({n}). Dhana {dhana}, Rina {rina}: dhana is larger than rina."
+              : "{l} × {b} gives {name} ({n}). Dhana {dhana}, Rina {rina}: dhana is not larger than rina.",
+            { l: ftIn(length + pick.dl / 12), b: ftIn(breadth + pick.db / 12), name: t(chosen.yoni.name), n: chosen.yoni.n, dhana: chosen.dhana, rina: chosen.rina },
+          )}
         </Verdict>
       </div>
     </Figure>
@@ -228,6 +252,7 @@ type Divisor = "7" | "8" | "9" | "10" | "12" | "27" | "30";
 const DIVISORS: { value: Divisor; label: string }[] = (["7", "8", "9", "10", "12", "27", "30"] as const).map((d) => ({ value: d, label: `÷ ${d}` }));
 
 export function RemainderTrainer() {
+  const t = useT();
   const [n, setN] = useState(160);
   const [divisor, setDivisor] = useState<Divisor>("12");
   const d = Number(divisor);
@@ -237,21 +262,21 @@ export function RemainderTrainer() {
 
   return (
     <Figure
-      title="Remainder trainer"
-      caption="Say your answer first, then read it below. Press the button to reach a number that divides exactly."
+      title={t("Remainder trainer")}
+      caption={t("Say your answer first, then read it below. Press the button to reach a number that divides exactly.")}
     >
-      <Slider label="Number" value={n} onChange={setN} min={1} max={400} step={1} />
+      <Slider label={t("Number")} value={n} onChange={setN} min={1} max={400} step={1} />
       <div className="mt-2 flex flex-wrap items-end gap-2">
-        <Segmented label="Divisor" options={DIVISORS} value={divisor} onChange={setDivisor} size="sm" />
+        <Segmented label={t("Divisor")} options={DIVISORS} value={divisor} onChange={setDivisor} size="sm" />
         <Button size="sm" variant="secondary" onClick={() => setN(Math.ceil(n / d) * d > 400 ? d : Math.ceil(n / d) * d)}>
-          Make it divide exactly
+          {t("Make it divide exactly")}
         </Button>
       </div>
 
       <div className="mt-3 space-y-1 text-sm tabular-nums">
-        <p>1. Divide: {n} ÷ {d} = {short(n / d)}</p>
-        <p>2. Keep only the whole part: {quotient}. So {quotient} × {d} = {quotient * d} is used up.</p>
-        <p>3. What is left: {n} − {quotient * d} = <b>{left}</b></p>
+        <p>{t("1. Divide: {n} ÷ {d} = {result}", { n, d, result: short(n / d) })}</p>
+        <p>{t("2. Keep only the whole part: {q}. So {q} × {d} = {used} is used up.", { q: quotient, d, used: quotient * d })}</p>
+        <p>{mix(t("3. What is left: {n} − {used} = {left}"), { n, used: quotient * d, left: <b key="left">{left}</b> })}</p>
       </div>
 
       <div className="mt-2 flex flex-wrap gap-1" aria-hidden="true">
@@ -266,13 +291,21 @@ export function RemainderTrainer() {
 
       <div className="mt-3 rounded-lg border-2 border-current/20 px-3 py-2 text-sm">
         {left === 0 ? (
-          <>Nothing is left, so this remainder <b>counts as the divisor: {counts}</b>.</>
+          <>{mix(t("Nothing is left, so this remainder {counted}."), { counted: <b key="counted">{t("counts as the divisor: {n}", { n: counts })}</b> })}</>
         ) : (
-          <>The remainder is <b>{counts}</b>.</>
+          <>{mix(t("The remainder is {n}."), { n: <b key="n">{counts}</b> })}</>
         )}
         {d === 8 && (
           <span>
-            {" "}As a yoni this is {YONIS[counts - 1].name}: <b style={{ color: YONIS[counts - 1].good ? GOOD : BAD }}>{YONIS[counts - 1].good ? "good" : "not good"}</b>.
+            {" "}
+            {mix(t("As a yoni this is {name}: {verdict}."), {
+              name: t(YONIS[counts - 1].name),
+              verdict: (
+                <b key="verdict" style={{ color: YONIS[counts - 1].good ? GOOD : BAD }}>
+                  {t(YONIS[counts - 1].good ? "good" : "not good")}
+                </b>
+              ),
+            })}
           </span>
         )}
       </div>

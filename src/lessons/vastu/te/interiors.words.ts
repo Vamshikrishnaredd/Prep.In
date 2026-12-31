@@ -1,0 +1,128 @@
+import type { Words } from "@/lib/i18n";
+
+/** Telugu for the figures of this lesson: the English text in the figure file is the key. */
+export const words: Words = {
+  /* verdicts */
+  Disputed: "అభిప్రాయ భేదం",
+  "Not the listed place": "చెప్పిన చోటు కాదు",
+  "No rule found": "నియమం దొరకలేదు",
+  "This is one of the two directions the guides give.": "వ్యాసాలు చెప్పే రెండు దిక్కులలో ఇది ఒకటి.",
+  "The guides name north and east. Our sources say nothing more about this direction.": "వ్యాసాలు ఉత్తరం, తూర్పు పేర్లే చెబుతాయి. ఈ దిక్కు గురించి మా ఆధారాలు ఇంతకంటే ఏమీ చెప్పవు.",
+  "short|N ↑": "ఉ ↑",
+
+  /* turn the bed */
+  "Turn the bed": "మంచాన్ని తిప్పి చూడండి",
+  "Tap a wall to put the head of the bed there. North is at the top.": "ఒక గోడను తాకితే మంచం తల వైపు అక్కడికి మారుతుంది. ఉత్తరం పైన ఉంది.",
+  "Head of the bed at the": "మంచం తల వైపు ఉండే గోడ",
+  "A bedroom seen from above. The head of the bed is at the {head} wall and the feet point {feet}.":
+    "పై నుంచి చూసిన పడక గది. మంచం తల భాగం {head} వైపు గోడ దగ్గర ఉంది, పాదాలు {feet} వైపు ఉన్నాయి.",
+  "Head at the {head} wall, so the sleeper's feet point {feet}.": "తల {head} వైపు గోడ దగ్గర ఉంది, కాబట్టి పడుకున్నవారి పాదాలు {feet} వైపు ఉంటాయి.",
+  "Head to the {head}": "తల {head} వైపు",
+  "Head to the south is the first choice.": "తల దక్షిణం వైపు పెట్టడం మొదటి ఎంపిక.",
+  "Head to the east is the second choice.": "తల తూర్పు వైపు పెట్టడం రెండో ఎంపిక.",
+  "The old text forbids west along with north (Brihat Samhita 53.124). Several present-day guides allow it.":
+    "ప్రాచీన గ్రంథం ఉత్తరంతో పాటు పడమరను కూడా నిషేధిస్తుంది (బృహత్ సంహిత 53.124). నేటి వ్యాసాలలో కొన్ని పడమరను ఒప్పుకుంటాయి.",
+  "The old text forbids it (Brihat Samhita 53.124), and most present-day guides agree.": "ప్రాచీన గ్రంథం దీన్ని నిషేధిస్తుంది (బృహత్ సంహిత 53.124), నేటి వ్యాసాలలో ఎక్కువ భాగం దీనితో ఏకీభవిస్తాయి.",
+
+  /* the kitchen */
+  "Fit out the kitchen": "వంటగదిలో వస్తువులు పెట్టి చూడండి",
+  "Pick a thing, then tap a square of the room. One thing per square. North is at the top.": "ఒక వస్తువు ఎంచుకుని, గదిలో ఒక గడిని తాకండి. ఒక గడికి ఒకే వస్తువు. ఉత్తరం పైన ఉంది.",
+  Stove: "స్టవ్",
+  Sink: "సింక్",
+  "Drinking water": "తాగునీరు",
+  Fridge: "ఫ్రిజ్",
+  "the centre": "మధ్య",
+  "the {zone}": "{zone}",
+  "{item}: not placed yet": "{item}: ఇంకా పెట్టలేదు",
+  "Clear the kitchen": "వంటగదిని ఖాళీ చేయండి",
+  "The stove belongs in the south-east of the room, the fire corner.": "స్టవ్ గదిలో ఆగ్నేయ భాగంలో, అంటే అగ్ని మూలలో ఉండాలి.",
+  "The guides put the stove in {place} of the room, not in {actual}.": "వ్యాసాలు స్టవ్‌ను గదిలో {place} భాగంలో పెట్టమంటాయి, {actual} భాగంలో కాదు.",
+  "The sink is right beside the stove. Guides want the two apart. (This figure counts squares that share an edge as beside.)":
+    "సింక్ స్టవ్ పక్కనే ఉంది. రెండూ దూరంగా ఉండాలని వ్యాసాలు కోరతాయి. (ఈ బొమ్మలో ఒక అంచు కలిసి ఉన్న గడులను పక్కపక్కన ఉన్నవిగా లెక్కిస్తాం.)",
+  "The sink goes in {zones}, away from the stove.": "సింక్ {zones} భాగంలో, స్టవ్‌కు దూరంగా ఉండాలి.",
+  "The guides put the sink in {zones}.": "వ్యాసాలు సింక్‌ను {zones} భాగంలో పెట్టమంటాయి.",
+  "Drinking water is kept in the north-east.": "తాగునీరు ఈశాన్యంలో ఉంచుతారు.",
+  "The guides keep drinking water in {zone}.": "వ్యాసాలు తాగునీటిని {zone} భాగంలో ఉంచమంటాయి.",
+  "Guides contradict each other about the fridge. The one point they share: not the north-east.": "ఫ్రిజ్ విషయంలో వ్యాసాలు ఒకదానికొకటి విరుద్ధంగా చెబుతాయి. అవన్నీ ఒప్పుకునే ఒక్క మాట: ఈశాన్యంలో వద్దు.",
+  "Guides contradict each other about the fridge. Here it is at least out of {zone}, the one point they share.":
+    "ఫ్రిజ్ విషయంలో వ్యాసాలు ఒకదానికొకటి విరుద్ధంగా చెబుతాయి. ఇక్కడ కనీసం అది {zone} భాగంలో లేదు. అవన్నీ ఒప్పుకునే ఒక్క మాట ఇదే.",
+
+  /* which way do you face */
+  "Which way do you face?": "మీరు ఏ వైపు చూస్తారు?",
+  "Choose the toilet seat or another activity, then turn the person. North is at the top.": "టాయిలెట్ సీటు లేదా మరో పనిని ఎంచుకోండి. తర్వాత మనిషిని తిప్పి చూడండి. ఉత్తరం పైన ఉంది.",
+  "You face": "మీరు చూసే వైపు",
+  "Seen from above: a person {doing}, facing {face}.": "పై నుంచి చూసినట్టు: {doing} ఒకరు, {face} వైపు చూస్తున్నారు.",
+  "{label}, facing {face}": "{label}, {face} వైపు చూస్తూ",
+  "Toilet seat": "టాయిలెట్ సీటు",
+  Cooking: "వంట",
+  Worship: "పూజ",
+  Dining: "భోజనం",
+  Study: "చదువు",
+  Sofa: "సోఫా",
+  "sitting on the toilet": "టాయిలెట్ మీద కూర్చున్న",
+  cooking: "వంట చేస్తున్న",
+  praying: "పూజ చేస్తున్న",
+  eating: "భోజనం చేస్తున్న",
+  reading: "చదువుతున్న",
+  "sitting in the hall": "హాలులో కూర్చున్న",
+  "The seat is set so that you face north or south.": "మీరు ఉత్తరం లేదా దక్షిణం వైపు చూసేలా సీటు పెడతారు.",
+  "The guides say the seat should not make you face east or west.": "సీటు మీద కూర్చుంటే మీరు తూర్పు లేదా పడమర వైపు చూడకూడదని వ్యాసాలు చెబుతాయి.",
+  "The cook faces east.": "వంట చేసేవారు తూర్పు వైపు చూస్తారు.",
+  "Two guides allow west. The others give only east.": "రెండు వ్యాసాలు పడమరను ఒప్పుకుంటాయి. మిగతావి తూర్పు మాత్రమే చెబుతాయి.",
+  "South is avoided.": "దక్షిణం వైపు చూడటం వద్దంటారు.",
+  "Our sources give no rule for a cook facing north.": "ఉత్తరం వైపు చూస్తూ వంట చేయడం గురించి మా ఆధారాలు ఏ నియమమూ చెప్పవు.",
+  "The guides put the sofa on the south and west walls, so people face north or east. Facing this way means the sofa stands on the north or east wall.":
+    "వ్యాసాలు సోఫాను దక్షిణం, పడమర గోడల వైపు పెట్టమంటాయి. అప్పుడు కూర్చున్నవారు ఉత్తరం లేదా తూర్పు వైపు చూస్తారు. మీరు ఇటు చూస్తున్నారంటే సోఫా ఉత్తరం లేదా తూర్పు గోడ దగ్గర ఉందని అర్థం.",
+
+  /* find the faults */
+  "Find the faults": "తప్పులు కనిపెట్టండి",
+  "Tap anything in the room. Some things break a rule and some are fine. North is at the top.": "గదిలో దేన్నైనా తాకండి. కొన్ని నియమాన్ని తప్పుతాయి, కొన్ని సరిగ్గానే ఉన్నాయి. ఉత్తరం పైన ఉంది.",
+  "Faults found: {found} of {all}": "కనిపెట్టిన తప్పులు: {found} / {all}",
+  "A bedroom seen from above, north at the top": "పై నుంచి చూసిన పడక గది, ఉత్తరం పైన ఉంది",
+  "A kitchen seen from above, north at the top": "పై నుంచి చూసిన వంటగది, ఉత్తరం పైన ఉంది",
+  Bed: "మంచం",
+  Wardrobe: "బీరువా",
+  Mirror: "అద్దం",
+  "Locker ↑": "లాకర్ ↑",
+  Clock: "గడియారం",
+  Store: "స్టోర్",
+  Door: "తలుపు",
+  door: "తలుపు",
+  cook: "వంట చేసేవారు",
+  "breaks a rule": "నియమాన్ని తప్పుతోంది",
+  fine: "సరిగ్గా ఉంది",
+  "Nothing tapped yet.": "ఇంకా ఏదీ తాకలేదు.",
+  "The head is at the {head} wall. {note}": "తల {head} వైపు గోడ దగ్గర ఉంది. {note}",
+  "The bed is in {zone} part of the room. It belongs in {want} part.": "మంచం గదిలో {zone} భాగంలో ఉంది. అది {want} భాగంలో ఉండాలి.",
+  "The bed is in {zone} part of the room, as it should be.": "మంచం గదిలో {zone} భాగంలో ఉంది, ఉండాల్సిన చోటే.",
+  "The wardrobe is on the {wall} wall, which the guides allow.": "బీరువా {wall} వైపు గోడ దగ్గర ఉంది. వ్యాసాలు దీన్ని ఒప్పుకుంటాయి.",
+  "The wardrobe is on the {wall} wall. It belongs on the south, south-west or west side.": "బీరువా {wall} వైపు గోడ దగ్గర ఉంది. అది దక్షిణం, నైరుతి లేదా పడమర వైపు ఉండాలి.",
+  "The {wall} wall is fine for a mirror.": "అద్దానికి {wall} వైపు గోడ సరైనదే.",
+  "Mirrors go on the {walls} wall, not the {wall} wall.": "అద్దాలు {walls} వైపు గోడకు పెట్టాలి, {wall} వైపు గోడకు కాదు.",
+  "It faces the bed. A mirror should not face the bed.": "ఇది మంచానికి ఎదురుగా ఉంది. అద్దం మంచానికి ఎదురుగా ఉండకూడదు.",
+  "Its back is to the {back} wall and its door opens {opens}. This is what two guides ask.":
+    "దీని వెనుక భాగం {back} వైపు గోడకు ఆనుకుని ఉంది, తలుపు {opens} వైపు తెరుచుకుంటుంది. రెండు వ్యాసాలు కోరేది ఇదే.",
+  "Two guides ask for the back to the {back} wall and the door opening {opens}.": "వెనుక భాగం {back} వైపు గోడకు ఉండాలని, తలుపు {opens} వైపు తెరుచుకోవాలని రెండు వ్యాసాలు కోరతాయి.",
+  "A clock on the {wall} wall is as the guides ask.": "గడియారం {wall} వైపు గోడ మీద ఉంది, వ్యాసాలు కోరినట్టే.",
+  "Clocks go on the {walls} wall.": "గడియారాలు {walls} వైపు గోడ మీద పెట్టాలి.",
+  "Heavy storage on the {wall} side is right.": "బరువైన సామాను {wall} వైపు ఉండటం సరైనదే.",
+  "Heavy storage goes on the {walls} side.": "బరువైన సామాను {walls} వైపు ఉండాలి.",
+  "A kitchen door on the {wall} side is allowed.": "వంటగది తలుపు {wall} వైపు ఉండవచ్చు.",
+  "A kitchen door goes on the {walls} side.": "వంటగది తలుపు {walls} వైపు ఉండాలి.",
+  "The stove is in {zone} of the room, which is right.": "స్టవ్ గదిలో {zone} భాగంలో ఉంది, ఇది సరైనదే.",
+  "The stove belongs in {zone} of the room.": "స్టవ్ గదిలో {zone} భాగంలో ఉండాలి.",
+  "The cook faces {face}. {note}": "వంట చేసేవారు {face} వైపు చూస్తున్నారు. {note}",
+  "The sink is in the north or north-east, as the guides ask.": "సింక్ ఉత్తరం లేదా ఈశాన్యంలో ఉంది, వ్యాసాలు కోరినట్టే.",
+  "The sink is in {zone}, close to the stove. It goes in {zones}, away from the stove.": "సింక్ {zone} భాగంలో, స్టవ్‌కు దగ్గరగా ఉంది. అది {zones} భాగంలో, స్టవ్‌కు దూరంగా ఉండాలి.",
+  "Drinking water in the north-east is right.": "తాగునీరు ఈశాన్యంలో ఉండటం సరైనదే.",
+  "Drinking water is in {zone}. It goes in {want}.": "తాగునీరు {zone} భాగంలో ఉంది. అది {want} భాగంలో ఉండాలి.",
+  "Guides disagree about the fridge, but it is out of the north-east.": "ఫ్రిజ్ విషయంలో వ్యాసాలు విభేదిస్తాయి, కానీ అది ఈశాన్యంలో లేదు.",
+  "The fridge is in the north-east. Guides disagree about the fridge, but they share this one point: not there.":
+    "ఫ్రిజ్ ఈశాన్యంలో ఉంది. ఫ్రిజ్ విషయంలో వ్యాసాలు విభేదిస్తాయి, కానీ ఈ ఒక్క మాటలో ఏకీభవిస్తాయి: అక్కడ వద్దు.",
+
+  /* the drawing in the text */
+  "A bedroom seen from above, north at the top. The head of the bed is at the south wall and the feet point north.":
+    "పై నుంచి చూసిన పడక గది, ఉత్తరం పైన ఉంది. మంచం తల భాగం దక్షిణ గోడ దగ్గర ఉంది, పాదాలు ఉత్తరం వైపు ఉన్నాయి.",
+  feet: "పాదాలు",
+  "head at the south wall": "తల దక్షిణ గోడ వైపు",
+};

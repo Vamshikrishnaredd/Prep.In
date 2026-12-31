@@ -112,6 +112,28 @@ body {
   }
 }
 
+/* ---------- Telugu pages ----------
+   Telugu letters carry signs above and below the line and are wider than Latin ones: they need taller lines,
+   no letter spacing, and a larger size where the English text is very small. These rules are outside the layers
+   on purpose, so that they win over the utility classes of the shared blocks. */
+.lang-te {
+  font-family: var(--font-geist-sans), "Noto Sans Telugu", "Nirmala UI", "Kohinoor Telugu", "Telugu Sangam MN", sans-serif;
+  overflow-wrap: break-word;
+}
+.lang-te [class*="tracking-"] {
+  letter-spacing: 0;
+}
+.lang-te :is(h1, h2, h3, h4),
+.lang-te :is(.leading-none, .leading-tight, .leading-snug) {
+  line-height: 1.45;
+}
+.lang-te .text-xs {
+  font-size: 13px;
+}
+.lang-te .text-\[11px\] {
+  font-size: 12.5px;
+}
+
 /* ---------- Range slider ---------- */
 .pi-range {
   -webkit-appearance: none;

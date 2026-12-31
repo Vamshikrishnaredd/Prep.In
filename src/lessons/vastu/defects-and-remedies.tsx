@@ -4,19 +4,23 @@ import { QuickCheck } from "@/components/lesson/quick-check";
 import { RecallCards } from "@/components/lesson/recall-cards";
 import { DefectPicker, DoorMove, RemedySort, SeverityBoard } from "./widgets/defects-and-remedies";
 
-function TwoFixes() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function TwoFixes({ t = same }: Words) {
   return (
-    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label="North is up. Left: a house whose door has moved along the wall. Right: a house with its door unmoved and a small object inside.">
-      <text x="130" y="13" textAnchor="middle" fontSize="12" fontWeight="700" fill="#18181b">N ↑</text>
+    <svg viewBox="0 0 260 130" className="h-auto w-full max-w-sm" role="img" aria-label={t("North is up. Left: a house whose door has moved along the wall. Right: a house with its door unmoved and a small object inside.")}>
+      <text x="130" y="13" textAnchor="middle" fontSize="12" fontWeight="700" fill="#18181b">{t("N ↑")}</text>
       <rect x="20" y="28" width="90" height="70" fill="none" stroke="#18181b" strokeWidth="3" />
       <line x1="30" y1="98" x2="50" y2="98" stroke="#a1a1aa" strokeWidth="5" strokeDasharray="4 3" />
       <line x1="63" y1="98" x2="83" y2="98" stroke="#008a17" strokeWidth="7" />
       <path d="M 40 86 H 65 M 59 80 L 67 86 L 59 92" fill="none" stroke="#008a17" strokeWidth="2" />
-      <text x="65" y="118" textAnchor="middle" fontSize="12" fill="#18181b">changes the house</text>
+      <text x="65" y="118" textAnchor="middle" fontSize="12" fill="#18181b">{t("changes the house")}</text>
       <rect x="150" y="28" width="90" height="70" fill="none" stroke="#18181b" strokeWidth="3" />
       <line x1="160" y1="98" x2="180" y2="98" stroke="#a1a1aa" strokeWidth="7" />
       <path d="M 195 50 L 210 76 H 180 Z" fill="#f2a600" />
-      <text x="195" y="118" textAnchor="middle" fontSize="12" fill="#18181b">adds an object</text>
+      <text x="195" y="118" textAnchor="middle" fontSize="12" fill="#18181b">{t("adds an object")}</text>
     </svg>
   );
 }
@@ -82,7 +86,7 @@ export default function Lesson() {
         <DefectPicker />
         <p>
           For a door fault, the wall can stay where it is while the opening moves along it. Two readings are used here: the old text’s verdict on each pada, and the Telugu rule of the
-          exalted (ఉచ్ఛ) and debilitated (నీచ) half of each side.
+          exalted (ఉచ్చ) and debilitated (నీచ) half of each side.
         </p>
         <DoorMove />
         <Callout kind="note" title="Where the sources ran out">
@@ -162,7 +166,7 @@ export default function Lesson() {
             { title: "Grade the fault", body: "“Never” zones are the gravest; “avoid” zones are lighter. Check whether sources differ." },
             { title: "Two kinds of fix", body: "One changes the building or its use. The other places a symbol in it." },
             { title: "Physical fixes", body: "Move a door leaf, swap or stop a room’s use, add a north-east sump, put the tank south-west, square the plot, fill the south and west, screen a road." },
-            { title: "The old text", body: "Offers worship, planting between, and the twice-height distance. It does not repair a room in the wrong zone." },
+            { title: "The old text", body: "Offers worship, good trees planted between a bad tree and the house, and the twice-height distance. It does not repair a room in the wrong zone." },
             { title: "Decide for yourself", body: "No fix here is promised to work. Safety, engineering and local rules come first." },
           ]}
         />

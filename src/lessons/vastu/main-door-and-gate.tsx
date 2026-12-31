@@ -32,20 +32,25 @@ const southRight = `${ftIn((1 - s4b) * EXAMPLE_WALL)} to ${ftIn((1 - s4a) * EXAM
 const southWrongPada = PADAS.S[padaAt("S", 3.5 / 8) - 1];
 const padaWidth = EXAMPLE_WALL / 8;
 
-function HalvesPicture() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function HalvesPicture({ t = same }: Words) {
+  const small = t === same ? 11 : 12;
   const x0 = 60;
   const y0 = 40;
   const len = 140;
-  const at = (t: number) => Math.round(t * len);
+  const at = (u: number) => Math.round(u * len);
   const mid = (side: Side) => (DOOR_CENTRE[side][0] + DOOR_CENTRE[side][1]) / 2;
   return (
     <svg
       viewBox="0 0 260 220"
       className="h-auto w-full max-w-sm"
       role="img"
-      aria-label="A house with north up. The thick line marks the exalted half of each side and a dot marks the agreed door spot."
+      aria-label={t("A house with north up. The thick line marks the exalted half of each side and a dot marks the agreed door spot.")}
     >
-      <text x={130} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <text x={130} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
       <rect x={x0} y={y0} width={len} height={len} fill="#f4f4f5" stroke={C.muted} />
       <g stroke={C.green} strokeWidth={8}>
         <line x1={130} y1={y0} x2={200} y2={y0} />
@@ -59,11 +64,11 @@ function HalvesPicture() {
         <circle cx={x0 + at(mid("S"))} cy={y0 + len} r={5} />
         <circle cx={x0} cy={y0 + at(mid("W"))} r={5} />
       </g>
-      <text x={130} y={105} textAnchor="middle" fontSize={11} fill={C.text}>thick = exalted half</text>
-      <text x={130} y={123} textAnchor="middle" fontSize={11} fill={C.text}>dot = door centre</text>
-      <text x={44} y={114} textAnchor="middle" fontSize={12} fill={C.muted}>W</text>
-      <text x={218} y={114} textAnchor="middle" fontSize={12} fill={C.muted}>E</text>
-      <text x={130} y={202} textAnchor="middle" fontSize={12} fill={C.muted}>S</text>
+      <text x={130} y={105} textAnchor="middle" fontSize={small} fill={C.text}>{t("thick = exalted half")}</text>
+      <text x={130} y={123} textAnchor="middle" fontSize={small} fill={C.text}>{t("dot = door centre")}</text>
+      <text x={44} y={114} textAnchor="middle" fontSize={12} fill={C.muted}>{t("W")}</text>
+      <text x={218} y={114} textAnchor="middle" fontSize={12} fill={C.muted}>{t("E")}</text>
+      <text x={130} y={202} textAnchor="middle" fontSize={12} fill={C.muted}>{t("S")}</text>
     </svg>
   );
 }
@@ -87,7 +92,7 @@ export default function Lesson() {
       <Section id="two-systems" title="Two rules on one wall" eyebrow="Basics">
         <p>
           The <strong>facing</strong> of a plot is the side the road is on. A <strong>pada</strong> is one position on a side
-          of the house. There are eight on each side, so 32 in all. The <strong>exalted half</strong> (ఉచ్ఛ, uccha) is the
+          of the house. There are eight on each side, so 32 in all. The <strong>exalted half</strong> (ఉచ్చ, uccha) is the
           favoured half of a side. The other half is <strong>neecha</strong> (నీచ, debilitated).
         </p>
         <p>
@@ -131,7 +136,7 @@ export default function Lesson() {
             </span>,
             ...SIDES.map((side) => t.good[side].join(", ")),
           ])}
-          caption="The Mayamata and the Manasara name one place for the door on each side, where the others list every good position."
+          caption="The Mayamata names one place for the door on each side, where the others list every good position. So does the Manasara, with a second choice on the north."
         />
         <p>
           Two things follow. First, the positions this lesson ends on (north {DOOR_CHOICE.N.both.join(", ")}, east{" "}
@@ -271,7 +276,7 @@ export default function Lesson() {
             { front: "Are positions 3 and 4 good on all four sides?", back: "No. Present-day lists accept south 3 and west 3, but the old text calls both bad." },
             { front: "Which old texts were read for the door positions?", back: "Brihat Samhita, Matsya Purana, Narada Samhita, Mayamata and Manasara. The agreed spots are good in at least three of the five." },
             { front: "What do the old texts say about a door above a door?", back: "It is not auspicious (Brihat Samhita 53.80; Matsya Purana 255.16). Keep an upper-floor entrance off the line of the main door below." },
-            { front: "Is the exact middle of the wall the safest spot?", back: "Most guides avoid the exact middle. One Telugu column allows it. Stay inside the agreed band, which stops short of the middle." },
+            { front: "Is the exact middle of the wall the safest spot?", back: "Most guides avoid the exact middle. One Telugu column allows it. Stay inside the agreed band, which keeps clear of the exact middle." },
             { front: `${EXAMPLE_WALL} ft north wall: where is position 5?`, back: `${north5} from the north-west corner, just east of the middle.` },
           ]}
         />

@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useLang, useT, type T } from "@/components/i18n/lang";
 import { Button } from "@/components/viz/controls";
 import { Figure, Narration, Readout, Readouts } from "@/components/viz/figure";
 import { FitLegend, ZoneMap } from "@/components/vastu/zone-map";
+import { mix } from "@/lib/i18n";
 import { DIRECTION, FIT_COLOR, FIT_LABEL, FIT_RANK, ROOM_RULE, ROOM_RULES, STAIRS, ZONE_GRID, type Fit, type RoomKind } from "@/lib/vastu/rules";
 import type { Zone } from "@/lib/vastu/types";
 
@@ -13,17 +15,18 @@ function zoneName(z: Zone): string {
   return z === "C" ? "Centre" : DIRECTION[z].name;
 }
 
-function bestZones(kind: RoomKind): string {
+function bestZones(kind: RoomKind, t: T): string {
   return ZONES.filter((z) => ROOM_RULE[kind].fit[z] === "best")
-    .map(zoneName)
+    .map((z) => t(zoneName(z)))
     .join(", ");
 }
 
 function FitTag({ fit }: { fit: Fit }) {
+  const t = useT();
   return (
     <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-900">
       <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: FIT_COLOR[fit] }} />
-      {FIT_LABEL[fit]}
+      {t(FIT_LABEL[fit])}
     </span>
   );
 }
@@ -31,16 +34,17 @@ function FitTag({ fit }: { fit: Fit }) {
 /* ------------------------------------------------------------------ room picker */
 
 export function RoomFitExplorer() {
+  const t = useT();
   const [kind, setKind] = useState<RoomKind>("kitchen");
   const [zone, setZone] = useState<Zone>("NE");
   const room = ROOM_RULE[kind];
 
   return (
-    <Figure title="One room, nine zones" caption="Pick a room. The map takes the colours of its row in the table. Tap a zone for the verdict.">
+    <Figure title={t("One room, nine zones")} caption={t("Pick a room. The map takes the colours of its row in the table. Tap a zone for the verdict.")}>
       <div className="flex flex-wrap justify-center gap-2">
         {ROOM_RULES.map((r) => (
           <Button key={r.kind} size="sm" variant={r.kind === kind ? "primary" : "secondary"} onClick={() => setKind(r.kind)}>
-            {r.label}
+            {t(r.label)}
           </Button>
         ))}
       </div>
@@ -51,26 +55,26 @@ export function RoomFitExplorer() {
         <FitLegend />
       </div>
       <p className="mt-3 text-center text-sm text-zinc-700">
-        {room.label} in the {zoneName(zone).toLowerCase()}: <FitTag fit={room.fit[zone]} />
+        {mix(t("{room} in the {zone}: {fit}"), { room: t(room.label), zone: t(zoneName(zone)).toLowerCase(), fit: <FitTag fit={room.fit[zone]} /> })}
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm leading-relaxed text-zinc-700">
         <p>
-          <strong>Rule:</strong> {room.rule}
+          <strong>{t("Rule")}:</strong> {t(room.rule)}
         </p>
         {room.conflict ? (
           <p>
-            <strong>Guides disagree:</strong> {room.conflict}
+            <strong>{t("Guides disagree")}:</strong> {t(room.conflict)}
           </p>
         ) : (
           <p>
-            <strong>Guides disagree:</strong> no disagreement is recorded for this room.
+            <strong>{t("Guides disagree")}:</strong> {t("no disagreement is recorded for this room.")}
           </p>
         )}
         <p>
-          <strong>Old texts:</strong> {room.old}
+          <strong>{t("Old texts")}:</strong> {t(room.old)}
         </p>
         <p className="text-zinc-500">
-          <strong>Basis:</strong> {room.basis}. (BS = Brihat Samhita; common = most guides that were opened.)
+          <strong>{t("Basis")}:</strong> {t(room.basis)}. {t("(BS = Brihat Samhita; common = most guides that were opened.)")}
         </p>
       </div>
     </Figure>
@@ -82,37 +86,38 @@ export function RoomFitExplorer() {
 const CONFLICTS = ROOM_RULES.filter((r) => r.conflict);
 
 export function ConflictExplorer() {
+  const t = useT();
   const [kind, setKind] = useState<RoomKind>(CONFLICTS[0].kind);
   const room = ROOM_RULE[kind];
 
   return (
-    <Figure title={`${CONFLICTS.length} rooms where the sources disagree`} caption="Tap a room to see both sides. The map shows the table this lesson scores with.">
+    <Figure title={t("{n} rooms where the sources disagree", { n: CONFLICTS.length })} caption={t("Tap a room to see both sides. The map shows the table this lesson scores with.")}>
       <div className="flex flex-wrap justify-center gap-2">
         {CONFLICTS.map((r) => (
           <Button key={r.kind} size="sm" variant={r.kind === kind ? "primary" : "secondary"} onClick={() => setKind(r.kind)}>
-            {r.label}
+            {t(r.label)}
           </Button>
         ))}
       </div>
       <div className="mt-4 grid gap-3 text-sm leading-relaxed text-zinc-700 sm:grid-cols-2">
         <div className="rounded-xl border border-zinc-200 bg-white p-3">
-          <div className="font-semibold text-zinc-900">The main rule</div>
-          <p className="mt-1">{room.rule}</p>
+          <div className="font-semibold text-zinc-900">{t("The main rule")}</div>
+          <p className="mt-1">{t(room.rule)}</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-          <div className="font-semibold text-zinc-900">The other view</div>
-          <p className="mt-1">{room.conflict}</p>
+          <div className="font-semibold text-zinc-900">{t("The other view")}</div>
+          <p className="mt-1">{t(room.conflict ?? "")}</p>
         </div>
         <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 sm:col-span-2">
-          <div className="font-semibold text-zinc-900">What the old texts say</div>
-          <p className="mt-1">{room.old}</p>
+          <div className="font-semibold text-zinc-900">{t("What the old texts say")}</div>
+          <p className="mt-1">{t(room.old)}</p>
         </div>
       </div>
       <div className="mt-4">
         <ZoneMap fit={room.fit} size={260} />
       </div>
       <Narration>
-        Top of the table for {room.label.toLowerCase()}: {bestZones(kind)}.
+        {t("Top of the table for {room}: {zones}.", { room: t(room.label).toLowerCase(), zones: bestZones(kind, t) })}
       </Narration>
     </Figure>
   );
@@ -133,6 +138,7 @@ const CASES: { text: string; ok: boolean; why: string }[] = [
 ];
 
 export function NeighbourCheck() {
+  const t = useT();
   const [i, setI] = useState(0);
   const [answer, setAnswer] = useState<boolean | null>(null);
   const [right, setRight] = useState(0);
@@ -154,30 +160,30 @@ export function NeighbourCheck() {
   };
 
   return (
-    <Figure title="Good neighbours or not?" caption="Read the case, then judge it.">
+    <Figure title={t("Good neighbours or not?")} caption={t("Read the case, then judge it.")}>
       <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-center">
         <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-          Case {i + 1} of {CASES.length} · score {right}
+          {t("Case {n} of {all} · score {score}", { n: i + 1, all: CASES.length, score: right })}
         </div>
-        <p className="mt-2 text-base font-semibold text-zinc-900">{item.text}</p>
+        <p className="mt-2 text-base font-semibold text-zinc-900">{t(item.text)}</p>
       </div>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Button variant={answer === true ? "primary" : "secondary"} onClick={() => choose(true)} disabled={done && answer !== true}>
-          Fine
+          {t("Fine")}
         </Button>
         <Button variant={answer === false ? "primary" : "secondary"} onClick={() => choose(false)} disabled={done && answer !== false}>
-          Avoid it
+          {t("Avoid it")}
         </Button>
       </div>
       {done ? (
         <div className="mt-3 text-center text-sm leading-relaxed text-zinc-700">
           <p className="font-semibold" style={{ color: answer === item.ok ? FIT_COLOR.best : FIT_COLOR.never }}>
-            {answer === item.ok ? "Right." : "Not quite."} The answer is “{item.ok ? "Fine" : "Avoid it"}”.
+            {answer === item.ok ? t("Right.") : t("Not quite.")} {t("The answer is “{answer}”.", { answer: item.ok ? t("Fine") : t("Avoid it") })}
           </p>
-          <p className="mt-1">{item.why}</p>
+          <p className="mt-1">{t(item.why)}</p>
           <div className="mt-3">
             <Button size="sm" onClick={next}>
-              {last ? "Start again" : "Next case"}
+              {last ? t("Start again") : t("Next case")}
             </Button>
           </div>
         </div>
@@ -223,6 +229,8 @@ const BEST = bestScore();
 type Placed = Partial<Record<RoomKind, Zone>>;
 
 export function PlacementGame() {
+  const t = useT();
+  const te = useLang() === "te";
   const [placed, setPlaced] = useState<Placed>({});
   const [kind, setKind] = useState<RoomKind>(GAME[0].kind);
   const [last, setLast] = useState<RoomKind | null>(null);
@@ -237,7 +245,7 @@ export function PlacementGame() {
     if (!z) continue;
     const f = ROOM_RULE[g.kind].fit[z];
     fit[z] = f;
-    text[z] = g.short;
+    text[z] = t(g.short);
     score += FIT_RANK[f];
     count += 1;
     if (f === "never") nevers += 1;
@@ -263,16 +271,16 @@ export function PlacementGame() {
 
   return (
     <Figure
-      title="Place the rooms"
-      caption={`Pick a room, then tap a zone. One room per zone, so one zone stays empty. Points: ${(Object.keys(FIT_RANK) as Fit[])
-        .map((f) => `${FIT_LABEL[f]} ${FIT_RANK[f]}`)
-        .join(", ")}.`}
+      title={t("Place the rooms")}
+      caption={t("Pick a room, then tap a zone. One room per zone, so one zone stays empty. Points: {points}.", {
+        points: (Object.keys(FIT_RANK) as Fit[]).map((f) => `${t(FIT_LABEL[f])} ${FIT_RANK[f]}`).join(", "),
+      })}
     >
       <div className="flex flex-wrap justify-center gap-2">
         {GAME.map((g) => (
           <Button key={g.kind} size="sm" variant={g.kind === kind ? "primary" : "secondary"} onClick={() => setKind(g.kind)}>
-            {g.short}
-            {placed[g.kind] ? ` · ${placed[g.kind]}` : ""}
+            {t(g.short)}
+            {placed[g.kind] ? ` · ${te ? t(zoneName(placed[g.kind] as Zone)) : placed[g.kind]}` : ""}
           </Button>
         ))}
       </div>
@@ -283,32 +291,37 @@ export function PlacementGame() {
         <FitLegend />
       </div>
       <Readouts cols={3}>
-        <Readout label="Your score" value={`${score}`} />
-        <Readout label="Best possible" value={`${BEST}`} />
-        <Readout label="Rooms placed" value={`${count} of ${GAME.length}`} />
+        <Readout label={t("Your score")} value={`${score}`} />
+        <Readout label={t("Best possible")} value={`${BEST}`} />
+        <Readout label={t("Rooms placed")} value={t("{n} of {all}", { n: count, all: GAME.length })} />
       </Readouts>
       <p className="mt-3 text-center text-sm leading-relaxed text-zinc-700" aria-live="polite">
         {last && lastZone ? (
           <>
-            {ROOM_RULE[last].label} in the {zoneName(lastZone).toLowerCase()}: <FitTag fit={ROOM_RULE[last].fit[lastZone]} />.{" "}
-            {ROOM_RULE[last].fit[lastZone] === "best" ? "" : `Its best: ${bestZones(last)}.`}
+            {mix(t("{room} in the {zone}: {fit}"), {
+              room: t(ROOM_RULE[last].label),
+              zone: t(zoneName(lastZone)).toLowerCase(),
+              fit: <FitTag fit={ROOM_RULE[last].fit[lastZone]} />,
+            })}
+            .{" "}
+            {ROOM_RULE[last].fit[lastZone] === "best" ? "" : t("Its best: {zones}.", { zones: bestZones(last, t) })}
           </>
         ) : (
-          "Start with the kitchen. Which corner does fire get?"
+          t("Start with the kitchen. Which corner does fire get?")
         )}
       </p>
       {full ? (
         <Narration>
           {score === BEST
-            ? "You reached the best possible score."
+            ? t("You reached the best possible score.")
             : nevers > 0
-              ? `${nevers} of your rooms sit in a "Never" zone. Move those first.`
-              : `You are ${BEST - score} points short. Pick a room and tap a new zone.`}
+              ? t('{n} of your rooms sit in a "Never" zone. Move those first.', { n: nevers })
+              : t("You are {n} points short. Pick a room and tap a new zone.", { n: BEST - score })}
         </Narration>
       ) : null}
       <div className="mt-3 flex justify-center">
         <Button size="sm" variant="ghost" onClick={reset}>
-          Reset
+          {t("Reset")}
         </Button>
       </div>
     </Figure>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { useT } from "@/components/i18n/lang";
 
 export type Stepper = {
   /** Current step index, 0-based. */
@@ -67,12 +68,13 @@ export function useStepper(count: number, { interval = 900, initial = 0 }: { int
 
 /** Reset / Back / Play / Next controls with a progress bar. */
 export function StepControls({ stepper, label }: { stepper: Stepper; label?: ReactNode }) {
+  const t = useT();
   const { i, count, playing, atStart, atEnd } = stepper;
   const pct = count > 1 ? (i / (count - 1)) * 100 : 100;
   return (
     <div>
       <div className="flex items-center justify-between text-xs font-medium text-zinc-500">
-        <span>{label ?? `Step ${i + 1} of ${count}`}</span>
+        <span>{label ?? t("Step {n} of {all}", { n: i + 1, all: count })}</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-zinc-200">
         <div className="h-full rounded-full bg-indigo-500 transition-[width] duration-300" style={{ width: `${pct}%` }} />
@@ -83,33 +85,33 @@ export function StepControls({ stepper, label }: { stepper: Stepper; label?: Rea
           type="button"
           onClick={stepper.reset}
           disabled={atStart && !playing}
-          className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 max-sm:px-1.5 pointer-coarse:min-h-11"
+          className="rounded-lg px-2.5 py-1.5 text-[13px] whitespace-nowrap font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-40 max-sm:px-1.5 pointer-coarse:min-h-11"
         >
-          Reset
+          {t("Reset")}
         </button>
         <div className="flex-1 max-sm:hidden" />
         <button
           type="button"
           onClick={stepper.prev}
           disabled={atStart}
-          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
+          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[13px] whitespace-nowrap font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40 max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
         >
-          ← Back
+          ← {t("Back")}
         </button>
         <button
           type="button"
           onClick={stepper.toggle}
-          className="w-20 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-700 hover:bg-zinc-50 max-sm:w-auto max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
+          className="w-20 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[13px] whitespace-nowrap font-medium text-zinc-700 hover:bg-zinc-50 max-sm:w-auto max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
         >
-          {playing ? "Pause" : atEnd ? "Replay" : "Play"}
+          {playing ? t("Pause") : atEnd ? t("Replay") : t("Play")}
         </button>
         <button
           type="button"
           onClick={stepper.next}
           disabled={atEnd}
-          className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-40 max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
+          className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-[13px] whitespace-nowrap font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-40 max-sm:flex-1 max-sm:px-1 pointer-coarse:min-h-11"
         >
-          Next →
+          {t("Next")} →
         </button>
       </div>
     </div>

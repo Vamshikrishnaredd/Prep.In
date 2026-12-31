@@ -4,8 +4,11 @@
 // outside. North is up. Lengths come in feet and are turned into pixels here.
 
 import type { ReactNode } from "react";
+import { useT, type T } from "@/components/i18n/lang";
+import { textLength } from "@/lib/i18n";
 import { inset, shared } from "@/lib/vastu/floor";
 import { KIND, centreRect } from "@/lib/vastu/geom";
+import { planText } from "@/lib/vastu/plan-text";
 import { FIT_COLOR, FIT_LABEL, ROOM_RULE, SITE_RULE, ZONE_GRID, ftIn, type Fit } from "@/lib/vastu/rules";
 import { EXT, HALF } from "@/lib/vastu/templates";
 import type { Door, Fixture, Floor, Plan, Rect, Room, RoomType, Side, SiteItem, WindowOpening } from "@/lib/vastu/types";
@@ -104,7 +107,11 @@ function ring(r: Rect, house: Rect): Rect {
 
 /* ------------------------------------------------------------------ text */
 
-const textWidth = (t: string, font: number) => t.length * font * 0.55;
+const TELUGU = /[\u0C00-\u0C7F]/;
+const textWidth = (text: string, font: number) => textLength(text) * font * 0.55;
+/** Telugu letters carry signs above and below them, so they are written a little larger and with more room between lines. */
+const sizeFor = (text: string, font: number) => (TELUGU.test(text) ? font + 1.5 : font);
+const lineFor = (text: string) => (TELUGU.test(text) ? 1.45 : 1.25);
 
 const SHORT: Record<string, string> = {
   "Master bedroom": "Master bed",
@@ -144,19 +151,19 @@ interface Label {
   rotate: boolean;
 }
 
-/** The largest way of writing a room's name, and its size if there is room, inside w × h pixels. */
-function fitLabel(name: string, size: string, w: number, h: number): Label | null {
+/** The largest way of writing a room's name (or its short name), and its size if there is room, inside w × h pixels. */
+function fitLabel(name: string, short: string, size: string, w: number, h: number): Label | null {
   const names: string[][] = [[name]];
   const cut = twoLines(name);
   if (cut) names.push(cut);
-  if (shortName(name) !== name) names.push([shortName(name)]);
+  if (short !== name) names.push([short]);
   const fits = (lines: string[], sized: boolean, font: number, bw: number, bh: number) => {
     const widest = Math.max(...lines.map((t, i) => textWidth(t, sized && i === lines.length - 1 ? font - 1.5 : font)));
-    return widest <= bw - 6 && lines.length * font * 1.25 <= bh - 4;
+    return widest <= bw - 6 && lines.length * font * lineFor(name) <= bh - 4;
   };
   for (let font = 12; font >= 8; font -= 0.5) for (const n of names) if (fits([...n, size], true, font, w, h)) return { lines: [...n, size], sized: true, font, rotate: false };
   for (let font = 11; font >= 7; font -= 0.5) for (const n of names) if (fits(n, false, font, w, h)) return { lines: n, sized: false, font, rotate: false };
-  for (let font = 10; font >= 7; font -= 0.5) if (fits([shortName(name)], false, font, h, w)) return { lines: [shortName(name)], sized: false, font, rotate: true };
+  for (let font = 10; font >= 7; font -= 0.5) if (fits([short], false, font, h, w)) return { lines: [short], sized: false, font, rotate: true };
   return null;
 }
 
@@ -234,7 +241,7 @@ function tag(
       key={key}
       x={p(x)}
       y={p(y)}
-      fontSize={size}
+      fontSize={sizeFor(text, size)}
       fontWeight={weight}
       fill={fill}
       textAnchor={anchor}
@@ -253,8 +260,8 @@ function tag(
 
 /* ------------------------------------------------------------------ stairs */
 
-/** One flight: its treads, and an arrow that points the way up. */
-function flight(key: string, r: Rect, climbs: Side, v: View, up: boolean): ReactNode {
+/** One flight: its treads, and an arrow that points the way up. `up` is the word at its foot, or null for none. */
+function flight(key: string, r: Rect, climbs: Side, v: View, up: string | null): ReactNode {
   const b = box(v, r);
   const vertical = climbs === "N" || climbs === "S";
   const n = Math.max(1, Math.round((vertical ? r.h : r.w) / (10 / 12)));
@@ -285,20 +292,20 @@ function flight(key: string, r: Rect, climbs: Side, v: View, up: boolean): React
         {treads}
       </g>
       <path d={`M ${p(from[0])} ${p(from[1])} L ${p(to[0])} ${p(to[1])} M ${p(a[0])} ${p(a[1])} L ${p(to[0])} ${p(to[1])} L ${p(c[0])} ${p(c[1])}`} fill="none" stroke={STAIR} strokeWidth={1.3} strokeLinecap="round" />
-      {up && tag("up", "UP", from[0], from[1], { size: 7.5, fill: STAIR, weight: 700 })}
+      {up && tag("up", up, from[0], from[1], { size: 7.5, fill: STAIR, weight: 700 })}
     </g>
   );
 }
 
 /* ------------------------------------------------------------------ furniture */
 
-function fixtureMarks(f: Fixture, i: number, v: View): ReactNode {
+function fixtureMarks(f: Fixture, i: number, v: View, up: string): ReactNode {
   const b = box(v, f);
   const key = `fx-${i}`;
   const small = Math.min(b.width, b.height);
   switch (f.type) {
     case "steps":
-      return flight(key, f, f.climbs ?? "S", v, f.label === "Up");
+      return flight(key, f, f.climbs ?? "S", v, f.label === "Up" ? up : null);
     case "landing":
       return <rect key={key} {...b} fill="#f5f3ff" stroke={STAIR} strokeWidth={0.8} />;
     case "bed": {
@@ -541,27 +548,58 @@ const SITE_NAMES: Partial<Record<SiteItem["type"], string[]>> = {
   wicket: ["Small gate"],
 };
 
-function siteLabel(item: SiteItem, i: number, v: View, plot: Rect): ReactNode {
-  const names = SITE_NAMES[item.type];
+type Box = ReturnType<typeof box>;
+/** The area two boxes share. */
+const meet = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
+/** The name of a thing outside the house: on the thing itself if it fits there, else beside it. `solid` is everything drawn on the plot, `beside` the names written so far. */
+function siteLabel(item: SiteItem, i: number, v: View, plot: Rect, t: T, solid: Box[], beside: Box[]): ReactNode {
+  const names = SITE_NAMES[item.type]?.map((name) => t(name));
   if (!names) return null;
+    const wide = (name: string, size = 9) => textWidth(name, sizeFor(name, size));
   const b = box(v, item);
   const cx = b.x + b.width / 2;
   const cy = b.y + b.height / 2;
   const key = `site-label-${i}`;
   const colour = item.type === "sump" || item.type === "borewell" || item.type === "tank" ? WATER : item.type === "septic" ? "#92400e" : item.type === "headroom" || item.type === "balcony" ? STAIR : INK;
   for (const name of names) {
-    if (textWidth(name, 9) <= b.width - 4 && b.height >= 12) return tag(key, name, cx, cy, { fill: colour });
-    if (textWidth(name, 9) <= b.height - 4 && b.width >= 12) return tag(key, name, cx, cy, { fill: colour, rotate: true });
+    if (wide(name) <= b.width - 4 && b.height >= 12) return tag(key, name, cx, cy, { fill: colour });
+    if (wide(name) <= b.height - 4 && b.width >= 12) return tag(key, name, cx, cy, { fill: colour, rotate: true });
   }
-  // It does not fit inside: write it beside the item, on the side with more room.
+    // It does not fit inside: write it to the right, to the left, below or above, wherever it covers least, and a little smaller if it must.
   const name = names[names.length - 1];
-  const room = X(v, plot.x + plot.w) - (b.x + b.width);
-  return room >= textWidth(name, 9) + 6
-    ? tag(key, name, b.x + b.width + 4, cy, { fill: colour, anchor: "start" })
-    : tag(key, name, b.x - 4, cy, { fill: colour, anchor: "end" });
+  const ground = box(v, plot);
+  let best: { x: number; y: number; anchor: "start" | "middle" | "end"; size: number; area: Box } | null = null;
+  let least = Infinity;
+  for (const size of [9, 8, 7.5]) {
+    const w = wide(name, size);
+    const h = sizeFor(name, size) * 1.2;
+    const middle = Math.min(Math.max(cx, ground.x + w / 2 + 3), ground.x + ground.width - w / 2 - 3);
+    const places: { x: number; y: number; anchor: "start" | "middle" | "end" }[] = [
+      { x: b.x + b.width + 4, y: cy, anchor: "start" },
+      { x: b.x - 4, y: cy, anchor: "end" },
+    ];
+    // A small gate stands in the compound wall: its name stays in line with the wall.
+    if (item.type !== "wicket") places.push({ x: middle, y: b.y + b.height + 2 + h / 2, anchor: "middle" }, { x: middle, y: b.y - 2 - h / 2, anchor: "middle" });
+    for (const at of places) {
+      const area: Box = { x: at.anchor === "start" ? at.x : at.anchor === "end" ? at.x - w : at.x - w / 2, y: at.y - h / 2, width: w, height: h };
+      const outside = item.type === "wicket" ? Math.max(0, area.x + w - ground.x - ground.width) + Math.max(0, ground.x - area.x) : (w * h - meet(area, ground)) * 3;
+            // Hiding a small mark such as the borewell is as bad as covering a whole name.
+      const hides = (s: Box) => (meet(area, s) > 0.2 * s.width * s.height ? w * h : meet(area, s));
+      const covers = outside + [...solid, ...beside].reduce((sum, s) => sum + (s.x === b.x && s.y === b.y && s.width === b.width ? 0 : hides(s)), 0);
+      if (covers < least - 1) {
+        least = covers;
+        best = { ...at, size, area };
+      }
+    }
+    if (least < 0.08 * w * h) break;
+  }
+  if (!best) return null;
+  beside.push(best.area);
+  return tag(key, name, best.x, best.y, { fill: colour, anchor: best.anchor, size: best.size });
 }
 
-function siteMarks(item: SiteItem, i: number, v: View): ReactNode {
+function siteMarks(item: SiteItem, i: number, v: View, up: string): ReactNode {
   const b = box(v, item);
   const key = `site-${i}`;
   switch (item.type) {
@@ -621,7 +659,7 @@ function siteMarks(item: SiteItem, i: number, v: View): ReactNode {
       return (
         <g key={key}>
           {(item.parts ?? []).map((part, j) =>
-            part.kind === "flight" ? flight(`part-${j}`, part, part.climbs ?? "S", v, part.order === 1) : <rect key={`part-${j}`} {...box(v, part)} fill="#f5f3ff" stroke={STAIR} strokeWidth={0.8} />,
+            part.kind === "flight" ? flight(`part-${j}`, part, part.climbs ?? "S", v, part.order === 1 ? up : null) : <rect key={`part-${j}`} {...box(v, part)} fill="#f5f3ff" stroke={STAIR} strokeWidth={0.8} />,
           )}
           <rect {...b} fill="none" stroke={STAIR} strokeWidth={1.3} />
         </g>
@@ -681,6 +719,7 @@ export interface PlanViewProps {
 }
 
 export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type", zones = false, furniture = true, selected = null, onSelect }: PlanViewProps) {
+  const t = useT();
   const { plot, house } = plan;
   const facing = plan.input.facing;
   const margin = 30;
@@ -722,14 +761,14 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
   const far = (at: number) => Math.min(1, ...gateMids.map((m) => Math.abs(m - at)));
   const roadAt = far(0.14) >= far(0.86) ? 0.14 : 0.86;
   const roadLabel = flat
-    ? tag("road", "ROAD", band.x + band.width * roadAt, band.y + band.height / 2, { size: 9, fill: MUTED, weight: 700 })
-    : tag("road", "ROAD", band.x + band.width / 2, band.y + band.height * roadAt, { size: 9, fill: MUTED, weight: 700, rotate: true });
+    ? tag("road", t("ROAD"), band.x + band.width * roadAt, band.y + band.height / 2, { size: 9, fill: MUTED, weight: 700 })
+    : tag("road", t("ROAD"), band.x + band.width / 2, band.y + band.height * roadAt, { size: 9, fill: MUTED, weight: 700, rotate: true });
   const gateMarks = gates.map((gate, gi) => {
     const g = box(v, gate);
     const from = flat ? g.x : g.y;
     const to = flat ? g.x + g.width : g.y + g.height;
     const line = facing === "N" ? top : facing === "S" ? bottom : facing === "W" ? left : right;
-    const text = `${gate.label.startsWith("Car") ? "Car gate" : "Gate"} ${ftIn(flat ? gate.w : gate.h)}`;
+    const text = `${t(gate.label.startsWith("Car") ? "Car gate" : "Gate")} ${ftIn(flat ? gate.w : gate.h)}`;
     return (
       <g key={`gate-${gi}`}>
         {flat ? (
@@ -780,16 +819,16 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
   const centre = box(v, centreRect(house));
   const zoneMarks: ReactNode[] = [];
   if (zones && floor.rooms.length > 0) {
-    for (const t of [1 / 3, 2 / 3]) {
-      zoneMarks.push(<line key={`zx-${t}`} x1={X(v, house.x + house.w * t)} x2={X(v, house.x + house.w * t)} y1={hb.y} y2={p(hb.y + hb.height)} />);
-      zoneMarks.push(<line key={`zy-${t}`} y1={Y(v, house.y + house.h * t)} y2={Y(v, house.y + house.h * t)} x1={hb.x} x2={p(hb.x + hb.width)} />);
+    for (const f of [1 / 3, 2 / 3]) {
+      zoneMarks.push(<line key={`zx-${f}`} x1={X(v, house.x + house.w * f)} x2={X(v, house.x + house.w * f)} y1={hb.y} y2={p(hb.y + hb.height)} />);
+      zoneMarks.push(<line key={`zy-${f}`} y1={Y(v, house.y + house.h * f)} y2={Y(v, house.y + house.h * f)} x1={hb.x} x2={p(hb.x + hb.width)} />);
     }
   }
   const zoneNames: ReactNode[] = [];
   if (zones && floor.rooms.length > 0) {
     ZONE_GRID.forEach((row, ri) =>
       row.forEach((z, ci) => {
-        zoneNames.push(tag(`zn-${z}`, z === "C" ? "Centre" : z, X(v, house.x + (house.w * ci) / 3) + 5 + (ci === 0 ? EXT * s : 0), Y(v, house.y + (house.h * ri) / 3) + 8 + (ri === 0 ? EXT * s : 0), { size: 7.5, fill: SELECT, weight: 700, anchor: "start" }));
+        zoneNames.push(tag(`zn-${z}`, t(z === "C" ? "Centre" : z), X(v, house.x + (house.w * ci) / 3) + 5 + (ci === 0 ? EXT * s : 0), Y(v, house.y + (house.h * ri) / 3) + 8 + (ri === 0 ? EXT * s : 0), { size: 7.5, fill: SELECT, weight: 700, anchor: "start" }));
       }),
     );
   }
@@ -802,15 +841,17 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
     const empty = freeArea(inset(r, house), takenIn(r, floor));
     const clear = empty ? box(v, empty) : null;
     const whole = box(v, labelArea(r, house));
-    const inClear = clear ? fitLabel(r.name, size, clear.width, clear.height) : null;
-    const inWhole = inClear?.sized ? null : fitLabel(r.name, size, whole.width, whole.height);
+    const name = planText(t, r.name);
+    const short = planText(t, shortName(r.name));
+    const inClear = clear ? fitLabel(name, short, size, clear.width, clear.height) : null;
+    const inWhole = inClear?.sized ? null : fitLabel(name, short, size, whole.width, whole.height);
     const useClear = Boolean(inClear && (inClear.sized || !inWhole?.sized));
     const label = useClear ? inClear : inWhole;
     const b = useClear && clear ? clear : whole;
     if (!label) continue;
     const cx = p(b.x + b.width / 2);
     const cy = p(b.y + b.height / 2);
-    const lh = label.font * 1.25;
+    const lh = label.font * lineFor(name);
     names.push(
       <text
         key={`name-${r.id}`}
@@ -835,24 +876,32 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
     );
   }
 
+  /* What stands outside. On the terrace that is on the roof itself, so it is drawn after the roof. */
+  const roof = floor.kind === "terrace";
+  const siteDrawn = outside.map((item, i) => siteMarks(item, i, v, t("UP")));
+  const beside: Box[] = [];
+  const solid = [...(floor.rooms.length > 0 ? [hb] : []), ...outside.filter((i) => i.type !== "gate").map((i) => box(v, i))];
+  const siteNames = outside.map((item, i) => siteLabel(item, i, v, plot, t, solid, beside));
+
   /* The open space on each side: a small measured line where nothing stands in the way. */
   const gaps: ReactNode[] = [];
-  const free = (r: Rect) => !outside.some((i) => i.type !== "gate" && i.x < r.x + r.w && r.x < i.x + i.w && i.y < r.y + r.h && r.y < i.y + i.h);
+  const free = (r: Rect) =>
+    !outside.some((i) => i.type !== "gate" && i.x < r.x + r.w && r.x < i.x + i.w && i.y < r.y + r.h && r.y < i.y + i.h) && !beside.some((b) => meet(b, box(v, r)) > 0);
   const spots = [0.5, 0.3, 0.7, 0.15, 0.85, 0.05, 0.95];
   const open: Record<Side, number> = { N: house.y - plot.y, S: plot.y + plot.h - house.y - house.h, W: house.x - plot.x, E: plot.x + plot.w - house.x - house.w };
   for (const side of ["N", "S", "W", "E"] as Side[]) {
     const size = open[side];
     if (size * s < 14) continue;
     const text = ftIn(Math.round(size * 4) / 4);
-    for (const t of spots) {
+    for (const at of spots) {
       if (side === "N" || side === "S") {
-        const x = house.x + house.w * t;
+        const x = house.x + house.w * at;
         const y0 = side === "N" ? plot.y : house.y + house.h;
         if (!free({ x: x - 0.6, y: y0, w: 3.4, h: size })) continue;
         gaps.push(measure(`gap-${side}`, X(v, x), Y(v, y0), X(v, x), Y(v, y0 + size), text, "right"));
         break;
       }
-      const y = house.y + house.h * t;
+      const y = house.y + house.h * at;
       const x0 = side === "W" ? plot.x : house.x + house.w;
       if (!free({ x: x0, y: y - 1.6, w: size, h: 2.2 })) continue;
       gaps.push(measure(`gap-${side}`, X(v, x0), Y(v, y), X(v, x0 + size), Y(v, y), text, "above"));
@@ -870,7 +919,7 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         width={W}
         height={H}
         role="img"
-        aria-label={`${floor.label}: plan of a house on a plot ${ftIn(plot.w)} wide and ${ftIn(plot.h)} deep, north at the top`}
+        aria-label={t("{floor}: plan of a house on a plot {w} wide and {h} deep, north at the top", { floor: planText(t, floor.label), w: ftIn(plot.w), h: ftIn(plot.h) })}
         className="mx-auto block select-none"
         style={{ maxWidth: "none", fontFamily: "inherit" }}
       >
@@ -878,7 +927,7 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         {roadLabel}
         <rect x={left} y={top} width={p(right - left)} height={p(bottom - top)} fill={GROUND} stroke={ground ? INK : LINE} strokeWidth={ground ? 2.4 : 1.2} strokeDasharray={ground ? undefined : "6 4"} onClick={onSelect ? () => onSelect(null) : undefined} />
         {gateMarks}
-        {outside.map((item, i) => siteMarks(item, i, v))}
+        {!roof && siteDrawn}
 
         {floor.rooms.length > 0 ? (
           <g>
@@ -902,22 +951,24 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         ) : (
           <g>
             <rect {...hb} fill="#ffffff" fillOpacity={0.6} stroke={MUTED} strokeWidth={1.2} strokeDasharray="6 4" />
-            {tag("above", "The home stands above this floor", hb.x + hb.width / 2, hb.y + hb.height / 2, { size: 10, fill: MUTED, weight: 600 })}
+            {tag("above", t("The home stands above this floor"), hb.x + hb.width / 2, hb.y + hb.height / 2, { size: 10, fill: MUTED, weight: 600 })}
           </g>
         )}
 
-        {floor.rooms.length > 0 && floor.kind !== "terrace" && <rect {...centre} fill="none" stroke="#d97706" strokeWidth={1.1} strokeDasharray="5 3" />}
+        {roof && siteDrawn}
+
+        {floor.rooms.length > 0 && !roof && <rect {...centre} fill="none" stroke="#d97706" strokeWidth={1.1} strokeDasharray="5 3" />}
         <g stroke={SELECT} strokeWidth={0.7} strokeDasharray="2 3" opacity={0.7}>
           {zoneMarks}
         </g>
 
         {floor.windows.map((w, i) => windowMarks(w, i, house, v))}
         {floor.doors.map((d, i) => doorMarks(d, i, floor.rooms, house, v))}
-        {floor.fixtures.filter((f) => furniture || f.type === "steps" || f.type === "landing").map((f, i) => fixtureMarks(f, i, v))}
+        {floor.fixtures.filter((f) => furniture || f.type === "steps" || f.type === "landing").map((f, i) => fixtureMarks(f, i, v, t("UP")))}
 
         {names}
         {zoneNames}
-        {outside.map((item, i) => siteLabel(item, i, v, plot))}
+        {siteNames}
         {gaps}
 
         {picked && <rect {...box(v, inset(picked, house))} fill={SELECT} fillOpacity={0.08} stroke={SELECT} strokeWidth={2.4} rx={1.5} style={{ pointerEvents: "none" }} />}
@@ -926,14 +977,14 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         {onSelect &&
           [...hall, ...closed].map((r) => (
             <rect key={`hit-${r.id}`} {...box(v, inset(r, house))} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onSelect(selected === r.id ? null : r.id)}>
-              <title>{`${r.name}: ${ftIn(r.clearW)} × ${ftIn(r.clearH)}`}</title>
+              <title>{`${planText(t, r.name)}: ${ftIn(r.clearW)} × ${ftIn(r.clearH)}`}</title>
             </rect>
           ))}
         {onSelect &&
           outside.map((item, i) =>
             item.type === "column" || item.type === "gate" ? null : (
               <rect key={`hit-site-${i}`} {...box(v, item)} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onSelect(selected === `site:${i}` ? null : `site:${i}`)}>
-                <title>{`${item.label}: ${ftIn(item.w)} × ${ftIn(item.h)}`}</title>
+                <title>{`${planText(t, item.label)}: ${ftIn(item.w)} × ${ftIn(item.h)}`}</title>
               </rect>
             ),
           )}
@@ -948,8 +999,8 @@ export function PlanView({ plan, floor, width, maxHeight = 760, colour = "type",
         <g transform={`translate(${p(W - 16)} 16)`}>
           <circle r={12} fill="#ffffff" stroke={INK} strokeWidth={1} />
           <path d="M 0 -9 L 4 1 L 0 -1.5 L -4 1 Z" fill={INK} />
-          <text y={6.5} fontSize={7.5} fontWeight={700} textAnchor="middle" fill={INK}>
-            N
+          <text y={6.5} fontSize={sizeFor(t("N"), 7.5)} fontWeight={700} textAnchor="middle" fill={INK}>
+            {t("N")}
           </text>
         </g>
       </svg>
@@ -972,39 +1023,40 @@ function Swatch({ children, label }: { children: ReactNode; label: string }) {
 
 /** What the marks in the drawing mean. */
 export function PlanLegend({ colour = "type" }: { colour?: "type" | "verdict" }) {
+  const t = useT();
   return (
     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-zinc-600">
-      <Swatch label="Main door (opens in)">
+      <Swatch label={t("Main door (opens in)")}>
         <line x1={2} y1={10} x2={12} y2={2} stroke={DOOR} strokeWidth={2.2} strokeLinecap="round" />
         <polygon points="14,6 21,2 21,10" fill={DOOR} />
       </Swatch>
-      <Swatch label="Door">
+      <Swatch label={t("Door")}>
         <line x1={3} y1={10} x2={3} y2={1} stroke={MUTED} strokeWidth={1.3} />
         <path d="M 3 1 A 9 9 0 0 1 12 10" fill="none" stroke={MUTED} strokeWidth={0.8} strokeDasharray="2 2" />
       </Swatch>
-      <Swatch label="Window">
+      <Swatch label={t("Window")}>
         <rect x={1} y={3} width={20} height={6} fill="#e0f2fe" stroke="#0369a1" strokeWidth={0.9} />
         <line x1={1} x2={21} y1={6} y2={6} stroke="#0369a1" strokeWidth={0.9} />
       </Swatch>
-      <Swatch label="Ventilator">
+      <Swatch label={t("Ventilator")}>
         <rect x={4} y={3} width={14} height={6} fill="#f4f4f5" stroke={MUTED} strokeWidth={0.9} strokeDasharray="2 1.5" />
       </Swatch>
-      <Swatch label="Centre of the house (kept open)">
+      <Swatch label={t("Centre of the house (kept open)")}>
         <rect x={2} y={1.5} width={18} height={9} fill="none" stroke="#d97706" strokeWidth={1.1} strokeDasharray="4 2.5" />
       </Swatch>
-      <Swatch label="Water">
+      <Swatch label={t("Water")}>
         <rect x={2} y={2} width={18} height={8} rx={2} fill="#bfdbfe" stroke={WATER} strokeWidth={1.1} />
       </Swatch>
-      <Swatch label="Septic tank">
+      <Swatch label={t("Septic tank")}>
         <rect x={2} y={2} width={18} height={8} rx={2} fill="#ead7c3" stroke="#92400e" strokeWidth={1.1} />
       </Swatch>
-      <Swatch label="Stairs (arrow points up)">
+      <Swatch label={t("Stairs (arrow points up)")}>
         <rect x={1} y={2} width={20} height={8} fill="#ede9fe" stroke={STAIR} strokeWidth={0.8} />
         <path d="M 4 6 H 17 M 14 3.5 L 17 6 L 14 8.5" fill="none" stroke={STAIR} strokeWidth={1.2} strokeLinecap="round" />
       </Swatch>
       {colour === "verdict" &&
         (Object.keys(FIT_LABEL) as Fit[]).map((fit) => (
-          <Swatch key={fit} label={FIT_LABEL[fit]}>
+          <Swatch key={fit} label={t(FIT_LABEL[fit])}>
             <rect x={2} y={1.5} width={18} height={9} rx={2} fill={tint(FIT_COLOR[fit], 0.7)} stroke={FIT_COLOR[fit]} strokeWidth={1} />
           </Swatch>
         ))}

@@ -18,21 +18,25 @@ const TANK5_LITRES = Math.round(TANK5.l * TANK5.b * TANK5.d * 1000);
 /** A worked tank: 6 ft × 5 ft × 5 ft. */
 const WORKED = Math.round(6 * 5 * 5 * LITRES_PER_CUFT).toLocaleString("en-IN");
 
-function WaterPicture() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function WaterPicture({ t = same }: Words) {
   return (
-    <svg viewBox="0 0 240 230" className="h-auto w-full max-w-sm" role="img" aria-label="A plot with north at the top: sump in the north-east, roof tank in the south-west, septic tank on the north side towards the north-west.">
-      <text x={120} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">N ↑</text>
+    <svg viewBox="0 0 240 230" className="h-auto w-full max-w-sm" role="img" aria-label={t("A plot with north at the top: sump in the north-east, roof tank in the south-west, septic tank on the north side towards the north-west.")}>
+      <text x={120} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">{t("N ↑")}</text>
       <rect x={30} y={26} width={180} height={180} rx={6} fill="#eef1f4" stroke="#64748b" />
       <circle cx={184} cy={52} r={16} fill="#2563eb" />
-      <text x={184} y={83} textAnchor="middle" fontSize={11} fill="#0f172a">sump</text>
+      <text x={184} y={83} textAnchor="middle" fontSize={11} fill="#0f172a">{t("sump")}</text>
       <rect x={42} y={162} width={32} height={32} rx={4} fill="#1e3a8a" />
-      <text x={58} y={154} textAnchor="middle" fontSize={11} fill="#0f172a">roof tank</text>
+      <text x={58} y={154} textAnchor="middle" fontSize={11} fill="#0f172a">{t("roof tank")}</text>
       <rect x={70} y={32} width={20} height={14} fill="#92400e" />
-      <text x={80} y={60} textAnchor="middle" fontSize={11} fill="#0f172a">septic</text>
+      <text x={80} y={60} textAnchor="middle" fontSize={11} fill="#0f172a">{t("septic")}</text>
       <path d="M95 140 L150 95" stroke="#0891b2" strokeWidth={3} fill="none" />
       <path d="M152 93 L139 96 L147 106 Z" fill="#0891b2" />
-      <text x={136} y={136} textAnchor="middle" fontSize={11} fill="#0f172a">water drains</text>
-      <text x={30} y={222} fontSize={11} fill="currentColor">SW: high, heavy</text>
+      <text x={136} y={136} textAnchor="middle" fontSize={11} fill="#0f172a">{t("water drains")}</text>
+      <text x={30} y={222} fontSize={11} fill="currentColor">{t("SW: high, heavy")}</text>
     </svg>
   );
 }

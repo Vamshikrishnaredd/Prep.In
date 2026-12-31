@@ -136,7 +136,7 @@ Marks used below: **[BS n]** = Brihat Samhita ch. 53 verse n (Varahamihira, 6th 
 ## 4. Main door and gate (lesson `main-door-and-gate`)
 
 - Two systems are in use, and they do not always agree.
-- **Exalted halves [Telugu].** Cut each side of the house at its middle. One half is uccha (ఉచ్ఛ, exalted), the other
+- **Exalted halves [Telugu].** Cut each side of the house at its middle. One half is uccha (ఉచ్చ, exalted), the other
   neecha (నీచ, debilitated). Exalted: the east half of the north side, the north half of the east side, the east half of
   the south side, the north half of the west side (`UCCHA`, with Telugu names). Doors, gates and street hits are all
   judged this way. One Telugu column also allows the door at the middle of the wall; most guides avoid the exact middle.

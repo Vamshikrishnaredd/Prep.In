@@ -1,0 +1,107 @@
+import type { Words } from "@/lib/i18n";
+
+/** Telugu for the figures of this lesson: the English text in the figure file is the key. */
+export const words: Words = {
+  /* the drawing under the title */
+  "A house with north up. The thick line marks the exalted half of each side and a dot marks the agreed door spot.":
+    "ఉత్తరం పైన ఉన్న ఇల్లు. లావు గీత ప్రతి వైపులో ఉచ్చ సగాన్ని చూపిస్తుంది, చుక్క అన్ని లెక్కలూ ఒప్పుకునే ద్వారం చోటును చూపిస్తుంది.",
+  "thick = exalted half": "లావు గీత = ఉచ్చ సగం",
+  "dot = door centre": "చుక్క = ద్వారం మధ్య",
+
+  /* the wall drawing */
+  "The {side} wall cut in {n}, north at the top": "{side} వైపు గోడ {n} భాగాలుగా, ఉత్తరం పైన",
+  "inside the house": "ఇంటి లోపల",
+  "exalted half (ఉచ్చ)": "ఉచ్చ సగం",
+  "{c} corner": "{c} మూల",
+  NW: "వాయవ్యం",
+  NE: "ఈశాన్యం",
+  SW: "నైరుతి",
+  SE: "ఆగ్నేయం",
+  "Squares: green = good in the old text, amber = lesser, red = bad. Dashed box = where the three readings agree (cut in eight, cut in nine, Telugu half). Numbers are counted clockwise.":
+    "గడులు: ఆకుపచ్చ = ప్రాచీన గ్రంథంలో మంచిది, పసుపు = అంత మంచిది కాదు, ఎరుపు = చెడ్డది. చుక్కల పెట్టె = మూడు లెక్కలూ ఒప్పుకునే చోటు (ఎనిమిది భాగాలు, తొమ్మిది భాగాలు, తెలుగువారి సగం). అంకెలను సవ్య దిశలో లెక్కపెడతారు.",
+
+  /* the 32 door positions */
+  "pada|Vayu": "వాయు",
+  "Tap any of the 32 door positions": "32 ద్వార స్థానాలలో దేనినైనా తాకండి",
+  "{n} of the 32 are good in the list shown.": "చూపిస్తున్న జాబితాలో 32 స్థానాలలో {n} మంచివి.",
+  "Old text": "ప్రాచీన గ్రంథం",
+  "Present-day lists": "నేటి జాబితాలు",
+  "Show the exalted halves": "ఉచ్చ సగాలను చూపించు",
+  "32 door positions round a house, north at the top": "ఇంటి చుట్టూ 32 ద్వార స్థానాలు, ఉత్తరం పైన",
+  "the house": "ఇల్లు",
+  "count runs clockwise ↻": "లెక్క సవ్య దిశలో ↻",
+  "{side} position {n}, {name}": "{side} వైపు, స్థానం {n}, {name}",
+  "{side} side, position {n}: {name}": "{side} వైపు, స్థానం {n}: {name}",
+  "(also called {name})": "({name} అని కూడా అంటారు)",
+  "The old text’s result for a door here: {result} ({verdict}).": "ఇక్కడ ద్వారం ఉంటే ప్రాచీన గ్రంథం చెప్పే ఫలితం: {result} ({verdict}).",
+  lesser: "అంత మంచిది కాదు",
+  "Present-day lists: counted as good.": "నేటి జాబితాలు: దీన్ని మంచిదిగా లెక్కిస్తాయి.",
+  "Present-day lists: not counted as good.": "నేటి జాబితాలు: దీన్ని మంచిదిగా లెక్కించవు.",
+  "Telugu halves: exalted half.": "తెలుగువారి సగాలు: ఉచ్చ సగం.",
+  "Telugu halves: the other half.": "తెలుగువారి సగాలు: మిగతా సగం.",
+  "It covers {from}% to {to}% of the wall, measured from the {side} corner.": "{side} మూల నుంచి కొలిస్తే, ఇది గోడలో {from}% నుంచి {to}% వరకు ఉంటుంది.",
+
+  /* slide the door */
+  "Slide the door along the wall": "ద్వారాన్ని గోడ పొడవునా జరిపి చూడండి",
+  "The verdict follows the centre line of the door (the short black mark).": "ద్వారం మధ్య గీత (పొట్టి నల్ల గీత) ఎక్కడ ఉందో దాన్ని బట్టి ఫలితం చెబుతుంది.",
+  Wall: "గోడ",
+  "Door centre from the {side} corner": "{side} మూల నుంచి ద్వారం మధ్య",
+  "Wall length": "గోడ పొడవు",
+  "Door width": "ద్వారం వెడల్పు",
+  "Cut in eight": "ఎనిమిది భాగాలు చేస్తే",
+  "position {n}: {verdict}": "స్థానం {n}: {verdict}",
+  "Cut in nine": "తొమ్మిది భాగాలు చేస్తే",
+  "Corner square": "మూల గడి",
+  "square {n}: {verdict}": "గడి {n}: {verdict}",
+  "belongs to the next side": "తర్వాతి వైపుకు చెందుతుంది",
+  "Telugu half": "తెలుగువారి సగం",
+  "On the middle line": "మధ్య గీత మీద",
+  Exalted: "ఉచ్చ",
+  "exalted half": "ఉచ్చ సగం",
+  "the other half": "నీచ సగం",
+  "Not exalted": "ఉచ్చ కాదు",
+  "one Telugu column allows it; most guides avoid it": "ఒక తెలుగు పత్రిక వ్యాసం ఒప్పుకుంటుంది; ఎక్కువ వ్యాసాలు వద్దంటాయి",
+  "None of the three readings above accepts this spot.": "పైన చూపిన మూడు లెక్కలలో ఏదీ ఈ చోటును ఒప్పుకోదు.",
+  "All three readings agree here.": "మూడు లెక్కలూ ఇక్కడ ఒప్పుకుంటాయి.",
+  "All three say yes, but the centre is at the very edge. Move it inside the dashed box for some margin.":
+    "మూడూ సరే అంటాయి, కానీ ద్వారం మధ్య సరిగ్గా అంచున ఉంది. కొంత వెసులుబాటు కోసం దాన్ని చుక్కల పెట్టె లోపలికి జరపండి.",
+  "Two readings say yes, one says no.": "రెండు లెక్కలు సరే అంటాయి, ఒకటి వద్దంటుంది.",
+  "Only one reading says yes.": "ఒక్క లెక్క మాత్రమే సరే అంటుంది.",
+  "The middle line is counted as a no here, because most guides avoid it.": "ఎక్కువ వ్యాసాలు మధ్య గీతను వద్దంటాయి కాబట్టి, ఇక్కడ దాన్ని సరికాదని లెక్కించాం.",
+  "The door is at the exact corner, which guides say to avoid.": "ద్వారం సరిగ్గా మూలలో ఉంది; అలా పెట్టవద్దని వ్యాసాలు చెబుతాయి.",
+  "The door touches: {list}.": "ద్వారం తాకే స్థానాలు: {list}.",
+  "{name} {n} (about {share}%)": "{name} {n} (సుమారు {share}%)",
+  "Old text result at the centre: {result}.": "ద్వారం మధ్య ఉన్న చోటికి ప్రాచీన గ్రంథం చెప్పే ఫలితం: {result}.",
+  "Present-day lists: good.": "నేటి జాబితాలు: మంచిది.",
+  "Present-day lists: not good.": "నేటి జాబితాలు: మంచిది కాదు.",
+
+  /* eight or nine */
+  "Cut the wall in eight, then in nine": "గోడను ముందు ఎనిమిది, తర్వాత తొమ్మిది భాగాలు చేసి చూడండి",
+  "Move the mark. Then switch the grid and watch the borders shift.": "గుర్తును జరపండి. తర్వాత భాగాల లెక్క మార్చి, హద్దులు ఎలా జరుగుతాయో చూడండి.",
+  "Eight parts": "ఎనిమిది భాగాలు",
+  "Nine parts": "తొమ్మిది భాగాలు",
+  "The grey ninth square is the corner that starts the next side.": "బూడిద రంగు తొమ్మిదో గడి, తర్వాతి వైపు మొదలయ్యే మూల.",
+  "{n}% of the wall": "గోడలో {n}%",
+  "In eight": "ఎనిమిదిలో",
+  "In nine": "తొమ్మిదిలో",
+  Corner: "మూల",
+  "next side's square": "తర్వాతి వైపు గడి",
+  Half: "సగం",
+  "Both grids give the same deity here.": "ఇక్కడ రెండు పద్ధతుల్లోనూ దేవత ఒక్కరే.",
+  "The two grids disagree here.": "ఇక్కడ రెండు పద్ధతులు ఒకేలా చెప్పవు.",
+
+  /* door finder */
+  "Find the door position on your wall": "మీ గోడ మీద ద్వారం స్థానం కనుక్కోండి",
+  "Use the full length of the side of the house that holds the main door, from corner to corner. Whether to measure on the outside or the inside of the walls could not be confirmed.":
+    "సింహద్వారం ఉన్న ఇంటి పక్క పొడవు మొత్తాన్ని, మూల నుంచి మూల వరకు తీసుకోండి. గోడల బయటి వైపు కొలవాలా, లోపలి వైపు కొలవాలా అనేది నిర్ధారించుకోలేకపోయాం.",
+  "Door starts": "ద్వారం మొదలు",
+  "from the {side} corner": "{side} మూల నుంచి",
+  "Door centre": "ద్వారం మధ్య",
+  "allowed {from} to {to}": "ఉండాల్సింది {from} నుంచి {to} వరకు",
+  "Door ends": "ద్వారం చివర",
+  "The centre is in {name} ({n}).": "ద్వారం మధ్య {name} ({n}) స్థానంలో ఉంది.",
+  "The whole door stays inside this one position.": "ద్వారం మొత్తం ఈ ఒక్క స్థానంలోనే ఉంటుంది.",
+  "The edges also reach {list}. This is why the rule is applied to the centre line.": "ద్వారం అంచులు {list} స్థానాల్లోకి కూడా వెళ్తాయి. అందుకే నియమాన్ని ద్వారం మధ్య గీతతోనే చూస్తారు.",
+  "{name} ({n}, {verdict} in the old text)": "{name} ({n}, ప్రాచీన గ్రంథంలో {verdict})",
+  "A door this wide cannot have its centre in the agreed band on this wall.": "ఈ గోడ మీద ఇంత వెడల్పు ద్వారం మధ్య, అందరూ ఒప్పుకునే పట్టీలో ఉండేలా పెట్టడం కుదరదు.",
+};

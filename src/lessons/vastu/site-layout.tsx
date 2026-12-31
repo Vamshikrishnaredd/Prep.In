@@ -6,17 +6,21 @@ import { DIRECTION, FACING_NAME, OPEN_SPACE_OLD, OUTSIDE_STAIR, SITE_RULE, ftIn 
 import type { Side } from "@/lib/vastu/types";
 import { GatePicker, ParkingPicker, SetbackPlanner, WallHeights } from "./widgets/site-layout";
 
-function PlotPicture() {
+/** The drawing is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function PlotPicture({ t = same }: Words) {
   return (
-    <svg viewBox="0 0 240 230" className="h-auto w-full max-w-sm" role="img" aria-label="A plot with north at the top. The house sits towards the south-west, leaving more open space on the north and east.">
-      <text x={120} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">N ↑</text>
+    <svg viewBox="0 0 240 230" className="h-auto w-full max-w-sm" role="img" aria-label={t("A plot with north at the top. The house sits towards the south-west, leaving more open space on the north and east.")}>
+      <text x={120} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">{t("N ↑")}</text>
       <rect x={30} y={28} width={180} height={188} fill="#dcefd9" stroke="#1f2937" strokeWidth={2} />
       <rect x={46} y={92} width={112} height={108} fill="#c9d0da" stroke="#1f2937" />
-      <text x={102} y={150} textAnchor="middle" fontSize={13} fontWeight={700} fill="#111827">House</text>
-      <text x={120} y={66} textAnchor="middle" fontSize={12} fill="#111827">more open</text>
-      <text x={184} y={146} textAnchor="middle" fontSize={12} fill="#111827" transform="rotate(-90 184 146)">more open</text>
-      <text x={204} y={44} textAnchor="end" fontSize={12} fontWeight={700} fill="#111827">NE: light</text>
-      <text x={36} y={212} fontSize={12} fontWeight={700} fill="#111827">SW: heavy</text>
+      <text x={102} y={150} textAnchor="middle" fontSize={13} fontWeight={700} fill="#111827">{t("House")}</text>
+      <text x={120} y={66} textAnchor="middle" fontSize={12} fill="#111827">{t("more open")}</text>
+      <text x={184} y={146} textAnchor="middle" fontSize={12} fill="#111827" transform="rotate(-90 184 146)">{t("more open")}</text>
+      <text x={204} y={44} textAnchor="end" fontSize={12} fontWeight={700} fill="#111827">{t("NE: light")}</text>
+      <text x={36} y={212} fontSize={12} fontWeight={700} fill="#111827">{t("SW: heavy")}</text>
     </svg>
   );
 }
@@ -113,7 +117,7 @@ export default function Lesson() {
         </p>
         <WallHeights />
         <p>
-          For gates, cut each side of the plot at its middle. One half is <strong>uccha</strong> (ఉచ్ఛ, exalted: good) and the other is{" "}
+          For gates, cut each side of the plot at its middle. One half is <strong>uccha</strong> (ఉచ్చ, exalted: good) and the other is{" "}
           <strong>neecha</strong> (నీచ, debilitated: avoid). The south-east is ఆగ్నేయం and the north-west is వాయవ్యం.
         </p>
         <QuickCheck

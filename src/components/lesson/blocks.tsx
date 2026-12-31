@@ -3,7 +3,9 @@
 // automatically (see .lesson-prose in globals.css).
 
 import { isValidElement, type ReactNode } from "react";
+import { Say } from "@/components/i18n/lang";
 import { TexBlock } from "@/components/math/tex";
+import { textLength } from "@/lib/i18n";
 
 /** Opening paragraph of a lesson: why this matters, in plain words. */
 export function Lead({ children }: { children: ReactNode }) {
@@ -94,7 +96,7 @@ export function Callout({ kind = "note", title, children }: { kind?: keyof typeo
         <span className={c.icon}>
           <CalloutIcon kind={kind} />
         </span>
-        {title ?? c.title}
+        {title ?? <Say>{c.title}</Say>}
       </div>
       <div className="lesson-prose lesson-tight mt-1.5 text-[15px]">{children}</div>
     </aside>
@@ -147,7 +149,7 @@ function TexInline({ tex }: { tex: string }) {
 }
 
 /** "Cheat sheet": the points to remember for the interview. */
-export function KeyIdeas({ items, title = "Cheat sheet" }: { items: { title: ReactNode; body: ReactNode }[]; title?: ReactNode }) {
+export function KeyIdeas({ items, title = <Say>Cheat sheet</Say> }: { items: { title: ReactNode; body: ReactNode }[]; title?: ReactNode }) {
   return (
     <div className="my-6">
       {title && <div className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{title}</div>}
@@ -170,7 +172,9 @@ export function KeyIdeas({ items, title = "Cheat sheet" }: { items: { title: Rea
 
 /** Rough length of the text inside a node, to choose a table layout. TeX commands count as one character. */
 function textLen(n: ReactNode): number {
-  if (typeof n === "string") return n.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "").length;
+  if (typeof n === "string") {
+    return Math.round(textLength(n.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_]/g, "")));
+  }
   if (typeof n === "number") return String(n).length;
   if (Array.isArray(n)) return n.reduce((a: number, c: ReactNode) => a + textLen(c), 0);
   return isValidElement<{ children?: ReactNode }>(n) ? textLen(n.props.children) : 0;
@@ -273,12 +277,16 @@ const LEVEL_STYLE = {
 export type InterviewQuestion = { q: ReactNode; a: ReactNode; level?: keyof typeof LEVEL_STYLE };
 
 /** Interview questions with model answers, collapsed by default. */
-export function InterviewQuestions({ items, title = "Interview questions" }: { items: InterviewQuestion[]; title?: ReactNode }) {
+export function InterviewQuestions({ items, title = <Say>Interview questions</Say> }: { items: InterviewQuestion[]; title?: ReactNode }) {
   return (
     <section id="interview-questions" className="scroll-mt-20 pt-10 sm:scroll-mt-24 sm:pt-12">
-      <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Practice</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+        <Say>Practice</Say>
+      </p>
       <h2 className="mt-1 text-[1.45rem] font-semibold tracking-tight text-zinc-900">{title}</h2>
-      <p className="mt-1 text-sm text-zinc-500">Answer out loud first, then open the card to compare with a strong answer.</p>
+      <p className="mt-1 text-sm text-zinc-500">
+        <Say>Answer out loud first, then open the card to compare with a strong answer.</Say>
+      </p>
       <div className="mt-4 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
         {items.map((it, i) => (
           <details key={i} className="group">
@@ -286,7 +294,7 @@ export function InterviewQuestions({ items, title = "Interview questions" }: { i
             <summary className="flex cursor-pointer list-none flex-wrap items-start gap-x-3 gap-y-2 px-4 py-4 hover:bg-zinc-50/80 sm:flex-nowrap sm:px-5 [&::-webkit-details-marker]:hidden">
               <span className="mt-0.5 font-mono text-xs font-semibold text-zinc-400">Q{i + 1}</span>
               <span className="min-w-0 font-medium leading-snug text-zinc-900 max-sm:order-4 max-sm:basis-full sm:flex-1">{it.q}</span>
-              {it.level && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 max-sm:order-2 ${LEVEL_STYLE[it.level]}`}>{it.level}</span>}
+              {it.level && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 max-sm:order-2 ${LEVEL_STYLE[it.level]}`}><Say>{it.level}</Say></span>}
               <span aria-hidden className="mt-0.5 text-lg leading-none text-zinc-400 transition-transform group-open:rotate-45 max-sm:order-3 max-sm:ml-auto">
                 +
               </span>

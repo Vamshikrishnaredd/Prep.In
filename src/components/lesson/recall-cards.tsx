@@ -3,9 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
+import { useT, type T } from "@/components/i18n/lang";
+import { mix } from "@/lib/i18n";
 import { INTERVALS, cardKey, getServerSnapshot, getSnapshot, inDays, rateCard, subscribe, today, type Deck, type Rating } from "@/lib/review-store";
 
 type Card = { front: string; back: string };
+
+/** "today", "tomorrow" or "in 4 days", in the language of the page. */
+function when(t: T, days: number): string {
+  return days > 1 ? t("in {n} days", { n: days }) : t(inDays(days));
+}
 
 /** Days until the card comes back for each rating, given what the deck already knows about it. */
 export function nextIntervals(deck: Deck | null, key: string): [number, number, number] {
@@ -16,17 +23,18 @@ export function nextIntervals(deck: Deck | null, key: string): [number, number, 
 }
 
 export function RateButtons({ intervals, onRate }: { intervals: [number, number, number]; onRate: (r: Rating) => void }) {
+  const t = useT();
   const opts: { r: Rating; label: string; cls: string }[] = [
-    { r: 0, label: "Forgot", cls: "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100" },
-    { r: 1, label: "Hard", cls: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" },
-    { r: 2, label: "Knew it", cls: "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" },
+    { r: 0, label: t("Forgot"), cls: "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100" },
+    { r: 1, label: t("Hard"), cls: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" },
+    { r: 2, label: t("Knew it"), cls: "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100" },
   ];
   return (
     <div className="mt-4 grid grid-cols-3 gap-2">
       {opts.map((o) => (
         <button key={o.r} type="button" onClick={() => onRate(o.r)} className={`rounded-xl border px-1.5 py-2.5 text-center sm:px-2 sm:py-2 transition-colors ${o.cls}`}>
           <span className="block text-sm font-semibold">{o.label}</span>
-          <span className="block text-[11px] opacity-80">back {inDays(intervals[o.r])}</span>
+          <span className="block text-[11px] opacity-80">{t("back {when}", { when: when(t, intervals[o.r]) })}</span>
         </button>
       ))}
     </div>
@@ -37,7 +45,8 @@ export function RateButtons({ intervals, onRate }: { intervals: [number, number,
  * Flashcards at the end of a lesson. The reader answers from memory, flips, and rates honestly; the rating
  * schedules the card on the Review page. Cards are plain text so they can be stored and shown anywhere.
  */
-export function RecallCards({ cards, title = "Test your memory" }: { cards: Card[]; title?: string }) {
+export function RecallCards({ cards, title }: { cards: Card[]; title?: string }) {
+  const t = useT();
   const href = usePathname() ?? "";
   const deck = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [i, setI] = useState(0);
@@ -52,7 +61,7 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
 
   function rate(r: Rating) {
     const saved = rateCard({ href, front: card.front, back: card.back }, r);
-    setToast(`Saved. That card comes back ${inDays(saved.due - today())}.`);
+    setToast(t("Saved. That card comes back {when}.", { when: when(t, saved.due - today()) }));
     setResults((prev) => prev.map((x, j) => (j === i ? r : x)));
     setFlipped(false);
     setI(i + 1);
@@ -73,9 +82,9 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
             <rect x="3" y="6" width="14" height="14" rx="2" />
             <path d="M7 3h12a2 2 0 0 1 2 2v12" />
           </svg>
-          {title}
+          {title ?? t("Test your memory")}
         </div>
-        <div className="flex gap-1" aria-label="Progress">
+        <div className="flex gap-1" aria-label={t("Progress")}>
           {cards.map((_, j) => {
             const r = results[j];
             const c = r === 2 ? "bg-emerald-500" : r === 1 ? "bg-amber-400" : r === 0 ? "bg-rose-400" : j === i ? "bg-violet-500" : "bg-zinc-200";
@@ -84,15 +93,24 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
         </div>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-        Answer each card from memory first (say it out loud or write it down), then flip it and rate yourself honestly. Your rating decides when
-        the card comes back on the <Link href="/review" className="font-medium text-violet-700 underline-offset-2 hover:underline">Review page</Link>,
-        just before you would forget it.
+        {mix(
+          t(
+            "Answer each card from memory first (say it out loud or write it down), then flip it and rate yourself honestly. Your rating decides when the card comes back on the {page}, just before you would forget it.",
+          ),
+          {
+            page: (
+              <Link href="/review" className="font-medium text-violet-700 underline-offset-2 hover:underline">
+                {t("Review page")}
+              </Link>
+            ),
+          },
+        )}
       </p>
 
       {!done ? (
         <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
           <div className="text-xs font-medium text-zinc-400">
-            Card {i + 1} of {cards.length}
+            {t("Card {n} of {all}", { n: i + 1, all: cards.length })}
           </div>
           <div className="mt-1 whitespace-pre-line text-lg font-semibold leading-snug text-zinc-900">{card.front}</div>
           {flipped ? (
@@ -108,7 +126,7 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
               onClick={() => setFlipped(true)}
               className="mt-4 w-full rounded-xl bg-violet-600 px-4 py-3 text-sm sm:py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-violet-700"
             >
-              I have my answer: show it
+              {t("I have my answer: show it")}
             </button>
           )}
           {toast && <div className="mt-3 text-xs text-zinc-500">{toast}</div>}
@@ -116,18 +134,20 @@ export function RecallCards({ cards, title = "Test your memory" }: { cards: Card
       ) : (
         <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
           <div className="text-lg font-semibold text-zinc-900">
-            You knew {known} of {cards.length} cards.
+            {t("You knew {n} of {all} cards.", { n: known, all: cards.length })}
           </div>
           <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-            All {cards.length} are saved on this device. Cards you forgot come back tomorrow; cards you knew come back later and later. A few
-            minutes of review each day is what makes these ideas permanent.
+            {t(
+              "All {all} are saved on this device. Cards you forgot come back tomorrow; cards you knew come back later and later. A few minutes of review each day is what makes these ideas permanent.",
+              { all: cards.length },
+            )}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/review" className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-violet-700">
-              Open the Review page
+              {t("Open the Review page")}
             </Link>
             <button type="button" onClick={restart} className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50">
-              Go through again
+              {t("Go through again")}
             </button>
           </div>
         </div>

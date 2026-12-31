@@ -15,7 +15,11 @@ function zonesWith(kind: RoomKind, fit: Fit): string {
 
 const CENTRE_NEVER = ROOM_RULES.filter((r) => r.fit.C === "never").map((r) => r.label);
 
-function IdeaPicture() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function IdeaPicture({ t = same }: Words) {
   const cells: [number, number, string, string][] = [
     [30, 30, "NW", "Toilet"],
     [98, 30, "N", ""],
@@ -32,19 +36,19 @@ function IdeaPicture() {
       viewBox="0 0 260 220"
       className="h-auto w-full max-w-sm"
       role="img"
-      aria-label="North-up grid: pooja in the north-east, kitchen in the south-east, master bedroom in the south-west, toilet in the north-west, centre open"
+      aria-label={t("North-up grid: pooja in the north-east, kitchen in the south-east, master bedroom in the south-west, toilet in the north-west, centre open")}
     >
       <text x={130} y={18} textAnchor="middle" fontSize={13} fontWeight={700} fill="#18181b">
-        N ↑
+        {t("N ↑")}
       </text>
       {cells.map(([x, y, zone, use]) => (
         <g key={zone}>
           <rect x={x} y={y} width={64} height={56} rx={6} fill={use ? "#eef2ff" : "#f4f4f5"} stroke="#a1a1aa" />
           <text x={x + 32} y={y + 24} textAnchor="middle" fontSize={12} fontWeight={700} fill="#18181b">
-            {zone}
+            {t === same ? zone : t(DIRECTION[zone === "Centre" ? "C" : (zone as Zone)].name)}
           </text>
-          <text x={x + 32} y={y + 42} textAnchor="middle" fontSize={11} fill="#3f3f46">
-            {use}
+          <text x={x + 32} y={y + 42} textAnchor="middle" fontSize={t === same ? 11 : 12} fill="#3f3f46">
+            {t(use)}
           </text>
         </g>
       ))}

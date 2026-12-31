@@ -3,11 +3,16 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { tracks } from "@/content/tracks";
+import { vastuTe } from "@/content/vastu-te";
 import { RateButtons, nextIntervals } from "@/components/lesson/recall-cards";
 import { MASTERED_BOX, dueCards, getServerSnapshot, getSnapshot, inDays, rateCard, subscribe, today, type Deck, type Rating } from "@/lib/review-store";
 
-const LESSONS = new Map<string, { title: string; track: string; color: string }>(
-  tracks.flatMap((t) => t.topics.map((tp) => [`/${t.slug}/${tp.slug}`, { title: tp.title, track: t.short, color: t.color }] as [string, { title: string; track: string; color: string }])),
+type LessonName = { title: string; track: string; color: string };
+
+const LESSONS = new Map<string, LessonName>(
+  [...tracks.map((track) => ({ track, base: `/${track.slug}` })), { track: vastuTe, base: "/te/vastu" }].flatMap(({ track, base }) =>
+    track.topics.map((tp): [string, LessonName] => [`${base}/${tp.slug}`, { title: tp.title, track: track.short, color: track.color }]),
+  ),
 );
 
 function lessonOf(href: string) {

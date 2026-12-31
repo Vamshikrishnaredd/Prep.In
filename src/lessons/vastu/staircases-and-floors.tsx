@@ -6,26 +6,29 @@ import { FitLegend, ZoneMap } from "@/components/vastu/zone-map";
 import { ROOM_RULE, SITE_RULE, STAIRS, STEP_IN } from "@/lib/vastu/rules";
 import { ClimbAndTurn, OutsideStair, StepCalculator, UpperFloorQuarters } from "./widgets/staircases-and-floors";
 
-function StairPicture() {
+/** The drawing is shared with the Telugu lesson, which passes its own words. */
+const same = (text: string) => text;
+
+export function StairPicture({ t = same }: { t?: (text: string) => string }) {
   return (
     <svg
       viewBox="0 0 240 230"
       className="h-auto w-full max-w-sm"
       role="img"
-      aria-label="North-up house plan: stairs on the middle of the west side, climbing south and turning right, with the north-east corner kept open"
+      aria-label={t("North-up house plan: stairs on the middle of the west side, climbing south and turning right, with the north-east corner kept open")}
     >
-      <text x="120" y="16" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">N ↑</text>
+      <text x="120" y="16" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor">{t("N ↑")}</text>
       <rect x="30" y="28" width="180" height="180" fill="none" stroke="#64748b" strokeWidth="2" />
       <rect x="146" y="32" width="60" height="50" fill="#e8f5e9" stroke="#008a17" strokeDasharray="4 3" />
-      <text x="176" y="54" textAnchor="middle" fontSize="11" fill="#166534">North-east</text>
-      <text x="176" y="69" textAnchor="middle" fontSize="11" fill="#166534">no stairs</text>
+      <text x="176" y="54" textAnchor="middle" fontSize="11" fill="#166534">{t("North-east")}</text>
+      <text x="176" y="69" textAnchor="middle" fontSize="11" fill="#166534">{t("no stairs")}</text>
       <rect x="34" y="68" width="80" height="100" fill="#e2e8f0" stroke="#64748b" />
       <path d="M94 80 L94 152 L54 152 L54 96" fill="none" stroke="#008a17" strokeWidth="5" />
       <path d="M54 82 L46 98 L62 98 Z" fill="#008a17" />
-      <text x="94" y="76" textAnchor="middle" fontSize="11" fill="#0f172a">start</text>
-      <text x="160" y="112" textAnchor="middle" fontSize="11" fill="currentColor">climb south,</text>
-      <text x="160" y="127" textAnchor="middle" fontSize="11" fill="currentColor">turn right</text>
-      <text x="120" y="224" textAnchor="middle" fontSize="11" fill="currentColor">S</text>
+      <text x="94" y="76" textAnchor="middle" fontSize="11" fill="#0f172a">{t("start")}</text>
+      <text x="160" y="112" textAnchor="middle" fontSize="11" fill="currentColor">{t("climb south,")}</text>
+      <text x="160" y="127" textAnchor="middle" fontSize="11" fill="currentColor">{t("turn right")}</text>
+      <text x="120" y="224" textAnchor="middle" fontSize="11" fill="currentColor">{t("S")}</text>
     </svg>
   );
 }

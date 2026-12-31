@@ -38,20 +38,24 @@ const zeroCase = YONIS[remainder(ZERO_VALUE, 8) - 1];
 
 const verdictWord = (good: boolean) => (good ? "good" : "not good");
 
-function AreaPicture() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function AreaPicture({ t = same }: Words) {
   return (
-    <svg viewBox="0 0 260 110" className="h-auto w-full max-w-sm" role="img" aria-label="Measure the house, multiply, divide, and read what is left over">
+    <svg viewBox="0 0 260 110" className="h-auto w-full max-w-sm" role="img" aria-label={t("Measure the house, multiply, divide, and read what is left over")}>
       <rect x="6" y="24" width="72" height="48" fill="none" stroke="currentColor" strokeWidth="2" />
-      <text x="42" y="18" textAnchor="middle" fontSize="11" fill="currentColor">length</text>
-      <text x="42" y="52" textAnchor="middle" fontSize="11" fill="currentColor">area</text>
-      <text x="42" y="88" textAnchor="middle" fontSize="11" fill="currentColor">× breadth</text>
+      <text x="42" y="18" textAnchor="middle" fontSize="11" fill="currentColor">{t("length")}</text>
+      <text x="42" y="52" textAnchor="middle" fontSize="11" fill="currentColor">{t("area")}</text>
+      <text x="42" y="88" textAnchor="middle" fontSize="11" fill="currentColor">{t("× breadth")}</text>
       <text x="106" y="52" textAnchor="middle" fontSize="18" fill="currentColor">→</text>
       <text x="154" y="44" textAnchor="middle" fontSize="13" fill="currentColor">× 9</text>
       <text x="154" y="62" textAnchor="middle" fontSize="13" fill="currentColor">÷ 8</text>
       <text x="196" y="52" textAnchor="middle" fontSize="18" fill="currentColor">→</text>
       <circle cx="232" cy="48" r="20" fill="#008a17" />
       <text x="232" y="53" textAnchor="middle" fontSize="15" fontWeight="bold" fill="#ffffff">3</text>
-      <text x="232" y="88" textAnchor="middle" fontSize="11" fill="currentColor">left over</text>
+      <text x="232" y="88" textAnchor="middle" fontSize="11" fill="currentColor">{t("left over")}</text>
     </svg>
   );
 }

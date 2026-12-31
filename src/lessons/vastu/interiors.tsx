@@ -5,18 +5,22 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 import { ROOM_RULE } from "@/lib/vastu/rules";
 import { BedHeadDial, FacingPicker, FindTheFaults, KitchenPlacer } from "./widgets/interiors";
 
-function SleepPicture() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+type Words = { t?: (text: string) => string };
+const same = (text: string) => text;
+
+export function SleepPicture({ t = same }: Words) {
   return (
-    <svg viewBox="0 0 220 200" className="h-auto w-full max-w-sm" role="img" aria-label="A bedroom seen from above, north at the top. The head of the bed is at the south wall and the feet point north.">
-      <text x={110} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">N ↑</text>
+    <svg viewBox="0 0 220 200" className="h-auto w-full max-w-sm" role="img" aria-label={t("A bedroom seen from above, north at the top. The head of the bed is at the south wall and the feet point north.")}>
+      <text x={110} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill="currentColor">{t("N ↑")}</text>
       <rect x={40} y={26} width={140} height={150} fill="none" stroke="currentColor" strokeWidth={3} />
       <rect x={44} y={70} width={60} height={104} rx={6} fill="#ffffff" stroke="#27272a" strokeWidth={2} />
       <rect x={53} y={148} width={42} height={20} rx={8} fill="#008a17" />
       <circle cx={74} cy={135} r={9} fill="#e4e4e7" stroke="#27272a" />
       <line x1={74} y1={124} x2={74} y2={84} stroke="#27272a" strokeWidth={5} strokeLinecap="round" />
       <path d="M74 62 L74 36 M67 45 L74 35 L81 45" fill="none" stroke="currentColor" strokeWidth={2} />
-      <text x={86} y={52} fontSize={11} fill="currentColor">feet</text>
-      <text x={110} y={192} textAnchor="middle" fontSize={11} fill="currentColor">head at the south wall</text>
+      <text x={86} y={52} fontSize={t === same ? 11 : 12} fill="currentColor">{t("feet")}</text>
+      <text x={110} y={192} textAnchor="middle" fontSize={t === same ? 11 : 12} fill="currentColor">{t("head at the south wall")}</text>
     </svg>
   );
 }

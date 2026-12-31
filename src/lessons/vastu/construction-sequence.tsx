@@ -6,20 +6,25 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 import { BUILD_ORDER, DIRECTION } from "@/lib/vastu/rules";
 import { BuildStepper, DigBuild, MaterialsYard, OrderGame } from "./widgets/construction-sequence";
 
-function CrossingArrows() {
+/** The drawing below is shared with the Telugu lesson, which passes its own words. */
+const same = (text: string) => text;
+
+export function CrossingArrows({ t = same }: { t?: (text: string) => string }) {
+  // Telugu names are too long to stand beside the corners, so they go above and below.
+  const te = t !== same;
   return (
-    <svg viewBox="0 0 220 210" className="h-auto w-full max-w-sm" role="img" aria-label="North-up plot: digging runs from north-east to south-west, building runs from south-west to north-east">
-      <text x="110" y="16" textAnchor="middle" fontSize="13" fontWeight="700" fill="#18181b">N ↑</text>
+    <svg viewBox="0 0 220 210" className="h-auto w-full max-w-sm" role="img" aria-label={t("North-up plot: digging runs from north-east to south-west, building runs from south-west to north-east")}>
+      <text x="110" y="16" textAnchor="middle" fontSize="13" fontWeight="700" fill="#18181b">{t("N ↑")}</text>
       <rect x="30" y="24" width="160" height="160" fill="#f8f5ee" stroke="#71717a" />
       <line x1="170" y1="30" x2="54" y2="146" stroke="#9a5b2e" strokeWidth="6" />
       <polygon points="42,158 63,151 49,137" fill="#9a5b2e" />
       <line x1="50" y1="178" x2="166" y2="62" stroke="#4f46e5" strokeWidth="6" />
       <polygon points="178,50 157,57 171,71" fill="#4f46e5" />
-      <text x="92" y="66" textAnchor="middle" fontSize="13" fontWeight="700" fill="#9a5b2e">dig</text>
-      <text x="142" y="134" textAnchor="middle" fontSize="13" fontWeight="700" fill="#4f46e5">build</text>
-      <text x="207" y="36" textAnchor="middle" fontSize="12" fontWeight="700" fill="#18181b">NE</text>
-      <text x="14" y="184" textAnchor="middle" fontSize="12" fontWeight="700" fill="#18181b">SW</text>
-      <text x="110" y="202" textAnchor="middle" fontSize="12" fill="#52525b">S</text>
+      <text x="92" y="66" textAnchor="middle" fontSize="13" fontWeight="700" fill="#9a5b2e">{t("dig")}</text>
+      <text x="142" y="134" textAnchor="middle" fontSize="13" fontWeight="700" fill="#4f46e5">{t("build")}</text>
+      <text x={te ? "218" : "207"} y={te ? "16" : "36"} textAnchor={te ? "end" : "middle"} fontSize="12" fontWeight="700" fill="#18181b">{t("NE")}</text>
+      <text x={te ? "2" : "14"} y={te ? "202" : "184"} textAnchor={te ? "start" : "middle"} fontSize="12" fontWeight="700" fill="#18181b">{t("SW")}</text>
+      <text x="110" y="202" textAnchor="middle" fontSize="12" fill="#52525b">{t("S")}</text>
     </svg>
   );
 }

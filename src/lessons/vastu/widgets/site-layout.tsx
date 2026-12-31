@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { useLang, useT } from "@/components/i18n/lang";
 import { ZoneMap, FitLegend } from "@/components/vastu/zone-map";
 import { C } from "@/components/viz/colors";
 import { Button, ControlGrid, Segmented, Slider, Toggle } from "@/components/viz/controls";
@@ -43,6 +44,7 @@ const PLOTS = {
 type PlotKey = keyof typeof PLOTS;
 
 export function SetbackPlanner() {
+  const t = useT();
   const [key, setKey] = useState<PlotKey>("30x40");
   const [n, setN] = useState(3);
   const [s, setS] = useState(5);
@@ -72,47 +74,47 @@ export function SetbackPlanner() {
 
   return (
     <Figure
-      title="Push the house around the plot"
-      caption="Width runs west to east, depth runs north to south. The green ground is open space. The area is for one floor, measured to the outside of the walls. Check the legal minimum setbacks first."
+      title={t("Push the house around the plot")}
+      caption={t("Width runs west to east, depth runs north to south. The green ground is open space. The area is for one floor, measured to the outside of the walls. Check the legal minimum setbacks first.")}
     >
       <Segmented
-        label="Plot (width × depth, feet)"
+        label={t("Plot (width × depth, feet)")}
         options={(Object.keys(PLOTS) as PlotKey[]).map((p) => ({ value: p, label: p.replace("x", "×") }))}
         value={key}
         onChange={setKey}
       />
-      <svg viewBox={`0 0 340 ${r3(pd + 74)}`} className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label="Plot seen from above with the house inside it, north at the top">
-        <text x={cx} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+      <svg viewBox={`0 0 340 ${r3(pd + 74)}`} className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={t("Plot seen from above with the house inside it, north at the top")}>
+        <text x={cx} y={14} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <rect x={x0} y={y0} width={pw} height={pd} fill="#dcefd9" stroke={C.ink} strokeWidth={2} />
         <rect x={hx} y={hy} width={hw} height={hd} fill="#d9dee5" stroke={C.ink} />
-        <text x={r3(hx + hw / 2)} y={r3(hy + hd / 2 - 3)} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>House</text>
+        <text x={r3(hx + hw / 2)} y={r3(hy + hd / 2 - 3)} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("House")}</text>
         <text x={r3(hx + hw / 2)} y={r3(hy + hd / 2 + 14)} textAnchor="middle" fontSize={12} fill={C.ink}>{`${ftIn(houseW)} × ${ftIn(houseD)}`}</text>
-        <text x={cx} y={32} textAnchor="middle" fontSize={12} fill={C.ink}>{`North ${ftIn(n)}`}</text>
-        <text x={cx} y={r3(y0 + pd + 16)} textAnchor="middle" fontSize={12} fill={C.ink}>{`South ${ftIn(s)}`}</text>
-        <text x={r3(x0 - 8)} y={cy} textAnchor="middle" fontSize={12} fill={C.ink} transform={`rotate(-90 ${r3(x0 - 8)} ${cy})`}>{`West ${ftIn(w)}`}</text>
-        <text x={r3(x0 + pw + 16)} y={cy} textAnchor="middle" fontSize={12} fill={C.ink} transform={`rotate(-90 ${r3(x0 + pw + 16)} ${cy})`}>{`East ${ftIn(e)}`}</text>
+        <text x={cx} y={32} textAnchor="middle" fontSize={12} fill={C.ink}>{t("North {n}", { n: ftIn(n) })}</text>
+        <text x={cx} y={r3(y0 + pd + 16)} textAnchor="middle" fontSize={12} fill={C.ink}>{t("South {n}", { n: ftIn(s) })}</text>
+        <text x={r3(x0 - 8)} y={cy} textAnchor="middle" fontSize={12} fill={C.ink} transform={`rotate(-90 ${r3(x0 - 8)} ${cy})`}>{t("West {n}", { n: ftIn(w) })}</text>
+        <text x={r3(x0 + pw + 16)} y={cy} textAnchor="middle" fontSize={12} fill={C.ink} transform={`rotate(-90 ${r3(x0 + pw + 16)} ${cy})`}>{t("East {n}", { n: ftIn(e) })}</text>
       </svg>
       <ControlGrid cols={2}>
-        <Slider label="Open on north" value={n} onChange={setN} min={0} max={10} step={0.5} format={ftIn} />
-        <Slider label="Open on south" value={s} onChange={setS} min={0} max={10} step={0.5} format={ftIn} />
-        <Slider label="Open on east" value={e} onChange={setE} min={0} max={10} step={0.5} format={ftIn} />
-        <Slider label="Open on west" value={w} onChange={setW} min={0} max={10} step={0.5} format={ftIn} />
+        <Slider label={t("Open on north")} value={n} onChange={setN} min={0} max={10} step={0.5} format={ftIn} />
+        <Slider label={t("Open on south")} value={s} onChange={setS} min={0} max={10} step={0.5} format={ftIn} />
+        <Slider label={t("Open on east")} value={e} onChange={setE} min={0} max={10} step={0.5} format={ftIn} />
+        <Slider label={t("Open on west")} value={w} onChange={setW} min={0} max={10} step={0.5} format={ftIn} />
       </ControlGrid>
       <Readouts cols={3}>
-        <Readout label="House size" value={`${ftIn(houseW)} × ${ftIn(houseD)}`} />
-        <Readout label="Built area" value={`${Math.round(area)} sq ft`} sub={`${Math.round((area / plotArea) * 100)}% of the plot`} />
-        <Readout label="Plot" value={`${Math.round(plotArea / SQFT_PER_SQYD)} sq yd`} sub={`${plotArea} sq ft, about ${Math.round(plotArea / SQFT_PER_SQM)} sq m`} />
+        <Readout label={t("House size")} value={`${ftIn(houseW)} × ${ftIn(houseD)}`} />
+        <Readout label={t("Built area")} value={t("{n} sq ft", { n: Math.round(area) })} sub={t("{n}% of the plot", { n: Math.round((area / plotArea) * 100) })} />
+        <Readout label={t("Plot")} value={t("{n} sq yd", { n: Math.round(plotArea / SQFT_PER_SQYD) })} sub={t("{a} sq ft, about {b} sq m", { a: plotArea, b: Math.round(plotArea / SQFT_PER_SQM) })} />
       </Readouts>
       <Verdict color={color}>
         <p>
-          <strong>{nsOk ? "✓" : "✗"} North and south:</strong> north {ftIn(n)}, south {ftIn(s)}.{" "}
-          {nsOk ? "North is more open, as the rule asks." : n === s ? "They are equal. The rule asks for more on the north." : "South is more open. Move the house south."}
+          <strong>{nsOk ? "✓" : "✗"} {t("North and south:")}</strong> {t("north {n}, south {s}.", { n: ftIn(n), s: ftIn(s) })}{" "}
+          {nsOk ? t("North is more open, as the rule asks.") : n === s ? t("They are equal. The rule asks for more on the north.") : t("South is more open. Move the house south.")}
         </p>
         <p>
-          <strong>{ewOk ? "✓" : "✗"} East and west:</strong> east {ftIn(e)}, west {ftIn(w)}.{" "}
-          {ewOk ? "East is more open, as the rule asks." : e === w ? "They are equal. The rule asks for more on the east." : "West is more open. Move the house west."}
+          <strong>{ewOk ? "✓" : "✗"} {t("East and west:")}</strong> {t("east {e}, west {w}.", { e: ftIn(e), w: ftIn(w) })}{" "}
+          {ewOk ? t("East is more open, as the rule asks.") : e === w ? t("They are equal. The rule asks for more on the east.") : t("West is more open. Move the house west.")}
         </p>
-        {n === 0 || e === 0 ? <p>The house touches the north or east wall. Guides ask for a gap on both these sides.</p> : null}
+        {n === 0 || e === 0 ? <p>{t("The house touches the north or east wall. Guides ask for a gap on both these sides.")}</p> : null}
       </Verdict>
     </Figure>
   );
@@ -121,6 +123,7 @@ export function SetbackPlanner() {
 /* ------------------------------------------------------------------ compound wall */
 
 export function WallHeights() {
+  const t = useT();
   const [h, setH] = useState<Record<Side, number>>({ N: 5, E: 5, S: 5, W: 5 });
   const set = (side: Side) => (v: number) => setH((old) => ({ ...old, [side]: v }));
   const lowestHeavy = Math.min(h.S, h.W);
@@ -131,8 +134,8 @@ export function WallHeights() {
   const order: Side[] = ["N", "E", "S", "W"];
 
   return (
-    <Figure title="Set the four compound walls" caption="Heights only. Guides also ask for thicker walls on the south and west. Local rules may limit wall height.">
-      <svg viewBox="0 0 320 170" className="mx-auto block h-auto w-full max-w-sm" role="img" aria-label="Heights of the north, east, south and west compound walls side by side">
+    <Figure title={t("Set the four compound walls")} caption={t("Heights only. Guides also ask for thicker walls on the south and west. Local rules may limit wall height.")}>
+      <svg viewBox="0 0 320 170" className="mx-auto block h-auto w-full max-w-sm" role="img" aria-label={t("Heights of the north, east, south and west compound walls side by side")}>
         <line x1={10} y1={140} x2={310} y2={140} stroke={C.ink} strokeWidth={2} />
         {order.map((side, i) => {
           const barH = r3(h[side] * 15);
@@ -141,30 +144,29 @@ export function WallHeights() {
             <g key={side}>
               <rect x={x} y={r3(140 - barH)} width={50} height={barH} fill={side === "S" || side === "W" ? "#8b95a5" : "#c9d0da"} stroke={C.ink} />
               <text x={x + 25} y={r3(134 - barH)} textAnchor="middle" fontSize={12} fontWeight={700} fill={C.ink}>{ftIn(h[side])}</text>
-              <text x={x + 25} y={158} textAnchor="middle" fontSize={12} fill={C.ink}>{FACING_NAME[side]}</text>
+              <text x={x + 25} y={158} textAnchor="middle" fontSize={12} fill={C.ink}>{t(FACING_NAME[side])}</text>
             </g>
           );
         })}
       </svg>
       <ControlGrid cols={2}>
         {order.map((side) => (
-          <Slider key={side} label={`${FACING_NAME[side]} wall`} value={h[side]} onChange={set(side)} min={4} max={7} step={0.25} format={ftIn} />
+          <Slider key={side} label={t("{side} wall", { side: t(FACING_NAME[side]) })} value={h[side]} onChange={set(side)} min={4} max={7} step={0.25} format={ftIn} />
         ))}
       </ControlGrid>
       <Verdict color={color}>
         {follows ? (
           <p>
-            <strong>Most guides are satisfied.</strong> South and west are both higher than north and east. The smallest step between the two groups is{" "}
-            {Math.round((lowestHeavy - highestLight) * 12)} in. One guide suggests about 12 in.
+            <strong>{t("Most guides are satisfied.")}</strong>{" "}
+            {t("South and west are both higher than north and east. The smallest step between the two groups is {n} in. One guide suggests about 12 in.", { n: Math.round((lowestHeavy - highestLight) * 12) })}
           </p>
         ) : level ? (
           <p>
-            <strong>Level all round.</strong> A Telugu column asks for exactly this. Most guides disagree and want the south and west higher.
+            <strong>{t("Level all round.")}</strong> {t("A Telugu column asks for exactly this. Most guides disagree and want the south and west higher.")}
           </p>
         ) : (
           <p>
-            <strong>Neither view is satisfied.</strong> Make south and west both higher than north and east (most guides), or make all four level (a
-            Telugu column).
+            <strong>{t("Neither view is satisfied.")}</strong> {t("Make south and west both higher than north and east (most guides), or make all four level (a Telugu column).")}
           </p>
         )}
       </Verdict>
@@ -184,17 +186,18 @@ function onSide(side: Side, t: number): [number, number] {
 }
 
 export function GatePicker() {
+  const t = useT();
+  const te = useLang() === "te";
   const [side, setSide] = useState<Side>("N");
   const [length, setLength] = useState(30);
   const [width, setWidth] = useState(10);
   const [at, setAt] = useState(0.3);
 
   const centre = Math.min(length - width / 2, Math.max(width / 2, at * length));
-  const t = centre / length;
-  const middle = Math.abs(t - 0.5) < 0.005;
-  const good = !middle && isUccha(side, t);
+  const frac = centre / length;
+  const middle = Math.abs(frac - 0.5) < 0.005;
+  const good = !middle && isUccha(side, frac);
   const horizontal = side === "N" || side === "S";
-  const startCorner = horizontal ? "west" : "north";
   const span = doorSpan(side, length, width);
   const info = UCCHA[side];
   const inHalf =
@@ -210,39 +213,39 @@ export function GatePicker() {
   const firstGood = isUccha(side, 0.25);
 
   return (
-    <Figure title="Place the gate on each side" caption="Green is the exalted (ఉచ్ఛ) half of the chosen side, red is the other (నీచ) half. The black bar is the gate. The rule is applied to the gate's centre.">
-      <Segmented label="Gate on which side of the plot?" options={SIDES} value={side} onChange={setSide} />
-      <svg viewBox="0 0 320 270" className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={`Plot with the gate on the ${FACING_NAME[side]} side, north at the top`}>
-        <text x={160} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+    <Figure title={t("Place the gate on each side")} caption={t("Green is the exalted (ఉచ్చ) half of the chosen side, red is the other (నీచ) half. The black bar is the gate. The rule is applied to the gate's centre.")}>
+      <Segmented label={t("Gate on which side of the plot?")} options={SIDES.map((o) => ({ value: o.value, label: t(o.label) }))} value={side} onChange={setSide} />
+      <svg viewBox="0 0 320 270" className="mx-auto mt-3 block h-auto w-full max-w-sm" role="img" aria-label={t("Plot with the gate on the {side} side, north at the top", { side: t(FACING_NAME[side]) })}>
+        <text x={160} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         <rect x={60} y={40} width={200} height={200} fill="#f4f6f8" stroke={C.faint} />
         <line x1={ax} y1={ay} x2={mx} y2={my} stroke={firstGood ? FIT_COLOR.best : FIT_COLOR.never} strokeWidth={7} />
         <line x1={mx} y1={my} x2={bx} y2={by} stroke={firstGood ? FIT_COLOR.never : FIT_COLOR.best} strokeWidth={7} />
         <line x1={gx0} y1={gy0} x2={gx1} y2={gy1} stroke={C.ink} strokeWidth={15} />
-        <text x={66} y={56} fontSize={11} fill={C.muted}>NW</text>
-        <text x={254} y={56} fontSize={11} fill={C.muted} textAnchor="end">NE</text>
-        <text x={66} y={232} fontSize={11} fill={C.muted}>SW</text>
-        <text x={254} y={232} fontSize={11} fill={C.muted} textAnchor="end">SE</text>
-        <text x={160} y={144} textAnchor="middle" fontSize={13} fill={C.muted}>Plot</text>
+        <text x={te ? 70 : 66} y={te ? 62 : 56} fontSize={te ? 12 : 11} fill={C.muted}>{t("NW")}</text>
+        <text x={te ? 250 : 254} y={te ? 62 : 56} fontSize={te ? 12 : 11} fill={C.muted} textAnchor="end">{t("NE")}</text>
+        <text x={te ? 70 : 66} y={te ? 228 : 232} fontSize={te ? 12 : 11} fill={C.muted}>{t("SW")}</text>
+        <text x={te ? 250 : 254} y={te ? 228 : 232} fontSize={te ? 12 : 11} fill={C.muted} textAnchor="end">{t("SE")}</text>
+        <text x={160} y={144} textAnchor="middle" fontSize={13} fill={C.muted}>{t("Plot")}</text>
       </svg>
       <ControlGrid cols={2}>
-        <Slider label="Length of that side" value={length} onChange={setLength} min={20} max={60} step={1} format={ftIn} />
-        <Slider label="Gate width" value={width} onChange={setWidth} min={3} max={12} step={0.5} format={ftIn} />
+        <Slider label={t("Length of that side")} value={length} onChange={setLength} min={20} max={60} step={1} format={ftIn} />
+        <Slider label={t("Gate width")} value={width} onChange={setWidth} min={3} max={12} step={0.5} format={ftIn} />
       </ControlGrid>
-      <Slider label={`Slide the gate (${startCorner} to ${horizontal ? "east" : "south"})`} value={at} onChange={setAt} min={0} max={1} step={0.01} format={() => ftIn(centre - width / 2)} />
+      <Slider label={horizontal ? t("Slide the gate (west to east)") : t("Slide the gate (north to south)")} value={at} onChange={setAt} min={0} max={1} step={0.01} format={() => ftIn(centre - width / 2)} />
       <div className="mt-2">
         <Button size="sm" disabled={!span} onClick={() => span && setAt((span[0] + span[1]) / 2 / length)}>
-          Put it where the door rule would
+          {t("Put it where the door rule would")}
         </Button>
       </div>
       <Readouts cols={2}>
-        <Readout label={`Gate starts, from the ${startCorner} corner`} value={ftIn(centre - width / 2)} sub={`ends at ${ftIn(centre + width / 2)}`} />
-        <Readout label="Part of the gate in the exalted half" value={`${ftIn(inHalf)} of ${ftIn(width)}`} />
+        <Readout label={horizontal ? t("Gate starts, from the west corner") : t("Gate starts, from the north corner")} value={ftIn(centre - width / 2)} sub={t("ends at {at}", { at: ftIn(centre + width / 2) })} />
+        <Readout label={t("Part of the gate in the exalted half")} value={t("{part} of {whole}", { part: ftIn(inHalf), whole: ftIn(width) })} />
       </Readouts>
       <Verdict color={good ? FIT_COLOR.best : middle ? FIT_COLOR.ok : FIT_COLOR.avoid}>
         <p>
-          <strong>{good ? "Exalted half: good." : middle ? "Exactly in the middle." : "Debilitated half: avoid."}</strong> On the {FACING_NAME[side].toLowerCase()} side the exalted half is{" "}
-          {info.english}: {info.uccha}.{" "}
-          {middle ? "Most guides avoid the exact middle for a door; move it towards the green half." : null}
+          <strong>{good ? t("Exalted half: good.") : middle ? t("Exactly in the middle.") : t("Debilitated half: avoid.")}</strong>{" "}
+          {t("On the {side} side the exalted half is {half}: {name}.", { side: t(FACING_NAME[side]).toLowerCase(), half: t(info.english), name: t(info.uccha) })}{" "}
+          {middle ? t("Most guides avoid the exact middle for a door; move it towards the green half.") : null}
         </p>
       </Verdict>
     </Figure>
@@ -252,6 +255,7 @@ export function GatePicker() {
 /* ------------------------------------------------------------------ parking */
 
 export function ParkingPicker() {
+  const t = useT();
   const rule = SITE_RULE.parking;
   const [zone, setZone] = useState<Zone | null>(null);
   const [nose, setNose] = useState<Side>("S");
@@ -261,29 +265,32 @@ export function ParkingPicker() {
   const shown = all ? rule.fit : zone ? { [zone]: rule.fit[zone] } : undefined;
 
   return (
-    <Figure title="Where will the car stand?" caption="Tap a part of the plot. Then choose which way the front of the car points.">
-      <ZoneMap fit={shown} value={zone} onPick={setZone} ariaLabel="Nine zones of the plot for car parking, north at the top" />
+    <Figure title={t("Where will the car stand?")} caption={t("Tap a part of the plot. Then choose which way the front of the car points.")}>
+      <ZoneMap fit={shown} value={zone} onPick={setZone} ariaLabel={t("Nine zones of the plot for car parking, north at the top")} />
       <div className="mt-2">
         <FitLegend />
       </div>
-      <Segmented label="Front of the car points" options={SIDES} value={nose} onChange={setNose} />
+      <Segmented label={t("Front of the car points")} options={SIDES.map((o) => ({ value: o.value, label: t(o.label) }))} value={nose} onChange={setNose} />
       <div className="mt-2">
-        <Toggle label="Show all nine zones" checked={all} onChange={setAll} />
+        <Toggle label={t("Show all nine zones")} checked={all} onChange={setAll} />
       </div>
       <Verdict color={fit ? FIT_COLOR[fit] : C.faint}>
         {zone && fit ? (
           <p>
             <strong>
-              {DIRECTION[zone].name}: {FIT_LABEL[fit]}.
+              {t(DIRECTION[zone].name)}: {t(FIT_LABEL[fit])}.
             </strong>{" "}
-            {rule.rule}
+            {t(rule.rule)}
           </p>
         ) : (
-          <p>Tap a zone to get its verdict.</p>
+          <p>{t("Tap a zone to get its verdict.")}</p>
         )}
-        {zone === "SW" && rule.conflict ? <p>Guides differ here. {rule.conflict}</p> : null}
+        {zone === "SW" && rule.conflict ? <p>{t("Guides differ here.")} {t(rule.conflict)}</p> : null}
         <p>
-          {noseOk ? "✓" : "✗"} Car facing {FACING_NAME[nose].toLowerCase()}: {noseOk ? "this follows the rule." : "guides ask for north or east."}
+          {noseOk ? "✓" : "✗"}{" "}
+            {noseOk
+              ? t("Car facing {side}: this follows the rule.", { side: t(FACING_NAME[nose]).toLowerCase() })
+              : t("Car facing {side}: guides ask for north or east.", { side: t(FACING_NAME[nose]).toLowerCase() })}
         </p>
       </Verdict>
     </Figure>

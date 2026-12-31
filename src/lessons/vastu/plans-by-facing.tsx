@@ -26,7 +26,7 @@ import { BLOCK_D, BLOCK_L, MAIN_DOOR } from "@/lib/vastu/templates";
 import { FourPlots, FrontWall, StaysOrMoves } from "./widgets/plans-by-facing";
 
 const SIDES: Side[] = ["N", "E", "S", "W"];
-const BACK: Record<Side, Side> = { N: "S", S: "N", E: "W", W: "E" };
+export const BACK: Record<Side, Side> = { N: "S", S: "N", E: "W", W: "E" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: Side) => FACING_NAME[s].toLowerCase();
 const zoneName = (z: Zone) => (z === "C" ? "centre" : DIRECTION[z].name.toLowerCase());
@@ -38,22 +38,27 @@ const STANDING: Record<number, string> = { 1: "Preferred", 2: "Second", 3: "Thir
 
 /* ------------------------------------------------------------------ the picture for the big idea */
 
-function FourRoads() {
+const same = (text: string) => text;
+
+export function FourRoads({ t = same }: { t?: (text: string) => string }) {
   const plots: { side: Side; x: number; y: number }[] = [
     { side: "N", x: 28, y: 26 },
     { side: "E", x: 158, y: 26 },
     { side: "S", x: 28, y: 156 },
     { side: "W", x: 158, y: 156 },
   ];
+  const letter = t === same ? 11 : 9; // two Telugu letters stand where one Latin letter does
   return (
     <svg
       viewBox="0 0 266 268"
       className="h-auto w-full max-w-sm"
       role="img"
-      aria-label="Four plots with north at the top, each with the road on a different side. In all four the house stands towards the south-west, the kitchen is in the south-east, the master bedroom in the south-west and the water in the north-east. Only the door moves: it is always on the road side."
+      aria-label={t(
+        "Four plots with north at the top, each with the road on a different side. In all four the house stands towards the south-west, the kitchen is in the south-east, the master bedroom in the south-west and the water in the north-east. Only the door moves: it is always on the road side.",
+      )}
     >
       <text x={133} y={13} textAnchor="middle" fontSize={12} fontWeight={700} fill="currentColor">
-        N ↑
+        {t("N ↑")}
       </text>
       {plots.map(({ side, x, y }) => {
         const hx = x + 5;
@@ -81,16 +86,16 @@ function FourRoads() {
             <rect x={hx} y={hy} width={46} height={52} fill="#ffffff" stroke="#18181b" strokeWidth={1.5} />
             <rect x={hx + 32} y={hy + 32} width={14} height={20} fill="#fed7aa" />
             <rect x={hx} y={hy + 32} width={18} height={20} fill="#bfdbfe" />
-            <text x={hx + 39} y={hy + 43} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700} fill="#18181b">
-              K
+            <text x={hx + 39} y={hy + 43} textAnchor="middle" dominantBaseline="central" fontSize={letter} fontWeight={700} fill="#18181b">
+              {t("K")}
             </text>
-            <text x={hx + 9} y={hy + 43} textAnchor="middle" dominantBaseline="central" fontSize={11} fontWeight={700} fill="#18181b">
-              M
+            <text x={hx + 9} y={hy + 43} textAnchor="middle" dominantBaseline="central" fontSize={letter} fontWeight={700} fill="#18181b">
+              {t("M")}
             </text>
             <circle cx={x + 70} cy={y + 10} r={4} fill="#1d4ed8" />
             <line {...door} stroke="#b45309" strokeWidth={4} />
             <text x={x + 40} y={y + 105} textAnchor="middle" fontSize={12} fontWeight={600} fill="currentColor">
-              {FACING_NAME[side]}-facing
+              {t(`${FACING_NAME[side]}-facing`)}
             </text>
           </g>
         );
@@ -101,13 +106,13 @@ function FourRoads() {
 
 /* ------------------------------------------------------------------ small helpers for the computed tables */
 
-function openOf(plan: Plan): Record<Side, number> {
+export function openOf(plan: Plan): Record<Side, number> {
   const { plot, house } = plan;
   return { N: house.y - plot.y, S: plot.y + plot.h - house.y - house.h, W: house.x - plot.x, E: plot.x + plot.w - house.x - house.w };
 }
 
 /** Whether a plan keeps "north more open than south" and "east more open than west". */
-function openRule(plan: Plan): string {
+export function openRule(plan: Plan): string {
   if (!plan.ok) return "No plan fits";
   const o = openOf(plan);
   const ns = o.N > o.S + 0.01;
@@ -125,9 +130,9 @@ function spaceRow(plan: Plan, floors: string): ReactNode[] {
 }
 
 /** What a flipped plan does to the parts that follow the compass. */
-const FLIP_NS: Record<Zone, Zone> = { N: "S", NE: "SE", E: "E", SE: "NE", S: "N", SW: "NW", W: "W", NW: "SW", C: "C" };
-const FLIP_EW: Record<Zone, Zone> = { N: "N", NE: "NW", E: "W", SE: "SW", S: "S", SW: "SE", W: "E", NW: "NE", C: "C" };
-const COMPASS_PARTS: { name: string; home: Zone; fit: Record<Zone, Fit> }[] = [
+export const FLIP_NS: Record<Zone, Zone> = { N: "S", NE: "SE", E: "E", SE: "NE", S: "N", SW: "NW", W: "W", NW: "SW", C: "C" };
+export const FLIP_EW: Record<Zone, Zone> = { N: "N", NE: "NW", E: "W", SE: "SW", S: "S", SW: "SE", W: "E", NW: "NE", C: "C" };
+export const COMPASS_PARTS: { name: string; home: Zone; fit: Record<Zone, Fit> }[] = [
   { name: "Kitchen", home: "SE", fit: ROOM_RULE.kitchen.fit },
   { name: "Master bedroom", home: "SW", fit: ROOM_RULE.master.fit },
   { name: "Pooja", home: "NE", fit: ROOM_RULE.pooja.fit },
@@ -152,7 +157,8 @@ const WHY_FRONT: Record<Side, string> = {
   W: "The staircase stands at the south-west corner and the door just north of the middle: as tight as a north wall.",
 };
 
-export default function Lesson() {
+/** Everything this page works out, for both of its languages. */
+export function fourPlans() {
   // The same request on four plots: 30 × 40, 2 BHK, two-wheelers. `ground` is also what the first figure opens with.
   const ask = { ...DEFAULT_INPUT, frontage: 30, depth: 40, bhk: 2 as const, mode: "separate" as const };
   const ground = SIDES.map((facing) => makePlan({ ...ask, facing, upper: 0 }));
@@ -167,6 +173,12 @@ export default function Lesson() {
   const backGrows = gN.ok && gS.ok && openOf(gS).N > openOf(gN).S + 0.01;
   const broken = upper.filter((p) => p.ok && openRule(p) !== "Kept on both").map((p) => p.input.facing);
   const southWestOnly = broken.length === 2 && broken.includes("S") && broken.includes("W");
+  const southClean = gS.ok && again(gS) === 0;
+  return { ground, upper, frontWall, centre, slid, shorter, backGrows, southWestOnly, southClean };
+}
+
+export default function Lesson() {
+  const { ground, upper, frontWall, centre, slid, shorter, backGrows, southWestOnly, southClean } = fourPlans();
 
   return (
     <>
@@ -284,7 +296,7 @@ export default function Lesson() {
         />
         <p>
           Two ideas from the lesson on the main door are at work here. Each side of the house has eight door positions (padas), and the old text gives a
-          result for each. Telugu practice also cuts each side at its middle into an exalted (ఉచ్ఛ) half and a debilitated (నీచ) half. The door places
+          result for each. Telugu practice also cuts each side at its middle into an exalted (ఉచ్చ) half and a debilitated (నీచ) half. The door places
           in the table are where the two agree. The gate follows the halves.
         </p>
         <p>
@@ -389,7 +401,7 @@ export default function Lesson() {
           title="A south-facing plot is a bad plot"
           wrong="Reject every south-facing plot. Or buy one and then stop caring where the door goes, because the plot is already bad."
           right="Treat south as the least preferred facing, not a forbidden one. Put the door just east of the middle of the south wall, keep the larger open space at the back, and check the plan like any other."
-          why={`The old text gives a good door position on the south side too. What counts is how many rules the finished plan keeps.${gS.ok && again(gS) === 0 ? " In the figure above, the south-facing plan on 30 × 40 has no check that says Look again." : ""}`}
+          why={`The old text gives a good door position on the south side too. What counts is how many rules the finished plan keeps.${southClean ? " In the figure above, the south-facing plan on 30 × 40 has no check that says Look again." : ""}`}
         />
         <Trap
           title="Flip a north-facing plan to get a south-facing one"

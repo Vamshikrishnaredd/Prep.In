@@ -1,6 +1,7 @@
 // Frame for every visual on a lesson page. No hooks, so usable from server or client components.
 
 import { Children, isValidElement, type ReactNode } from "react";
+import { Say } from "@/components/i18n/lang";
 
 /** A drawing placed straight into a figure gets its own box, so only the drawing scrolls sideways on phones. */
 function boxed(children: ReactNode): ReactNode {
@@ -13,7 +14,7 @@ export function Figure({
   children,
   controls,
   layout = "stack",
-  tag = "Interactive",
+  tag = <Say>Interactive</Say>,
   className = "",
 }: {
   /** Short name of the visual, e.g. "Drag the vectors". */

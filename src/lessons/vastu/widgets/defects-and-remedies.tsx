@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/i18n/lang";
 import { FitLegend, ZoneMap } from "@/components/vastu/zone-map";
 import { C, textOn } from "@/components/viz/colors";
 import { Button, Segmented, Slider } from "@/components/viz/controls";
 import { Figure, Narration } from "@/components/viz/figure";
+import { mix } from "@/lib/i18n";
 import {
   DIRECTION,
   FIT_COLOR,
@@ -22,8 +24,6 @@ import {
 } from "@/lib/vastu/rules";
 import type { Side, Zone } from "@/lib/vastu/types";
 
-const zoneName = (z: Zone) => DIRECTION[z].name.toLowerCase();
-
 /* ------------------------------------------------------------------ 1. how grave is it */
 
 const USES = [
@@ -38,18 +38,18 @@ const USES = [
 type UseKey = (typeof USES)[number]["value"];
 
 function zonesWith(fit: Record<Zone, Fit>, level: Fit) {
-  return ZONE_GRID.flat()
-    .filter((z) => fit[z] === level)
-    .map(zoneName);
+  return ZONE_GRID.flat().filter((z) => fit[z] === level);
 }
 
 export function SeverityBoard() {
+  const t = useT();
+  const zoneName = (z: Zone) => t(DIRECTION[z].name).toLowerCase();
   const [use, setUse] = useState<UseKey>("toilet");
   const [zone, setZone] = useState<Zone>("NE");
   const chosen = USES.find((u) => u.value === use) ?? USES[0];
   const { fit, rule, conflict } = chosen.rule;
-  const never = zonesWith(fit, "never");
-  const avoid = zonesWith(fit, "avoid");
+  const never = zonesWith(fit, "never").map(zoneName);
+  const avoid = zonesWith(fit, "avoid").map(zoneName);
   const level = fit[zone];
   const verdict =
     level === "never"
@@ -60,26 +60,31 @@ export function SeverityBoard() {
 
   return (
     <Figure
-      title="How grave is it?"
-      caption="Pick a use, then tap a zone on the map. North is at the top."
-      controls={<Segmented label="Use" size="sm" options={USES.map((u) => ({ value: u.value, label: u.label }))} value={use} onChange={(v) => setUse(v as UseKey)} />}
+      title={t("How grave is it?")}
+      caption={t("Pick a use, then tap a zone on the map. North is at the top.")}
+      controls={<Segmented label={t("Use")} size="sm" options={USES.map((u) => ({ value: u.value, label: t(u.label) }))} value={use} onChange={(v) => setUse(v as UseKey)} />}
     >
-      <ZoneMap fit={fit} value={zone} onPick={setZone} ariaLabel={`Fit of ${chosen.label} in the nine zones, north at the top`} />
+      <ZoneMap fit={fit} value={zone} onPick={setZone} ariaLabel={t("Fit of {use} in the nine zones, north at the top", { use: t(chosen.label) })} />
       <div className="mt-2">
         <FitLegend />
       </div>
       <p className="mt-3 text-center text-sm font-semibold" aria-live="polite">
-        {chosen.label} in the {zoneName(zone)}: <span style={{ color: FIT_COLOR[level] }}>{FIT_LABEL[level]}</span>. {verdict}
+        {mix(t("{use} in the {zone}: {fit}. {verdict}"), {
+          use: t(chosen.label),
+          zone: zoneName(zone),
+          fit: <span style={{ color: FIT_COLOR[level] }}>{t(FIT_LABEL[level])}</span>,
+          verdict: t(verdict),
+        })}
       </p>
       <div className="mt-3 space-y-1 text-sm text-zinc-700">
         <p>
-          <strong>Never:</strong> {never.length ? never.join(", ") : "no zone"}.
+          <strong>{t("Never:")}</strong> {never.length ? never.join(", ") : t("no zone")}.
         </p>
         <p>
-          <strong>Avoid:</strong> {avoid.length ? avoid.join(", ") : "no zone"}.
+          <strong>{t("Avoid:")}</strong> {avoid.length ? avoid.join(", ") : t("no zone")}.
         </p>
-        <p>{rule}</p>
-        {conflict ? <p className="text-zinc-500">Sources differ: {conflict}</p> : null}
+        <p>{t(rule)}</p>
+        {conflict ? <p className="text-zinc-500">{t("Sources differ: {conflict}", { conflict: t(conflict) })}</p> : null}
       </div>
     </Figure>
   );
@@ -146,44 +151,49 @@ const DEFECTS: Defect[] = [
 ];
 
 export function DefectPicker() {
+  const t = useT();
   const [key, setKey] = useState(DEFECTS[0].key);
   const d = DEFECTS.find((x) => x.key === key) ?? DEFECTS[0];
-  const badHits = STREET_FOCUS.filter((s) => s.verdict === "bad" || s.verdict === "worst").map((s) => s.name.toLowerCase());
+  const badHits = STREET_FOCUS.filter((s) => s.verdict === "bad" || s.verdict === "worst").map((s) => t(s.name).toLowerCase());
 
   return (
-    <Figure title="Choose a fault, see both kinds of fix" caption="Only what the research notes hold is listed. A listed fix is not a promise that it works.">
+    <Figure title={t("Choose a fault, see both kinds of fix")} caption={t("Only what the research notes hold is listed. A listed fix is not a promise that it works.")}>
       <div className="flex flex-wrap gap-2">
         {DEFECTS.map((x) => (
           <Button key={x.key} size="sm" variant={x.key === key ? "primary" : "secondary"} onClick={() => setKey(x.key)}>
-            {x.label}
+            {t(x.label)}
           </Button>
         ))}
       </div>
       <p className="mt-3 text-sm font-semibold" aria-live="polite">
-        {d.label}: {d.change.length} building or use {d.change.length === 1 ? "fix" : "fixes"}, {d.symbols.length} symbolic {d.symbols.length === 1 ? "item" : "items"}.
+        {mix(t("{fault}: {fixes}, {items}."), {
+          fault: t(d.label),
+          fixes: d.change.length === 1 ? t("{n} building or use fix", { n: 1 }) : t("{n} building or use fixes", { n: d.change.length }),
+          items: d.symbols.length === 1 ? t("{n} symbolic item", { n: 1 }) : t("{n} symbolic items", { n: d.symbols.length }),
+        })}
       </p>
-      {d.key === "road" ? <p className="mt-1 text-sm text-zinc-600">Not every road hit is a fault. The bad ones are: {badHits.join(", ")}.</p> : null}
+      {d.key === "road" ? <p className="mt-1 text-sm text-zinc-600">{t("Not every road hit is a fault. The bad ones are: {list}.", { list: badHits.join(", ") })}</p> : null}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border-2 border-emerald-600 p-3 text-sm">
-          <p className="font-bold">Changes the building or its use</p>
+          <p className="font-bold">{t("Changes the building or its use")}</p>
           <ul className="mt-1 list-disc pl-5">
             {d.change.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}>{t(c)}</li>
             ))}
           </ul>
         </div>
         <div className="rounded-lg border-2 border-dashed border-zinc-400 p-3 text-sm">
-          <p className="font-bold">Symbolic objects</p>
+          <p className="font-bold">{t("Symbolic objects")}</p>
           {d.symbols.length ? (
             <ul className="mt-1 list-disc pl-5">
               {d.symbols.map((c) => (
-                <li key={c}>{c}</li>
+                <li key={c}>{t(c)}</li>
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-zinc-600">The notes give no example for this fault.</p>
+            <p className="mt-1 text-zinc-600">{t("The notes give no example for this fault.")}</p>
           )}
-          {d.habit ? <p className="mt-2 text-zinc-600">Also listed with these, though it is a habit and not an object: {d.habit}</p> : null}
+          {d.habit ? <p className="mt-2 text-zinc-600">{t("Also listed with these, though it is a habit and not an object: {habit}", { habit: t(d.habit) })}</p> : null}
         </div>
       </div>
     </Figure>
@@ -210,6 +220,7 @@ const REMEDIES: { text: string; kind: Kind; why: string }[] = [
 ];
 
 export function RemedySort() {
+  const t = useT();
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<Kind | null>(null);
   const [score, setScore] = useState(0);
@@ -217,13 +228,13 @@ export function RemedySort() {
   const item = done ? null : REMEDIES[i];
 
   return (
-    <Figure title="Sort the remedy" caption="Does the fix change the house, or place a symbol in it?">
+    <Figure title={t("Sort the remedy")} caption={t("Does the fix change the house, or place a symbol in it?")}>
       {item ? (
         <div>
           <p className="text-xs text-zinc-500">
-            {i + 1} of {REMEDIES.length} · score {score}
+            {t("{i} of {n} · score {score}", { i: i + 1, n: REMEDIES.length, score })}
           </p>
-          <p className="mt-1 rounded-lg border border-zinc-300 p-3 text-base font-semibold">{item.text}</p>
+          <p className="mt-1 rounded-lg border border-zinc-300 p-3 text-base font-semibold">{t(item.text)}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {(["change", "object"] as Kind[]).map((k) => (
               <Button
@@ -236,16 +247,16 @@ export function RemedySort() {
                   if (k === item.kind) setScore((s) => s + 1);
                 }}
               >
-                {KIND_LABEL[k]}
+                {t(KIND_LABEL[k])}
               </Button>
             ))}
           </div>
           {pick ? (
             <div className="mt-3">
               <p className="text-sm" aria-live="polite" style={{ color: pick === item.kind ? FIT_COLOR.best : FIT_COLOR.never }}>
-                <strong>{pick === item.kind ? "Right." : "Not quite."}</strong> {KIND_LABEL[item.kind]}.
+                <strong>{pick === item.kind ? t("Right.") : t("Not quite.")}</strong> {t(KIND_LABEL[item.kind])}.
               </p>
-              <p className="text-sm text-zinc-700">{item.why}</p>
+              <p className="text-sm text-zinc-700">{t(item.why)}</p>
               <div className="mt-2">
                 <Button
                   size="sm"
@@ -254,7 +265,7 @@ export function RemedySort() {
                     setPick(null);
                   }}
                 >
-                  {i + 1 === REMEDIES.length ? "See score" : "Next"}
+                  {i + 1 === REMEDIES.length ? t("See score") : t("Next")}
                 </Button>
               </div>
             </div>
@@ -263,7 +274,7 @@ export function RemedySort() {
       ) : (
         <div>
           <p className="text-base font-semibold" aria-live="polite">
-            You sorted {score} of {REMEDIES.length} correctly.
+            {t("You sorted {score} of {n} correctly.", { score, n: REMEDIES.length })}
           </p>
           <div className="mt-2">
             <Button
@@ -273,7 +284,7 @@ export function RemedySort() {
                 setScore(0);
               }}
             >
-              Play again
+              {t("Play again")}
             </Button>
           </div>
         </div>
@@ -298,36 +309,37 @@ const PADA_COLOR = { good: FIT_COLOR.best, mixed: FIT_COLOR.ok, bad: FIT_COLOR.a
 const PADA_WORD = { good: "good", mixed: "a lesser result", bad: "bad" };
 
 export function DoorMove() {
+  const t = useT();
   const [side, setSide] = useState<Side>("S");
   const [pct, setPct] = useState(START.S);
 
   const horizontal = side === "N" || side === "S";
-  const t = pct / 100;
-  const pada = PADAS[side][padaAt(side, t) - 1];
+  const at = pct / 100;
+  const pada = PADAS[side][padaAt(side, at) - 1];
   const targets = PADAS[side].filter((p) => p.bs === "good" && p.uccha);
-  const middle = t === 0.5;
-  const exalted = isUccha(side, t);
+  const middle = at === 0.5;
+  const exalted = isUccha(side, at);
   const fixed = pada.bs === "good" && exalted;
   const mids = targets.map((p) => {
     const [a, b] = padaRange(side, p.n);
     return (a + b) / 2;
   });
-  const nearest = mids.reduce((best, m) => (Math.abs(m - t) < Math.abs(best - t) ? m : best), mids[0]);
-  const way = horizontal ? (nearest > t ? "east" : "west") : nearest > t ? "south" : "north";
+  const nearest = mids.reduce((best, m) => (Math.abs(m - at) < Math.abs(best - at) ? m : best), mids[0]);
+  const way = horizontal ? (nearest > at ? "east" : "west") : nearest > at ? "south" : "north";
 
   const len = 280;
   const from = 30;
-  const doorAt = Math.round(from + t * len);
+  const doorAt = Math.round(from + at * len);
 
   return (
     <Figure
-      title="Move the door, keep the wall"
-      caption="Slide the centre of the door along one wall. Colours show the old text’s verdict for each pada. The thick line marks the exalted half."
+      title={t("Move the door, keep the wall")}
+      caption={t("Slide the centre of the door along one wall. Colours show the old text’s verdict for each pada. The thick line marks the exalted half.")}
       controls={
         <div className="space-y-3">
           <Segmented
             size="sm"
-            options={SIDES}
+            options={SIDES.map((s) => ({ value: s.value, label: t(s.label) }))}
             value={side}
             onChange={(v) => {
               setSide(v as Side);
@@ -335,13 +347,13 @@ export function DoorMove() {
             }}
           />
           <Slider
-            label="Centre of the door"
+            label={t("Centre of the door")}
             value={pct}
             onChange={setPct}
             min={2}
             max={98}
             step={1}
-            format={(v) => `${v}% from the ${horizontal ? "west" : "north"} end`}
+            format={(v) => (horizontal ? t("{v}% from the west end", { v }) : t("{v}% from the north end", { v }))}
           />
         </div>
       }
@@ -351,9 +363,9 @@ export function DoorMove() {
         className="mx-auto block h-auto w-full"
         style={{ maxWidth: horizontal ? 420 : 220 }}
         role="img"
-        aria-label={`The ${side === "N" ? "north" : side === "S" ? "south" : side === "E" ? "east" : "west"} wall cut into eight padas, north at the top`}
+        aria-label={t("The {side} wall cut into eight padas, north at the top", { side: t(side === "N" ? "north" : side === "S" ? "south" : side === "E" ? "east" : "west") })}
       >
-        <text x={horizontal ? 170 : 40} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>N ↑</text>
+        <text x={horizontal ? 170 : 40} y={16} textAnchor="middle" fontSize={13} fontWeight={700} fill={C.ink}>{t("N ↑")}</text>
         {PADAS[side].map((p) => {
           const [a, b] = padaRange(side, p.n);
           const start = Math.round((from + a * len) * 1000) / 1000;
@@ -381,32 +393,37 @@ export function DoorMove() {
         {horizontal ? (
           <>
             <path d={`M ${doorAt} 44 l -8 -16 h 16 z`} fill={C.ink} />
-            <text x={30} y={112} fontSize={12} fill={C.muted}>west end</text>
-            <text x={310} y={112} fontSize={12} textAnchor="end" fill={C.muted}>east end</text>
+            <text x={30} y={112} fontSize={12} fill={C.muted}>{t("west end")}</text>
+            <text x={310} y={112} fontSize={12} textAnchor="end" fill={C.muted}>{t("east end")}</text>
           </>
         ) : (
           <>
             <path d={`M 131 ${doorAt} l 16 -8 v 16 z`} fill={C.ink} />
-            <text x={105} y={25} fontSize={12} textAnchor="middle" fill={C.muted}>north end</text>
-            <text x={105} y={327} fontSize={12} textAnchor="middle" fill={C.muted}>south end</text>
+            <text x={105} y={25} fontSize={12} textAnchor="middle" fill={C.muted}>{t("north end")}</text>
+            <text x={105} y={327} fontSize={12} textAnchor="middle" fill={C.muted}>{t("south end")}</text>
           </>
         )}
       </svg>
       <Narration>
         <span aria-live="polite">
-          Door centre in pada {pada.n} ({pada.deity}). The old text: {pada.result.toLowerCase()} ({PADA_WORD[pada.bs]}).{" "}
-          {middle ? null : `It is in the ${exalted ? "exalted (uccha)" : "debilitated (neecha)"} half. `}
+          {mix(t("Door centre in pada {n} ({deity}). The old text: {result} ({word})."), {
+            n: pada.n,
+            deity: t(pada.deity, undefined, "pada"),
+            result: t(pada.result).toLowerCase(),
+            word: t(PADA_WORD[pada.bs]),
+          })}{" "}
+          {middle ? null : <>{exalted ? t("It is in the exalted (uccha) half.") : t("It is in the debilitated (neecha) half.")} </>}
           <strong>
             {middle
-              ? "The centre is on the exact middle of the wall, which most guides avoid (one Telugu column allows it). Move it a little into the exalted half."
+              ? t("The centre is on the exact middle of the wall, which most guides avoid (one Telugu column allows it). Move it a little into the exalted half.")
               : fixed
-                ? "Both readings are satisfied here."
-                : `Move the door ${way}, to pada ${targets.map((p) => p.n).join(" or ")}, to satisfy both.`}
+                ? t("Both readings are satisfied here.")
+                : mix(t("Move the door {way}, to pada {padas}, to satisfy both."), { way: t(way), padas: targets.map((p) => p.n).join(t(" or ")) })}
           </strong>
         </span>
       </Narration>
       <p className="mt-2 text-xs text-zinc-500">
-        Exalted half of this wall: {UCCHA[side].english}. Present-day lists differ from the old text for some padas. On the 81-square plan the wall is cut in nine and the good stretch is narrower; the Main door and gate lesson gives the band where the eight-part, nine-part and exalted-half readings agree. An engineer should check any change to a wall opening.
+        {mix(t("Exalted half of this wall: {half}. Present-day lists differ from the old text for some padas. On the 81-square plan the wall is cut in nine and the good stretch is narrower; the Main door and gate lesson gives the band where the eight-part, nine-part and exalted-half readings agree. An engineer should check any change to a wall opening."), { half: t(UCCHA[side].english) })}
       </p>
     </Figure>
   );
