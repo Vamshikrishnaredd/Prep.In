@@ -64,25 +64,25 @@ export function BetaCoinUpdater() {
 
   const story =
     n === 0
-      ? `Your prior Beta(${fmt(a0, 1)}, ${fmt(b0, 1)}) is worth ${fmt(a0 + b0, 1)} imaginary flips, with mean ${fmt(a0 / (a0 + b0), 2)}. Flip the coin and watch the belief move.`
-      : `After ${h} heads and ${t} tails the posterior is Beta(${fmt(ta, 1)}, ${fmt(tb, 1)}): just add heads to α and tails to β. There is a 95% probability that p lies in [${fmt(lo, 3)}, ${fmt(hi, 3)}], given this prior and data.`;
+      ? `Your starting belief (prior) is Beta(${fmt(a0, 1)}, ${fmt(b0, 1)}). It is worth ${fmt(a0 + b0, 1)} imaginary flips, with average ${fmt(a0 / (a0 + b0), 2)}. Flip the coin and watch the belief move.`
+      : `After ${h} heads and ${t} tails the new belief (posterior) is Beta(${fmt(ta, 1)}, ${fmt(tb, 1)}): add heads to α and tails to β. Given this prior and data, θ lies in [${fmt(lo, 3)}, ${fmt(hi, 3)}] with probability 95%.`;
 
   return (
     <Figure
-      title="Prior × likelihood = posterior, one flip at a time"
+      title="Old belief × data = new belief, one flip at a time"
       caption={
         <>
-          Set a prior with the sliders, then add flips. The posterior (blue) is a compromise between the prior (gray dashed) and the likelihood
-          (orange dotted, scaled to fit). Early on the prior matters; after a few dozen flips the data dominate and the shaded 95% credible interval
-          narrows around the truth. Try a strong wrong prior like Beta(30, 30) with a 70% coin.
+          θ is the coin&apos;s chance of heads. Set a starting belief with the sliders, then add flips. The new belief (blue) sits between the prior
+          (gray dashed) and the likelihood (orange dotted: how well each θ fits the flips, rescaled). With more flips the shaded 95% credible interval
+          gets narrower. Try a strong wrong start such as Beta(30, 30) with a 70% coin.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="Prior α (pseudo-heads)" value={a0} min={0.5} max={30} step={0.5} onChange={setA0} format={(v) => fmt(v, 1)} />
-            <Slider label="Prior β (pseudo-tails)" value={b0} min={0.5} max={30} step={0.5} onChange={setB0} format={(v) => fmt(v, 1)} />
-            <Slider label="The coin's true p" value={trueP} min={0.05} max={0.95} step={0.01} onChange={setTrueP} format={(v) => (showTrue ? fmt(v, 2) : "hidden")} />
+            <Slider label="Prior α (imaginary heads)" value={a0} min={0.5} max={30} step={0.5} onChange={setA0} format={(v) => fmt(v, 1)} />
+            <Slider label="Prior β (imaginary tails)" value={b0} min={0.5} max={30} step={0.5} onChange={setB0} format={(v) => fmt(v, 1)} />
+            <Slider label="The coin's true θ" value={trueP} min={0.05} max={0.95} step={0.01} onChange={setTrueP} format={(v) => (showTrue ? fmt(v, 2) : "hidden")} />
           </ControlGrid>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={() => flip(1)}>+ Heads</Button>
@@ -91,7 +91,7 @@ export function BetaCoinUpdater() {
             <Button variant="primary" onClick={() => setAuto(!auto)}>
               {auto ? "Pause" : "Auto-flip"}
             </Button>
-            <Toggle label="Reveal true p" checked={showTrue} onChange={setShowTrue} />
+            <Toggle label="Show true θ" checked={showTrue} onChange={setShowTrue} />
             <div className="flex-1" />
             <Button
               variant="ghost"
@@ -106,8 +106,8 @@ export function BetaCoinUpdater() {
           <Readouts cols={4}>
             <Readout label="Data" value={`${h} H · ${t} T`} />
             <Readout label="Posterior" value={`Beta(${fmt(ta, 1)}, ${fmt(tb, 1)})`} color={C.blue} />
-            <Readout label="Posterior mean" value={fmt(pm, 3)} sub={`MLE ${n ? fmt(h / n, 3) : "—"}`} />
-            <Readout label="P(p > 0.5 | data)" value={pct(pGt, 1)} />
+            <Readout label="Posterior mean" value={fmt(pm, 3)} sub={`share of heads ${n ? fmt(h / n, 3) : "—"}`} />
+            <Readout label="Chance θ > 0.5" value={pct(pGt, 1)} />
           </Readouts>
         </div>
       }
@@ -121,7 +121,7 @@ export function BetaCoinUpdater() {
         ))}
       </div>
       <div className="mt-2">
-        <Plot x={[0, 1]} y={[0, ymax]} height={330} xLabel="p (probability of heads)" yLabel="density" ariaLabel="Prior, likelihood and posterior densities over p">
+        <Plot x={[0, 1]} y={[0, ymax]} height={330} xLabel="θ (chance of heads)" yLabel="belief (density)" ariaLabel="Prior, likelihood and posterior curves over theta">
           {(s) => (
             <>
               <Area s={s} f={post} from={lo} to={hi} color={C.blue} opacity={0.18} />
@@ -132,7 +132,7 @@ export function BetaCoinUpdater() {
               {showTrue && <VLine s={s} x={trueP} color={C.ink} dash="" width={2} />}
               {showTrue && (
                 <Label s={s} x={trueP} y={ymax * 0.94} dx={5} color={C.ink} size={11}>
-                  true p
+                  true θ
                 </Label>
               )}
               <Label s={s} x={(lo + hi) / 2} y={ymax * 0.05} anchor="middle" color={C.blue} size={11} weight={600}>
@@ -202,12 +202,12 @@ export function PriorStrength() {
 
   return (
     <Figure
-      title="Weak vs strong prior: the data win eventually"
+      title="Weak and strong priors: the data usually win in the end"
       caption={
         <>
-          The coin lands heads 30% of the time. The skeptic starts from a flat Beta(1, 1). The believer is sure the coin favors heads: a prior with
-          mean 0.8 worth {strength} imaginary flips. Add data and watch both posterior means (right) slide toward 0.3. A strong prior is just a head
-          start in pseudo-observations; it takes a comparable number of real flips to overrule it.
+          The coin lands heads 30% of the time. The skeptic starts with no opinion, Beta(1, 1). The believer expects heads: average 0.8, worth{" "}
+          {strength} imaginary flips. Add flips and watch both posterior means (right) move towards 0.3. The stronger the start, the more real flips it
+          takes to overrule it.
         </>
       }
       controls={
@@ -235,15 +235,15 @@ export function PriorStrength() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Flips" value={`${n} (${h} H)`} />
-            <Readout label="Skeptic's mean" value={fmt(weakMean, 3)} color={C.blue} />
-            <Readout label="Believer's mean" value={fmt(strongMean, 3)} color={C.orange} />
-            <Readout label="Disagreement" value={fmt(Math.abs(strongMean - weakMean), 3)} sub={`≈ ${fmt(strength, 0)}/(${fmt(strength, 0)} + n) of the prior gap`} />
+            <Readout label="Skeptic's average" value={fmt(weakMean, 3)} color={C.blue} />
+            <Readout label="Believer's average" value={fmt(strongMean, 3)} color={C.orange} />
+            <Readout label="Gap between them" value={fmt(Math.abs(strongMean - weakMean), 3)} sub={`≈ ${fmt(strength, 0)}/(${fmt(strength, 0)} + n) × (0.8 − heads share)`} />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 1]} y={[0, ymax]} width={420} height={300} xLabel="p" yTicks={[]} ariaLabel="Posterior densities of both analysts">
+        <Plot x={[0, 1]} y={[0, ymax]} width={420} height={300} xLabel="θ" yTicks={[]} ariaLabel="Posterior curves of the skeptic and the believer">
           {(s) => (
             <>
               <Area s={s} f={weak} from={0.002} to={0.998} color={C.blue} opacity={0.12} />
@@ -254,7 +254,7 @@ export function PriorStrength() {
             </>
           )}
         </Plot>
-        <Plot x={[0, xmax]} y={[0, 1]} width={420} height={300} xLabel="Number of flips" yLabel="Posterior mean" ariaLabel="Posterior means as data accumulate">
+        <Plot x={[0, xmax]} y={[0, 1]} width={420} height={300} xLabel="Number of flips" yLabel="Posterior mean" ariaLabel="Both averages as flips are added">
           {(s) => (
             <>
               <Seg s={s} x1={0} x2={xmax} y1={P_TRUE} y2={P_TRUE} color={C.ink} width={1.5} />
@@ -263,7 +263,7 @@ export function PriorStrength() {
               <Dot s={s} x={n} y={weakMean} r={5} color={C.blue} />
               <Dot s={s} x={n} y={strongMean} r={5} color={C.orange} />
               <Label s={s} x={xmax} y={P_TRUE} dy={14} anchor="end" color={C.ink} size={11}>
-                true p = 0.3
+                true θ = 0.3
               </Label>
             </>
           )}
@@ -274,7 +274,7 @@ export function PriorStrength() {
         items={[
           { label: "Skeptic: Beta(1, 1) prior", color: C.blue },
           { label: `Believer: Beta(${fmt(sa, 1)}, ${fmt(sb, 1)}) prior`, color: C.orange, dash: true },
-          { label: "True p", color: C.ink },
+          { label: "True θ", color: C.ink },
         ]}
       />
     </Figure>
@@ -338,15 +338,15 @@ export function CredibleVsConfidence() {
       title="Credible interval vs confidence interval"
       caption={
         <>
-          Top: with k successes in n trials, the posterior (Beta prior) and three 95% intervals. The credible interval is a probability statement
-          about p given these data. The Wald and Wilson intervals are confidence intervals: statements about the procedure. Bottom: the exact coverage
-          of each procedure for every true p: how often its interval would contain p across repeated experiments. Try k = 0: Wald collapses to [0, 0].
+          Top: k successes in n tries, the posterior curve and three 95% ranges. The credible interval is a chance statement about θ, given these data.
+          Wald and Wilson are confidence intervals: promises about the method. Bottom: coverage, meaning how often each method&apos;s range holds the
+          true θ over many repeats. Try k = 0: Wald shrinks to [0, 0].
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
-            <Slider label="Trials n" value={n} min={5} max={100} step={1} onChange={setN} format={(v) => String(v)} />
+            <Slider label="Tries n" value={n} min={5} max={100} step={1} onChange={setN} format={(v) => String(v)} />
             <Slider label="Successes k" value={kk} min={0} max={n} step={1} onChange={setK} format={(v) => String(v)} />
             <Segmented
               label="Prior for the credible interval"
@@ -359,14 +359,14 @@ export function CredibleVsConfidence() {
             />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Wald p̂ ± 1.96·SE" value={`[${fmt(ivs.wald[0], 3)}, ${fmt(ivs.wald[1], 3)}]`} color={C.red} sub={`avg coverage ${pct(avgCov("wald"), 1)}`} />
-            <Readout label="Wilson" value={`[${fmt(ivs.wilson[0], 3)}, ${fmt(ivs.wilson[1], 3)}]`} color={C.aqua} sub={`avg coverage ${pct(avgCov("wilson"), 1)}`} />
-            <Readout label="95% credible" value={`[${fmt(ivs.cred[0], 3)}, ${fmt(ivs.cred[1], 3)}]`} color={C.blue} sub={`avg coverage ${pct(avgCov("cred"), 1)}`} />
+            <Readout label="Wald: share ± 1.96·SE" value={`[${fmt(ivs.wald[0], 3)}, ${fmt(ivs.wald[1], 3)}]`} color={C.red} sub={`average coverage ${pct(avgCov("wald"), 1)}`} />
+            <Readout label="Wilson" value={`[${fmt(ivs.wilson[0], 3)}, ${fmt(ivs.wilson[1], 3)}]`} color={C.aqua} sub={`average coverage ${pct(avgCov("wilson"), 1)}`} />
+            <Readout label="95% credible" value={`[${fmt(ivs.cred[0], 3)}, ${fmt(ivs.cred[1], 3)}]`} color={C.blue} sub={`average coverage ${pct(avgCov("cred"), 1)}`} />
           </Readouts>
         </div>
       }
     >
-      <Plot x={[0, 1]} y={[-ymax * 0.42, ymax]} height={300} yTicks={[]} xLabel="p" ariaLabel="Posterior density with three interval estimates">
+      <Plot x={[0, 1]} y={[-ymax * 0.42, ymax]} height={300} yTicks={[]} xLabel="θ" ariaLabel="Posterior curve with three 95% ranges">
         {(s) => (
           <>
             <Area s={s} f={post} from={ivs.cred[0]} to={ivs.cred[1]} color={C.blue} opacity={0.15} />
@@ -389,7 +389,7 @@ export function CredibleVsConfidence() {
         )}
       </Plot>
       <div className="mt-2">
-        <Plot x={[0, 1]} y={[0.6, 1.005]} height={230} xLabel="True p" yLabel="Coverage" yTicks={[0.6, 0.7, 0.8, 0.9, 0.95, 1]} ariaLabel="Exact coverage of each interval method versus the true p">
+        <Plot x={[0, 1]} y={[0.6, 1.005]} height={230} xLabel="True θ" yLabel="Coverage" yTicks={[0.6, 0.7, 0.8, 0.9, 0.95, 1]} ariaLabel="How often each method holds the true theta, for every true theta">
           {(s) => (
             <>
               <Rect s={s} x0={0} x1={1} y0={0.6} y1={0.95} fill={C.red} opacity={0.03} />
@@ -441,12 +441,12 @@ export function PosteriorPredictive() {
 
   return (
     <Figure
-      title="Posterior predictive: what will the next flips look like?"
+      title="Posterior predictive: what will the next flips bring?"
       caption={
         <>
-          You saw k heads in n flips. How many heads in the next m? The plug-in answer pretends p = k/n exactly (orange). The Bayesian answer averages
-          the binomial over every p the posterior still allows (blue, a beta-binomial). It is wider because it includes your uncertainty about p.
-          Shrink n and the gap explodes; grow n and they converge.
+          You saw k heads in n flips, starting from a flat prior. How many heads in the next m? The plug-in answer treats θ = k/n as certain (orange).
+          The posterior predictive averages over every θ still believable (blue, a beta-binomial). With few flips the two differ a lot; with many
+          they come close.
         </>
       }
       controls={
@@ -457,15 +457,15 @@ export function PosteriorPredictive() {
             <Slider label="Future flips m" value={m} min={1} max={40} step={1} onChange={setM} format={(v) => String(v)} />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="P(next flip = H)" value={fmt(a / (a + b), 3)} color={C.blue} sub="(k + 1)/(n + 2)" />
-            <Readout label="Plug-in p̂" value={fmt(phat, 3)} color={C.orange} />
-            <Readout label="SD, predictive" value={fmt(sdPred, 2)} color={C.blue} />
-            <Readout label="SD, plug-in" value={fmt(sdPlug, 2)} color={C.orange} />
+            <Readout label="Chance next is heads" value={fmt(a / (a + b), 3)} color={C.blue} sub="(k + 1)/(n + 2)" />
+            <Readout label="Plug-in k/n" value={fmt(phat, 3)} color={C.orange} />
+            <Readout label="Spread (SD), predictive" value={fmt(sdPred, 2)} color={C.blue} />
+            <Readout label="Spread (SD), plug-in" value={fmt(sdPlug, 2)} color={C.orange} />
           </Readouts>
         </div>
       }
     >
-      <Plot x={[-0.6, m + 0.6]} y={[0, ymax]} height={280} xLabel={`Heads in the next ${m} flips`} yLabel="probability" ariaLabel="Posterior predictive versus plug-in binomial distributions">
+      <Plot x={[-0.6, m + 0.6]} y={[0, ymax]} height={280} xLabel={`Heads in the next ${m} flips`} yLabel="probability" ariaLabel="Chances of each head count: predictive and plug-in">
         {(s) => (
           <>
             <Bars s={s} data={js.map((j) => ({ x0: j - w, x1: j, y: plug[j] }))} color={C.orange} gap={0.5} />
@@ -539,18 +539,18 @@ export function BayesianAB() {
 
   return (
     <Figure
-      title="Bayesian A/B test: P(B beats A) by sampling"
+      title="Bayesian A/B test: how often does B beat A?"
       caption={
         <>
-          Each arm&apos;s conversion rate gets a Beta(1 + conversions, 1 + non-conversions) posterior (left). To get P(B &gt; A), draw a rate from each
-          posterior many times and count how often B&apos;s draw is larger: those are the dots above the diagonal (right). Add days of traffic and
-          watch the cloud tighten and slide away from (or onto) the diagonal.
+          The conversion rate is the share of users who buy. Each arm gets a Beta(1 + buyers, 1 + non-buyers) posterior (left). To get P(B &gt; A), pick a
+          rate from each curve many times and count how often B&apos;s pick is larger: the dots above the diagonal (right). Add days of users and watch
+          the cloud tighten.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="True rate A (hidden from the analysis)" value={rateA} min={0.05} max={0.2} step={0.001} onChange={setRateA} format={(v) => pct(v, 1)} />
+            <Slider label="True rate A (the test cannot see it)" value={rateA} min={0.05} max={0.2} step={0.001} onChange={setRateA} format={(v) => pct(v, 1)} />
             <Slider label="True rate B" value={rateB} min={0.05} max={0.2} step={0.001} onChange={setRateB} format={(v) => pct(v, 1)} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
@@ -572,8 +572,8 @@ export function BayesianAB() {
           <Readouts cols={4}>
             <Readout label="A: conversions / users" value={`${data.cA} / ${data.nA}`} color={C.blue} />
             <Readout label="B: conversions / users" value={`${data.cB} / ${data.nB}`} color={C.orange} />
-            <Readout label="P(B > A)" value={pct(pBgt, 1)} sub={`${MC} posterior draws`} />
-            <Readout label="Relative lift, 95% CrI" value={`${signed(liftLo * 100, 1)}% to ${signed(liftHi * 100, 1)}%`} sub={`expected loss if ship B: ${fmt(lossB * 100, 3)} pp`} />
+            <Readout label="P(B > A)" value={pct(pBgt, 1)} sub={`${MC} random picks`} />
+            <Readout label="Lift of B over A, 95% range" value={`${signed(liftLo * 100, 1)}% to ${signed(liftHi * 100, 1)}%`} sub={`expected loss if you ship B: ${fmt(lossB * 100, 3)} points`} />
           </Readouts>
         </div>
       }
@@ -595,7 +595,7 @@ export function BayesianAB() {
             </>
           )}
         </Plot>
-        <Plot x={[lo, hi]} y={[lo, hi]} width={420} height={320} formatX={(v) => `${fmt(v * 100, 1, true)}%`} formatY={(v) => `${fmt(v * 100, 1, true)}%`} xLabel="Draw of A's rate" yLabel="Draw of B's rate" ariaLabel="Joint posterior draws with the diagonal B equals A">
+        <Plot x={[lo, hi]} y={[lo, hi]} width={420} height={320} formatX={(v) => `${fmt(v * 100, 1, true)}%`} formatY={(v) => `${fmt(v * 100, 1, true)}%`} xLabel="Pick of A's rate" yLabel="Pick of B's rate" ariaLabel="Random picks of both rates, with the line where B equals A">
           {(s) => (
             <>
               <path d={`M${s.x(lo)},${s.y(lo)}L${s.x(hi)},${s.y(hi)}L${s.x(lo)},${s.y(hi)}Z`} fill={C.orange} opacity={0.06} />
@@ -613,8 +613,8 @@ export function BayesianAB() {
       <Legend
         className="mt-2"
         items={[
-          { label: "A posterior / draws where A wins", color: C.blue },
-          { label: "B posterior / draws where B wins", color: C.orange, dash: true },
+          { label: "A posterior / picks where A wins", color: C.blue },
+          { label: "B posterior / picks where B wins", color: C.orange, dash: true },
           { label: "B = A", color: C.ink },
         ]}
       />

@@ -88,12 +88,12 @@ export function OverlapExplorer() {
 
   return (
     <Figure
-      title="Two worlds, one critical value"
-      caption="Drag the dashed line (or use the sliders). Red is the false-alarm area under H0, orange the miss area under H1, green the power. Notice that sliding the line trades red for orange; only n, δ and σ change the overlap itself."
+      title="Two bell curves, one cut line"
+      caption="Drag the dashed cut line, or use the sliders. Red is a false alarm, orange is a miss, green is power. Moving the line trades red for orange. Only n, δ and σ change the overlap."
       controls={
         <>
           <ControlGrid cols={3}>
-            <Slider label="True effect δ" value={delta} onChange={setDelta} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} />
+            <Slider label="Real effect δ" value={delta} onChange={setDelta} min={0} max={2} step={0.05} format={(v) => v.toFixed(2)} />
             <Slider label="Noise σ" value={sigma} onChange={setSigma} min={0.5} max={3} step={0.1} format={(v) => v.toFixed(1)} />
             <Slider label="Sample size n" value={n} onChange={setN} min={2} max={200} step={1} format={(v) => String(Math.round(v))} />
           </ControlGrid>
@@ -118,21 +118,21 @@ export function OverlapExplorer() {
       }
     >
       <Readouts cols={5}>
-        <Readout label="α (Type I)" value={pc(alpha)} color={C.red} sub="false alarms under H0" />
-        <Readout label="β (Type II)" value={pc(beta)} color={C.orange} sub="misses under H1" />
-        <Readout label="Power 1 − β" value={pc(power)} color={C.green} sub={power >= 0.8 ? "meets the 80% bar" : "below the 80% bar"} />
-        <Readout label="Critical value" value={`${two ? "±" : ""}${c.toFixed(2)}`} sub={`z = ${zc.toFixed(2)}, SE = ${se.toFixed(3)}`} />
+        <Readout label="α (Type I)" value={pc(alpha)} color={C.red} sub="false alarms under H₀" />
+        <Readout label="β (Type II)" value={pc(beta)} color={C.orange} sub="misses under H₁" />
+        <Readout label="Power 1 − β" value={pc(power)} color={C.green} sub={power >= 0.8 ? "reaches 80%" : "below 80%"} />
+        <Readout label="Cut line (critical value)" value={`${two ? "±" : ""}${c.toFixed(2)}`} sub={`z = ${zc.toFixed(2)}, SE = ${se.toFixed(3)}`} />
         <Readout
           label="Winner's curse"
           value={exaggeration === null ? "n/a" : `${exaggeration.toFixed(2)}×`}
-          sub="avg significant estimate ÷ true δ"
+          sub="average passing result ÷ real δ"
         />
       </Readouts>
       <Plot
         x={[X0, X1]}
         y={[0, peak * 1.2]}
-        ariaLabel="Sampling distribution of the sample mean under H0 and under H1 with the rejection region shaded"
-        xLabel="observed sample mean"
+        ariaLabel="Two bell curves of the possible averages, with no effect and with a real effect, shaded on each side of the cut line"
+        xLabel="average you observe"
         axes="frame"
         clip={false}
         yTicks={[]}
@@ -149,8 +149,8 @@ export function OverlapExplorer() {
             <FnPath s={s} f={f1} color={C.violet} width={2.5} from={X0} to={X1} />
             <VLine s={s} x={cc} color={C.ink} dash="5 4" />
             {two && <VLine s={s} x={-cc} color={C.ink} dash="5 4" />}
-            <Label s={s} x={0} y={peak * 1.12} color={C.blue} anchor="middle">H0: μ = 0</Label>
-            <Label s={s} x={delta} y={peak * 1.04} color={C.violet} anchor="middle">{`H1: μ = ${delta.toFixed(2)}`}</Label>
+            <Label s={s} x={0} y={peak * 1.12} color={C.blue} anchor="middle">H₀: μ = 0</Label>
+            <Label s={s} x={delta} y={peak * 1.04} color={C.violet} anchor="middle">{`H₁: μ = ${delta.toFixed(2)}`}</Label>
             <DragPoint
               s={s}
               x={cc}
@@ -158,7 +158,7 @@ export function OverlapExplorer() {
               lock="x"
               r={8}
               color={C.ink}
-              label="drag c"
+              label="drag"
               xRange={[0.02, X1 - 0.05]}
               onChange={(x) => setZc(clamp(x / se, 0.02, 6))}
             />
@@ -167,11 +167,11 @@ export function OverlapExplorer() {
       </Plot>
       <Legend
         items={[
-          { label: "H0 curve", color: C.blue },
-          { label: "H1 curve", color: C.violet },
-          { label: "α: reject a true H0", color: C.red },
-          { label: "β: miss a real effect", color: C.orange },
-          { label: "power: catch it", color: C.green },
+          { label: "H₀: no effect", color: C.blue },
+          { label: "H₁: real effect", color: C.violet },
+          { label: "α: false alarm", color: C.red },
+          { label: "β: miss", color: C.orange },
+          { label: "power: caught", color: C.green },
         ]}
       />
     </Figure>
@@ -199,8 +199,8 @@ export function PowerCurves() {
 
   return (
     <Figure
-      title="The power curve"
-      caption="Power climbs with n and with effect size, and it is slow: going from 80% to 99% costs far more than going from 50% to 80%. The thick violet curve is yours to tune; its dot marks where it crosses the 80% line."
+      title="How power grows"
+      caption="Power rises with n and with the size of the effect. The last part is costly: going from 80% to 99% takes far more data than 50% to 80%. Tune the thick violet curve. Its dot marks where it reaches 80%."
       controls={
         <>
           <div className="flex flex-wrap items-center gap-3">
@@ -224,7 +224,7 @@ export function PowerCurves() {
             />
           </div>
           <ControlGrid cols={2}>
-            <Slider label="Significance level α" value={alphaPct} onChange={setAlphaPct} min={1} max={20} step={1} format={(v) => `${v}%`} />
+            <Slider label="False alarm rate α" value={alphaPct} onChange={setAlphaPct} min={1} max={20} step={1} format={(v) => `${v}%`} />
             {mode === "n" ? (
               <Slider label="Your effect d = δ/σ" value={dMark} onChange={setDMark} min={0.1} max={1.2} step={0.05} format={(v) => v.toFixed(2)} />
             ) : (
@@ -239,20 +239,20 @@ export function PowerCurves() {
           <>
             <Readout label="n for 80% power" value={String(needN)} color={C.violet} sub={`d = ${dMark.toFixed(2)}, one-sample z-test`} />
             <Readout label="n for 90% power" value={String(Math.ceil(solveN(dMark, alpha, two, 0.9)))} sub="same d and α" />
-            <Readout label="Power at n = 40" value={pc(powerOf(dMark * Math.sqrt(40), alpha, two), 0)} sub="read it off the curve" />
+            <Readout label="Power at n = 40" value={pc(powerOf(dMark * Math.sqrt(40), alpha, two), 0)} sub="read it on the curve" />
           </>
         ) : (
           <>
             <Readout label="Smallest d at 80% power" value={minD.toFixed(2)} color={C.violet} sub={`with n = ${Math.round(nMark)}`} />
-            <Readout label="Same, at 90% power" value={solveD(nMark, alpha, two, 0.9).toFixed(2)} sub="a bigger effect is needed" />
-            <Readout label="Power for a small d = 0.2" value={pc(powerOf(0.2 * Math.sqrt(nMark), alpha, two), 0)} sub="small effects hide at small n" />
+            <Readout label="Same, at 90% power" value={solveD(nMark, alpha, two, 0.9).toFixed(2)} sub="needs a bigger effect" />
+            <Readout label="Power for a small d = 0.2" value={pc(powerOf(0.2 * Math.sqrt(nMark), alpha, two), 0)} sub="small effects hide in small samples" />
           </>
         )}
       </Readouts>
       <Plot
         x={mode === "n" ? [0, 300] : [0, 1.5]}
         y={[0, 1.02]}
-        ariaLabel="Power as a function of sample size or effect size"
+        ariaLabel="Curves of power against sample size or effect size"
         xLabel={mode === "n" ? "sample size n" : "effect size d = δ / σ"}
         yLabel="power"
         axes="frame"
@@ -326,25 +326,25 @@ const SCENARIOS: Record<string, Scenario> = {
     keep: "Test says negative",
     cells: {
       tn: { name: "Correct: cleared", story: "A healthy patient is told they are fine." },
-      fp: { name: "Type I: false alarm", story: "A healthy patient is told they are sick. Cost: anxiety, a needless biopsy." },
-      fn: { name: "Type II: missed case", story: "A sick patient is told they are fine. Cost: delayed treatment, possibly their life." },
-      tp: { name: "Correct: detected", story: "A sick patient is caught. This share is the test's power (sensitivity)." },
+      fp: { name: "Type I: false alarm", story: "A healthy patient is told they are sick. Cost: worry and a test they did not need." },
+      fn: { name: "Type II: missed case", story: "A sick patient is told they are fine. Cost: late treatment, maybe their life." },
+      tp: { name: "Correct: detected", story: "A sick patient is caught. This share is the power, also called sensitivity." },
     },
-    verdict: "Screening usually tolerates more Type I errors (a follow-up test fixes them) to avoid Type II errors, which are irreversible. So the bar for a positive is set low.",
+    verdict: "A screening test usually accepts more false alarms, because a second test can clear them. A miss can be too late to fix. So the test is set to say “positive” easily.",
   },
   ab: {
     label: "A/B test",
     h0: "New design is no better",
-    h1: "New design really lifts conversion",
+    h1: "New design makes more people buy",
     reject: "Ship the new design",
     keep: "Keep the old design",
     cells: {
-      tn: { name: "Correct: no change", story: "A useless idea is correctly left on the shelf." },
-      fp: { name: "Type I: ship a dud", story: "You launch a change that does nothing and attribute the noise to it. Cost: engineering time, a misleading win." },
-      fn: { name: "Type II: kill a winner", story: "A genuinely better design is discarded because the test was too small to see it. Cost: lost revenue you never learn about." },
-      tp: { name: "Correct: ship a winner", story: "A real improvement is detected and launched. This share is the experiment's power." },
+      tn: { name: "Correct: no change", story: "A useless idea is rightly left unused." },
+      fp: { name: "Type I: ship a dud", story: "You launch a change that does nothing, because luck made it look good. Cost: wasted work and a fake win." },
+      fn: { name: "Type II: kill a winner", story: "A better design is thrown away because the test was too small. Cost: lost money you never hear about." },
+      tp: { name: "Correct: ship a winner", story: "A real improvement is found and launched. This share is the power of the test." },
     },
-    verdict: "Both errors cost money, so teams pick alpha = 5% and size the test for 80% power. Underpowered experiments mostly produce Type II errors you never notice.",
+    verdict: "Both errors cost money. Teams often pick α = 5% and enough users for 80% power. Tests that are too small mostly miss real gains, and nobody notices.",
   },
   spam: {
     label: "Spam filter",
@@ -354,11 +354,11 @@ const SCENARIOS: Record<string, Scenario> = {
     keep: "Deliver to inbox",
     cells: {
       tn: { name: "Correct: delivered", story: "A real email reaches the inbox." },
-      fp: { name: "Type I: lost email", story: "A real email lands in spam. Cost: a missed invoice or job offer. Users hate this one." },
-      fn: { name: "Type II: spam gets in", story: "Spam reaches the inbox. Cost: annoyance, maybe a phishing click." },
-      tp: { name: "Correct: blocked", story: "Spam is caught. This share is the filter's recall (power)." },
+      fp: { name: "Type I: lost email", story: "A real email lands in spam. Cost: a missed bill or job offer. Users hate this one." },
+      fn: { name: "Type II: spam gets in", story: "Spam reaches the inbox. Cost: annoyance, maybe a click on a scam link." },
+      tp: { name: "Correct: blocked", story: "Spam is caught. This share is the power, also called recall." },
     },
-    verdict: "Here Type I is worse than Type II, so the filter is tuned conservatively: tiny alpha, accepting that some spam slips through.",
+    verdict: "Here a false alarm is worse than a miss. So α is kept tiny, and some spam is allowed through.",
   },
 };
 
@@ -419,8 +419,8 @@ export function DecisionTable() {
 
   return (
     <Figure
-      title="The 2×2 of being right and wrong"
-      caption={`Out of ${total} tests, how many land in each cell? Pick a story, click a cell for its meaning, then shrink the share of real effects and watch the false discovery rate balloon even with alpha fixed at 5%.`}
+      title="Four ways a test can end"
+      caption={`Out of ${total} tests, how many land in each box? Pick a story and click a box. Then lower the share of real effects. The false discovery rate shoots up, even with α at 5%.`}
       controls={
         <>
           <Segmented
@@ -430,9 +430,9 @@ export function DecisionTable() {
             onChange={setScn}
           />
           <ControlGrid cols={3}>
-            <Slider label="α (false alarm rate)" value={alphaPct} onChange={setAlphaPct} min={1} max={20} step={1} format={(v) => `${v}%`} />
+            <Slider label="False alarm rate α" value={alphaPct} onChange={setAlphaPct} min={1} max={20} step={1} format={(v) => `${v}%`} />
             <Slider label="Power 1 − β" value={powerPct} onChange={setPowerPct} min={10} max={99} step={1} format={(v) => `${v}%`} />
-            <Slider label="Share of tests where H1 is true" value={priorPct} onChange={setPriorPct} min={1} max={80} step={1} format={(v) => `${v}%`} />
+            <Slider label="Share where the effect is real" value={priorPct} onChange={setPriorPct} min={1} max={80} step={1} format={(v) => `${v}%`} />
           </ControlGrid>
         </>
       }
@@ -440,17 +440,17 @@ export function DecisionTable() {
       <div className="grid grid-cols-[auto_1fr_1fr] items-stretch gap-2 text-sm">
         <div />
         <div className="rounded-md bg-black/5 px-2 py-1.5 text-center text-xs font-semibold dark:bg-white/10">
-          Reject H0
+          Reject H₀
           <div className="font-normal opacity-70">{sc.reject}</div>
         </div>
         <div className="rounded-md bg-black/5 px-2 py-1.5 text-center text-xs font-semibold dark:bg-white/10">
-          Fail to reject H0
+          Fail to reject H₀
           <div className="font-normal opacity-70">{sc.keep}</div>
         </div>
 
         <div className="flex items-center rounded-md bg-black/5 px-2 py-1.5 text-xs font-semibold dark:bg-white/10">
           <span>
-            H0 true
+            H₀ true
             <span className="block font-normal opacity-70">{sc.h0}</span>
           </span>
         </div>
@@ -459,7 +459,7 @@ export function DecisionTable() {
 
         <div className="flex items-center rounded-md bg-black/5 px-2 py-1.5 text-xs font-semibold dark:bg-white/10">
           <span>
-            H1 true
+            H₁ true
             <span className="block font-normal opacity-70">{sc.h1}</span>
           </span>
         </div>
@@ -471,8 +471,8 @@ export function DecisionTable() {
       </div>
       <p className="mt-2 text-sm opacity-80">{sc.verdict}</p>
       <Readouts cols={3}>
-        <Readout label="Positives (rejections)" value={positives.toFixed(0)} sub={`${counts.tp.toFixed(0)} real + ${counts.fp.toFixed(0)} false`} />
-        <Readout label="False discovery rate" value={pc(fdr, 0)} color={C.red} sub="share of rejections that are false" />
+        <Readout label="Rejections" value={positives.toFixed(0)} sub={`${counts.tp.toFixed(0)} real + ${counts.fp.toFixed(0)} false`} />
+        <Readout label="False discovery rate" value={pc(fdr, 0)} color={C.red} sub="false share of rejections" />
         <Readout label="Missed real effects" value={counts.fn.toFixed(counts.fn < 10 ? 1 : 0)} color={C.orange} sub={`of ${nTrue.toFixed(0)} real effects`} />
       </Readouts>
     </Figure>
@@ -501,11 +501,11 @@ export function SampleSizeCalculator() {
     { label: "Half the effect (δ/2)", n: ((za + zb) ** 2 * sigma ** 2) / (delta / 2) ** 2 },
     { label: "Double the noise (2σ)", n: ((za + zb) ** 2 * (2 * sigma) ** 2) / delta ** 2 },
     {
-      label: "Power 80% → 95%",
+      label: "Power → 95%",
       n: ((za + normalInv(0.95)) ** 2 * sigma ** 2) / delta ** 2,
     },
     {
-      label: "α 0.05 → 0.01",
+      label: "α → 0.01",
       n: ((normalInv(1 - (two ? 0.005 : 0.01)) + zb) ** 2 * sigma ** 2) / delta ** 2,
     },
   ];
@@ -513,8 +513,8 @@ export function SampleSizeCalculator() {
 
   return (
     <Figure
-      title="Sample-size calculator (one-sample z-test)"
-      caption="Set the smallest effect worth detecting, the noise, α and the power you want. Then see which knob is cheap and which is brutal: halving δ quadruples n, but going from 80% to 90% power costs only about a third more."
+      title="Sample size calculator (one group, z-test)"
+      caption="Set the smallest effect worth finding, the noise, α and the power. Then compare the costs. Half the δ needs four times the n. Going from 80% to 90% power needs only about a third more."
       controls={
         <>
           <ControlGrid cols={2}>
@@ -563,7 +563,7 @@ export function SampleSizeCalculator() {
         <Readout label="Required n" value={String(nUp)} color={C.violet} sub={`rounded up from ${nRaw.toFixed(1)}`} />
         <Readout label={`z for α${two ? "/2" : ""}`} value={za.toFixed(3)} color={C.red} sub={`1 − ${two ? alpha / 2 : alpha} quantile`} />
         <Readout label="z for power" value={zb.toFixed(3)} color={C.green} sub={`${Math.round(target * 100)}% quantile`} />
-        <Readout label="Power at that n" value={pc(achieved)} sub="exact, after rounding up" />
+        <Readout label="Power at that n" value={pc(achieved)} sub="after rounding up" />
       </Readouts>
       <div className="mt-3 space-y-1.5">
         {what.map((w) => (
@@ -583,7 +583,7 @@ export function SampleSizeCalculator() {
         ))}
       </div>
       <p className="mt-2 text-xs opacity-70">
-        For a two-sample comparison with equal groups, each group needs 2(z₁₋α/₂ + z₁₋β)²σ²/δ²: twice the one-sample n per group, so four times as many people in total for the same δ and σ.
+        To compare two equal groups, each group needs 2(z₁₋α/₂ + z₁₋β)²σ²/δ². That is twice the n above in each group, so four times as many people in total.
       </p>
     </Figure>
   );

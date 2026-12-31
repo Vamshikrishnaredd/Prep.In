@@ -80,8 +80,8 @@ type Shape = "ok" | "bad";
 type Verdict = { name: string; assumptions: string[]; code: string; tip: string };
 
 const OUTCOME_LABEL: Record<Outcome, string> = {
-  cont: "Continuous",
-  bin: "Binary",
+  cont: "Continuous (a number)",
+  bin: "Binary (yes/no)",
   cat: "Categorical (3+ levels)",
   count: "Count / rate",
 };
@@ -89,115 +89,115 @@ const GROUP_LABEL: Record<Groups, string> = {
   one: "1 sample vs a value",
   two: "2 groups",
   many: "3+ groups",
-  rel: "Relationship of 2 variables",
+  rel: "A link between 2 things",
 };
 
 function decide(o: Outcome, g: Groups, d: Design, s: Shape): Verdict {
   const ok = s === "ok";
   const indep = d === "indep";
-  const iid = "Observations are independent of each other.";
+  const iid = "One observation tells you nothing about another.";
   if (o === "cont") {
     if (g === "one") {
       return ok
-        ? { name: "One-sample t-test", assumptions: [iid, "The sample mean is roughly normal: data near-normal, or n large enough for the CLT."], code: "stats.ttest_1samp(x, popmean=mu0)", tip: "Compares the sample mean to a fixed benchmark such as an SLA of 30 minutes." }
-        : { name: "Wilcoxon signed-rank (vs a value)", assumptions: [iid, "x minus mu0 is symmetric around its median under H0.", "No need for normality."], code: "stats.wilcoxon(x - mu0)", tip: "Tests the median of a skewed variable against a benchmark." };
+        ? { name: "One-sample t-test", assumptions: [iid, "The average behaves like a bell curve: bell-shaped data, or a large sample."], code: "stats.ttest_1samp(x, popmean=mu0)", tip: "Compares your average with a fixed target, such as a 30-minute delivery promise." }
+        : { name: "Wilcoxon signed-rank (vs a value)", assumptions: [iid, "If nothing is going on, values lie evenly on both sides of the target.", "No bell curve needed."], code: "stats.wilcoxon(x - mu0)", tip: "Checks the middle of lopsided data against a target." };
     }
     if (g === "rel") {
       return ok
-        ? { name: "Pearson correlation test", assumptions: [iid, "Linear relationship, no dominating outliers.", "Roughly bivariate normal for the exact p-value."], code: "r, p = stats.pearsonr(x, y)", tip: "Equivalent to the t-test on the slope of a simple regression." }
-        : { name: "Spearman rank correlation", assumptions: [iid, "Monotonic relationship (not necessarily linear).", "Robust to outliers and skew."], code: "rho, p = stats.spearmanr(x, y)", tip: "Pearson on the ranks. Use it for heavy tails or ordinal scores." };
+        ? { name: "Pearson correlation test", assumptions: [iid, "The link is a straight line, with no extreme outliers.", "Both roughly bell-shaped for an exact p-value."], code: "r, p = stats.pearsonr(x, y)", tip: "Same answer as testing the slope of a straight-line fit." }
+        : { name: "Spearman rank correlation", assumptions: [iid, "One value keeps rising (or falling) with the other, not always in a straight line.", "Outliers and long tails barely matter."], code: "rho, p = stats.spearmanr(x, y)", tip: "Pearson on the ranks (positions in sorted order). Use it for long tails or ratings." };
     }
     if (g === "two") {
       if (indep) {
         return ok
-          ? { name: "Welch two-sample t-test", assumptions: [iid + " Two separate groups.", "Group means roughly normal (n large or data near-normal).", "Equal variances NOT required."], code: "stats.ttest_ind(a, b, equal_var=False)", tip: "Make Welch your default. Student's pooled t only wins when variances are truly equal, and it can hurt when group sizes differ." }
-          : { name: "Mann-Whitney U (Wilcoxon rank-sum)", assumptions: [iid + " Two separate groups.", "Compares whole distributions; reads as a median shift only if the shapes match.", "Handles outliers, skew and ordinal data."], code: 'stats.mannwhitneyu(a, b, alternative="two-sided")', tip: "Tests P(X > Y) = 0.5, not the difference in means." };
+          ? { name: "Welch two-sample t-test", assumptions: [iid + " Two separate groups.", "Group averages behave like a bell curve (large sample or bell-shaped data).", "The two spreads need not be equal."], code: "stats.ttest_ind(a, b, equal_var=False)", tip: "Make Welch your default. The older pooled t-test helps only when spreads are truly equal, and can mislead when group sizes differ." }
+          : { name: "Mann-Whitney U (Wilcoxon rank-sum)", assumptions: [iid + " Two separate groups.", "Compares all the values; speaks about medians (middle values) only if the shapes match.", "Handles outliers, long tails and ratings."], code: 'stats.mannwhitneyu(a, b, alternative="two-sided")', tip: "Asks whether one group tends to be higher. Not the difference in averages." };
       }
       return ok
-        ? { name: "Paired t-test", assumptions: ["Each unit is measured twice (or matched).", "The differences are roughly normal; the raw values need not be.", "Pairs are independent of each other."], code: "stats.ttest_rel(before, after)", tip: "Exactly a one-sample t-test on the differences, which removes between-subject variation." }
-        : { name: "Wilcoxon signed-rank (paired)", assumptions: ["Each unit is measured twice (or matched).", "The differences are symmetric around their median under H0.", "No normality needed."], code: "stats.wilcoxon(before, after)", tip: "The non-parametric twin of the paired t-test. Zero differences are dropped." };
+        ? { name: "Paired t-test", assumptions: ["Each unit is measured twice (or matched).", "The differences are roughly bell-shaped; the raw values need not be.", "Pairs are independent of each other."], code: "stats.ttest_rel(before, after)", tip: "A one-sample t-test on each person's change, so differences between people drop out." }
+        : { name: "Wilcoxon signed-rank (paired)", assumptions: ["Each unit is measured twice (or matched).", "If nothing is going on, changes up and down are alike.", "No bell curve needed."], code: "stats.wilcoxon(before, after)", tip: "The rank-based partner of the paired t-test. Zero changes are dropped." };
     }
     // many groups
     if (indep) {
       return ok
-        ? { name: "One-way ANOVA", assumptions: [iid, "Residuals roughly normal in each group.", "Similar variances (use Welch ANOVA if not)."], code: "stats.f_oneway(a, b, c)", tip: "A significant F only says that some means differ. Follow up with Tukey HSD or corrected pairwise tests." }
-        : { name: "Kruskal-Wallis H", assumptions: [iid, "Compares rank distributions across groups.", "Similar shapes if you want to read it as a median comparison."], code: "stats.kruskal(a, b, c)", tip: "Rank-based ANOVA. Follow up with Dunn's test plus a multiplicity correction." };
+        ? { name: "One-way ANOVA", assumptions: [iid, "Values spread like a bell curve around each group average.", "Similar spreads (use Welch ANOVA if not)."], code: "stats.f_oneway(a, b, c)", tip: "A small p only says some averages differ. Follow up with Tukey HSD or corrected pair-by-pair tests." }
+        : { name: "Kruskal-Wallis H", assumptions: [iid, "Compares the ranks of the groups.", "Similar shapes if you want to speak about medians."], code: "stats.kruskal(a, b, c)", tip: "ANOVA on ranks. Follow up with Dunn's test and a correction for many tests." };
     }
     return ok
-      ? { name: "Repeated-measures ANOVA", assumptions: ["Same units measured under every condition.", "Differences roughly normal; sphericity (or apply a Greenhouse-Geisser correction)."], code: "AnovaRM(df, 'y', 'subject', within=['cond']).fit()", tip: "statsmodels.stats.anova.AnovaRM. A mixed-effects model is the modern alternative." }
-      : { name: "Friedman test", assumptions: ["Same units measured under every condition.", "Rank-based: no normality assumption."], code: "stats.friedmanchisquare(a, b, c)", tip: "The rank-based counterpart of repeated-measures ANOVA." };
+      ? { name: "Repeated-measures ANOVA", assumptions: ["Same units measured under every condition.", "Differences roughly bell-shaped, with similar spreads (sphericity), or apply the Greenhouse-Geisser correction."], code: "AnovaRM(df, 'y', 'subject', within=['cond']).fit()", tip: "statsmodels.stats.anova.AnovaRM. A mixed-effects model (one that allows for each person) is the modern choice." }
+      : { name: "Friedman test", assumptions: ["Same units measured under every condition.", "Uses ranks: no bell curve needed."], code: "stats.friedmanchisquare(a, b, c)", tip: "The rank-based partner of repeated-measures ANOVA." };
   }
   if (o === "bin") {
     if (g === "one") {
       return ok
-        ? { name: "One-proportion z-test", assumptions: [iid, "n*p0 and n*(1-p0) both at least 10 so the normal approximation holds."], code: "proportions_ztest(k, n, value=p0)", tip: "statsmodels.stats.proportion. For small n use the exact binomial test instead." }
-        : { name: "Exact binomial test", assumptions: [iid, "No large-sample approximation: exact tail probabilities."], code: "stats.binomtest(k, n, p=p0)", tip: "Safe for any n; the confidence interval is Clopper-Pearson." };
+        ? { name: "One-proportion z-test", assumptions: [iid, "n*p0 and n*(1-p0) both at least 10, so the bell-curve shortcut works (p0 = the target share)."], code: "proportions_ztest(k, n, value=p0)", tip: "statsmodels.stats.proportion. For small samples use the exact binomial test." }
+        : { name: "Exact binomial test", assumptions: [iid, "No large-sample shortcut: the chances are counted exactly."], code: "stats.binomtest(k, n, p=p0)", tip: "Safe for any sample size; its confidence interval is called Clopper-Pearson." };
     }
     if (g === "rel") {
       return ok
-        ? { name: "Chi-square test of independence", assumptions: [iid, "Every expected cell count is at least 5.", "Counts, not percentages."], code: "stats.chi2_contingency(table)", tip: "Binary outcome against a binary or categorical predictor." }
-        : { name: "Fisher's exact test", assumptions: [iid, "2x2 table; exact, so small expected counts are fine."], code: "stats.fisher_exact([[a, b], [c, d]])", tip: "Conditions on the margins. Also gives an odds ratio." };
+        ? { name: "Chi-square test of independence", assumptions: [iid, "Every expected count (if nothing were going on) is at least 5.", "Counts, not percentages."], code: "stats.chi2_contingency(table)", tip: "Binary outcome against a binary or categorical predictor." }
+        : { name: "Fisher's exact test", assumptions: [iid, "A 2x2 table. Exact, so small counts are fine."], code: "stats.fisher_exact([[a, b], [c, d]])", tip: "Keeps the row and column totals fixed. Also gives an odds ratio." };
     }
     if (g === "two") {
       if (indep) {
         return ok
-          ? { name: "Two-proportion z-test", assumptions: [iid + " Two separate groups.", "Large counts: every expected cell at least 5.", "Pooled SE under H0."], code: "proportions_ztest([k1, k2], [n1, n2])", tip: "For a 2x2 table it equals the chi-square test (z squared = chi-square without continuity correction)." }
-          : { name: "Fisher's exact test", assumptions: [iid + " Two separate groups.", "Exact: valid for tiny samples where an expected count is below 5."], code: "stats.fisher_exact([[a, b], [c, d]])", tip: "Reach for it in pilots and rare-event data." };
+          ? { name: "Two-proportion z-test", assumptions: [iid + " Two separate groups.", "Every expected count at least 5.", "The wobble uses one shared share, as if nothing were going on."], code: "proportions_ztest([k1, k2], [n1, n2])", tip: "For a 2x2 table it matches the chi-square test (z squared = chi-square without continuity correction)." }
+          : { name: "Fisher's exact test", assumptions: [iid + " Two separate groups.", "Exact, so it works for tiny samples with an expected count below 5."], code: "stats.fisher_exact([[a, b], [c, d]])", tip: "Use it for small trials and rare events." };
       }
-      return { name: ok ? "McNemar test" : "McNemar test (exact)", assumptions: ["The same units are classified twice (yes/no before, yes/no after).", "Only the discordant pairs (b and c) carry information.", ok ? "Discordant pairs b + c at least about 25 for the chi-square version." : "Few discordant pairs: use the exact binomial version."], code: `mcnemar(table, exact=${ok ? "False" : "True"})`, tip: "statsmodels.stats.contingency_tables.mcnemar. Using a two-proportion z-test here is the classic mistake." };
+      return { name: ok ? "McNemar test" : "McNemar test (exact)", assumptions: ["The same units are classified twice (yes/no before, yes/no after).", "Only people who changed their answer count (b = yes to no, c = no to yes).", ok ? "At least about 25 people changed (b + c) for the chi-square version." : "Few people changed: use the exact binomial version."], code: `mcnemar(table, exact=${ok ? "False" : "True"})`, tip: "statsmodels.stats.contingency_tables.mcnemar. A two-proportion z-test here is the classic mistake." };
     }
     if (indep) {
       return ok
-        ? { name: "Chi-square test of independence (k x 2)", assumptions: [iid, "Expected counts at least 5 in every cell."], code: "stats.chi2_contingency(table)", tip: "Omnibus: tells you rates differ somewhere, not where." }
-        : { name: "Exact / permutation test on the k x 2 table", assumptions: [iid, "Exact tests avoid the large-count approximation."], code: "# Fisher-Freeman-Halton (R: fisher.test) or merge sparse groups", tip: "scipy's fisher_exact is 2x2 only. Merge sparse levels, or use a Monte-Carlo permutation test." };
+        ? { name: "Chi-square test of independence (k x 2)", assumptions: [iid, "Expected counts at least 5 in every cell."], code: "stats.chi2_contingency(table)", tip: "One overall test: it says shares differ somewhere, not where." }
+        : { name: "Exact / permutation test on the k x 2 table", assumptions: [iid, "Exact tests need no large-count shortcut."], code: "# Fisher-Freeman-Halton (R: fisher.test) or merge sparse groups", tip: "scipy's fisher_exact is safest for 2x2 tables. Merge rare groups, or use a random-shuffle (permutation) test." };
     }
-    return { name: "Cochran's Q test", assumptions: ["Same units, binary outcome under 3+ conditions.", "Generalises McNemar to more than two conditions."], code: "cochrans_q(table)", tip: "statsmodels.stats.contingency_tables.cochrans_q." };
+    return { name: "Cochran's Q test", assumptions: ["Same units, binary outcome under 3+ conditions.", "McNemar for more than two conditions."], code: "cochrans_q(table)", tip: "statsmodels.stats.contingency_tables.cochrans_q." };
   }
   if (o === "cat") {
     if (g === "one") {
       return ok
-        ? { name: "Chi-square goodness-of-fit", assumptions: [iid, "Expected count at least 5 per category."], code: "stats.chisquare(observed, f_exp=expected)", tip: "Is the die fair? Do the visits match the expected traffic mix?" }
-        : { name: "Exact multinomial test (or merge categories)", assumptions: [iid, "Small expected counts break the chi-square approximation."], code: "# merge sparse categories, then stats.chisquare(...)", tip: "A Monte-Carlo p-value is the practical alternative." };
+        ? { name: "Chi-square goodness-of-fit", assumptions: [iid, "Expected count at least 5 per category."], code: "stats.chisquare(observed, f_exp=expected)", tip: "Is the die fair? Do the visits match the mix you expected?" }
+        : { name: "Exact multinomial test (or merge categories)", assumptions: [iid, "Small expected counts make the chi-square shortcut unreliable."], code: "# merge sparse categories, then stats.chisquare(...)", tip: "A p-value from many random simulations is the practical choice." };
     }
     if (g === "two" && !indep) {
-      return { name: "Stuart-Maxwell (marginal homogeneity)", assumptions: ["Same units classified twice into the same categories.", "Square table; generalises McNemar."], code: "SquareTable(table).homogeneity()", tip: "statsmodels.stats.contingency_tables.SquareTable." };
+      return { name: "Stuart-Maxwell (marginal homogeneity)", assumptions: ["Same units classified twice into the same categories.", "A square table. McNemar for more than two categories."], code: "SquareTable(table).homogeneity()", tip: "statsmodels.stats.contingency_tables.SquareTable." };
     }
     if (g === "many" && !indep) {
-      return { name: "Model it (mixed-effects multinomial)", assumptions: ["Repeated categorical measures have no off-the-shelf classical test."], code: "# GEE / mixed model with a categorical outcome", tip: "In an interview, say: this needs a model that accounts for repeated measures." };
+      return { name: "Model it (mixed-effects multinomial)", assumptions: ["No classic ready-made test fits repeated categories here."], code: "# GEE / mixed model with a categorical outcome", tip: "In an interview, say: this needs a model that allows for the same people appearing again." };
     }
     return ok
-      ? { name: "Chi-square test of independence", assumptions: [iid, "Expected counts at least 5 in every cell.", "Counts, not percentages."], code: "stats.chi2_contingency(table)", tip: "Effect size: Cramer's V. A tiny p with a huge n can be a tiny effect." }
-      : { name: "Exact / permutation test (Fisher-Freeman-Halton)", assumptions: [iid, "Valid when many expected counts are below 5."], code: "# R: fisher.test(table, simulate.p.value=TRUE) or merge levels", tip: "Or collapse rare categories until expected counts are at least 5." };
+      ? { name: "Chi-square test of independence", assumptions: [iid, "Expected counts at least 5 in every cell.", "Counts, not percentages."], code: "stats.chi2_contingency(table)", tip: "Report the size too: Cramér's V (0 to 1). A tiny p with a huge sample can be a tiny effect." }
+      : { name: "Exact / permutation test (Fisher-Freeman-Halton)", assumptions: [iid, "Works when many expected counts are below 5."], code: "# R: fisher.test(table, simulate.p.value=TRUE) or merge levels", tip: "Or collapse rare categories until expected counts are at least 5." };
   }
   // count / rate outcomes
   if (g === "one") {
     return ok
-      ? { name: "One-sample Poisson rate test (z)", assumptions: [iid, "Events arrive at a constant rate (Poisson).", "Expected count large enough for a normal approximation."], code: "z = (k - mu0) / sqrt(mu0)  # mu0 = rate0 * exposure", tip: "Variance equals the mean for Poisson data. Check for overdispersion." }
-      : { name: "Exact Poisson test", assumptions: [iid, "Constant rate; exact tail probability, no approximation."], code: "stats.poisson.sf(k - 1, mu0)  # one-sided", tip: "Double the smaller tail for a two-sided p-value." };
+      ? { name: "One-sample Poisson rate test (z)", assumptions: [iid, "Events happen at a steady rate (a Poisson model).", "Expected count large enough for the bell-curve shortcut."], code: "z = (k - mu0) / sqrt(mu0)  # mu0 = rate0 * exposure", tip: "In Poisson data the variance equals the average. Check that the data are not more spread out." }
+      : { name: "Exact Poisson test", assumptions: [iid, "Steady rate. The chance is counted exactly."], code: "stats.poisson.sf(k - 1, mu0)  # one-sided", tip: "Double the smaller tail for a two-sided p-value." };
   }
   if (g === "rel") {
     return ok
-      ? { name: "Poisson regression", assumptions: [iid, "log(mean count) is linear in the predictors.", "Mean equals variance (else negative binomial)."], code: "sm.GLM(y, X, family=sm.families.Poisson()).fit()", tip: "Add log(exposure) as an offset when exposure varies." }
-      : { name: "Spearman rank correlation", assumptions: [iid, "Monotonic relationship."], code: "stats.spearmanr(x, y)", tip: "A quick screen when counts are sparse and skewed." };
+      ? { name: "Poisson regression", assumptions: [iid, "The log of the average count follows a straight-line rule in the inputs.", "Variance equals the average (else use a negative binomial model)."], code: "sm.GLM(y, X, family=sm.families.Poisson()).fit()", tip: "If the watching time differs, add log(time) as a fixed term (an offset)." }
+      : { name: "Spearman rank correlation", assumptions: [iid, "One value keeps rising (or falling) with the other."], code: "stats.spearmanr(x, y)", tip: "A quick check when counts are small and lopsided." };
   }
   if (g === "two") {
     if (indep) {
       return ok
-        ? { name: "Two-sample Poisson rate test (score)", assumptions: [iid, "Constant rates in each group.", "Compares rates per unit exposure (events / hours)."], code: 'test_poisson_2indep(k1, t1, k2, t2, method="score")', tip: "statsmodels.stats.rates. Exposure (time, users) must be included." }
-        : { name: "Exact two-sample Poisson test", assumptions: [iid, "Constant rates; exact conditional test."], code: "stats.poisson_means_test(k1, n1, k2, n2)", tip: "Available in SciPy 1.10+. Equivalent to a binomial test on the split of events." };
+        ? { name: "Two-sample Poisson rate test (score)", assumptions: [iid, "A steady rate in each group.", "Compares events per hour (or per user)."], code: 'test_poisson_2indep(k1, t1, k2, t2, method="score")', tip: "statsmodels.stats.rates. You must give the hours or users watched." }
+        : { name: "Two-sample Poisson test for small counts", assumptions: [iid, "A steady rate in each group."], code: "stats.poisson_means_test(k1, n1, k2, n2)", tip: "SciPy 1.10+. This runs the E-test. For an exact answer, use a binomial test on how the events split." };
     }
     return ok
-      ? { name: "Paired t-test on counts", assumptions: ["Same units measured twice.", "Counts large (mean above ~10) so differences look normal."], code: "stats.ttest_rel(before, after)", tip: "For small counts switch to Wilcoxon or a Poisson mixed model." }
-      : { name: "Wilcoxon signed-rank (paired counts)", assumptions: ["Same units measured twice.", "Differences symmetric; many ties get a correction."], code: "stats.wilcoxon(before, after)", tip: "Counts produce many ties and zeros; the normal approximation handles them." };
+      ? { name: "Paired t-test on counts", assumptions: ["Same units measured twice.", "Counts large (average above about 10), so the changes look bell-shaped."], code: "stats.ttest_rel(before, after)", tip: "For small counts switch to Wilcoxon or a Poisson mixed model (one that allows for each person)." }
+      : { name: "Wilcoxon signed-rank (paired counts)", assumptions: ["Same units measured twice.", "Changes up and down are alike if nothing is going on."], code: "stats.wilcoxon(before, after)", tip: "Counts give many ties and zeros. Ties are corrected for; zero changes are dropped." };
   }
   if (indep) {
     return ok
-      ? { name: "Poisson regression (rate ratios)", assumptions: [iid, "Constant rate within each group.", "Check overdispersion; use negative binomial if variance exceeds mean."], code: "sm.GLM(y, X, family=Poisson(), offset=np.log(exposure)).fit()", tip: "Test the group effect with a likelihood-ratio test." }
-      : { name: "Kruskal-Wallis H", assumptions: [iid, "Rank-based, so sparse or skewed counts are fine."], code: "stats.kruskal(a, b, c)", tip: "Counts create ties; scipy corrects for them." };
+      ? { name: "Poisson regression (rate ratios)", assumptions: [iid, "A steady rate within each group.", "If the variance is above the average, use a negative binomial model."], code: "sm.GLM(y, X, family=Poisson(), offset=np.log(exposure)).fit()", tip: "Test the group effect by comparing the fit with and without it (likelihood-ratio test)." }
+      : { name: "Kruskal-Wallis H", assumptions: [iid, "Uses ranks, so small or lopsided counts are fine."], code: "stats.kruskal(a, b, c)", tip: "Counts give equal values (ties); scipy corrects for them." };
   }
   return ok
-    ? { name: "Poisson mixed model / GEE", assumptions: ["Same units under each condition; random effect or GEE captures the repeats."], code: "sm.GEE(y, X, groups=subject, family=Poisson()).fit()", tip: "Repeated counts need a model." }
-    : { name: "Friedman test", assumptions: ["Same units under every condition.", "Rank-based."], code: "stats.friedmanchisquare(a, b, c)", tip: "Fine for sparse or skewed repeated counts." };
+    ? { name: "Poisson mixed model / GEE", assumptions: ["Same units under each condition; the model allows for the repeats."], code: "sm.GEE(y, X, groups=subject, family=Poisson()).fit()", tip: "Repeated counts need a model." }
+    : { name: "Friedman test", assumptions: ["Same units under every condition.", "Rank-based."], code: "stats.friedmanchisquare(a, b, c)", tip: "Fine for small or lopsided repeated counts." };
 }
 
 function Chip({ label, selected, disabled, onClick, sub }: { label: string; selected: boolean; disabled?: boolean; onClick: () => void; sub?: string }) {
@@ -245,19 +245,19 @@ export function TestFlowchart() {
   const designRelevant = g === "two" || g === "many";
   const verdict = decide(o, g, d, s);
   const cont = o === "cont";
-  const shapeOk = cont ? "Roughly normal, or n large (30+)" : o === "count" ? "Large counts (mean above ~10)" : "Large counts (expected cells 5+)";
-  const shapeBad = cont ? "Skewed, outliers, ordinal or tiny n" : o === "count" ? "Sparse counts (mean below ~10)" : "Small counts (some expected cell below 5)";
+  const shapeOk = cont ? "Bell-shaped, or a large sample (30+)" : o === "count" ? "Large counts (mean above ~10)" : "Large counts (expected cells 5+)";
+  const shapeBad = cont ? "Lopsided, outliers, ratings or tiny sample" : o === "count" ? "Sparse counts (mean below ~10)" : "Small counts (an expected count below 5)";
 
-  const pathParts = [OUTCOME_LABEL[o], GROUP_LABEL[g], ...(designRelevant ? [d === "indep" ? "Independent" : "Paired"] : []), s === "ok" ? (cont ? "Normal-ish" : "Large counts") : cont ? "Skewed / small n" : "Small counts"];
+  const pathParts = [OUTCOME_LABEL[o], GROUP_LABEL[g], ...(designRelevant ? [d === "indep" ? "Independent" : "Paired"] : []), s === "ok" ? (cont ? "Bell-like" : "Large counts") : cont ? "Lopsided or small" : "Small counts"];
 
   return (
     <Figure
       title="The test chooser"
-      caption="Answer the four questions top to bottom. The chosen path stays lit and the test, its assumptions and the scipy call update."
+      caption="Answer the four questions from top to bottom. The test, its conditions and the Python line update."
       tag="Interactive"
     >
       <div className="space-y-1">
-        <Stage n={1} title="What type is the outcome?">
+        <Stage n={1} title="What kind of outcome?">
           {(Object.keys(OUTCOME_LABEL) as Outcome[]).map((k) => (
             <Chip key={k} label={OUTCOME_LABEL[k]} selected={o === k} onClick={() => setO(k)} sub={k === "cont" ? "time, revenue, score" : k === "bin" ? "converted yes/no" : k === "cat" ? "device, plan, country" : "tickets, clicks, crashes"} />
           ))}
@@ -267,7 +267,7 @@ export function TestFlowchart() {
             <Chip key={k} label={GROUP_LABEL[k]} selected={g === k} onClick={() => setG(k)} />
           ))}
         </Stage>
-        <Stage n={3} title={designRelevant ? "Same units in every group (paired), or different units?" : "Pairing (not applicable here)"} dim={!designRelevant}>
+        <Stage n={3} title={designRelevant ? "Same people in every group (paired), or different people?" : "Pairing (not needed here)"} dim={!designRelevant}>
           <Chip label="Independent groups" sub="different people in each" selected={designRelevant && d === "indep"} disabled={!designRelevant} onClick={() => setD("indep")} />
           <Chip label="Paired / repeated" sub="same people measured again, or matched" selected={designRelevant && d === "paired"} disabled={!designRelevant} onClick={() => setD("paired")} />
         </Stage>
@@ -307,52 +307,52 @@ type Scenario = { text: string; options: string[]; answer: number; why: string }
 
 const SCENARIOS: Scenario[] = [
   {
-    text: "A checkout-button A/B test: 4,812 visitors saw the old button (11.2% purchased) and 4,790 saw the new one (12.1% purchased). Is the lift real?",
+    text: "A checkout-button A/B test (two versions shown to different visitors): 4,812 visitors saw the old button (11.2% purchased) and 4,790 saw the new one (12.1% purchased). Is the rise real?",
     options: ["Welch t-test", "Two-proportion z-test", "Paired t-test", "Kruskal-Wallis"],
     answer: 1,
-    why: "Binary outcome, two independent groups, big counts: compare two proportions. (A Welch t-test on 0/1 data gives nearly the same answer, but the z-test is the one to name.)",
+    why: "A yes/no outcome, two separate groups, big counts: compare two shares. (A Welch t-test on 0/1 data gives nearly the same answer, but name the z-test.)",
   },
   {
-    text: "You measure weekly minutes spent in the app for the same 40 users, before and after a redesign. The differences look roughly symmetric and bell-shaped.",
+    text: "You measure weekly minutes spent in the app for the same 40 users, before and after a redesign. The changes look roughly even on both sides and bell-shaped.",
     options: ["Welch t-test", "Mann-Whitney U", "Paired t-test", "Chi-square independence"],
     answer: 2,
-    why: "Same users twice means paired. The paired t-test works on the 40 differences and discards between-user variation. Welch would throw that pairing away.",
+    why: "Same users twice means paired. The paired t-test works on the 40 changes, so differences between users drop out. Welch would waste the pairing.",
   },
   {
     text: "Three pricing tiers; 200 customers each saw one tier. Order value is roughly normal in every tier. Does average order value differ across tiers?",
     options: ["Three Welch t-tests, no correction", "One-way ANOVA", "Chi-square independence", "Wilcoxon signed-rank"],
     answer: 1,
-    why: "Continuous outcome, 3 independent groups: one-way ANOVA as the omnibus test. Running three t-tests inflates the false-positive rate (1 - 0.95^3 is about 14%).",
+    why: "A number, 3 separate groups: one-way ANOVA, one overall test. Three separate t-tests raise the false-alarm risk well above 5% (to about 12%).",
   },
   {
     text: "A survey asks which device people prefer (phone, laptop, tablet) and records their country (US, UK, India). Are device preference and country related?",
     options: ["Pearson correlation", "One-way ANOVA", "Chi-square independence", "Paired t-test"],
     answer: 2,
-    why: "Two categorical variables summarised in a 3 x 3 table of counts: chi-square test of independence. No mean exists to compare, so t-tests and ANOVA are out.",
+    why: "Two category questions make a 3 x 3 table of counts: chi-square test of independence. There is no average, so t-tests and ANOVA are out.",
   },
   {
-    text: "Revenue per user in two cohorts of 25 users each. A few whales spend 50x the median and the distribution is heavily right-skewed.",
+    text: "Revenue per user in two cohorts of 25 users each. A few very big spenders ('whales') pay 50 times the middle value, so the data have a long tail to the right.",
     options: ["Welch t-test", "Mann-Whitney U", "Paired t-test", "Two-proportion z-test"],
     answer: 1,
-    why: "Small n plus heavy tails: the mean is dominated by whales and the CLT has not kicked in. Mann-Whitney compares ranks and is robust. (A bootstrap on the mean or a log transform are also defensible.)",
+    why: "A small sample with a long tail: a few whales control the average, and it does not yet behave like a bell curve. Mann-Whitney compares ranks, so whales barely move it. (Re-sampling the data, called a bootstrap, or taking logs also works.)",
   },
   {
-    text: "A pilot: 3 of 12 users churned on plan A and 7 of 9 churned on plan B. Is churn different?",
+    text: "A small trial: 3 of 12 users left (churned) on plan A and 7 of 9 on plan B. Is the share who leave different?",
     options: ["Two-proportion z-test", "Fisher's exact test", "Welch t-test", "McNemar test"],
     answer: 1,
-    why: "Binary, two independent groups, but the counts are tiny (expected counts below 5), so the chi-square or z approximation is unreliable. Fisher's exact test is valid at any size.",
+    why: "Yes/no, two separate groups, but the counts are tiny (some expected counts below 5), so the chi-square or z shortcut is unreliable. Fisher's exact test works at any size.",
   },
   {
     text: "Server crashes: the old build crashed 9 times in 120 hours of running; the new build crashed 3 times in 100 hours. Did the crash rate drop?",
     options: ["Two-sample Poisson rate test", "Paired t-test", "Chi-square independence", "One-way ANOVA"],
     answer: 0,
-    why: "The outcome is an event count over an exposure (hours). Compare rates, not raw counts, with a Poisson rate test (or an exact conditional binomial test).",
+    why: "You count events over hours of running. Compare rates, not raw counts, with a Poisson rate test (or an exact binomial test on the split).",
   },
   {
     text: "500 users are asked, before and after seeing an ad, whether they would click it (yes/no). You care whether the share of yes changed.",
     options: ["Two-proportion z-test", "Chi-square independence", "McNemar test", "Paired t-test"],
     answer: 2,
-    why: "Binary outcome measured twice on the same users: paired binary data. McNemar looks only at the discordant pairs (yes to no vs no to yes). A two-proportion z-test would wrongly assume independence.",
+    why: "Yes/no, asked twice of the same users: paired data. McNemar looks only at users who changed (yes to no, or no to yes). A two-proportion z-test would wrongly treat them as different people.",
   },
 ];
 
@@ -372,14 +372,14 @@ export function NameThatTest() {
   return (
     <Figure
       title="Name that test"
-      caption="Eight realistic scenarios. Commit to an answer first; the explanation appears after you pick."
+      caption="Eight real-life cases. Pick an answer first; then the reason appears."
       tag="Quiz"
     >
       {done ? (
         <div className="space-y-3 text-center">
           <div className="text-4xl font-bold" style={{ color: score >= 7 ? C.green : score >= 5 ? C.orange : C.red }}>{score} / {SCENARIOS.length}</div>
           <p className="text-sm">
-            {score >= 7 ? "Interview ready. You pick tests from the data type and design, not from habit." : score >= 5 ? "Solid. Revisit the ones you missed with the chooser above." : "Run the chooser again: outcome type, groups, paired or not, then distribution."}
+            {score >= 7 ? "Interview ready. You pick tests from the data, not from habit." : score >= 5 ? "Solid. Revisit the ones you missed with the chooser above." : "Try the chooser again: outcome, groups, paired or not, then shape."}
           </p>
           <div className="mx-auto flex max-w-md flex-wrap justify-center gap-1.5">
             {SCENARIOS.map((s2, i) => (
@@ -400,7 +400,7 @@ export function NameThatTest() {
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between text-xs" style={{ color: C.muted }}>
-            <span>Scenario {idx + 1} of {SCENARIOS.length}</span>
+            <span>Case {idx + 1} of {SCENARIOS.length}</span>
             <span>Score so far: {score}</span>
           </div>
           <p className="text-base">{sc.text}</p>
@@ -430,7 +430,7 @@ export function NameThatTest() {
               <strong>{picked === sc.answer ? "Correct. " : "Not quite. "}</strong>
               {sc.why}
               <div className="mt-2">
-                <Button onClick={() => setIdx(idx + 1)}>{idx + 1 < SCENARIOS.length ? "Next scenario" : "See my score"}</Button>
+                <Button onClick={() => setIdx(idx + 1)}>{idx + 1 < SCENARIOS.length ? "Next case" : "See my score"}</Button>
               </div>
             </div>
           ) : null}
@@ -482,20 +482,20 @@ export function PairedVsUnpaired() {
   const all = [...stats.a, ...stats.b];
   const lo = Math.min(...all) - 4;
   const hi = Math.max(...all) + 4;
-  const y = (v: number) => H - 30 - ((v - lo) / (hi - lo)) * (H - 60);
+  const y = (v: number) => Math.round((H - 30 - ((v - lo) / (hi - lo)) * (H - 60)) * 100) / 100; // rounded, so the server and the browser draw the same
   const xa = 170;
   const xb = 390;
 
   return (
     <Figure
       title="Same data, two analyses"
-      caption="Each line is one subject. When subjects differ a lot from each other, the unpaired test drowns in that between-subject noise, while the paired test cancels it."
+      caption="Each line is one person. When people differ a lot, the unpaired test cannot see the change. The paired test can."
       tag="Interactive"
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Between-subject spread (SD)" value={sdSubj} onChange={setSdSubj} min={0} max={25} step={1} hint="how different the subjects are" />
-          <Slider label="True effect (after - before)" value={effect} onChange={setEffect} min={0} max={8} step={0.5} />
-          <Slider label="Subjects n" value={n} onChange={setN} min={8} max={MAX_N} step={1} />
+          <Slider label="Spread between people (SD)" value={sdSubj} onChange={setSdSubj} min={0} max={25} step={1} hint="how different the people are" />
+          <Slider label="True change (after - before)" value={effect} onChange={setEffect} min={0} max={8} step={0.5} />
+          <Slider label="Number of people" value={n} onChange={setN} min={8} max={MAX_N} step={1} />
           <div className="flex items-end gap-3">
             <Toggle label="Show pairing lines" checked={lines} onChange={setLines} />
             <Button variant="secondary" size="sm" onClick={() => setSeed(newSeed())}>New sample</Button>
@@ -503,7 +503,7 @@ export function PairedVsUnpaired() {
         </ControlGrid>
       }
     >
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Before and after values for each subject joined by lines">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Before and after values for each person, joined by lines">
         {lines
           ? stats.a.map((va, i) => (
               <line key={i} x1={xa} y1={y(va)} x2={xb} y2={y(stats.b[i])} stroke={stats.b[i] >= va ? C.blue : C.orange} strokeOpacity={0.45} strokeWidth={1.2} />
@@ -521,10 +521,10 @@ export function PairedVsUnpaired() {
         <text x={xb} y={H - 8} textAnchor="middle" fontSize={13} fill={C.muted}>After (mean {mean(stats.b).toFixed(1)})</text>
       </svg>
       <Readouts cols={4}>
-        <Readout label="Correlation of before/after" value={stats.r.toFixed(2)} sub="high = pairing helps" />
-        <Readout label="Unpaired SE (Welch)" value={stats.w.se.toFixed(2)} color={C.orange} />
-        <Readout label="Paired SE" value={stats.pt.se.toFixed(2)} color={C.green} />
-        <Readout label="SE shrinks by" value={`${(100 * (1 - stats.pt.se / stats.w.se)).toFixed(0)}%`} />
+        <Readout label="Before/after correlation" value={stats.r.toFixed(2)} sub="high = pairing helps" />
+        <Readout label="Unpaired wobble (SE)" value={stats.w.se.toFixed(2)} color={C.orange} />
+        <Readout label="Paired wobble (SE)" value={stats.pt.se.toFixed(2)} color={C.green} />
+        <Readout label="Wobble shrinks by" value={`${(100 * (1 - stats.pt.se / stats.w.se)).toFixed(0)}%`} />
       </Readouts>
       <div className="mt-2" />
       <Readouts cols={4}>
@@ -575,13 +575,13 @@ export function OutlierDemo() {
 
   return (
     <Figure
-      title="One whale, two verdicts"
-      caption="Push the single largest point in the orange group further out. The rank-based test only cares that it is the largest; the t-test sees its mean and variance explode."
+      title="One outlier, two verdicts"
+      caption="Push the largest orange point further out. Mann-Whitney only sees that it is the largest. The t-test sees the average and the spread of the group jump."
       tag="Interactive"
       controls={
         <ControlGrid cols={2}>
-          <Slider label="Outlier boost (added to the max point)" value={boost} onChange={setBoost} min={0} max={100} step={5} />
-          <Slider label="True shift between groups" value={shift} onChange={setShift} min={0} max={20} step={1} />
+          <Slider label="Push the largest point by" value={boost} onChange={setBoost} min={0} max={100} step={5} />
+          <Slider label="True gap between groups" value={shift} onChange={setShift} min={0} max={20} step={1} />
           <div className="flex items-end">
             <Button variant="secondary" size="sm" onClick={() => setSeed(newSeed())}>New sample</Button>
           </div>
@@ -604,11 +604,11 @@ export function OutlierDemo() {
         <line x1={x(mean(res.a))} x2={x(mean(res.a))} y1={34} y2={84} stroke={C.ink} strokeWidth={2.5} />
         <line x1={x(mean(res.b))} x2={x(mean(res.b))} y1={101} y2={151} stroke={C.ink} strokeWidth={2.5} />
         <text x={22} y={18} fontSize={12} fill={C.blue}>Group A</text>
-        <text x={22} y={96} fontSize={12} fill={C.orange}>Group B (black bars are means)</text>
+        <text x={22} y={96} fontSize={12} fill={C.orange}>Group B (black bars are averages)</text>
       </svg>
       <Readouts cols={4}>
-        <Readout label="Mean difference" value={(mean(res.b) - mean(res.a)).toFixed(1)} />
-        <Readout label="SD of B" value={std(res.b, 1).toFixed(1)} sub="inflated by the whale" />
+        <Readout label="Gap in averages" value={(mean(res.b) - mean(res.a)).toFixed(1)} />
+        <Readout label="SD of B" value={std(res.b, 1).toFixed(1)} sub="grows with the outlier" />
         <Readout label="Welch t-test p" value={fmtP(res.w.p)} color={res.w.p < 0.05 ? C.green : C.red} sub={res.w.p < 0.05 ? "significant" : "not significant"} />
         <Readout label="Mann-Whitney p" value={fmtP(res.u.p)} color={res.u.p < 0.05 ? C.green : C.red} sub={res.u.p < 0.05 ? "significant" : "not significant"} />
       </Readouts>

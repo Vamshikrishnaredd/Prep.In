@@ -159,7 +159,7 @@ import { RecallCards } from "@/components/lesson/recall-cards";
 
 Reference implementations: `src/lessons/quantitative-aptitude/percentages.tsx`, `src/lessons/reasoning/direction-sense.tsx`.
 
-## Plain language first (`machine-learning`, `deep-learning`, `interpretability`)
+## Plain language first (`machine-learning`, `deep-learning`, `interpretability`, `statistics`)
 
 Goal: someone who has never seen the topic understands it on the first read, and an interviewer still finds every precise
 term. Reference: `src/lessons/machine-learning/linear-regression.tsx` (copy its order and its tone).
@@ -202,6 +202,26 @@ same numbers again.
 **Length**: at most about 1.7× the old lesson. Cut repetition rather than facts.
 **Phones**: a `CompareTable` with 3+ columns becomes a stack of cards when any cell is longer than 14 characters. For a table
 of numbers keep every cell at 14 characters or fewer and it stays a table (see `TWO_LINES` in the reference).
+
+**Statistics words** (`statistics`): the same plain words in every lesson, with the proper term in bold right after. Explain a
+term again in each lesson that uses it: readers don't come in order.
+
+- population: everyone or everything you want to know about. sample: the few you measured.
+- parameter: a true number about the population, usually unknown (μ “mu”, the true average; σ “sigma”, the true SD; p, the true
+  share). statistic: the same number worked out from your sample (x̄ “x-bar”, s, p̂ “p-hat”). estimate: your best guess at the
+  true number.
+- standard deviation (SD): the typical distance from the average. variance: the SD squared.
+- distribution: which values turn up, and how often. bell curve = normal distribution. sampling distribution: all the answers
+  other samples could have given you.
+- standard error (SE): the typical wobble of an estimate from one sample to the next. “Wobble” is the plain word for it.
+- z or t: the gap divided by its wobble. critical value: how many wobbles count as too many (about 2).
+- H₀, the null hypothesis: “nothing is going on, only luck”. H₁: “something is going on”.
+- p-value: how often luck alone gives a result at least this extreme. Never “the chance that H₀ is true”.
+- α “alpha”: the share of false alarms you accept, usually 5%. power: the chance of noticing a real effect.
+- independent: one value tells you nothing about another. degrees of freedom: how many values are still free to vary.
+- quantile or percentile: the value that a given share of the data lies below. Φ “phi”: the share of a bell curve to the left of
+  a point.
+- confounder: a third thing that affects both. likelihood: how probable the data would be if this were the true value.
 
 ## Model interpretability track (`interpretability`)
 

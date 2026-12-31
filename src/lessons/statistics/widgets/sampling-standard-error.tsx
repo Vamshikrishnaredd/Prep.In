@@ -97,19 +97,19 @@ export function SamplingMachine() {
 
   const story =
     count === 0
-      ? `The top histogram is the whole population: 2,000 session lengths, skewed right, mean μ = ${fmt(POP_MU, 2)} min, SD σ = ${fmt(POP_SD, 2)}. Press "Draw 1 sample" to pick ${n} users at random and compute their average.`
+      ? `The top chart is the whole population: 2,000 visit lengths, mostly short with a long right tail. True average μ = ${fmt(POP_MU, 2)} min, SD σ = ${fmt(POP_SD, 2)}. Press "Draw 1 sample" to pick ${n} visits at random and average them.`
       : count < 20
-        ? `Each orange sample gives a slightly different x̄: that wobble is sampling variability. Keep drawing: every x̄ drops into the bottom histogram.`
-        : `${count.toLocaleString("en-US")} sample means so far. They pile up around μ = ${fmt(POP_MU, 2)} in a near-bell shape, even though the population is skewed (the central limit theorem), with spread ${fmt(empSE, 2)} ≈ σ/√n = ${fmt(se, 2)}.`;
+        ? `Each orange sample gives a slightly different average x̄. That is the wobble. Keep drawing: every x̄ drops into the bottom chart.`
+        : `${count.toLocaleString("en-US")} sample averages so far. They pile up around μ = ${fmt(POP_MU, 2)}. The larger n is, the more the pile looks like a bell (the central limit theorem). Its spread is ${fmt(empSE, 2)}, close to σ/√n = ${fmt(se, 2)}.`;
 
   return (
     <Figure
       title="The sampling machine"
       caption={
         <>
-          Top: the population. Middle: one random sample (orange) and its mean. Bottom: the means of every sample drawn so far, on the same axis. The
-          bottom histogram is the <strong>sampling distribution</strong> of x̄, and its standard deviation is the <strong>standard error</strong>.
-          Change n and see how much tighter it gets.
+          Top: the population. Middle: one random sample (orange) and its average. Bottom: the averages of all samples drawn so far, on the same axis.
+          The bottom chart shows the <strong>sampling distribution</strong> of x̄, and its SD is the <strong>standard error</strong>. Change n and see
+          how much narrower it gets.
         </>
       }
       controls={
@@ -134,17 +134,17 @@ export function SamplingMachine() {
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Samples" value={count.toLocaleString("en-US")} />
-            <Readout label="Mean of the x̄'s" value={count ? fmt(mean(means), 2) : "—"} sub={`μ = ${fmt(POP_MU, 2)}`} color={C.orange} />
-            <Readout label="SD of the x̄'s" value={count > 1 ? fmt(empSE, 3) : "—"} sub="measured SE" />
+            <Readout label="Average of the x̄'s" value={count ? fmt(mean(means), 2) : "—"} sub={`μ = ${fmt(POP_MU, 2)}`} color={C.orange} />
+            <Readout label="SD of the x̄'s" value={count > 1 ? fmt(empSE, 3) : "—"} sub="measured wobble (SE)" />
             <Readout label="σ / √n" value={fmt(se, 3)} sub="theory" color={C.blue} />
           </Readouts>
-          <Toggle label="Show the normal curve N(μ, σ²/n)" checked={curve} onChange={setCurve} />
+          <Toggle label="Show the bell curve that theory predicts" checked={curve} onChange={setCurve} />
         </div>
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 40]} y={[-0.9, 9.6]} height={460} phoneHeight={440} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 8, bottom: 8 }} ariaLabel="Population histogram, one sample, and the histogram of sample means">
+        <Plot x={[0, 40]} y={[-0.9, 9.6]} height={460} phoneHeight={440} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 8, bottom: 8 }} ariaLabel="Chart of the population, one sample, and a chart of sample averages">
           {(s) => (
             <>
               <text x={s.left} y={s.y(POP_TOP) - 2} fontSize={11} fontWeight={600} fill={C.muted}>
@@ -170,7 +170,7 @@ export function SamplingMachine() {
               )}
 
               <text x={s.left} y={s.y(SD_TOP + 0.1)} fontSize={11} fontWeight={600} fill={C.muted}>
-                SAMPLE MEANS (one dot per sample)
+                SAMPLE AVERAGES (one per sample)
               </text>
               <Bars s={s} base={0} data={bins.map((b) => ({ x0: b.x0, x1: b.x1, y: b.count * scale }))} color={C.orange} opacity={0.85} gap={0.5} />
               {curve && count > 0 && <FnPath s={s} f={(x) => count * SM_W * normalPdf(x, POP_MU, se) * scale} color={C.blue} width={2} samples={400} />}
@@ -184,8 +184,8 @@ export function SamplingMachine() {
         className="mt-1"
         items={[
           { label: "Population", color: C.blue, shape: "box" },
-          { label: "Current sample and its mean", color: C.orange, shape: "dot" },
-          { label: "Normal curve, SD = σ/√n", color: C.blue },
+          { label: "Current sample and its average", color: C.orange, shape: "dot" },
+          { label: "Bell curve, SD = σ/√n", color: C.blue },
         ]}
       />
     </Figure>
@@ -232,8 +232,8 @@ export function SqrtNLab() {
       title="The square-root law"
       caption={
         <>
-          The curve is the sampling distribution of x̄ for a population with σ = 15 (think IQ points). Pin a curve, then press ×4: the new curve is
-          exactly half as wide. Precision grows with √n, not n, so every halving of the error costs four times the data.
+          The curve shows where the sample average x̄ can land, for a population with SD 15 (think IQ points). Pin a curve, then press ×4: the new curve
+          is exactly half as wide. The wobble shrinks with √n, not n, so halving it costs four times the data.
         </>
       }
       controls={
@@ -242,7 +242,7 @@ export function SqrtNLab() {
             <Slider label="Sample size n" value={u} min={0} max={1} step={0.001} onChange={(v) => {
                 setTarget(null);
                 setU(v);
-              }} format={() => n.toLocaleString("en-US")} hint="Log scale: each quarter of the track is ×4." />
+              }} format={() => n.toLocaleString("en-US")} hint="Each quarter of the track multiplies n by 4." />
             <div className="flex flex-wrap items-end gap-2">
               <Button onClick={() => jump(0.25)} disabled={n <= 1}>
                 ÷ 4
@@ -261,14 +261,14 @@ export function SqrtNLab() {
           <Readouts cols={4}>
             <Readout label="n" value={n.toLocaleString("en-US")} />
             <Readout label="SE = σ/√n" value={fmt(SIG / Math.sqrt(n), 3)} color={C.blue} />
-            <Readout label="95% margin ±1.96·SE" value={`±${fmt((1.96 * SIG) / Math.sqrt(n), 2)}`} />
+            <Readout label="95% margin (1.96 × SE)" value={`±${fmt((1.96 * SIG) / Math.sqrt(n), 2)}`} />
             <Readout label="vs pinned" value={ratio !== null ? `${fmt(ratio, 2)}×` : "—"} sub={pinned !== null ? `pinned n = ${pinned}` : "pin a curve"} color={C.faint} />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Plot x={[70, 130]} y={[0, peak]} width={420} height={300} xLabel="sample mean x̄" yTicks={[]} ariaLabel="Sampling distribution of the mean for the chosen n">
+        <Plot x={[70, 130]} y={[0, peak]} width={420} height={300} xLabel="sample average x̄" yTicks={[]} ariaLabel="Where the sample average can land for the chosen n">
           {(s) => (
             <>
               {pinSE !== null && <FnPath s={s} f={(x) => normalPdf(x, MU0, pinSE)} color={C.faint} dash="6 5" width={2} />}
@@ -291,7 +291,7 @@ export function SqrtNLab() {
           xTicks={[0, 1, 2, 3, 4, 5]}
           formatX={(v) => String(4 ** v)}
           yTicks={[0, 3.75, 7.5, 15]}
-          ariaLabel="Standard error against n on a log-4 axis"
+          ariaLabel="Standard error against n, each step four times more data"
         >
           {(s) => (
             <>
@@ -339,8 +339,8 @@ export function SdVsSe() {
       title="Standard deviation vs standard error"
       caption={
         <>
-          Same data, two questions. Left: how spread out are the <em>individuals</em>? That is the SD, and more data just estimates it better.
-          Right: how uncertain is the <em>mean</em>? That is the SE = s/√n, and it keeps shrinking as n grows.
+          Same data, two questions. Left: how different are the <em>individuals</em>? That is the SD, and more data only measures it better. Right: how
+          unsure is the <em>average</em>? That is the SE = s/√n, and it keeps shrinking as n grows.
         </>
       }
       controls={
@@ -362,8 +362,8 @@ export function SdVsSe() {
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">The data: n = {n} individuals</div>
-          <Plot x={[40, 160]} y={[0, 1]} width={420} height={250} axes="frame" yTicks={[]} xLabel="value" ariaLabel="Strip plot of the sample with a one-SD bracket">
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">The data: n = {n} individual values</div>
+          <Plot x={[40, 160]} y={[0, 1]} width={420} height={250} axes="frame" yTicks={[]} xLabel="value" ariaLabel="The sample values as dots, with a line marking one SD each side">
             {(sc) => (
               <>
                 {xs.map((x, i) => (
@@ -380,8 +380,8 @@ export function SdVsSe() {
           </Plot>
         </div>
         <div>
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Where x̄ could land: sampling distribution</div>
-          <Plot x={[40, 160]} y={[0, peak]} width={420} height={250} axes="frame" yTicks={[]} xLabel="sample mean" ariaLabel="Sampling distribution of the mean with a one-SE bracket">
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Where x̄ could land (sampling distribution)</div>
+          <Plot x={[40, 160]} y={[0, peak]} width={420} height={250} axes="frame" yTicks={[]} xLabel="sample average" ariaLabel="Where the sample average can land, with a line marking one SE each side">
             {(sc) => (
               <>
                 <FnPath s={sc} f={(x) => normalPdf(x, MU0, SIG / Math.sqrt(n))} color={C.orange} width={2.25} />
@@ -482,10 +482,10 @@ export function BiasedFrame() {
 
   const story =
     mine.length === 0
-      ? `True support in the town is ${pct(TRUTH, 1)}. Pick a sampling frame and run a survey. Faded people can never be reached by this frame.`
+      ? `In truth, ${pct(TRUTH, 1)} of the town says yes. Pick a sampling frame (the list you pick people from) and run a survey. This frame can never reach the faded people.`
       : frame === "random"
-        ? `A simple random sample is unbiased: the estimates center on the truth (bias ${fmt(bias * 100, 1)} points) and their spread is pure sampling error, which shrinks as n grows.`
-        : `This frame misses whole groups, so its estimates center ${fmt(Math.abs(bias) * 100, 1)} points ${bias < 0 ? "below" : "above"} the truth. Raise n: the histogram gets narrower around the wrong answer. Bigger samples reduce variance, never bias.`;
+        ? `A simple random sample does not lean: the estimates center on the truth (bias now ${fmt(bias * 100, 1)} points). Their spread is only the luck of the draw, and it shrinks as n grows.`
+        : `This frame misses whole groups, so its estimates center ${fmt(Math.abs(bias) * 100, 1)} points ${bias < 0 ? "below" : "above"} the truth. Raise n and run again: the pile gets narrower around the wrong answer. Bigger samples cut wobble, not bias.`;
 
   const cell = 14;
   return (
@@ -493,9 +493,9 @@ export function BiasedFrame() {
       title="Sampling bias: confidently wrong"
       caption={
         <>
-          600 residents, arranged by age (top row 18, bottom row 75). Filled squares support the policy, hollow ones oppose it; younger residents
-          support it more. Each frame decides who <em>can</em> be sampled. Run 500 surveys with each frame at the same n and compare where the
-          estimates pile up.
+          600 residents, arranged by age (top row 18, bottom row 75). Filled squares say yes to the policy, hollow ones say no; younger residents say yes
+          more often. Each frame decides who <em>can</em> be picked. Run 500 surveys with each frame at the same n and compare where the estimates
+          pile up.
         </>
       }
       controls={
@@ -534,8 +534,8 @@ export function BiasedFrame() {
           </div>
           <Readouts cols={4}>
             <Readout label="Surveys (this frame)" value={mine.length} sub={`last: ${Number.isFinite(lastEst) ? pct(lastEst, 0) : "—"}`} />
-            <Readout label="Bias" value={Number.isFinite(bias) ? `${fmt(bias * 100, 1)} pts` : "—"} color={FRAME_COLOR[frame]} sub="avg estimate − truth" />
-            <Readout label="SE (spread)" value={Number.isFinite(sd) ? `${fmt(sd * 100, 1)} pts` : "—"} sub="SD of estimates" />
+            <Readout label="Bias" value={Number.isFinite(bias) ? `${fmt(bias * 100, 1)} pts` : "—"} color={FRAME_COLOR[frame]} sub="average estimate − truth" />
+            <Readout label="SE (wobble)" value={Number.isFinite(sd) ? `${fmt(sd * 100, 1)} pts` : "—"} sub="SD of estimates" />
             <Readout label="RMSE" value={Number.isFinite(rmse) ? `${fmt(rmse * 100, 1)} pts` : "—"} sub="√(bias² + SE²)" />
           </Readouts>
         </div>
@@ -544,7 +544,7 @@ export function BiasedFrame() {
       <Narration>{story}</Narration>
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${GCOLS * cell + 36} ${GROWS * cell + 6}`} className="block h-auto w-full max-sm:min-w-[27rem]" role="img" aria-label="Grid of residents by age showing who the frame can reach and who was sampled">
+          <svg viewBox={`0 0 ${GCOLS * cell + 36} ${GROWS * cell + 6}`} className="block h-auto w-full max-sm:min-w-[27rem]" role="img" aria-label="Grid of residents by age showing who the frame can reach and who was picked">
             {[0, 5, 10, 15, 19].map((r) => (
               <text key={r} x={30} y={r * cell + cell / 2 + 7} textAnchor="end" fontSize={9.5} fill={C.muted}>
                 {18 + 3 * r}
@@ -563,10 +563,10 @@ export function BiasedFrame() {
               );
             })}
           </svg>
-          <div className="mt-1 text-xs text-zinc-500">Age (rows) · filled = supports · dark ring = in the latest sample</div>
+          <div className="mt-1 text-xs text-zinc-500">Age (rows) · filled = says yes · dark ring = in the latest sample</div>
         </div>
         <div>
-          <Plot x={[0, 1]} y={[0, maxC * 1.12]} width={420} height={300} xLabel="estimated support" yTicks={[]} formatX={(v) => `${Math.round(v * 100)}%`} ariaLabel="Histograms of survey estimates for each sampling frame">
+          <Plot x={[0, 1]} y={[0, maxC * 1.12]} width={420} height={300} xLabel="estimated share of yes" yTicks={[]} formatX={(v) => `${Math.round(v * 100)}%`} ariaLabel="Charts of the survey results for each sampling frame">
             {(s) => (
               <>
                 {all.map(({ f, bins }) => (

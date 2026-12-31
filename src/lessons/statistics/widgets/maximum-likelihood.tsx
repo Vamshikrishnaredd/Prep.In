@@ -62,22 +62,22 @@ export function CoinLikelihood() {
   const lo = llHat - 14;
   const story =
     n === 0
-      ? "No data yet: every p is equally likely to have produced nothing. Flip some coins."
+      ? "No data yet, so no p is better than another. Flip some coins."
       : atMax
-        ? `At p = ${fmt(phat, 3)} = ${k}/${n} the log-likelihood is flat (slope 0): no nearby p explains the data better. That's the maximum likelihood estimate.`
-        : `At p = ${fmt(p, 3)} these ${n} flips are ${ratio < 1000 ? fmt(ratio, 1) : sci(ratio)}× less likely than at p̂ = ${fmt(phat, 3)}. The log-likelihood slope is ${signed(
+        ? `At p = ${fmt(phat, 3)} = ${k}/${n} you are at the top: no other p explains these flips better. That is the maximum likelihood estimate.`
+        : `At p = ${fmt(p, 3)} these ${n} flips are ${ratio < 1000 ? fmt(ratio, 1) : sci(ratio)}× less likely than at p̂ = ${fmt(phat, 3)}. The slope (score) here is ${signed(
             score,
             1,
           )}: ${score > 0 ? "uphill to the right" : "uphill to the left"}.`;
 
   return (
     <Figure
-      title="Slide p until the data look most probable"
+      title="Slide p until your flips look most likely"
       caption={
         <>
-          Drag the handle along p. Top: the likelihood L(p) = p<sup>k</sup>(1 − p)<sup>n − k</sup>, scaled so its peak is 1 (the raw values are tiny).
-          Bottom: the log-likelihood, with the tangent at your p. Both peak at the same place, k/n, where the tangent is flat. Add flips and watch the
-          curves sharpen: more data, less doubt about p.
+          Drag the dot. p is the chance of heads, k the number of heads, n the number of flips. Top: the likelihood p<sup>k</sup>(1 − p)<sup>n − k</sup>,
+          scaled so its top is 1. Bottom: its log, with a straight line showing the slope (score) at your p. Both peak at k/n, where that line is flat.
+          Add flips and watch the peak get sharper.
         </>
       }
       controls={
@@ -111,7 +111,7 @@ export function CoinLikelihood() {
           <Readouts cols={4}>
             <Readout label="Data" value={`${k} H / ${n - k} T`} />
             <Readout label="MLE p̂ = k/n" value={fmt(phat, 3)} color={C.orange} />
-            <Readout label="L(p) at your p" value={sci(lik)} sub="tiny: a product of many probabilities" />
+            <Readout label="L(p) at your p" value={sci(lik)} sub="tiny: many chances multiplied" />
             <Readout label="log L(p)" value={fmt(curLL, 2)} color={C.blue} sub={`slope ${signed(score, 2)}`} />
           </Readouts>
         </div>
@@ -130,14 +130,14 @@ export function CoinLikelihood() {
         {flips.length > 60 && <span className="self-center text-xs text-zinc-500">(last 60 of {flips.length})</span>}
       </div>
       <div className="mt-3 space-y-1">
-        <Plot x={[0, 1]} y={[0, 1.12]} height={200} yTicks={[0, 0.5, 1]} xTicks={[]} yLabel="L(p) / L(p̂)" ariaLabel="Relative likelihood over p">
+        <Plot x={[0, 1]} y={[0, 1.12]} height={200} yTicks={[0, 0.5, 1]} xTicks={[]} yLabel="L(p) / L(p̂)" ariaLabel="Likelihood for each p, compared with the best p">
           {(s) => (
             <>
               <Area s={s} f={rel} from={0.001} to={0.999} color={C.orange} opacity={0.12} />
               <FnPath s={s} f={rel} from={0.001} to={0.999} color={C.orange} width={2.5} />
               <VLine s={s} x={phat} color={C.orange} dash="5 4" />
               <Seg s={s} x1={p} y1={0} x2={p} y2={rel(p)} color={C.ink} width={1.5} dash="3 3" />
-              <DragPoint s={s} x={p} y={rel(p)} lock="y" step={0.01} label="Parameter p" color={C.ink} xRange={[0.005, 0.995]} onChange={(nx) => {
+              <DragPoint s={s} x={p} y={rel(p)} lock="y" step={0.01} label="Chance of heads p" color={C.ink} xRange={[0.005, 0.995]} onChange={(nx) => {
                   setClimbing(false);
                   setP(nx);
                 }}
@@ -145,7 +145,7 @@ export function CoinLikelihood() {
             </>
           )}
         </Plot>
-        <Plot x={[0, 1]} y={[lo, llHat + 1.5]} height={220} xLabel="p (probability of heads)" yLabel="log L(p)" ariaLabel="Log-likelihood over p with tangent line">
+        <Plot x={[0, 1]} y={[lo, llHat + 1.5]} height={220} xLabel="p (probability of heads)" yLabel="log L(p)" ariaLabel="Log-likelihood for each p, with a line showing the slope at your p">
           {(s) => (
             <>
               <FnPath s={s} f={ll} from={0.001} to={0.999} color={C.blue} width={2.5} />
@@ -164,7 +164,7 @@ export function CoinLikelihood() {
         items={[
           { label: "Likelihood (scaled)", color: C.orange },
           { label: "Log-likelihood", color: C.blue },
-          { label: "Tangent: slope = score", color: C.ink },
+          { label: "Slope at your p (score)", color: C.ink },
           { label: "MLE", color: C.orange, dash: true },
         ]}
       />
@@ -204,10 +204,11 @@ export function NormalMleExplorer() {
   useAnimationFrame(snapping, (dt) => {
     const a = 1 - Math.exp(-dt * 4);
     const nm = mu + (muHat - mu) * a;
-    const ns = sg + (Math.min(SG_R[1], Math.max(SG_R[0], sgHat)) - sg) * a;
+    const sgTo = Math.min(SG_R[1], Math.max(SG_R[0], sgHat)); // the map only covers this range of sigma
+    const ns = sg + (sgTo - sg) * a;
     setMu(nm);
     setSg(ns);
-    if (Math.abs(nm - muHat) < 0.002 && Math.abs(ns - sgHat) < 0.002) setSnapping(false);
+    if (Math.abs(nm - muHat) < 0.002 && Math.abs(ns - sgTo) < 0.002) setSnapping(false);
   });
 
   const grid = useMemo(() => {
@@ -229,17 +230,17 @@ export function NormalMleExplorer() {
   const peak = 1 / (sg * SQ2PI);
   const verdict =
     gap < 0.02
-      ? `That's the MLE: μ̂ = x̄ = ${fmt(muHat, 2)} and σ̂ = ${fmt(sgHat, 2)} (the divide-by-n standard deviation). No other bell makes these 12 points more probable.`
-      : `log L = ${fmt(ll, 2)}, which is ${fmt(gap, 2)} below the best possible. In likelihood terms the data are ${gap > 30 ? "astronomically" : `${sci(Math.exp(gap))}×`} less probable under your bell than under the best one.`;
+      ? `That is the best fit (MLE): μ̂ = the average = ${fmt(muHat, 2)} and σ̂ = ${fmt(sgHat, 2)} (the spread, dividing by n). No other bell suits these 12 points better.`
+      : `log L = ${fmt(ll, 2)}, which is ${fmt(gap, 2)} below the best possible. Your bell makes these points ${gap > 30 ? "astronomically" : `${sci(Math.exp(gap))}×`} less likely than the best bell does.`;
 
   return (
     <Figure
-      title="Fit a normal by maximum likelihood"
+      title="Fit a bell curve by maximum likelihood"
       caption={
         <>
-          Left: drag the bell&apos;s peak (left/right moves μ, up/down changes σ: a taller peak means a narrower bell) or drag any data point. Each gray
-          stick is a point&apos;s density under your bell; the log-likelihood is the sum of their logs. Right: the same log-likelihood over every (μ, σ)
-          pair. Each band is a drop of k²/2 from the peak (roughly k standard errors). Drag the dot there too: both panels stay in sync.
+          Left: drag the bell&apos;s top (sideways moves μ, up or down changes σ: taller means narrower) or drag a data point. Each gray stick is the
+          height of your bell at a point. Add the logs of those heights to get log L. Right: log L for every (μ, σ). Band edges are drops of k²/2 from
+          the top (k = 1, 2, 3 …), about k standard errors. Drag the dot there too.
         </>
       }
       controls={
@@ -251,7 +252,7 @@ export function NormalMleExplorer() {
             <Readout label="Gap to max" value={fmt(gap, 2)} sub="0 = MLE" />
           </Readouts>
           <div className="flex flex-wrap items-center gap-3">
-            <Toggle label="Show per-point densities" checked={sticks} onChange={setSticks} />
+            <Toggle label="Show the height at each point" checked={sticks} onChange={setSticks} />
             <div className="flex-1" />
             <Button
               variant="ghost"
@@ -280,7 +281,7 @@ export function NormalMleExplorer() {
     >
       <Narration>{verdict}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 10]} y={[-0.04, 1.02]} width={420} height={340} xLabel="x" yLabel="density" ariaLabel="Data points with an adjustable normal density">
+        <Plot x={[0, 10]} y={[-0.04, 1.02]} width={420} height={340} xLabel="x" yLabel="density" ariaLabel="Data points with a bell curve you can adjust">
           {(s) => (
             <>
               <Area s={s} f={(x) => normalPdf(x, mu, sg)} color={C.blue} opacity={0.1} />
@@ -314,7 +315,7 @@ export function NormalMleExplorer() {
                 s={s}
                 x={mu}
                 y={peak}
-                label="Bell peak (mu, sigma)"
+                label="Top of the bell (mu, sigma)"
                 color={C.blue}
                 xRange={MU_R}
                 yRange={[1 / (SG_R[1] * SQ2PI), 1 / (SG_R[0] * SQ2PI)]}
@@ -327,7 +328,7 @@ export function NormalMleExplorer() {
             </>
           )}
         </Plot>
-        <Plot x={MU_R} y={SG_R} width={420} height={340} grid={false} xLabel="μ" yLabel="σ" ariaLabel="Log-likelihood surface over mu and sigma">
+        <Plot x={MU_R} y={SG_R} width={420} height={340} grid={false} xLabel="μ" yLabel="σ" ariaLabel="Map of the log-likelihood for every mu and sigma">
           {(s) => (
             <>
               {grid.cells.map((c, i) => (
@@ -349,7 +350,7 @@ export function NormalMleExplorer() {
                 s={s}
                 x={mu}
                 y={sg}
-                label="Parameters (mu, sigma)"
+                label="Your mu and sigma"
                 color={C.yellow}
                 onChange={(nx, ny) => {
                   setSnapping(false);
@@ -366,7 +367,7 @@ export function NormalMleExplorer() {
         items={[
           { label: "Your bell", color: C.blue },
           { label: "Your (μ, σ) on the map", color: C.yellow, shape: "dot" },
-          { label: "MLE fit / ✚ MLE", color: C.orange, dash: true },
+          { label: "Best fit (MLE), ✚ on the map", color: C.orange, dash: true },
           { label: "Darker band = higher log-likelihood", color: seq(0.85), shape: "box" },
         ]}
       />
@@ -407,13 +408,12 @@ export function CurvatureFisher() {
 
   return (
     <Figure
-      title="Curvature is information"
+      title="A sharper peak means more information"
       caption={
         <>
-          Every curve is a coin-flip log-likelihood with the same MLE (60% heads), shifted so the peak sits at 0. More flips give a sharper peak. The
-          sharpness (minus the second derivative at the peak) is the Fisher information I, and the standard error is 1/√I. The dashed parabola is the
-          quadratic approximation behind the Wald interval; the shaded band is where the curve stays within 1.92 of its peak (the likelihood-ratio
-          interval).
+          Every curve is a coin-flip log-likelihood with 60% heads, moved so its top is at 0. More flips give a sharper peak. The sharpness at the top is
+          the Fisher information I, and the standard error is 1/√I. The dashed parabola matches the curve at the top and gives the Wald interval (the
+          black bar). The shaded band is the likelihood-ratio interval: the curve is within 1.92 of its top.
         </>
       }
       controls={
@@ -421,7 +421,7 @@ export function CurvatureFisher() {
           <ControlGrid cols={2}>
             <Slider label="Number of flips n (60% heads)" value={n} min={5} max={500} step={5} onChange={setN} format={(v) => String(v)} />
             <div className="flex items-end">
-              <Toggle label="Show quadratic approximation" checked={quad} onChange={setQuad} />
+              <Toggle label="Show the matching parabola" checked={quad} onChange={setQuad} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
@@ -433,7 +433,7 @@ export function CurvatureFisher() {
         </div>
       }
     >
-      <Plot x={[0.2, 1]} y={[-6, 0.4]} height={340} xLabel="p" yLabel="log L(p) − log L(p̂)" ariaLabel="Relative log-likelihood curves for different sample sizes">
+      <Plot x={[0.2, 1]} y={[-6, 0.4]} height={340} xLabel="p" yLabel="log L(p) − log L(p̂)" ariaLabel="Log-likelihood curves for different numbers of flips">
         {(s) => (
           <>
             <Area s={s} f={() => 0.4} from={lrLo} to={lrHi} base={-6} color={C.blue} opacity={0.1} />
@@ -459,7 +459,7 @@ export function CurvatureFisher() {
         items={[
           { label: `n = ${n}`, color: C.blue },
           { label: "n = 10, 40, 160 for reference", color: C.faint, dash: true },
-          { label: "Quadratic approximation", color: C.ink, dash: true },
+          { label: "Matching parabola", color: C.ink, dash: true },
           { label: "LR interval", color: C.blue, shape: "box" },
         ]}
       />
@@ -491,37 +491,37 @@ export function AsymptoticNormality() {
 
   return (
     <Figure
-      title="Asymptotic normality of the MLE"
+      title="With more data, the estimates form a bell curve"
       caption={
         <>
-          Draw n waiting times from an exponential distribution with rate λ = 1 and estimate λ by maximum likelihood (λ̂ = 1/x̄). Repeat 4,000 times.
-          With tiny n the estimates are skewed and biased upward (E[λ̂] = λ·n/(n − 1)). As n grows the histogram converges to the normal curve
-          N(λ, 1/(n·I₁(λ))) with I₁(λ) = 1/λ², exactly as the theory promises.
+          Take n random waiting times (exponential, true rate λ = 1). Estimate λ as 1 ÷ their average. Repeat 4,000 times. With small n the estimates
+          are lopsided and too high on average: E[λ̂] = λ·n/(n − 1). As n grows the bars move close to the bell curve with variance 1/(n·I₁), where
+          I₁ = 1/λ².
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Sample size n per experiment"
+              label="Waits per experiment (n)"
               value={n}
               onChange={setN}
               options={[3, 5, 10, 30, 100].map((v) => ({ value: v, label: String(v) }))}
             />
             <div className="flex items-end">
-              <Toggle label="Overlay asymptotic normal" checked={overlay} onChange={setOverlay} />
+              <Toggle label="Show the bell curve" checked={overlay} onChange={setOverlay} />
             </div>
           </ControlGrid>
           <Readouts cols={4}>
             <Readout label="Mean of λ̂" value={fmt(mean(est), 3)} sub={n > 1 ? `theory n/(n−1) = ${fmt(n / (n - 1), 3)}` : ""} />
             <Readout label="SD of λ̂" value={fmt(std(est), 3)} color={C.blue} />
-            <Readout label="Asymptotic SD 1/√(nI)" value={fmt(asd, 3)} color={C.orange} />
+            <Readout label="Bell SD 1/√(nI₁)" value={fmt(asd, 3)} color={C.orange} />
             <Readout label="Off chart (λ̂ > 3)" value={pct(1 - shown.length / SIMS, 1)} />
           </Readouts>
         </div>
       }
     >
-      <Plot x={[0, 3]} y={[0, ymax]} height={300} xLabel="λ̂ (true λ = 1)" yLabel="density" ariaLabel="Histogram of maximum likelihood estimates with asymptotic normal curve">
+      <Plot x={[0, 3]} y={[0, ymax]} height={300} xLabel="λ̂ (true λ = 1)" yLabel="density" ariaLabel="Bars of 4,000 estimates with the large-sample bell curve">
         {(s) => (
           <>
             <Bars s={s} data={bars} opacity={0.75} gap={1} />

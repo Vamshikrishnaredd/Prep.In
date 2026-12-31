@@ -10,6 +10,12 @@ import { randn, type Rng } from "@/lib/rng";
 
 // ---------- numbers ----------
 
+/** "p = 0.046", or "p < 0.0001" when it is too small to show. */
+export function pIs(p: number): string {
+  const t = fmtP(p);
+  return t.startsWith("<") ? `p ${t}` : `p = ${t}`;
+}
+
 /** p-value for display. */
 export function fmtP(p: number): string {
   if (!Number.isFinite(p)) return "—";
@@ -265,10 +271,10 @@ export function TrueFalseQuiz({ items, title }: { items: TFItem[]; title: ReactN
       <div className="flex items-center justify-between gap-3 border-t border-zinc-100 bg-zinc-50/80 px-4 py-2.5 text-[13px] text-zinc-600 sm:px-5">
         <span>
           {answered < items.length
-            ? `${items.length - answered} left. Commit to an answer before you peek.`
+            ? `${items.length - answered} left. Choose your answer first, then read why.`
             : score === items.length
-              ? "Perfect score. You can explain this to an interviewer."
-              : "Done. Re-read the ones you missed: these are exactly the traps interviewers set."}
+              ? "All correct. You could explain this to a friend now."
+              : "Done. Read the ones you missed once more: most people fall into these traps."}
         </span>
         <button type="button" onClick={() => setPicks(items.map(() => null))} className="font-medium text-indigo-700 hover:underline">
           Reset

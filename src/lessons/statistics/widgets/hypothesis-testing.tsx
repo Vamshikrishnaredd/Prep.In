@@ -9,7 +9,7 @@ import { C, textOn } from "@/components/viz/colors";
 import { histogram, mean, normalCdf, normalInv, normalPdf, std } from "@/lib/stats";
 import { mulberry32, newSeed, randn, shuffle } from "@/lib/rng";
 import { fmt, pct } from "@/lib/format";
-import { NumberAxis, fmtP, studentT } from "./_shared-a";
+import { NumberAxis, fmtP, pIs, studentT } from "./_shared-a";
 
 // ------------------------------------------------------------------
 // 1. The null distribution, a draggable observed statistic and the p-value.
@@ -40,24 +40,24 @@ export function NullDistribution() {
   const rej: [number, number][] = tail === "greater" ? [[crit, 4.5]] : tail === "less" ? [[-4.5, -crit]] : [[-4.5, -crit], [crit, 4.5]];
 
   const story = reject
-    ? `x̄ = $${fmt(xbar, 2)} gives z = ${fmt(z, 2)}. If the redesign truly changed nothing, a result at least this extreme would happen with probability p = ${fmtP(p)}. That is below α = ${alpha}, so we reject H₀.`
-    : `x̄ = $${fmt(xbar, 2)} gives z = ${fmt(z, 2)} and p = ${fmtP(p)}: results this extreme are common under H₀ (${pct(p, 0)} of the time), so we fail to reject H₀. That is not proof the redesign did nothing.`;
+    ? `An average of $${fmt(xbar, 2)} gives z = ${fmt(z, 2)}. If the new page changed nothing, luck would do this only rarely: ${pIs(p)}. That is below α = ${alpha}, so we reject H₀.`
+    : `An average of $${fmt(xbar, 2)} gives z = ${fmt(z, 2)} and ${pIs(p)}. Luck alone does this ${pct(p, p < 0.1 ? 1 : 0)} of the time, which is not rare enough. So we fail to reject H₀. That does not prove the new page did nothing.`;
 
   return (
     <Figure
       title="Drag the result, watch the p-value"
       caption={
         <>
-          The curve is the <strong>null distribution</strong>: where z would land if H₀ (mean order value still $50) were true. Drag the orange
-          handle to set the observed result. The shaded area beyond it is the p-value; the red outline marks the rejection region for the chosen
-          α. Switch to a one-sided test and see the p-value halve.
+          The curve is the <strong>null distribution</strong>: where z lands if only luck is at work (H₀: the average order is still $50). Drag the
+          orange dot to set your result. The shaded area is the p-value. The dashed red outline marks the results that reject H₀. A one-sided test
+          on the side of your result halves the p-value.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Alternative hypothesis"
+              label="H₁: what would count?"
               value={tail}
               onChange={setTail}
               size="sm"
@@ -68,7 +68,7 @@ export function NullDistribution() {
               ]}
             />
             <Segmented
-              label="Significance level α"
+              label="Bar α"
               value={alpha}
               onChange={setAlpha}
               size="sm"
@@ -80,17 +80,17 @@ export function NullDistribution() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Observed x̄" value={`$${fmt(xbar, 2)}`} color={C.orange} sub="n = 100, σ = $12" />
+            <Readout label="Your average x̄" value={`$${fmt(xbar, 2)}`} color={C.orange} sub="100 orders, SD $12" />
             <Readout label="z = (x̄ − 50) / 1.2" value={fmt(z, 2)} />
             <Readout label="p-value" value={fmtP(p)} color={C.violet} />
-            <Readout label="Decision" value={reject ? "Reject H₀" : "Fail to reject"} color={reject ? C.red : C.muted} sub={`critical |z| = ${fmt(crit, 3)}`} />
+            <Readout label="Decision" value={reject ? "Reject H₀" : "Fail to reject"} color={reject ? C.red : C.muted} sub={`critical value ${fmt(crit, 3)}`} />
           </Readouts>
         </div>
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-4.5, 4.5]} y={[-0.07, 0.45]} height={320} xLabel="test statistic z (top) · sample mean x̄ (bottom)" yTicks={[]} formatX={(v) => `${fmt(v, 0)}`} ariaLabel="Standard normal null distribution with the p-value shaded">
+        <Plot x={[-4.5, 4.5]} y={[-0.07, 0.45]} height={320} xLabel="gap in wobbles z (top) · average x̄ (bottom)" yTicks={[]} formatX={(v) => `${fmt(v, 0)}`} ariaLabel="Bell curve of results from luck alone, with the p-value shaded">
           {(s) => (
             <>
               {shade.map(([a, b], i) => (
@@ -116,14 +116,14 @@ export function NullDistribution() {
                 {`observed z = ${fmt(z, 2)}`}
               </Label>
               <Label s={s} x={0} y={0.2} anchor="middle" size={12} color={C.muted}>
-                H₀ world
+                only luck
               </Label>
               {(s.x(1) - s.x(0) < 40 ? [-4, -2, 0, 2, 4] : [-4, -3, -2, -1, 0, 1, 2, 3, 4]).map((v) => (
                 <text key={v} x={s.x(v)} y={s.y(-0.045)} textAnchor="middle" fontSize={10.5} fill={C.blue}>
                   {`$${fmt(MU0 + v * SE0, 1)}`}
                 </text>
               ))}
-              <DragPoint s={s} x={z} y={0} r={8} lock="y" step={0.05} xRange={[-4.2, 4.2]} label="Observed test statistic" color={C.orange} onChange={(nx) => setZ(Math.round(nx * 100) / 100)} />
+              <DragPoint s={s} x={z} y={0} r={8} lock="y" step={0.05} xRange={[-4.2, 4.2]} label="Your result z" color={C.orange} onChange={(nx) => setZ(Math.round(nx * 100) / 100)} />
             </>
           )}
         </Plot>
@@ -132,8 +132,8 @@ export function NullDistribution() {
         className="mt-1"
         items={[
           { label: "p-value area", color: C.violet, shape: "box" },
-          { label: `Rejection region (α = ${alpha})`, color: C.red, dash: true },
-          { label: "Observed statistic", color: C.orange },
+          { label: `Reject H₀ here (α = ${alpha})`, color: C.red, dash: true },
+          { label: "Your result", color: C.orange },
         ]}
       />
     </Figure>
@@ -202,18 +202,17 @@ export function PermutationTest() {
 
   const story = isReal
     ? diffs.length
-      ? `Real labels restored: new design − control = ${fmt(OBS, 2)} min. Of ${diffs.length.toLocaleString("en-US")} shuffles, ${extreme} were at least this extreme, so p ≈ ${fmtP(pEst)} (exact: ${fmtP(EXACT.p)}).`
-      : `These are the real labels: the new design averages ${fmt(OBS, 2)} minutes more. If the design made no difference, the labels would be arbitrary. So shuffle them and see how big a difference pure chance produces.`
-    : `Shuffled: this random relabeling gives a difference of ${fmt(cur, 2)} min. ${diffs.length < 30 ? "Keep shuffling to build the null distribution." : `After ${diffs.length.toLocaleString("en-US")} shuffles, ${pct(pEst, 1)} were at least as extreme as the real ${fmt(OBS, 2)}.`}`;
+      ? `Real labels again: new minus old = ${fmt(OBS, 2)} min. Of ${diffs.length.toLocaleString("en-US")} shuffles, ${extreme} were at least this extreme. So ${extreme ? `p ≈ ${fmtP(pEst)}` : "p looks close to 0 so far"} (exact: ${fmtP(EXACT.p)}).`
+      : `These are the real labels. The new design averages ${fmt(OBS, 2)} minutes more. If the design did nothing, the labels mean nothing. So shuffle them and see how big a gap luck makes.`
+    : `Shuffled: these random labels give a gap of ${fmt(cur, 2)} min. ${diffs.length < 30 ? "Keep shuffling to build the null distribution." : `After ${diffs.length.toLocaleString("en-US")} shuffles, ${pct(pEst, 1)} were at least as extreme as the real ${fmt(OBS, 2)}.`}`;
 
   return (
     <Figure
       title="The permutation test, by hand"
       caption={
         <>
-          16 users, minutes spent reading. Under H₀ the design label is meaningless, so every way of splitting the 16 numbers into two groups of 8 is
-          equally likely. Shuffling the labels samples from that null world; the p-value is the fraction of shuffles that look at least as extreme
-          as reality. No normality assumption needed.
+          16 readers, minutes spent reading. If the design did nothing (H₀), every way of splitting them into two groups of 8 is equally likely. The
+          p-value is the share of shuffles at least as extreme as the real gap. No bell curve is needed.
         </>
       }
       controls={
@@ -233,7 +232,7 @@ export function PermutationTest() {
             </Button>
           </div>
           <Readouts cols={4}>
-            <Readout label="Observed difference" value={`${fmt(OBS, 2)} min`} color={C.orange} />
+            <Readout label="Real gap" value={`${fmt(OBS, 2)} min`} color={C.orange} />
             <Readout label="Shuffles" value={diffs.length.toLocaleString("en-US")} sub={`${extreme} as extreme`} />
             <Readout label="Permutation p" value={diffs.length ? fmtP(pEst) : "—"} color={C.violet} sub="two-sided" />
             <Readout label="Exact p (all 12,870 splits)" value={fmtP(EXACT.p)} sub={`${EXACT.hits} of ${EXACT.total.toLocaleString("en-US")}`} />
@@ -243,7 +242,7 @@ export function PermutationTest() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
-        <Plot x={[6, 20]} y={[0.2, 2.9]} width={420} height={250} axes="none" grid={false} clip={false} margin={{ left: 70, right: 14, top: 10, bottom: 6 }} ariaLabel="Sixteen values split into control and new design rows">
+        <Plot x={[6, 20]} y={[0.2, 2.9]} width={420} height={250} axes="none" grid={false} clip={false} margin={{ left: 70, right: 14, top: 10, bottom: 6 }} ariaLabel="Sixteen reading times in two rows: control (old design) and new design">
           {(s) => (
             <>
               <text x={s.left - 8} y={s.y(2.15) + 4} textAnchor="end" fontSize={11.5} fontWeight={600} fill={C.blue}>
@@ -283,14 +282,14 @@ export function PermutationTest() {
             </>
           )}
         </Plot>
-        <Plot x={[-4.25, 4.25]} y={[0, maxC * 1.15]} width={420} height={250} xLabel="difference in means under shuffling" yTicks={[]} ariaLabel="Histogram of shuffled differences with the observed difference marked">
+        <Plot x={[-4.25, 4.25]} y={[0, maxC * 1.15]} width={420} height={250} xLabel="gap in averages after shuffling" yTicks={[]} ariaLabel="Bar chart of shuffled gaps with the real gap marked">
           {(s) => (
             <>
               <Bars s={s} data={bins.map((b) => ({ x0: b.x0, x1: b.x1, y: b.count, color: Math.abs((b.x0 + b.x1) / 2) >= Math.abs(OBS) - 0.01 ? C.red : C.violet }))} opacity={0.75} gap={1} />
               <Seg s={s} x1={OBS} x2={OBS} y1={0} y2={maxC * 1.1} color={C.orange} width={2.5} />
               <Seg s={s} x1={-OBS} x2={-OBS} y1={0} y2={maxC * 1.1} color={C.orange} width={2} dash="5 4" />
               <Label s={s} x={OBS} y={maxC * 1.08} dx={-4} anchor="end" color={C.orange} weight={700} size={11.5}>
-                observed
+                real gap
               </Label>
               {!isReal && <circle cx={s.x(cur)} cy={s.y(0) - 7} r={6} fill={C.ink} stroke="#fff" strokeWidth={2} className="pi-pop" key={diffs.length} />}
             </>
@@ -300,8 +299,8 @@ export function PermutationTest() {
       <Legend
         className="mt-1"
         items={[
-          { label: "Shuffled differences", color: C.violet, shape: "box" },
-          { label: "At least as extreme as observed (either direction)", color: C.red, shape: "box" },
+          { label: "Shuffled gaps", color: C.violet, shape: "box" },
+          { label: "At least as extreme as the real gap (either side)", color: C.red, shape: "box" },
           { label: "Latest shuffle", color: C.ink, shape: "dot" },
         ]}
       />
@@ -337,19 +336,19 @@ export function PValueSpread() {
 
   return (
     <Figure
-      title="A p-value is a random variable"
+      title="The p-value changes from run to run"
       caption={
         <>
-          Run many identical experiments (two groups of {PN}) and histogram their p-values. With no true effect, p-values are <strong>uniform</strong>:
-          p &lt; 0.05 happens exactly 5% of the time, and p = 0.8 is as likely as p = 0.03. With a real effect they pile up near zero. One p-value on its
-          own is a single draw from one of these histograms.
+          Each experiment compares two groups of {PN}. The bars count the p-values. With no real effect the bars are <strong>flat</strong>: p below
+          0.05 happens 5% of the time, and p near 0.8 is as likely as p near 0.03. With a real effect they pile up near zero. Your own study gives
+          one draw from such a chart.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider
-              label="True effect size d (in SDs)"
+              label="True effect d (gap in SDs)"
               value={d}
               min={0}
               max={0.8}
@@ -378,7 +377,7 @@ export function PValueSpread() {
         </div>
       }
     >
-      <Plot x={[0, 1]} y={[0, maxC * 1.12]} height={280} xLabel="p-value" yTicks={[]} ariaLabel="Histogram of p-values from repeated experiments">
+      <Plot x={[0, 1]} y={[0, maxC * 1.12]} height={280} xLabel="p-value" yTicks={[]} ariaLabel="Bar chart of p-values from repeated experiments">
         {(s) => (
           <>
             <Bars s={s} data={bins.map((b) => ({ x0: b.x0, x1: b.x1, y: b.count, color: b.x0 < 0.05 ? C.red : C.blue }))} opacity={0.75} gap={2} />
@@ -468,17 +467,17 @@ export function PHacking() {
   const theory = 1 - (1 - thr) ** BEANS.length;
   const headline =
     hits.length > 0
-      ? `“${BEANS[hits[0].i][0][0].toUpperCase()}${BEANS[hits[0].i][0].slice(1)} jelly beans linked to acne (p = ${fmtP(hits[0].p)})!”`
-      : "No “discovery” this time. Run it again: the headline is never far away.";
+      ? `“${BEANS[hits[0].i][0][0].toUpperCase()}${BEANS[hits[0].i][0].slice(1)} jelly beans linked to acne (${pIs(hits[0].p)})!”`
+      : "No “hit” this time. Run it again: a headline is rarely far away.";
 
   return (
     <Figure
       title="Run 20 tests on pure noise"
       caption={
         <>
-          Each tile is a two-sample t-test (25 people who ate that color vs 25 who didn&apos;t) where the outcome is pure random noise: every null
-          hypothesis is true. At α = 0.05 you expect one false &quot;discovery&quot; per batch of 20 and at least one in {pct(1 - 0.95 ** 20, 0)} of
-          batches. Turn on Bonferroni to see the family-wise error rate drop back to about 5%.
+          Each tile is a test of one colour: 25 people who ate it against 25 who did not (a t-test). The data are random noise, so no colour does
+          anything. Expect one false “hit” per batch of 20, and at least one in {pct(1 - 0.95 ** 20, 0)} of batches. Turn on Bonferroni (a stricter
+          bar) and that share drops to about 5%.
         </>
       }
       controls={
@@ -502,7 +501,7 @@ export function PHacking() {
     >
       <Narration>
         <span className="font-semibold">{headline}</span>{" "}
-        {hits.length > 0 && !bonf && <span className="text-zinc-600">Every one of these hypotheses is false by construction. Report only this tile and it looks like science.</span>}
+        {hits.length > 0 && !bonf && <span className="text-zinc-600">No colour has any real effect here. Report only this tile and it looks like science.</span>}
       </Narration>
       <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
         {h.ps.map((p, i) => {
@@ -516,7 +515,7 @@ export function PHacking() {
             >
               <div className="mx-auto h-4 w-7 rounded-full" style={{ background: hex, color: textOn(hex) }} />
               <div className="mt-1 text-[12px] font-medium text-zinc-700">{name}</div>
-              <div className={`whitespace-nowrap font-mono text-[12px] tabular-nums max-sm:-mx-1.5 max-sm:text-[11px] ${hit ? "font-bold text-rose-600" : "text-zinc-500"}`}>p = {fmtP(p)}</div>
+              <div className={`whitespace-nowrap font-mono text-[12px] tabular-nums max-sm:-mx-1.5 max-sm:text-[11px] ${hit ? "font-bold text-rose-600" : "text-zinc-500"}`}>{pIs(p)}</div>
               {hit && <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-rose-600 max-sm:-mx-1.5 max-sm:text-[9.5px] max-sm:normal-case max-sm:tracking-normal">significant!</div>}
             </div>
           );

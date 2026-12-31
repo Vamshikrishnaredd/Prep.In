@@ -79,19 +79,19 @@ export function ResamplingMachine() {
 
   const story =
     draws.length === 0
-      ? `This is your only sample: how long 10 users spent in the app (minutes). Its ${stat} is ${fmt(orig, 1)}. To ask "how much would that wobble in another sample?", draw 10 balls from it with replacement.`
+      ? `This is your only sample: the minutes 10 users spent in an app. Its ${stat} is ${fmt(orig, 1)}. How much would that move in another sample? Draw 10 balls, putting each one back.`
       : !full
-        ? `Draw ${draws.length}: picked ${SAMPLE[last]}. ${counts[last] > 1 ? `That ball was already drawn: duplicates are the whole point.` : "Each draw puts the ball back, so any ball can come up again."}`
-        : `Resample complete: ${unique} distinct balls out of 10 (${NS - unique} never drawn), ${stat} = ${fmt(lastStat, 1)}. It joins the histogram. Repeat thousands of times and the histogram's spread is the bootstrap estimate of the standard error.`;
+        ? `Draw ${draws.length}: picked ${SAMPLE[last]}. ${counts[last] > 1 ? `That ball was drawn before. Repeats are expected.` : "The ball goes back, so it can come up again."}`
+        : `Resample done: ${unique} different balls out of 10 (${NS - unique} never drawn), ${stat} = ${fmt(lastStat, 1)}. It joins the chart. After many resamples, the spread of the bars shows the standard error (the typical wobble).`;
 
   return (
     <Figure
       title="The resampling machine"
       caption={
         <>
-          Draw balls one at a time (or press Auto). Orange balls are repeats, gray originals were never drawn. Each finished resample contributes one
-          value of the statistic to the histogram below; after 100+ resamples the 2.5th and 97.5th percentiles give a 95% percentile interval. Switch
-          to the median and notice its bootstrap distribution is lumpy: the median of 10 numbers can only take a few values.
+          Draw balls one at a time, or press Auto. Orange balls are repeats; gray ones were never drawn. Each finished resample adds one value to the
+          chart. After 100 resamples you see the 95% percentile interval. Then choose Median: its bars are lumpy, because it can take only a few
+          values.
         </>
       }
       controls={
@@ -148,7 +148,7 @@ export function ResamplingMachine() {
             <Readout label={`Original ${stat}`} value={fmt(orig, 2)} color={C.ink} />
             <Readout label="Resamples" value={dist.length} />
             <Readout label="Bootstrap SE" value={dist.length > 1 ? fmt(std(dist, 1), 2) : "—"} color={C.blue} sub={stat === "mean" ? `formula s/√n = ${fmt(std(SAMPLE, 1) / Math.sqrt(NS), 2)}` : "no simple formula"} />
-            <Readout label="95% percentile CI" value={Number.isFinite(ciLo) ? `${fmt(ciLo, 1)} – ${fmt(ciHi, 1)}` : "need 100+"} color={C.orange} />
+            <Readout label="95% percentile interval" value={Number.isFinite(ciLo) ? `${fmt(ciLo, 1)} – ${fmt(ciHi, 1)}` : "need 100+"} color={C.orange} />
           </Readouts>
         </div>
       }
@@ -156,7 +156,7 @@ export function ResamplingMachine() {
       <Narration>{story}</Narration>
       <div className="mt-4 space-y-4">
         <div>
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Original sample (the urn)</div>
+          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Your sample (the bowl)</div>
           <div className="flex flex-wrap gap-2.5">
             {SAMPLE.map((v, i) => (
               <span key={i} className={`rounded-full transition-transform duration-200 ${i === last && !full ? "scale-110" : ""}`}>
@@ -264,12 +264,12 @@ export function BootstrapVsFormula() {
 
   return (
     <Figure
-      title="Bootstrap vs formula: which interval keeps its promise?"
+      title="Bootstrap or formula: which interval keeps its promise?"
       caption={
         <>
-          Data: revenue per user from a right-skewed (lognormal) population whose true mean is {fmt(TRUE_MEAN, 1)}. Each study draws n users and builds
-          a 95% t-interval and a 95% bootstrap percentile interval ({B} resamples) for the mean. Lines that miss the true mean turn red. Run many studies
-          and compare the actual coverage with the promised 95%: with small n and skewed data, both fall short, and both improve as n grows.
+          Revenue per user, with a long right tail: a few users spend a lot. The true average is {fmt(TRUE_MEAN, 1)}. Each study draws n users and
+          builds two 95% intervals for the average, using {B} resamples for the bootstrap. Intervals that miss turn red. Run many studies: with small
+          n, both contain the true average less often than 95%.
         </>
       }
       controls={
@@ -350,8 +350,8 @@ export function BootstrapVsFormula() {
       <Legend
         className="mt-1"
         items={[
-          { label: "True mean", color: C.ink },
-          { label: "Missed the true mean", color: C.red },
+          { label: "True average", color: C.ink },
+          { label: "Missed the true average", color: C.red },
           { label: "Sampled users (latest study)", color: C.faint, shape: "dot" },
         ]}
       />
@@ -389,9 +389,9 @@ export function UniqueFraction() {
       title="Why about 63.2% of the points show up"
       caption={
         <>
-          Each cell is one original data point; a resample draws n times with replacement. Darker = drawn more times, gray = never drawn
-          (&quot;out-of-bag&quot;). Any given point is missed with probability (1 − 1/n)<sup>n</sup> → 1/e ≈ 36.8%, so a resample contains about
-          63.2% of the distinct points. Random forests use the left-out 36.8% as free validation data.
+          Each square is one data point. A resample draws n times, putting the point back each time. Darker means drawn more often; gray means never
+          drawn (“out-of-bag”). One point is missed with chance (1 − 1/n)<sup>n</sup>, which tends to 36.8%. So a resample holds about 63.2% of the
+          different points.
         </>
       }
       controls={
@@ -426,7 +426,7 @@ export function UniqueFraction() {
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Unique this resample" value={counts.length === n && counts.some((c) => c > 0) ? pct(uniq, 1) : "—"} color={C.blue} />
+            <Readout label="Different points now" value={counts.length === n && counts.some((c) => c > 0) ? pct(uniq, 1) : "—"} color={C.blue} />
             <Readout label={`Average over ${runs.length}`} value={runs.length ? pct(avg, 2) : "—"} />
             <Readout label="Theory 1 − (1 − 1/n)ⁿ" value={pct(theory, 2)} color={C.orange} />
             <Readout label="Limit 1 − 1/e" value={pct(1 - Math.exp(-1), 2)} />
@@ -447,7 +447,7 @@ export function UniqueFraction() {
             </span>
           ))}
         </div>
-        <Plot x={[1, 200]} y={[0.45, 1.02]} width={420} height={260} xLabel="n" yLabel="Expected unique fraction" ariaLabel="Expected fraction of distinct points in a bootstrap resample versus n">
+        <Plot x={[1, 200]} y={[0.45, 1.02]} width={420} height={260} xLabel="n" yLabel="Share of points drawn" ariaLabel="Expected share of different points in a resample, for each n">
           {(s) => (
             <>
               <HLine s={s} y={1 - Math.exp(-1)} color={C.ink} width={1.25} />
@@ -512,9 +512,9 @@ export function WhenBootstrapFails() {
       title="When the bootstrap fails: the maximum"
       caption={
         <>
-          The population is uniform on [0, 10], so the true maximum is 10 and the sample maximum is always a bit below it. Blue: the bootstrap
-          distribution from one sample. Orange: the true sampling distribution of the statistic. For the mean they match in shape and spread. For the
-          max, the bootstrap piles about 63% of its mass on a single value (the sample max) and can never exceed it: it cannot see beyond the data.
+          Numbers are picked evenly from 0 to 10, so the true maximum is 10. Blue: the bootstrap values from one sample. Orange: what many new
+          samples would give. For the mean, the two have a similar shape and width. For the maximum, a large share of resamples (about 63% when n is
+          large) give one single value, your sample maximum. No resample can go above it.
         </>
       }
       controls={
@@ -532,15 +532,15 @@ export function WhenBootstrapFails() {
             <Segmented label="n" value={n} onChange={setN} options={[5, 20, 100].map((v) => ({ value: v, label: String(v) }))} />
             <div className="flex flex-wrap items-end gap-2">
               <Button onClick={() => setSeed(newSeed())}>New sample</Button>
-              <Toggle label="True distribution" checked={showTruth} onChange={setShowTruth} />
+              <Toggle label="New samples" checked={showTruth} onChange={setShowTruth} />
             </div>
           </ControlGrid>
           <Readouts cols={3}>
             {stat === "max" ? (
               <>
                 <Readout label="Sample max" value={fmt(sMax, 2)} sub="true max is 10" />
-                <Readout label="Boot. resamples = sample max" value={pct(atMax, 1)} color={C.blue} />
-                <Readout label="Theory 1 − (1 − 1/n)ⁿ" value={pct(theoryAtMax, 1)} sub="true P(a single value) = 0" />
+                <Readout label="Resamples at sample max" value={pct(atMax, 1)} color={C.blue} />
+                <Readout label="Theory 1 − (1 − 1/n)ⁿ" value={pct(theoryAtMax, 1)} sub="new samples: no spike" />
               </>
             ) : (
               <>
@@ -553,7 +553,7 @@ export function WhenBootstrapFails() {
         </div>
       }
     >
-      <Plot x={[0, THETA + 0.5]} y={[0, ymax]} height={300} xLabel={stat === "max" ? "Maximum" : "Mean"} yLabel="density" ariaLabel="Bootstrap distribution versus true sampling distribution">
+      <Plot x={[0, THETA + 0.5]} y={[0, ymax]} height={300} xLabel={stat === "max" ? "Maximum" : "Mean"} yLabel="density" ariaLabel="Bootstrap values compared with the values from new samples">
         {(s) => (
           <>
             <Bars s={s} data={bars} gap={0.5} opacity={0.8} />
@@ -577,7 +577,7 @@ export function WhenBootstrapFails() {
         className="mt-2"
         items={[
           { label: "Bootstrap distribution", color: C.blue, shape: "box" },
-          { label: "True sampling distribution", color: C.orange },
+          { label: "What new samples would give", color: C.orange },
           { label: "Sample points", color: C.ink, shape: "dot" },
         ]}
       />

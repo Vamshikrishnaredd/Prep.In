@@ -19,48 +19,48 @@ import { Chip, histBars } from "./_shared-b";
 type Cause = "confounder" | "reverse" | "selection" | "chance" | "causal";
 
 const CAUSES: { value: Cause; label: string }[] = [
-  { value: "confounder", label: "A confounder" },
+  { value: "confounder", label: "A third thing (confounder)" },
   { value: "reverse", label: "Reverse causation" },
-  { value: "selection", label: "Selection (collider)" },
-  { value: "chance", label: "Chance / many comparisons" },
-  { value: "causal", label: "A real causal effect" },
+  { value: "selection", label: "Filtered sample (collider)" },
+  { value: "chance", label: "Luck: too many checks" },
+  { value: "causal", label: "A real cause" },
 ];
 
 const CASES: { claim: string; answer: Cause; why: string }[] = [
   {
     claim: "Days with more ice-cream sales have more drownings.",
     answer: "confounder",
-    why: "Hot weather drives both: more people buy ice cream and more people swim. Compare days with the same temperature and the link vanishes.",
+    why: "Hot weather causes both: more people buy ice cream and more people swim. Compare days with the same temperature and the link goes away.",
   },
   {
     claim: "Neighbourhoods with more police officers have more crime.",
     answer: "reverse",
-    why: "Cities send officers where crime is high. The arrow runs from crime to police, so the correlation says nothing about what extra officers would do.",
+    why: "Cities send officers where crime is high. The arrow runs from crime to police, so this link does not tell you what extra officers would do.",
   },
   {
-    claim: "An A/A test (both arms identical) shows 1 of 40 dashboard metrics moving with p = 0.03.",
+    claim: "A test where both groups get the same app shows 1 of 40 numbers moving, with p = 0.03 (luck alone does that 3 times in 100).",
     answer: "chance",
-    why: "With 40 metrics at α = 0.05 you expect about 2 false alarms even when nothing changed. One 'significant' metric out of 40 is what noise looks like.",
+    why: "If you check 40 numbers and accept 5% false alarms for each, expect about 2 even when nothing changed. One out of 40 is what luck looks like.",
   },
   {
-    claim: "Among startups that got funded, those with stronger technical teams tend to have weaker business plans.",
+    claim: "Among startups that got money from investors, those with stronger tech teams tend to have weaker business plans.",
     answer: "selection",
-    why: "Investors fund a startup when team + plan is good enough. Looking only at funded startups conditions on that common effect (a collider), which manufactures a negative correlation even if team and plan are unrelated overall.",
+    why: "Investors fund a startup when team plus plan is good enough. Funding is a result of both (a collider). Looking only at funded startups can create a negative link, even if team and plan are unrelated overall.",
   },
   {
-    claim: "Users who turned on dark mode retain 30% better than users who didn't.",
+    claim: "Users who turned on dark mode stay 30% more often than users who didn't.",
     answer: "confounder",
-    why: "Engaged power users are the ones who dig through settings, and engaged users retain. Engagement causes both; forcing dark mode on everyone would not buy you 30%.",
+    why: "Keen users are the ones who explore settings, and keen users stay. Keenness causes both. Forcing dark mode on everyone would not give you 30%.",
   },
   {
-    claim: "Randomized A/B test of a new checkout: +1.8 pp conversion, 95% CI [+0.9, +2.7], no sample ratio mismatch.",
+    claim: "A coin-flip test of a new checkout: 1.8 more buyers per 100 (95% interval 0.9 to 2.7). The groups split as planned.",
     answer: "causal",
-    why: "Random assignment makes the two groups alike in everything, measured or not, so the gap is caused by the new checkout. The CI quantifies the remaining noise.",
+    why: "The coin makes the two groups alike on average in everything, seen or unseen, so the new checkout caused the gap. The interval shows how much luck could move it.",
   },
   {
-    claim: "Patients who got the most aggressive treatment had the highest death rate.",
+    claim: "Patients who got the strongest treatment had the highest death rate.",
     answer: "confounder",
-    why: "Doctors give aggressive treatment to the sickest patients, and the sickest die more often. This is 'confounding by indication', the same structure as the kidney-stone data below.",
+    why: "Doctors give strong treatment to the sickest patients, and the sickest die more often. How sick they are causes both, as with stone size in the kidney data below.",
   },
 ];
 
@@ -97,8 +97,8 @@ export function CorrelationDetective() {
 
   return (
     <Figure
-      title="Game: correlation detective"
-      caption="Each headline reports a real-looking correlation. Decide what most plausibly produced it before reading the explanation. Most correlations in product data are not causal effects."
+      title="Game: why do these move together?"
+      caption="Each headline shows two things that move together. Pick the likeliest reason, then read why. Many links in app data are not cause and effect."
       controls={
         <div className="flex flex-wrap items-center gap-3">
           <Readouts cols={2}>
@@ -119,10 +119,10 @@ export function CorrelationDetective() {
           </div>
           <p className="mt-2 text-[14.5px] text-zinc-700">
             {score === CASES.length
-              ? "Perfect. You'd make a dangerous product analyst to argue with."
+              ? "Perfect. You found the reason behind every headline."
               : score >= 5
-                ? "Strong. Review the ones you missed: the confounder vs selection distinction comes up constantly."
-                : "Worth another round: the four non-causal stories (confounding, reverse causation, selection, chance) cover almost every spurious correlation."}
+                ? "Strong. Look again at the ones you missed, especially third thing versus filtered sample."
+                : "Try another round. Four stories explain most false links: third thing, reverse cause, filtered sample and luck."}
           </p>
           <div className="mt-4">
             <Button onClick={restart} variant="primary">
@@ -231,29 +231,29 @@ export function SimpsonsScatter() {
   const strat = view === "groups";
 
   const story = strat
-    ? `Within every severity level, more dose means better recovery (about ${signed(within, 1)} points per mg). ${
+    ? `In every severity group, more dose means better recovery (about ${signed(within, 1)} points per mg). ${
         pooled.slope < 0
-          ? "The pooled line slopes down only because sicker patients get bigger doses and recover worse anyway. Severity is a confounder: it causes both the dose and the outcome."
-          : "With weak confounding the pooled line still points the right way, just flatter: the bias is there, it just hasn't flipped the sign."
+          ? "The all-patients line goes down because sicker patients get bigger doses and also recover less. Severity is a confounder: it causes both the dose and the result."
+          : "When severity matters little, the all-patients line still goes up, only flatter. It is pulled down, but not enough to turn round."
       }`
     : pooled.slope < 0
-      ? `Ignoring severity, each extra mg goes with ${fmt(-pooled.slope, 1)} fewer recovery points. Taken at face value: stop prescribing the drug. Now split the patients by severity.`
-      : `With confounding at ${fmt(s, 2)} the pooled slope is ${signed(pooled.slope, 2)}: still positive. Drag the slider up and watch it fall through zero.`;
+      ? `If you ignore severity, each extra mg goes with ${fmt(-pooled.slope, 1)} fewer recovery points. It looks as if you should stop the drug. Now split by severity.`
+      : `With the slider at ${fmt(s, 2)}, the all-patients slope is ${signed(pooled.slope, 2)}: still not below zero. Drag it up and watch the slope fall below zero.`;
 
   return (
     <Figure
       title="Simpson's paradox: the trend that flips"
       caption={
         <>
-          Every dot is a patient. Toggle between ignoring severity and splitting by it, then drag the confounding slider. The within-group slopes never
-          change (the drug really helps), yet the pooled slope slides from positive to negative as severity pushes sicker patients toward higher doses.
+          Every dot is a patient. Switch between ignoring severity and splitting by it, then drag the slider. The slope inside each group never changes:
+          the drug really helps. Yet the all-patients slope goes from up to down as sicker patients get higher doses.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Analysis"
+              label="View"
               value={view}
               onChange={setView}
               options={[
@@ -262,23 +262,23 @@ export function SimpsonsScatter() {
               ]}
             />
             <Slider
-              label="How strongly severity drives dose and recovery"
+              label="How much severity affects dose and recovery"
               value={s}
               min={0}
               max={1}
               step={0.01}
               onChange={setS}
               format={(v) => fmt(v, 2)}
-              hint="0 = dose given at random; 1 = doctors dose by severity"
+              hint="0 = dose ignores severity; 1 = doctors dose by severity"
             />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="Pooled slope" value={signed(pooled.slope, 2)} color={C.ink} sub="recovery per mg, all patients" />
-            <Readout label="Within-group slope" value={signed(within, 2)} color={C.blue} sub="average of the 4 groups" />
+            <Readout label="Slope, all patients" value={signed(pooled.slope, 2)} color={C.ink} sub="recovery points per mg" />
+            <Readout label="Slope inside groups" value={signed(within, 2)} color={C.blue} sub="average of the 4 groups" />
             <Readout
-              label="Naive verdict"
+              label="Verdict if you ignore severity"
               value={pooled.slope < 0 ? "Drug hurts" : "Drug helps"}
-              sub={pooled.slope < 0 ? "wrong: confounded" : within > 0 ? "right direction" : ""}
+              sub={pooled.slope < 0 ? "wrong: severity misleads" : within > 0 ? "right direction" : ""}
             />
           </Readouts>
         </div>
@@ -286,7 +286,7 @@ export function SimpsonsScatter() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[0, 12.2]} y={[20, 54]} height={380} xLabel="Dose (mg)" yLabel="Recovery score" ariaLabel="Scatter of dose versus recovery with pooled and within-group regression lines">
+        <Plot x={[0, 12.2]} y={[20, 54]} height={380} xLabel="Dose (mg)" yLabel="Recovery score" ariaLabel="Dots of dose against recovery, with one line for all patients and one for each severity group">
           {(sc) => (
             <>
               {strat && (
@@ -340,11 +340,11 @@ export function SimpsonsScatter() {
             ? [
                 ...SEVERITY.map((n, i) => ({ label: n, color: SEV_COLOR[i], shape: "dot" as const })),
                 { label: "Group mean (◆)", color: C.muted, dash: true },
-                { label: "Pooled fit", color: C.ink, dash: true },
+                { label: "All-patients line", color: C.ink, dash: true },
               ]
             : [
                 { label: "Patient", color: C.faint, shape: "dot" as const },
-                { label: "Pooled least-squares line", color: C.ink },
+                { label: "Best line, all patients", color: C.ink },
               ]
         }
       />
@@ -454,23 +454,23 @@ export function KidneyStones() {
   const largeShare = (arm: Arm) => KS[arm].large[1] / KS_N(arm);
 
   const rows: { key: string; label: string; a: number; b: number; active: boolean }[] = [
-    { key: "overall", label: "All patients (pooled)", a: KS_OVERALL("A"), b: KS_OVERALL("B"), active: view === "overall" },
+    { key: "overall", label: "All patients", a: KS_OVERALL("A"), b: KS_OVERALL("B"), active: view === "overall" },
     { key: "small", label: "Small stones", a: KS_RATE("A", "small"), b: KS_RATE("B", "small"), active: view === "split" },
     { key: "large", label: "Large stones", a: KS_RATE("A", "large"), b: KS_RATE("B", "large"), active: view === "split" },
-    { key: "adj", label: "Same case mix (adjusted)", a: KS_ADJ("A"), b: KS_ADJ("B"), active: view === "adjusted" },
+    { key: "adj", label: "Same mix (adjusted)", a: KS_ADJ("A"), b: KS_ADJ("B"), active: view === "adjusted" },
   ];
 
   const story =
     view === "overall"
-      ? `Pooled over everyone, B wins: ${pct(KS_OVERALL("B"))} success vs ${pct(KS_OVERALL("A"))} for A. Most people would pick B. Now split by stone size.`
+      ? `With everyone added together, B wins: ${pct(KS_OVERALL("B"))} success vs ${pct(KS_OVERALL("A"))} for A. Many people would pick B. Now split by stone size.`
       : view === "split"
-        ? `A wins for small stones AND for large stones. The catch is who got what: ${pct(largeShare("A"), 0)} of A's patients had large (harder) stones vs ${pct(
+        ? `A wins for small stones AND for large stones. Look at who got what: ${pct(largeShare("A"), 0)} of A's patients had large (harder) stones vs ${pct(
             largeShare("B"),
             0,
-          )} of B's. B's pooled rate is flattered by an easier case mix.`
-        : `Give both treatments the same case mix (${pct(W_SMALL, 0)} small, ${pct(W_LARGE, 0)} large, the mix of all 700 patients) and A wins ${pct(
+          )} of B's. B's overall rate looks good because B had easier cases.`
+        : `Give both treatments the same mix (${pct(W_SMALL, 0)} small, ${pct(W_LARGE, 0)} large, the mix of all 700 patients) and A wins, ${pct(
             KS_ADJ("A"),
-          )} vs ${pct(KS_ADJ("B"))}. That weighted average is the backdoor adjustment formula.`;
+          )} vs ${pct(KS_ADJ("B"))}. This fair average is the backdoor adjustment formula.`;
 
   const H = LABEL_H + 15 * PITCH + 14 + LABEL_H + 6;
 
@@ -479,8 +479,8 @@ export function KidneyStones() {
       title="The kidney-stone data (Charig et al., 1986)"
       caption={
         <>
-          Each square is one patient; colored = treatment succeeded, gray = failed. Darker squares are large stones. Switch views and watch the patients
-          regroup: the pooled comparison and the stratified comparison disagree because stone size decided both the treatment and the odds of success.
+          Each square is one patient: colored means the treatment worked, gray means it failed. Darker squares are large stones. Switch views. The overall
+          and split results disagree because stone size affected both the choice of treatment and the chance of success.
         </>
       }
       controls={
@@ -489,16 +489,16 @@ export function KidneyStones() {
           value={view}
           onChange={setView}
           options={[
-            { value: "overall", label: "Pooled" },
+            { value: "overall", label: "All together" },
             { value: "split", label: "Split by stone size" },
-            { value: "adjusted", label: "Adjusted (same case mix)" },
+            { value: "adjusted", label: "Same mix (adjusted)" },
           ]}
         />
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-4 overflow-x-auto">
-        <svg viewBox={`-4 -4 ${PANEL_W * 2 + 48} ${H + 30}`} className="block h-auto w-full min-w-[480px]" role="img" aria-label="Waffle charts of 350 patients per treatment">
+        <svg viewBox={`-4 -4 ${PANEL_W * 2 + 48} ${H + 30}`} className="block h-auto w-full min-w-[480px]" role="img" aria-label="Grids of squares, one square for each of 350 patients per treatment">
           {(["A", "B"] as const).map((arm, ai) => (
             <g key={arm} transform={`translate(${ai * (PANEL_W + 40)} 22)`}>
               <text x={0} y={-8} fontSize={13} fontWeight={700} fill={ARM_COLOR[arm]}>
@@ -591,12 +591,12 @@ const DAGS: Record<DagKey, Dag> = {
     ],
     x: "X",
     y: "Y",
-    goal: "Estimate the effect of the drug on recovery.",
+    goal: "Find the effect of the drug on recovery.",
   },
   mediator: {
     nodes: [
-      { id: "X", sub: "Onboarding email", x: 120, y: 245 },
-      { id: "M", sub: "Week-1 sessions", x: 300, y: 85 },
+      { id: "X", sub: "Welcome email", x: 120, y: 245 },
+      { id: "M", sub: "Week-1 visits", x: 300, y: 85 },
       { id: "Y", sub: "30-day retention", x: 480, y: 245 },
     ],
     edges: [
@@ -606,12 +606,12 @@ const DAGS: Record<DagKey, Dag> = {
     ],
     x: "X",
     y: "Y",
-    goal: "Estimate the TOTAL effect of the email on retention.",
+    goal: "Find the TOTAL effect of the email on staying (retention).",
   },
   collider: {
     nodes: [
       { id: "X", sub: "Coding skill", x: 130, y: 95 },
-      { id: "Y", sub: "Charisma", x: 470, y: 95 },
+      { id: "Y", sub: "Charm", x: 470, y: 95 },
       { id: "H", sub: "Got hired", x: 300, y: 250 },
     ],
     edges: [
@@ -620,7 +620,7 @@ const DAGS: Record<DagKey, Dag> = {
     ],
     x: "X",
     y: "Y",
-    goal: "Is coding skill related to charisma? (Truth: no causal link.)",
+    goal: "Is coding skill linked to charm? (Truth: neither causes the other.)",
   },
   puzzle: {
     nodes: [
@@ -641,7 +641,7 @@ const DAGS: Record<DagKey, Dag> = {
     ],
     x: "X",
     y: "Y",
-    goal: "Find the smallest set of nodes that blocks every backdoor path.",
+    goal: "Control for as few dots as you can to block every backdoor path.",
   },
 };
 
@@ -691,7 +691,7 @@ function analyzePaths(d: Dag, cond: ReadonlySet<string>): PathInfo[] {
       const edgeKeys = nodes.slice(1).map((b, i) => (fwd[i] ? `${nodes[i]}>${b}` : `${b}>${nodes[i]}`));
       const kind: PathKind = fwd.every(Boolean) ? "causal" : !fwd[0] ? "backdoor" : "noncausal";
       let open = true;
-      let reason = kind === "causal" ? "open: carries the causal effect" : "open: carries spurious association";
+      let reason = kind === "causal" ? "open: carries the real effect" : "open: carries a false link";
       let opened = "";
       for (let i = 1; i < nodes.length - 1; i++) {
         const v = nodes[i];
@@ -701,17 +701,17 @@ function analyzePaths(d: Dag, cond: ReadonlySet<string>): PathInfo[] {
           const active = cond.has(v) || [...desc].some((w) => cond.has(w));
           if (!active) {
             open = false;
-            reason = `blocked: ${v} is a collider and nobody conditioned on it`;
+            reason = `blocked: ${v} is a collider and you did not control for it`;
             break;
           }
           opened = v;
         } else if (cond.has(v)) {
           open = false;
-          reason = `blocked: you conditioned on ${v}`;
+          reason = `blocked: you controlled for ${v}`;
           break;
         }
       }
-      if (open && opened) reason = `open: conditioning on collider ${opened} unblocked it`;
+      if (open && opened) reason = `open: controlling for collider ${opened} opened it`;
       const arrows = nodes.map((n, i) => (i === 0 ? n : `${fwd[i - 1] ? "→" : "←"} ${n}`)).join(" ");
       return { nodes, edgeKeys, kind, open, reason, arrows };
     })
@@ -777,22 +777,22 @@ export function ConfounderDag() {
     spuriousOpen.length > 0
       ? {
           tone: "red" as const,
-          head: "Biased",
-          text: `${spuriousOpen.length} non-causal path${spuriousOpen.length > 1 ? "s are" : " is"} open (${spuriousOpen.map((p) => p.arrows).join(";  ")}). The X–Y association mixes the causal effect with spurious flow.`,
+          head: "Biased (wrong answer)",
+          text: `${spuriousOpen.length} false path${spuriousOpen.length > 1 ? "s are" : " is"} open (${spuriousOpen.map((p) => p.arrows).join(";  ")}). The link between X and Y mixes the real effect with a false one.`,
         }
       : overControl.length > 0
         ? {
             tone: "amber" as const,
-            head: "Over-controlled",
-            text: `${overControl.join(", ")} is caused by X. Conditioning on it ${causalBlocked.length ? "blocks part of the very effect you want to measure" : "can distort the estimate"}.`,
+            head: "Controlled too much",
+            text: `${overControl.join(", ")} is caused by X. Controlling for it ${causalBlocked.length ? "blocks part of the very effect you want to measure" : "can bend the answer"}.`,
           }
         : {
             tone: "green" as const,
             head: "Unbiased",
             text:
               paths.some((p) => p.kind === "causal")
-                ? `Every non-causal path is blocked${cond.length ? ` by {${cond.join(", ")}}` : ""}, so the remaining association between X and Y is the causal effect.`
-                : "No open path connects X and Y, so they are (correctly) independent.",
+                ? `Every false path is blocked${cond.length ? ` by {${cond.join(", ")}}` : ""}, so the link left between X and Y is the real effect.`
+                : "No open path joins X and Y, so they show no link, which is correct.",
           };
 
   const edgeState = (k: string) => {
@@ -807,12 +807,11 @@ export function ConfounderDag() {
 
   return (
     <Figure
-      title="Causal graph explorer: block the backdoors"
+      title="Causal graph: block the backdoor paths"
       caption={
         <>
-          Click a node to <strong>condition</strong> on it (control for it, stratify by it); conditioned nodes turn into boxes. Red animated arrows are
-          open non-causal paths leaking spurious association; green paths carry the causal effect. Hover a path in the list to trace it. In the
-          puzzle, conditioning on Z3 alone is a trap: Z3 is also a collider.
+          Click a dot to <strong>control for</strong> it; it turns into a box. Red moving arrows are open false paths. Green arrows carry the real
+          effect. Point at a path in the list to trace it. In the puzzle, controlling for Z3 alone is a trap: Z3 is also a collider.
         </>
       }
       controls={
@@ -834,7 +833,7 @@ export function ConfounderDag() {
       </div>
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <svg viewBox="0 0 600 330" className="block h-auto w-full" role="img" aria-label="Causal graph. Click nodes to condition on them.">
+          <svg viewBox="0 0 600 330" className="block h-auto w-full" role="img" aria-label="Causal graph. Click dots to control for them.">
             {d.edges.map(([u, v]) => {
               const a = pos.get(u);
               const b = pos.get(v);
@@ -864,7 +863,7 @@ export function ConfounderDag() {
                   role="button"
                   tabIndex={isEnd ? -1 : 0}
                   aria-pressed={on}
-                  aria-label={`${n.id}${n.sub ? ` (${n.sub})` : ""}${isEnd ? "" : on ? ", conditioned. Click to release." : ". Click to condition on it."}`}
+                  aria-label={`${n.id}${n.sub ? ` (${n.sub})` : ""}${isEnd ? "" : on ? ", controlled. Click to release." : ". Click to control for it."}`}
                   onClick={() => toggle(n.id)}
                   onKeyDown={(e) => onKey(e, n.id)}
                   style={{ cursor: isEnd ? "default" : "pointer", outline: "none" }}
@@ -884,7 +883,7 @@ export function ConfounderDag() {
                   )}
                   {!isEnd && (
                     <text x={n.x} y={n.y - NODE_R - 9} textAnchor="middle" fontSize={10} fill={on ? C.indigo : C.faint} fontWeight={600}>
-                      {on ? "conditioned" : "click"}
+                      {on ? "controlled" : "click"}
                     </text>
                   )}
                 </g>
@@ -908,7 +907,7 @@ export function ConfounderDag() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-mono text-[13px] font-semibold text-zinc-900">{p.arrows}</span>
                   <span className="flex-1" />
-                  <Chip tone={p.kind === "causal" ? "green" : "zinc"}>{p.kind === "causal" ? "causal" : p.kind === "backdoor" ? "backdoor" : "non-causal"}</Chip>
+                  <Chip tone={p.kind === "causal" ? "green" : "zinc"}>{p.kind === "causal" ? "causal" : p.kind === "backdoor" ? "backdoor" : "not causal"}</Chip>
                   <Chip tone={p.open ? (p.kind === "causal" ? "green" : "red") : "zinc"}>{p.open ? "open" : "blocked"}</Chip>
                 </div>
                 <div className="mt-0.5 text-[12px] text-zinc-500">{p.reason}</div>
@@ -1008,10 +1007,10 @@ function DesignPanel({ title, study, which, color }: { title: string; study: Stu
       </div>
       <div className="mt-2 space-y-3">
         <ArmRow label="Treated" ps={treated} color={C.ink} />
-        <ArmRow label="Control" ps={control} color={C.ink} />
+        <ArmRow label="Untreated" ps={control} color={C.ink} />
       </div>
       <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-2 text-[12.5px]">
-        <span className="text-zinc-600">Estimated effect (treated − control)</span>
+        <span className="text-zinc-600">Estimated effect (treated − untreated)</span>
         <span className="font-mono text-[15px] font-semibold tabular-nums" style={{ color }}>
           {signed(est, 1)}
         </span>
@@ -1047,12 +1046,12 @@ export function RandomizationSim() {
 
   return (
     <Figure
-      title="Simulation: why randomization works"
+      title="Simulation: why a coin flip works"
       caption={
         <>
-          Each study enrolls the same 60 patients under two assignment rules. Half the patients are severe (pink), which lowers recovery by 15 points;
-          the drug adds +5 for everyone. When the doctor decides, severe patients are treated 80% of the time, so the treated arm is mostly pink and the
-          drug looks harmful. A coin flip balances severity (and everything else, measured or not) on average.
+          Each study splits 60 patients two ways. About half are severe (pink), which lowers recovery by 15 points. The drug adds 5 for everyone. A
+          doctor treats severe patients 80% of the time and mild ones 20%, so the treated group is mostly pink and the drug usually looks harmful. A
+          coin balances severity, and everything else, on average.
         </>
       }
       controls={
@@ -1098,7 +1097,7 @@ export function RandomizationSim() {
         ]}
       />
       <div className="mt-4">
-        <Plot x={[-16, 16]} y={[0, ymax]} height={250} xLabel="Estimated treatment effect" yLabel="Studies" ariaLabel="Histogram of estimated effects under both designs">
+        <Plot x={[-16, 16]} y={[0, ymax]} height={250} xLabel="Effect found in one study" yLabel="Studies" ariaLabel="Bars showing how often each effect was found, for the doctor and for the coin">
           {(s) => (
             <>
               <Bars s={s} data={bObs} opacity={0.6} gap={1} />
@@ -1169,12 +1168,11 @@ export function ColliderSelection() {
 
   return (
     <Figure
-      title="Collider bias: selection invents a correlation"
+      title="Collider bias: a filter creates a link"
       caption={
         <>
-          Talent and looks are generated independently for 360 people. Someone becomes famous when talent + looks clears a bar (drag the handle or the
-          slider). Among the famous, the two traits are <strong>negatively</strong> correlated: a famous person with little talent must have looks, and
-          vice versa. Fame is a collider (talent → fame ← looks), and looking only at famous people conditions on it.
+          360 made-up people, with talent and looks unrelated. You are famous when talent plus looks passes a bar (drag the handle or the slider). Among
+          the famous the two are <strong>negatively</strong> linked: with little talent you must have looks. Fame is a collider (talent → fame ← looks).
         </>
       }
       controls={
@@ -1186,14 +1184,14 @@ export function ColliderSelection() {
             </div>
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label="r, everyone" value={fmt(rAll, 2)} color={C.blue} sub="≈ 0: independent" />
-            <Readout label="r, famous only" value={ok ? fmt(rFam, 2) : "—"} color={C.orange} sub="selection-induced" />
+            <Readout label="Correlation r, everyone" value={fmt(rAll, 2)} color={C.blue} sub="near 0: no link" />
+            <Readout label="Correlation r, famous only" value={ok ? fmt(rFam, 2) : "—"} color={C.orange} sub="made by the filter" />
             <Readout label="Famous" value={`${famous.length} / ${PEOPLE.length}`} />
           </Readouts>
         </div>
       }
     >
-      <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} equal height={400} xLabel="Talent (z-score)" yLabel="Looks (z-score)" ariaLabel="Scatter of talent versus looks with a selection threshold">
+      <Plot x={[-3.2, 3.2]} y={[-3.2, 3.2]} equal height={400} xLabel="Talent (0 = average)" yLabel="Looks (0 = average)" ariaLabel="Dots of talent against looks, with a bar that picks who is famous">
         {(s) => (
           <>
             <Area s={s} f={() => 4} base={(x) => t - x} color={C.orange} opacity={0.07} />
@@ -1215,7 +1213,7 @@ export function ColliderSelection() {
             {!onlyFamous && <FnPath s={s} f={(x) => allFit.intercept + allFit.slope * x} color={C.blue} width={2.25} dash="8 5" />}
             {famFit && <FnPath s={s} f={(x) => famFit.intercept + famFit.slope * x} color={C.orange} width={3} from={-3.2} to={3.2} />}
             <HLine s={s} y={0} color={C.grid} dash="" />
-            <DragPoint s={s} x={t / 2} y={t / 2} label="Fame threshold" color={C.orange} onChange={(nx, ny) => setT(Math.max(-1, Math.min(2.8, nx + ny)))} />
+            <DragPoint s={s} x={t / 2} y={t / 2} label="Fame bar" color={C.orange} onChange={(nx, ny) => setT(Math.max(-1, Math.min(2.8, nx + ny)))} />
           </>
         )}
       </Plot>
@@ -1224,8 +1222,8 @@ export function ColliderSelection() {
         items={[
           { label: "Famous", color: C.orange, shape: "dot" },
           { label: "Not famous", color: C.faint, shape: "dot" },
-          { label: "Fit, everyone", color: C.blue, dash: true },
-          { label: "Fit, famous only", color: C.orange },
+          { label: "Best line, everyone", color: C.blue, dash: true },
+          { label: "Best line, famous only", color: C.orange },
         ]}
       />
     </Figure>

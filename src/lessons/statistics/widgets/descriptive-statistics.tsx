@@ -87,14 +87,14 @@ export function CenterLab() {
   let story: string;
   if (game) {
     story = balanced
-      ? `Balanced! The fulcrum sits at ${fmt(m, 2)}, the mean. Deviations to the left exactly cancel those to the right: Σ(xᵢ − x̄) = 0.`
-      : `The plank tips ${torque > 0 ? "right" : "left"}: the total distance of the dots on that side outweighs the other. Slide the fulcrum until the plank is level.`;
+      ? `Balanced! The support sits at ${fmt(m, 2)}, the mean. The gaps on the left exactly cancel the gaps on the right: they add to zero.`
+      : `The plank tips ${torque > 0 ? "right" : "left"}: the dots on that side add up to more distance. Slide the support until the plank is level.`;
   } else if (Math.abs(gap) < 0.12 * sd) {
-    story = `Mean ${fmt(m, 2)} and median ${fmt(med, 1)} almost agree: neither tail pulls harder. Now drag one dot far to the right and watch which one moves.`;
+    story = `Mean ${fmt(m, 2)} and median ${fmt(med, 1)} almost agree: neither side pulls harder. Now drag one dot far to the right and watch which one moves.`;
   } else if (gap > 0) {
-    story = `The mean (${fmt(m, 2)}) sits ${fmt(gap, 2)} min above the median (${fmt(med, 1)}). Far-right values pull the mean by their distance; the median only cares that they are "above the middle".`;
+    story = `The mean (${fmt(m, 2)}) sits ${fmt(gap, 2)} min above the median (${fmt(med, 1)}). A far value pulls the mean by its distance. The median only counts that it is above the middle.`;
   } else {
-    story = `The mean (${fmt(m, 2)}) sits ${fmt(-gap, 2)} min below the median (${fmt(med, 1)}): the left tail pulls the balance point down.`;
+    story = `The mean (${fmt(m, 2)}) sits ${fmt(-gap, 2)} min below the median (${fmt(med, 1)}): the low values pull the balance point down.`;
   }
 
   const hidden = "?";
@@ -103,9 +103,9 @@ export function CenterLab() {
       title="Delivery times on a seesaw"
       caption={
         <>
-          Drag any dot (they snap to whole minutes), or <strong>click empty space to add one</strong>. The fulcrum sits at the <strong>mean</strong>,
-          the balance point. The <strong>median</strong> is the middle dot in sorted order, and the <strong>mode</strong> is the tallest stack. The box
-          plot and histogram below redraw from the same data.
+          Drag any dot, or <strong>click empty space to add one</strong>. The triangle support sits at the <strong>mean</strong>. The{" "}
+          <strong>median</strong> is the middle dot in order, and the <strong>mode</strong> is the tallest stack. Below are the same data as a box
+          plot and as bars (a histogram).
         </>
       }
       controls={
@@ -113,14 +113,14 @@ export function CenterLab() {
           <Readouts cols={3}>
             <Readout label="Mean x̄" value={showStats ? fmt(m, 2) : hidden} color={C.orange} />
             <Readout label="Median" value={showStats ? fmt(med, 1) : hidden} color={C.aqua} />
-            <Readout label="Mode" value={mo.length === 0 ? "none" : mo.length > 3 ? `${mo.length} tied` : mo.join(", ")} sub={mo.length > 1 ? "multimodal" : "tallest stack"} />
-            <Readout label="SD s" value={fmt(sd, 2)} sub="sample, n − 1" />
+            <Readout label="Mode" value={mo.length === 0 ? "none" : mo.length > 3 ? `${mo.length} tied` : mo.join(", ")} sub={mo.length > 1 ? "several tied" : "tallest stack"} />
+            <Readout label="SD s" value={fmt(sd, 2)} sub="spread, n − 1" />
             <Readout label="IQR" value={fmt(box.iqr, 2)} sub={`Q1 ${fmt(box.q1, 1)} · Q3 ${fmt(box.q3, 1)}`} />
             <Readout label="n" value={n} sub={`range ${Math.min(...xs)}–${Math.max(...xs)}`} />
           </Readouts>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <Toggle
-              label="Balance game: you place the fulcrum"
+              label="Balance game: you place the support"
               checked={game}
               onChange={(v) => {
                 setGame(v);
@@ -149,7 +149,7 @@ export function CenterLab() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={CX} y={[-9.2, 8]} height={500} phoneHeight={480} axes="none" grid={false} clip={false} margin={{ left: 18, right: 18, top: 8, bottom: 8 }} ariaLabel="Dot plot of delivery times balanced on a fulcrum at the mean, with a box plot and histogram below">
+        <Plot x={CX} y={[-9.2, 8]} height={500} phoneHeight={480} axes="none" grid={false} clip={false} margin={{ left: 18, right: 18, top: 8, bottom: 8 }} ariaLabel="Dots of delivery times on a plank balanced at the mean, with a box plot and histogram below">
           {(s) => {
             const px = s.x(f);
             const py = s.y(0);
@@ -178,7 +178,7 @@ export function CenterLab() {
                 </g>
                 <path d={`M${px},${py + 3}L${px - 13},${py + 24}L${px + 13},${py + 24}Z`} fill={balanced || !game ? C.orange : C.muted} stroke="#fff" strokeWidth={1.5} />
                 {game ? (
-                  <DragPoint s={s} x={fulcrum} y={-0.95} r={7} lock="y" step={0.1} xRange={[1, 59]} label="Fulcrum position" color={C.orange} onChange={(nx) => setFulcrum(nx)} />
+                  <DragPoint s={s} x={fulcrum} y={-0.95} r={7} lock="y" step={0.1} xRange={[1, 59]} label="Support position" color={C.orange} onChange={(nx) => setFulcrum(nx)} />
                 ) : null}
                 {showStats && (
                   <Label s={s} x={m} y={-0.95} dx={16} dy={4} color={C.orange} size={11.5} weight={600}>
@@ -217,7 +217,7 @@ export function CenterLab() {
       <Legend
         className="mt-1"
         items={[
-          { label: "Mean (fulcrum)", color: C.orange },
+          { label: "Mean (support)", color: C.orange },
           { label: "Median", color: C.aqua, dash: true },
           { label: "Box-plot outlier (beyond 1.5 × IQR fence)", color: C.red, shape: "dot" },
         ]}
@@ -308,10 +308,10 @@ const SHAPE_U = (() => {
 })();
 
 const SHAPE_TEXT: Record<Shape, string> = {
-  income: "Right-skewed: a long tail of high earners. The few huge values drag the mean far above the median, which is why governments report median household income.",
-  symmetric: "Symmetric: mean, median and mode coincide. Moving the slider only changes the spread, never the center.",
-  exam: "Left-skewed: most students score high, a few bomb. The low tail drags the mean below the median, and the mode sits highest of all.",
-  bimodal: "Bimodal: two groups glued together. The mean and median land in the valley where almost nobody is. A single 'center' describes no one: split the groups.",
+  income: "Right-skewed: a long tail of high earners. A few huge incomes drag the mean far above the median. That is why median household income is reported.",
+  symmetric: "Symmetric (same on both sides): mean, median and mode are equal. The slider only changes the spread, never the middle.",
+  exam: "Left-skewed: most students score high, a few do badly. The low tail drags the mean below the median. The mode is the highest of the three.",
+  bimodal: "Bimodal (two humps): two groups mixed together. When they are far apart, the mean and median can land where few people are. Look at each group on its own.",
 };
 
 export function ShapeExplorer() {
@@ -373,11 +373,11 @@ export function ShapeExplorer() {
 
   return (
     <Figure
-      title="Skew decides who wins: mean, median or mode"
+      title="How a long tail pulls the mean, median and mode apart"
       caption={
         <>
-          A sample of 1,000 values (bars) from the population curve. Switch the shape, then push the slider to stretch the tail. Mean, median and
-          mode line up in a predictable order: the mean is always pulled furthest toward the long tail.
+          Bars are 1,000 sample values. The curve is what a very large group would look like. Pick a shape, then use the slider. With one hump, the
+          mean is usually pulled furthest toward the long tail.
         </>
       }
       controls={
@@ -409,7 +409,7 @@ export function ShapeExplorer() {
             <Readout label="Mean" value={`${fmt(fam.mean, 1)}`} color={C.orange} sub={`sample ${fmt(stats.sampleMean, 1)}`} />
             <Readout label="Median" value={`${fmt(stats.median, 1)}`} color={C.aqua} sub={`sample ${fmt(stats.sampleMedian, 1)}`} />
             <Readout label="Mode (peak)" value={`${fmt(stats.mode, 1)}`} color={C.violet} sub={fam.unit} />
-            <Readout label="Skewness" value={fmt(stats.skew, 2)} sub={stats.skew > 0.2 ? "right tail" : stats.skew < -0.2 ? "left tail" : "≈ symmetric"} />
+            <Readout label="Skewness" value={fmt(stats.skew, 2)} sub={stats.skew > 0.2 ? "right tail" : stats.skew < -0.2 ? "left tail" : "≈ balanced"} />
           </Readouts>
           <div className="rounded-xl bg-white px-4 py-2.5 text-center font-mono text-[15px] font-semibold text-zinc-800 ring-1 ring-zinc-200">{order}</div>
         </div>
@@ -417,7 +417,7 @@ export function ShapeExplorer() {
     >
       <Narration>{SHAPE_TEXT[shape]}</Narration>
       <div className="mt-3">
-        <Plot x={fam.domain} y={[0, yMax]} height={330} xLabel={fam.xLabel} yTicks={[]} ariaLabel="Histogram of a sample with the population density and mean, median and mode markers">
+        <Plot x={fam.domain} y={[0, yMax]} height={330} xLabel={fam.xLabel} yTicks={[]} ariaLabel="Bars of a sample with the smooth population curve and marks for mean, median and mode">
           {(s) => (
             <>
               <Bars s={s} data={dens} color={C.blue} opacity={0.35} gap={1} />
@@ -464,19 +464,18 @@ export function VarianceSquares() {
 
   return (
     <Figure
-      title="Variance is literally an average area"
+      title="Variance is an average area"
       caption={
         <>
-          Each orange square has side = one point&apos;s distance from the mean, so its area is that point&apos;s squared deviation. Average the
-          areas and you get the variance: the violet square. Its side is the standard deviation, back in the original units. Drag a point outward
-          and watch its square balloon quadratically.
+          Each orange square has one point&apos;s gap from the mean as its side. Average the areas and you get the variance: the violet square. Its
+          side is the SD. Drag a point outward and watch its square grow fast.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Average the squares by dividing by"
+              label="Divide the total by"
               value={ddof}
               onChange={setDdof}
               options={[
@@ -504,7 +503,7 @@ export function VarianceSquares() {
         </div>
       }
     >
-      <Plot x={[0, 14]} y={[-5.6, 7]} equal height={470} axes="none" grid={false} margin={{ left: 14, right: 14, top: 8, bottom: 8 }} ariaLabel="Points on a number line with their squared deviations drawn as squares">
+      <Plot x={[0, 14]} y={[-5.6, 7]} equal height={470} axes="none" grid={false} margin={{ left: 14, right: 14, top: 8, bottom: 8 }} ariaLabel="Points on a number line with the squared gap from the mean drawn as a square for each">
         {(s) => (
           <>
             {xs.map((x, i) => {
@@ -547,7 +546,7 @@ export function VarianceSquares() {
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">z-scores use the sample SD s = {fmt(sdz, 2)}: z = (x − x̄) / s counts how many SDs a point sits from the mean.</p>
+      <p className="mt-2 text-xs text-zinc-500">z-scores use the sample SD s = {fmt(sdz, 2)}. z = (x − x̄) / s says how many SDs a point is from the mean.</p>
     </Figure>
   );
 }
@@ -580,20 +579,20 @@ export function OutlierRules() {
   const s0 = std(BASE[n], 1);
 
   const story = !iqrFlag
-    ? `${sus} ms sits inside the box-plot fences. Drag the orange point to the right and see which rule catches it first.`
+    ? `${sus} ms is inside the box-plot fences. Drag the orange point to the right and see which rule catches it first.`
     : n === 10 && !zFlag
-      ? `The IQR fence${rzFlag ? " and the robust z" : ""} flag ${sus} ms, but its z-score is only ${fmt(z, 2)}. With n = 10 it can never exceed (n − 1)/√n = ${fmt(cap, 2)}, however far you drag: the outlier inflates the SD it is measured with (s went from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms). This is called masking.`
+      ? `The fence${rzFlag ? " and the robust z flag" : " flags"} ${sus} ms, but its z-score is only ${fmt(z, 2)}. With n = 10 it can never pass ${fmt(cap, 2)}, however far you drag. The outlier stretches the SD used to judge it: s went from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms. This is called masking.`
       : !zFlag
-        ? `Flagged by the IQR fence, yet z = ${fmt(z, 2)} is still under 3: the suspect has inflated s from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms. With n = 30 the cap is ${fmt(cap, 2)}, so the z-rule can fire, just later.`
-        : `Now the z-rule fires too (z = ${fmt(z, 2)}), but compare the robust z of ${fmt(rz, 1)}: the median and MAD ignore the outlier, while the outlier itself inflated s from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms.`;
+        ? `The fence flags it, yet z = ${fmt(z, 2)} is still not above 3: the odd value has stretched s from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms. With n = 30 the cap is ${fmt(cap, 2)}, so the z-rule can fire, only later.`
+        : `Now the z-rule fires too (z = ${fmt(z, 2)}). Compare the robust z of ${fmt(rz, 1)}: the median and MAD hardly notice the outlier, but it stretched s from ${fmt(s0, 0)} to ${fmt(s1, 0)} ms.`;
 
   return (
     <Figure
-      title="Catch the outlier: three rules race"
+      title="Catch the outlier: three rules"
       caption={
         <>
-          Nine (or 29) normal-looking API latencies plus one orange suspect you control. The grey ticks mark x̄ ± 1, 2, 3 SDs; the red dashed
-          lines are the box-plot fences Q1 − 1.5·IQR and Q3 + 1.5·IQR. Quartiles barely react to one extreme value; the SD does.
+          Nine (or 29) ordinary response times, plus one orange value you control. Grey ticks mark the mean ± 1, 2, 3 SDs. Red dashed lines are the
+          box-plot fences Q1 − 1.5·IQR and Q3 + 1.5·IQR. One wild value barely moves the quartiles, but it does stretch the SD.
         </>
       }
       controls={
@@ -617,7 +616,7 @@ export function OutlierRules() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[120, 800]} y={[0, 4.2]} height={250} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 10, bottom: 8 }} ariaLabel="Latency values with z-score ticks and box-plot fences">
+        <Plot x={[120, 800]} y={[0, 4.2]} height={250} axes="none" grid={false} clip={false} margin={{ left: 16, right: 16, top: 10, bottom: 8 }} ariaLabel="Response times with SD ticks and box-plot fences">
           {(sc) => (
             <>
               {[1, 2, 3].map((kk) =>
@@ -643,11 +642,11 @@ export function OutlierRules() {
               <text x={sc.x(box.hiFence)} y={sc.y(2.05) - 21} textAnchor="middle" fontSize={10.5} fill={C.red} fontWeight={600}>
                 fence
               </text>
-              <NumberAxis s={sc} y={2.9} ticks={[200, 300, 400, 500, 600, 700, 800]} label="latency (ms)" />
+              <NumberAxis s={sc} y={2.9} ticks={[200, 300, 400, 500, 600, 700, 800]} label="response time (ms)" />
               {BASE[n].map((x, i) => (
                 <circle key={i} cx={sc.x(x)} cy={sc.y(3.45) - (i % 3) * 7} r={4.5} fill={C.blue} fillOpacity={0.8} stroke="#fff" />
               ))}
-              <DragPoint s={sc} x={sus} y={3.45} r={8} lock="y" snap={5} step={10} xRange={[150, 800]} label="Suspect latency" color={C.orange} onChange={(nx) => setSus(nx)} />
+              <DragPoint s={sc} x={sus} y={3.45} r={8} lock="y" snap={5} step={10} xRange={[150, 800]} label="Suspect response time" color={C.orange} onChange={(nx) => setSus(nx)} />
             </>
           )}
         </Plot>
@@ -726,12 +725,11 @@ export function BesselLab() {
 
   return (
     <Figure
-      title="Why divide by n − 1? Simulate it"
+      title="Why divide by n − 1? Try it"
       caption={
         <>
-          The population is normal with σ² = 100. Each sample gives two variance estimates: Σ(x − x̄)²/n and Σ(x − x̄)²/(n − 1). Draw thousands of
-          samples and track the average of each. The ÷n version settles at σ²·(n − 1)/n, too low; the ÷(n − 1) version settles at 100. Small n makes
-          the gap dramatic.
+          The population is bell-shaped with true variance σ² = 100. Each sample gives two guesses: divide by n, or by n − 1. Draw many samples and
+          follow each average. Dividing by n settles below 100. Dividing by n − 1 settles near 100. Small samples show the gap best.
         </>
       }
       controls={
@@ -766,7 +764,7 @@ export function BesselLab() {
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
           <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Latest sample (n = {n})</div>
-          <Plot x={[15, 85]} y={[-1, 1.6]} height={230} width={360} axes="none" grid={false} clip={false} margin={{ left: 12, right: 12, top: 10, bottom: 6 }} ariaLabel="The latest sample with distances to the sample mean and the true mean">
+          <Plot x={[15, 85]} y={[-1, 1.6]} height={230} width={360} axes="none" grid={false} clip={false} margin={{ left: 12, right: 12, top: 10, bottom: 6 }} ariaLabel="The latest sample with gaps to the sample mean, and the true mean">
             {(s) => (
               <>
                 <Seg s={s} x1={MU} x2={MU} y1={-0.45} y2={1.45} color={C.ink} dash="5 4" width={1.5} />
@@ -791,11 +789,11 @@ export function BesselLab() {
             )}
           </Plot>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-            The points always sit closer to their own mean x̄ than to the true μ (x̄ minimizes the sum of squares), so Σ(x − x̄)² underestimates the
-            spread around μ.
+            Added up, squared gaps to the sample&apos;s own mean x̄ are never bigger than gaps to the true mean μ. So dividing by n guesses too low on
+            average.
           </p>
         </div>
-        <Plot x={[1, xMax]} y={[0, 160]} height={300} width={460} xLabel="samples drawn" yLabel="running average" yTicks={[0, 40, 80, 100, 120, 160]} ariaLabel="Running average of the two variance estimators">
+        <Plot x={[1, xMax]} y={[0, 160]} height={300} width={460} xLabel="samples drawn" yLabel="running average" yTicks={[0, 40, 80, 100, 120, 160]} ariaLabel="Running average of the two variance guesses">
           {(s) => (
             <>
               <Seg s={s} x1={1} x2={xMax} y1={100} y2={100} color={C.blue} dash="5 4" width={1.5} />
@@ -815,8 +813,8 @@ export function BesselLab() {
       <Legend
         className="mt-2"
         items={[
-          { label: "÷(n − 1): unbiased", color: C.blue },
-          { label: "÷n: biased low", color: C.orange },
+          { label: "÷(n − 1): right on average", color: C.blue },
+          { label: "÷n: too low on average", color: C.orange },
           { label: "Targets", color: C.muted, dash: true },
         ]}
       />

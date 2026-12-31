@@ -74,18 +74,18 @@ export function HundredStudies() {
 
   const story =
     method === "zs" && n <= 10
-      ? `Plugging the sample SD into z* = ${fmt(crit, 2)} ignores the extra uncertainty in s. With n = ${n} the real coverage falls well short of ${pct(level, 1)}. Switch to t and watch the red intervals recover.`
+      ? `Using your sample's SD (s) with z* = ${fmt(crit, 2)} forgets that s wobbles too. With n = ${n}, fewer than ${pct(level, 1)} of intervals catch μ. Switch to t and watch the red rows recover.`
       : done.length >= 1000
-        ? `${done.length.toLocaleString("en-US")} studies: ${pct(coverage, 1)} of the intervals caught μ, close to the promised ${pct(level, 1)}. Any single interval either contains μ or doesn't; the ${pct(level, 1)} is a property of the procedure.`
-        : `Each row is one study: a sample of n = ${n}, its mean (dot) and its ${pct(level, 0)} interval. The black line is the true μ = 50, which a real analyst never gets to see. Red rows missed it.`;
+        ? `${done.length.toLocaleString("en-US")} studies: ${pct(coverage, 1)} of the intervals caught μ, close to the promised ${pct(level, 1)}. Each single interval holds μ or it doesn't. The ${pct(level, 1)} describes the method.`
+        : `Each row is one study: ${n} values, their average (dot) and the ${pct(level, 0)} interval. The black line is the true average, μ = 50. In real life you never see it. Red rows missed it.`;
 
   return (
     <Figure
       title="100 studies, 100 intervals"
       caption={
         <>
-          Run studies and count how often the interval captures μ. Then slide the confidence level: the same 100 samples instantly get wider or
-          narrower intervals, and red rows turn blue (or back). The coverage counter tracks every study you have run.
+          Run studies and count how often the interval catches μ. Then slide the confidence level. The same samples get wider or narrower
+          intervals, and red rows turn blue (or back). Coverage is the share that caught μ, over all studies kept so far.
         </>
       }
       controls={
@@ -118,7 +118,7 @@ export function HundredStudies() {
             <Readout label="Coverage (all runs)" value={Number.isFinite(coverage) ? pct(coverage, 1) : "—"} sub={`${covered.toLocaleString("en-US")} of ${done.length.toLocaleString("en-US")}`} color={C.blue} />
             <Readout label="Promised" value={pct(level, 1)} sub={`critical value ${fmt(crit, 3)}`} />
             <Readout label="Misses in view" value={`${viewMiss} / ${view.length}`} color={C.red} />
-            <Readout label="Avg width" value={fmt(avgW, 2)} sub={`n = ${n}`} />
+            <Readout label="Average width" value={fmt(avgW, 2)} sub={`n = ${n}`} />
           </Readouts>
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => run(100, true)} variant="primary" disabled={animating}>
@@ -137,7 +137,7 @@ export function HundredStudies() {
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[MU - span, MU + span]} y={[0, 101]} height={520} phoneHeight={460} xLabel="value of the mean" yTicks={[]} ariaLabel="One hundred confidence intervals with the true mean marked">
+        <Plot x={[MU - span, MU + span]} y={[0, 101]} height={520} phoneHeight={460} xLabel="value of the average" yTicks={[]} ariaLabel="One hundred confidence intervals with the true average marked">
           {(s) => (
             <>
               {view.map((st, i) => {
@@ -160,7 +160,7 @@ export function HundredStudies() {
       <Legend
         className="mt-1"
         items={[
-          { label: "Interval covers μ", color: C.blue },
+          { label: "Interval catches μ", color: C.blue },
           { label: "Interval misses μ", color: C.red },
           { label: "True μ = 50", color: C.ink },
         ]}
@@ -186,18 +186,18 @@ export function WidthLab() {
 
   return (
     <Figure
-      title="Three dials control the width"
+      title="Three settings control the width"
       caption={
         <>
-          Margin of error = z* × σ / √n. The curve shows where the middle {pct(level, 1)} of a standard normal sits; its edge is z*. Higher confidence
-          pushes z* out, more noise (σ) stretches every interval, and more data (n) shrinks them, but only by √n.
+          Margin of error = z* × σ / √n. Left: a bell curve with its middle {pct(level, 1)} shaded; the edge is z*. Right: the interval. More confidence
+          pushes z* out, more noise (σ) widens the interval, and more data (n) narrows it, but only through √n.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider label="Confidence level" value={level} min={0.5} max={0.999} step={0.001} onChange={setLevel} format={(v) => pct(v, 1)} />
-            <Slider label="Population SD σ" value={sigma} min={2} max={30} step={0.5} onChange={setSigma} format={(v) => fmt(v, 1)} />
+            <Slider label="True spread (SD) σ" value={sigma} min={2} max={30} step={0.5} onChange={setSigma} format={(v) => fmt(v, 1)} />
             <Slider label="Sample size n" value={n} min={2} max={400} step={1} onChange={setN} format={(v) => String(v)} />
           </ControlGrid>
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 font-mono text-[14px] ring-1 ring-zinc-200">
@@ -218,7 +218,7 @@ export function WidthLab() {
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Plot x={[-4, 4]} y={[0, 0.45]} width={420} height={260} xLabel="z (standard errors from the mean)" yTicks={[]} ariaLabel="Standard normal curve with the central confidence area shaded">
+        <Plot x={[-4, 4]} y={[0, 0.45]} width={420} height={260} xLabel="z (wobbles from the middle)" yTicks={[]} ariaLabel="Bell curve with the middle confidence area shaded">
           {(s) => (
             <>
               <Area s={s} f={(x) => normalPdf(x)} from={-z} to={z} color={C.violet} opacity={0.25} />
@@ -269,18 +269,18 @@ export function ZvsT() {
   const realCover = 1 - tTwoSided(z, df);
   const story =
     df <= 3
-      ? `With df = ${df} the t curve has very heavy tails: t* = ${fmt(t, 2)} vs z* = ${fmt(z, 2)}. A "z interval" built with s would only cover ${pct(realCover, 1)} of the time.`
+      ? `With df = ${df} the t curve has very fat tails: t* = ${fmt(t, 2)} against z* = ${fmt(z, 2)}. A z interval built with s would catch μ only ${pct(realCover, 1)} of the time.`
       : df >= 30
-        ? `At df = ${df} the curves nearly coincide (t* = ${fmt(t, 3)} vs ${fmt(z, 3)}). That is why "use z when n > 30" became a rule of thumb; software just uses t always.`
-        : `The red tails hold P(|T| > z*) = ${pct(1 - realCover, 1)}: how often a z interval built with s would miss, instead of the promised ${pct(1 - level, 0)}. Using t* = ${fmt(t, 3)} widens the interval by ${pct(t / z - 1, 0)} to pay for estimating σ.`;
+        ? `At df = ${df} the two curves nearly match (t* = ${fmt(t, 3)}, z* = ${fmt(z, 3)}). So "use z when n > 30" became a rule of thumb. Software usually uses t anyway.`
+        : `The red tails hold ${pct(1 - realCover, 1)}. That is how often a z interval built with s would miss, not the promised ${pct(1 - level, 0)}. t* = ${fmt(t, 3)} makes the interval ${pct(t / z - 1, 0)} wider to make up for it.`;
 
   return (
     <Figure
       title="Why small samples need t"
       caption={
         <>
-          When σ is estimated by s, the standardized mean <em>(x̄ − μ)/(s/√n)</em> follows a t distribution with n − 1 degrees of freedom, not a normal. Its tails are
-          fatter because s itself is noisy and is sometimes much too small. Drag df down to see the cost.
+          Count the gap between x̄ and μ in wobbles: <em>(x̄ − μ)/(s/√n)</em>. With s in place of σ, this follows a t curve with n − 1 degrees of freedom (for
+          bell-curve data). Its tails are fatter because s is sometimes much too small. Drag df down to see the cost.
         </>
       }
       controls={
@@ -302,14 +302,14 @@ export function ZvsT() {
             <Readout label="z*" value={fmt(z, 3)} color={C.muted} />
             <Readout label="t*" value={fmt(t, 3)} color={C.blue} />
             <Readout label="t interval is" value={`${pct(t / z - 1, 0)} wider`} />
-            <Readout label="Real coverage of z-with-s" value={pct(realCover, 1)} color={C.red} sub={`promised ${pct(level, 0)}`} />
+            <Readout label="z with s really catches" value={pct(realCover, 1)} color={C.red} sub={`promised ${pct(level, 0)}`} />
           </Readouts>
         </div>
       }
     >
       <Narration>{story}</Narration>
       <div className="mt-3">
-        <Plot x={[-6, 6]} y={[0, 0.43]} height={300} xLabel="standardized mean (x̄ − μ) / (s/√n)" yTicks={[]} ariaLabel="Standard normal and t densities with critical values">
+        <Plot x={[-6, 6]} y={[0, 0.43]} height={300} xLabel="gap in wobbles: (x̄ − μ) / (s/√n)" yTicks={[]} ariaLabel="Bell curve and t curve with their critical values">
           {(s) => (
             <>
               <Area s={s} f={(x) => tPdf(x, df)} from={z} to={6} color={C.red} opacity={0.35} />
@@ -335,9 +335,9 @@ export function ZvsT() {
       <Legend
         className="mt-1"
         items={[
-          { label: "Standard normal", color: C.muted, dash: true },
+          { label: "Bell curve (z)", color: C.muted, dash: true },
           { label: `t with ${df} df`, color: C.blue },
-          { label: "t mass beyond ±z* (missed by a z interval)", color: C.red, shape: "box" },
+          { label: "t tails beyond ±z* (a z interval misses)", color: C.red, shape: "box" },
         ]}
       />
     </Figure>
@@ -420,20 +420,19 @@ export function ProportionCI() {
 
   return (
     <Figure
-      title="Confidence intervals for a proportion: which one keeps its promise?"
+      title="Intervals for a share: which one keeps its promise?"
       caption={
         <>
-          Left: the exact probability that each 95% method covers the true p, computed by summing the binomial distribution over every possible
-          count. The textbook Wald interval falls far below 95% near 0 or 1 and for small n, and its coverage zig-zags with p. Right: the three
-          intervals for one observed count.
+          Left: how often each 95% method catches the true share p (its coverage), worked out exactly over every possible count. The textbook Wald
+          interval falls far below 95% near 0 or 1 and for small n, and it zig-zags with p. Right: the three intervals for one count.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={3}>
             <Slider label="Sample size n" value={n} min={5} max={200} step={1} onChange={setN} format={(v) => String(v)} />
-            <Slider label="True p (marker on the left)" value={p} min={0.01} max={0.99} step={0.005} onChange={setP} format={(v) => fmt(v, 3)} />
-            <Slider label="Observed successes k (right)" value={kk} min={0} max={n} step={1} onChange={setK} format={(v) => `${v} of ${n}`} />
+            <Slider label="True share p (left)" value={p} min={0.01} max={0.99} step={0.005} onChange={setP} format={(v) => fmt(v, 3)} />
+            <Slider label="Successes seen, k (right)" value={kk} min={0} max={n} step={1} onChange={setK} format={(v) => `${v} of ${n}`} />
           </ControlGrid>
           <Readouts cols={3}>
             {methods.map((m) => (
@@ -444,7 +443,7 @@ export function ProportionCI() {
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
-        <Plot x={[0, 1]} y={[0.6, 1]} width={420} height={300} xLabel="true proportion p" yLabel="actual coverage" yTicks={[0.6, 0.7, 0.8, 0.9, 0.95, 1]} formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="Exact coverage of three 95% interval methods across p">
+        <Plot x={[0, 1]} y={[0.6, 1]} width={420} height={300} xLabel="true share p" yLabel="real coverage" yTicks={[0.6, 0.7, 0.8, 0.9, 0.95, 1]} formatY={(v) => `${Math.round(v * 100)}%`} ariaLabel="How often three 95% interval methods catch the true share">
           {(s) => (
             <>
               <HLine s={s} y={0.95} color={C.ink} dash="5 4" width={1.5} />

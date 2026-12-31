@@ -10,6 +10,7 @@ import { C } from "@/components/viz/colors";
 import { chi2Pdf, mean, normalCdf, normalInv, normalPdf } from "@/lib/stats";
 import { binomial, mulberry32, newSeed, randn, type Rng } from "@/lib/rng";
 import { fmt, pct, signed } from "@/lib/format";
+import { pIs } from "./_shared-a";
 import { Chip, chi2Sf, fmtInt, fmtP, histBars, twoPropTest } from "./_shared-b";
 
 // ------------------------------------------------------------------
@@ -59,33 +60,34 @@ export function SampleSizeCalculator() {
 
   return (
     <Figure
-      title="Sample-size calculator: two worlds, one threshold"
+      title="How many users? Two worlds, one line"
       caption={
         <>
-          Blue: how the observed difference in conversion would scatter if the change did nothing (H₀). Orange: how it would scatter if the true lift
-          equalled your MDE (H₁). You reject H₀ when the observed difference lands right of the dashed line, so the blue tail is your false-positive
-          rate α and the orange area beyond the line is your power. More users shrink both curves and pull them apart. Halve the MDE and watch n
-          roughly quadruple.
+          Blue: the gaps you would see if the change did nothing (H₀). Orange: the gaps you would see if the true
+          gain were exactly the smallest one worth finding (H₁). You call it a win when the gap lands right of the dashed
+          line. The blue area past a line is your false alarm rate α. The orange area past the right line is your power.
+          More users make both humps narrow, so they overlap less. Halve the smallest gap and the users needed grow about
+          four times.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Baseline conversion rate" value={p1} min={0.01} max={0.5} step={0.005} onChange={setP1} format={(v) => pct(v, 1)} />
+            <Slider label="Share that buys now" value={p1} min={0.01} max={0.5} step={0.005} onChange={setP1} format={(v) => pct(v, 1)} />
             <Slider
-              label="Minimum detectable effect (relative)"
+              label="Smallest gain worth finding (relative)"
               value={lift}
               min={0.01}
               max={0.5}
               step={0.005}
               onChange={setLift}
               format={(v) => `+${pct(v, 1)}`}
-              hint={`${pct(p1, 1)} → ${pct(p2, 2)}: an absolute change of ${fmt(d * 100, 2)} pp`}
+              hint={`${pct(p1, 1)} → ${pct(p2, 2)}: a gap of ${fmt(d * 100, 2)} percentage points`}
             />
-            <Slider label="Power (1 − β)" value={target} min={0.5} max={0.95} step={0.01} onChange={setTarget} format={(v) => pct(v, 0)} />
-            <Slider label="Daily traffic (both arms)" value={traffic} min={1000} max={200000} step={1000} onChange={setTraffic} format={(v) => fmtInt(v)} />
+            <Slider label="Power: chance of noticing a real gain" value={target} min={0.5} max={0.95} step={0.01} onChange={setTarget} format={(v) => pct(v, 0)} />
+            <Slider label="Visitors a day (both groups)" value={traffic} min={1000} max={200000} step={1000} onChange={setTraffic} format={(v) => fmtInt(v)} />
             <Segmented
-              label="Significance level α"
+              label="False alarm rate α"
               value={alpha}
               onChange={setAlpha}
               options={[
@@ -105,14 +107,14 @@ export function SampleSizeCalculator() {
             />
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Users per arm" value={fmtInt(nReq)} color={C.indigo} sub={`rule of thumb 16p(1−p)/δ²: ${fmtInt(thumb)}`} />
+            <Readout label="Users per group" value={fmtInt(nReq)} color={C.indigo} sub={`quick rule 16p(1−p)/δ²: ${fmtInt(thumb)}`} />
             <Readout label="Total users" value={fmtInt(2 * nReq)} />
             <Readout label="Days needed" value={days} sub={days < 7 ? "still run ≥ 1 full week" : "round up to whole weeks"} />
             <Readout label={`Power at n = ${fmtInt(n)}`} value={pct(power, 1)} color={C.orange} />
           </Readouts>
           <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto]">
             <Slider
-              label="Try a different sample size per arm"
+              label="Try another number of users per group"
               value={lock ? Math.min(6.5, Math.log10(nReq)) : nLog}
               min={2.5}
               max={6.5}
@@ -122,10 +124,10 @@ export function SampleSizeCalculator() {
                 setNLog(v);
               }}
               format={(v) => fmtInt(10 ** v)}
-              hint={lock ? "Showing the required n. Drag to see what an underpowered test looks like." : "Power changes with n; the required n doesn't."}
+              hint={lock ? "Showing the users needed. Drag to see a test that is too small." : "Power changes with the users. The number needed does not."}
             />
             <Button onClick={() => setLock(true)} disabled={lock}>
-              Use required n
+              Use users needed
             </Button>
           </div>
         </div>
@@ -137,8 +139,8 @@ export function SampleSizeCalculator() {
         height={300}
         yTicks={[]}
         formatX={(v) => fmt(v * 100, 2, true)}
-        xLabel="Observed difference B − A (percentage points)"
-        ariaLabel="Sampling distributions of the observed difference under the null and the alternative"
+        xLabel="Gap seen, B − A (percentage points)"
+        ariaLabel="Gaps you could see if the change does nothing, and if it works"
       >
         {(s) => (
           <>
@@ -154,10 +156,10 @@ export function SampleSizeCalculator() {
               H₀: no effect
             </Label>
             <Label s={s} x={d} y={h1(d) * 1.03} anchor="middle" color={C.orange} size={12} weight={600}>
-              H₁: lift = MDE
+              H₁: it works
             </Label>
             <Label s={s} x={c} y={ymax * 0.1} dx={6} color={C.ink} size={11}>
-              reject H₀ →
+              call a win →
             </Label>
           </>
         )}
@@ -165,9 +167,9 @@ export function SampleSizeCalculator() {
       <Legend
         className="mt-2"
         items={[
-          { label: "α (false positive)", color: C.blue, shape: "box" },
+          { label: "α (false alarm)", color: C.blue, shape: "box" },
           { label: `Power ${pct(power, 0)}`, color: C.orange, shape: "box" },
-          { label: `β (missed effect) ${pct(1 - power, 0)}`, color: "#fde3d5", shape: "box" },
+          { label: `β (missed gain) ${pct(1 - power, 0)}`, color: "#fde3d5", shape: "box" },
         ]}
       />
     </Figure>
@@ -232,23 +234,24 @@ export function PeekingSimulator() {
   const sq = (p: number) => Math.sqrt(p);
 
   const story = !done
-    ? `Day ${shown}: p = ${fmtP(traj[shown - 1])}. ${alarm !== undefined && alarm < shown ? `A peeker already stopped on day ${alarm + 1} and shipped "the winner".` : "Both arms are identical; every dip is noise."}`
+    ? `Day ${shown}: ${pIs(traj[shown - 1])}. ${alarm !== undefined && alarm < shown ? `A peeker already stopped on day ${alarm + 1} and shipped "the winner".` : "Both groups see the same thing, so every dip is luck."}`
     : alarm !== undefined && final >= 0.05
-      ? `Both arms are identical, yet on day ${alarm + 1} the p-value dipped to ${fmtP(traj[alarm])}. Someone who checks ${
+      ? `Both groups see the same thing, yet on day ${alarm + 1} the p-value dipped to ${fmtP(traj[alarm])}. Someone who checks ${
           schedule === "daily" ? "daily" : "weekly"
-        } and stops at the first p < 0.05 ships a fake win. Wait for the planned day 28 and p = ${fmtP(final)}: no effect, correctly.`
+        } and stops at the first p < 0.05 ships a fake win. Wait for the planned day 28 and ${pIs(final)}: no effect, which is right.`
       : alarm !== undefined
-        ? `This run ends significant (p = ${fmtP(final)}): one of the ~5% of A/A tests that fool even a disciplined analyst. That's the α you signed up for.`
-        : `This run never crossed 0.05 at a scheduled look. Run 200 tests to see how often peeking fools you.`;
+        ? `This run ends below 0.05 (${pIs(final)}). About 5% of A/A tests do, even if you wait to the end. That is the α you accepted.`
+        : `This run never went below 0.05 at a planned look. Run 200 tests to see how often peeking fools you.`;
 
   return (
     <Figure
-      title="Simulation: the peeking problem"
+      title="Try it: the peeking problem"
       caption={
         <>
-          Each line is the running p-value of an A/A test (two identical arms, 10% conversion, 250 users per arm per day). The red band is p &lt; 0.05.
-          The p-value of a true null wanders all over [0, 1], so the more often you look, the more likely it touches the band at least once. Compare the
-          false-alarm rate of &quot;stop at the first p &lt; 0.05&quot; with &quot;decide once, on day 28&quot;.
+          Each line is the p-value of one A/A test as the days pass (both groups see the same thing, 10% buy, 250
+          users per group per day). The red band is p &lt; 0.05. The p-value wanders, so the more often you look, the
+          more likely you catch it in the band. Compare &quot;stop at the first p &lt; 0.05&quot; with &quot;decide once, on day
+          28&quot;.
         </>
       }
       controls={
@@ -296,7 +299,7 @@ export function PeekingSimulator() {
           {batch.length > 0 && (
             <div className="space-y-1.5">
               {[
-                { label: "Fixed horizon", v: fixedFP / nb, color: C.blue },
+                { label: "Wait to end", v: fixedFP / nb, color: C.blue },
                 { label: "Peeking", v: peekFP / nb, color: C.red },
               ].map((r) => (
                 <div key={r.label} className="flex items-center gap-2 text-[12px]">
@@ -308,7 +311,7 @@ export function PeekingSimulator() {
                   <span className="w-12 text-right font-mono tabular-nums">{pct(r.v, 1)}</span>
                 </div>
               ))}
-              <div className="text-[11px] text-zinc-500">Black tick = the 5% you were promised. Bar scale 0–40%.</div>
+              <div className="text-[11px] text-zinc-500">Black tick = the 5% you expect. Bar scale 0–40%.</div>
             </div>
           )}
         </div>
@@ -325,7 +328,7 @@ export function PeekingSimulator() {
           formatY={(v) => String(+(v * v).toFixed(2))}
           xLabel="Day of experiment"
           yLabel="p-value (√ scale)"
-          ariaLabel="Running p-value of A/A tests by day"
+          ariaLabel="p-value of A/A tests, day by day"
         >
           {(s) => (
             <>
@@ -358,7 +361,7 @@ export function PeekingSimulator() {
                 <g className="pi-pop">
                   <Dot s={s} x={AA_DAYS} y={sq(final)} r={6} color={final < 0.05 ? C.red : C.blue} />
                   <Label s={s} x={AA_DAYS} y={sq(final)} dx={-8} dy={-10} anchor="end" color={C.ink} size={12} weight={600}>
-                    day 28: p = {fmtP(final)}
+                    day 28: {pIs(final)}
                   </Label>
                 </g>
               )}
@@ -370,7 +373,7 @@ export function PeekingSimulator() {
         className="mt-2"
         items={[
           { label: "Highlighted run", color: C.ink },
-          { label: "200 other A/A runs", color: C.blue },
+          ...(batch.length ? [{ label: `${fmtInt(batch.length)} other A/A runs`, color: C.blue }] : []),
           { label: "First false alarm at a scheduled look", color: C.red, shape: "dot" },
         ]}
       />
@@ -408,19 +411,19 @@ export function NoveltyEffect() {
 
   return (
     <Figure
-      title="Novelty effects: the lift that fades"
+      title="Novelty effect: the gain that fades"
       caption={
         <>
-          Orange: the true daily lift, a long-run effect plus a temporary bump that halves every few days (users click the shiny new thing, or resist
-          the change). Dots: what a noisy daily readout looks like. Blue: the cumulative estimate you would report if you stopped on that day. Drag the
-          blue handle to choose a stop day.
+          Orange: the true gain each day. It is a lasting part plus a short-lived bump that halves every few days (people
+          tap the shiny new thing, or dislike the change). Dots: noisy daily readings. Blue: the average so far, which is
+          what you would report if you stopped that day. Drag the blue handle to choose the day you stop.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Segmented
-              label="Short-term behavior"
+              label="First reaction"
               value={mode}
               onChange={setMode}
               options={[
@@ -430,19 +433,19 @@ export function NoveltyEffect() {
               ]}
             />
             <Slider label="Stop the test on day" value={stop} min={1} max={NOV_DAYS} step={1} onChange={setStop} format={(v) => String(v)} />
-            <Slider label="Size of the initial bump" value={size} min={0} max={8} step={0.5} onChange={setSize} format={(v) => `${fmt(v, 1)}%`} />
-            <Slider label="Half-life of the bump" value={half} min={1} max={14} step={0.5} onChange={setHalf} format={(v) => `${fmt(v, 1)} days`} />
-            <Slider label="True long-run lift" value={longRun} min={-1} max={3} step={0.1} onChange={setLongRun} format={(v) => `${signed(v, 1)}%`} />
+            <Slider label="Size of the first bump" value={size} min={0} max={8} step={0.5} onChange={setSize} format={(v) => `${fmt(v, 1)}%`} />
+            <Slider label="Days for the bump to halve" value={half} min={1} max={14} step={0.5} onChange={setHalf} format={(v) => `${fmt(v, 1)} days`} />
+            <Slider label="True lasting gain" value={longRun} min={-1} max={3} step={0.1} onChange={setLongRun} format={(v) => `${signed(v, 1)}%`} />
           </ControlGrid>
           <Readouts cols={3}>
-            <Readout label={`Reported lift (day ${stop})`} value={`${signed(reported, 2)}%`} color={C.blue} />
-            <Readout label="Long-run lift" value={`${signed(longRun, 2)}%`} color={C.ink} />
-            <Readout label="Error" value={`${signed(err, 2)} pp`} sub={Math.abs(err) < 0.25 ? "close enough" : err > 0 ? "overstated" : "understated"} />
+            <Readout label={`Gain you report (day ${stop})`} value={`${signed(reported, 2)}%`} color={C.blue} />
+            <Readout label="Lasting gain" value={`${signed(longRun, 2)}%`} color={C.ink} />
+            <Readout label="Error" value={`${signed(err, 2)} pp`} sub={Math.abs(err) < 0.25 ? "close enough" : err > 0 ? "too high" : "too low"} />
           </Readouts>
         </div>
       }
     >
-      <Plot x={[0.5, NOV_DAYS + 0.5]} y={[-9, 11]} height={330} xTicks={[1, 7, 14, 21, 28, 35, 42]} xLabel="Day of experiment" yLabel="Lift of B over A (%)" ariaLabel="Daily and cumulative lift over time">
+      <Plot x={[0.5, NOV_DAYS + 0.5]} y={[-9, 11]} height={330} xTicks={[1, 7, 14, 21, 28, 35, 42]} xLabel="Day of experiment" yLabel="Gain of B over A (%)" ariaLabel="Daily gain and average gain so far, over time">
         {(s) => (
           <>
             {[7, 14, 21, 28, 35].map((d) => (
@@ -458,7 +461,7 @@ export function NoveltyEffect() {
             <Area s={s} f={() => 11} from={stop} to={NOV_DAYS + 0.5} base={-9} color={C.faint} opacity={0.12} />
             <VLine s={s} x={stop} color={C.blue} dash="4 4" />
             <Label s={s} x={NOV_DAYS} y={longRun} dy={-7} anchor="end" color={C.ink} size={11}>
-              true long-run lift
+              true lasting gain
             </Label>
             <DragPoint s={s} x={stop} y={reported} label="Stop day" color={C.blue} step={1} onChange={(nx) => setStop(Math.max(1, Math.min(NOV_DAYS, Math.round(nx))))} />
           </>
@@ -467,10 +470,10 @@ export function NoveltyEffect() {
       <Legend
         className="mt-2"
         items={[
-          { label: "True daily lift", color: C.orange },
-          { label: "Noisy daily readout", color: C.orange, shape: "dot" },
-          { label: "Cumulative estimate if you stop here", color: C.blue },
-          { label: "Long-run lift", color: C.ink, dash: true },
+          { label: "True daily gain", color: C.orange },
+          { label: "Noisy daily reading", color: C.orange, shape: "dot" },
+          { label: "Average so far, if you stop here", color: C.blue },
+          { label: "Lasting gain", color: C.ink, dash: true },
         ]}
       />
     </Figure>
@@ -505,16 +508,16 @@ export function SrmCheck() {
       title="Sample ratio mismatch (SRM) check"
       caption={
         <>
-          You configured a 50/50 split. If assignment and logging work, the observed counts differ from 50/50 only by binomial noise, and the χ²
-          statistic follows the curve shown (1 degree of freedom). A tiny percentage gap is noise at 2,000 users and a red alarm at a million: the
-          same 0.5% imbalance is 5,000 missing users.
+          You set a 50/50 split. If the coin toss and the logging work, the counts differ from 50/50 only by luck. Then
+          the χ² score mostly lands where the curve is high (near 0). A tiny gap in percent is luck at 2,000 users and a
+          red alarm at a million: a share of 50.5% then means 5,000 more users than expected in one group.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
             <Slider label="Total users in the test" value={nLog} min={3} max={7} step={0.01} onChange={setNLog} format={(v) => fmtInt(10 ** v)} />
-            <Slider label="Observed share in treatment" value={share} min={0.47} max={0.53} step={0.0005} onChange={setShare} format={(v) => pct(v, 2)} />
+            <Slider label="Share of users seen in treatment" value={share} min={0.47} max={0.53} step={0.0005} onChange={setShare} format={(v) => pct(v, 2)} />
           </ControlGrid>
           <div className="flex flex-wrap gap-2">
             {SRM_PRESETS.map((ps) => (
@@ -533,8 +536,8 @@ export function SrmCheck() {
           <Readouts cols={4}>
             <Readout label="Control" value={fmtInt(nC)} color={C.blue} sub={`expected ${fmtInt(E)}`} />
             <Readout label="Treatment" value={fmtInt(nT)} color={C.orange} sub={`expected ${fmtInt(E)}`} />
-            <Readout label="χ² statistic" value={fmt(chi, 2)} />
-            <Readout label="p-value" value={fmtP(p)} sub={srm ? "SRM: don't trust results" : "no evidence of SRM"} />
+            <Readout label="χ² score" value={fmt(chi, 2)} />
+            <Readout label="p-value" value={fmtP(p)} sub={srm ? "SRM: don't trust results" : "no sign of SRM"} />
           </Readouts>
         </div>
       }
@@ -542,8 +545,8 @@ export function SrmCheck() {
       <div className={`pi-pop mb-3 rounded-xl px-4 py-2.5 text-[14px] ring-1 ${srm ? "bg-rose-50 text-rose-950 ring-rose-200" : "bg-emerald-50 text-emerald-950 ring-emerald-200"}`} key={String(srm)}>
         <span className="font-semibold">{srm ? "SRM alarm. " : "Split looks healthy. "}</span>
         {srm
-          ? "Something non-random decides who ends up in the data (a redirect that drops users, a bot filter, a crash in one arm). Every metric is suspect until it's found and fixed."
-          : "The imbalance is within what random assignment produces. Proceed to the metrics."}
+          ? "Something other than luck decides who ends up in the data (a redirect that drops users, a bot filter, a crash in one group). Trust no number until it is found and fixed."
+          : "A fair coin can make a gap like this. Go on to the metrics."}
       </div>
       <div className="mb-3">
         <div className="flex h-7 overflow-hidden rounded-lg text-[11px] font-semibold text-white">
@@ -558,7 +561,7 @@ export function SrmCheck() {
           <div className="absolute left-1/2 top-0 h-2 w-0.5 -translate-x-1/2 bg-zinc-800" />
         </div>
       </div>
-      <Plot x={[0, xmax]} y={[0, 1.3]} height={240} xLabel="χ² statistic (df = 1)" yLabel="density" ariaLabel="Chi-square distribution with the observed statistic">
+      <Plot x={[0, xmax]} y={[0, 1.3]} height={240} xLabel="χ² score (1 degree of freedom)" yLabel="how often" ariaLabel="Chi-square curve with your score marked">
         {(s) => (
           <>
             <Area s={s} f={(x) => chi2Pdf(x, 1)} from={Math.max(0.005, shown)} to={xmax} color={srm ? C.red : C.blue} opacity={0.3} />
@@ -646,12 +649,13 @@ export function MultipleTesting() {
 
   return (
     <Figure
-      title="Multiple testing: 20 metrics, 4 real effects"
+      title="Many metrics: 20 checked, 4 really moved"
       caption={
         <>
-          One experiment, 20 metrics, sorted by p-value (log scale). Four metrics truly moved; sixteen did not. Points below the active line are declared
-          significant (filled). Reveal the truth to count false discoveries, then switch methods. Bonferroni (α/m) protects against any false alarm but
-          misses real effects; Benjamini–Hochberg (largest i with p₍ᵢ₎ ≤ iα/m) controls the share of discoveries that are false.
+          One test, 20 metrics, sorted from the smallest p-value (log scale: each step down is 10 times smaller). Four
+          really moved and sixteen did not. Dots that pass the chosen rule are filled: they are your wins. Reveal the
+          truth to count false wins, then switch rules. Bonferroni (α/m) guards against any false win but misses real
+          effects. Benjamini–Hochberg (largest i with p₍ᵢ₎ ≤ iα/m) limits the share of wins that are false.
         </>
       }
       controls={
@@ -673,10 +677,10 @@ export function MultipleTesting() {
             </div>
           </ControlGrid>
           <Readouts cols={4}>
-            <Readout label="Discoveries" value={k} />
+            <Readout label="Wins called" value={k} />
             <Readout label="Real ones" value={reveal ? trueD : "?"} color={C.orange} sub={`of ${MT_REAL} real effects`} />
             <Readout label="False ones" value={reveal ? falseD : "?"} color={C.blue} />
-            <Readout label="False discovery share" value={reveal ? (k ? pct(falseD / k, 0) : "—") : "?"} />
+            <Readout label="Share of wins that are false" value={reveal ? (k ? pct(falseD / k, 0) : "—") : "?"} />
           </Readouts>
         </div>
       }
@@ -688,9 +692,9 @@ export function MultipleTesting() {
         xTicks={[1, 5, 10, 15, 20]}
         yTicks={[-5, -4, -3, -2, -1, 0]}
         formatY={fmtLog}
-        xLabel="Rank i (sorted p-values)"
+        xLabel="Rank i (smallest p-value first)"
         yLabel="p-value (log scale)"
-        ariaLabel="Sorted p-values with Bonferroni and Benjamini-Hochberg thresholds"
+        ariaLabel="Sorted p-values with the Bonferroni and Benjamini-Hochberg limits"
       >
         {(s) => (
           <>
@@ -728,7 +732,7 @@ export function MultipleTesting() {
         items={[
           { label: "Real effect (after reveal)", color: C.orange, shape: "dot" },
           { label: "No effect (after reveal)", color: C.blue, shape: "dot" },
-          { label: "Filled = declared significant", color: C.text, shape: "dot" },
+          { label: "Filled = called a win", color: C.text, shape: "dot" },
         ]}
       />
       <div className="mt-4 overflow-x-auto">
@@ -736,8 +740,8 @@ export function MultipleTesting() {
           <thead>
             <tr className="border-b border-zinc-200 text-[11px] uppercase tracking-wide text-zinc-500">
               <th className="py-1.5 pr-3 font-semibold">Over 2,000 simulated experiments</th>
-              <th className="py-1.5 pr-3 font-semibold">P(≥ 1 false discovery)</th>
-              <th className="py-1.5 pr-3 font-semibold">Avg false-discovery share</th>
+              <th className="py-1.5 pr-3 font-semibold">Chance of any false win</th>
+              <th className="py-1.5 pr-3 font-semibold">Average share of false wins</th>
               <th className="py-1.5 font-semibold">Power (real effects found)</th>
             </tr>
           </thead>
@@ -832,18 +836,19 @@ export function CupedDemo() {
 
   return (
     <Figure
-      title="CUPED: subtract what you already knew"
+      title="CUPED: compare each user with their past"
       caption={
         <>
-          Left: each user&apos;s pre-experiment value (x) against their in-experiment metric (y). Most of the spread in y is &quot;heavy users stay
-          heavy&quot;, which has nothing to do with the treatment. Toggle CUPED to replace y with y − θ(x − x̄): the clouds collapse vertically, but the
-          gap between the arm means stays put. Right: the effect estimate across 300 repeated experiments, raw vs CUPED. Same center, much less spread.
+          Left: each dot is a user, with their number before the test (x) and during it (y). Much of the spread in y is
+          because heavy users stay heavy, which has nothing to do with the change. Switch CUPED on to replace y with
+          y − θ(x − x̄). The dots squeeze up and down, while the gap between the group averages hardly moves. Right:
+          the estimated effect in 300 repeated tests, without and with CUPED. Same centre, much less spread.
         </>
       }
       controls={
         <div className="space-y-4">
           <ControlGrid cols={2}>
-            <Slider label="Correlation ρ between pre-period and in-experiment metric" value={rho} min={0} max={0.95} step={0.01} onChange={setRho} format={(v) => fmt(v, 2)} />
+            <Slider label="ρ: how closely the past predicts the test period" value={rho} min={0} max={0.95} step={0.01} onChange={setRho} format={(v) => fmt(v, 2)} />
             <div className="flex items-end">
               <Toggle label="Apply CUPED adjustment" checked={apply} onChange={setApply} />
             </div>
@@ -851,15 +856,15 @@ export function CupedDemo() {
           <Readouts cols={4}>
             <Readout label="Variance removed" value={pct(rho * rho, 0)} sub="= ρ²" />
             <Readout label="Same power as raw with" value={`${fmt(1 / (1 - rho * rho), 2)}× users`} sub="= 1 / (1 − ρ²)" />
-            <Readout label="Significant, raw" value={pct(sigRaw, 0)} color={C.faint} sub={`theory ${pct(powerOf(seRaw), 0)}`} />
-            <Readout label="Significant, CUPED" value={pct(sigCup, 0)} color={C.indigo} sub={`theory ${pct(powerOf(seCup), 0)}`} />
+            <Readout label="Wins found, raw" value={pct(sigRaw, 0)} color={C.faint} sub={`theory ${pct(powerOf(seRaw), 0)}`} />
+            <Readout label="Wins found, CUPED" value={pct(sigCup, 0)} color={C.indigo} sub={`theory ${pct(powerOf(seCup), 0)}`} />
           </Readouts>
         </div>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <Plot x={[3, 17]} y={[1, 19]} width={420} height={340} xLabel="Pre-period metric x" yLabel={apply ? "Adjusted metric y − θ(x − x̄)" : "In-experiment metric y"} ariaLabel="Pre-period versus in-experiment metric per user">
+          <Plot x={[3, 17]} y={[1, 19]} width={420} height={340} xLabel="Before the test, x" yLabel={apply ? "Adjusted metric y − θ(x − x̄)" : "During the test, y"} ariaLabel="Each user before the test and during it">
             {(s) => (
               <>
                 {one.xs.map((x, i) => (
@@ -882,14 +887,14 @@ export function CupedDemo() {
           <Legend
             className="mt-1"
             items={[
-              { label: "Control user / mean", color: C.blue },
-              { label: "Treatment user / mean", color: C.orange },
+              { label: "Control user / average", color: C.blue },
+              { label: "Treatment user / average", color: C.orange },
               { label: `slope θ = ${fmt(one.theta, 2)}`, color: C.ink, dash: true },
             ]}
           />
         </div>
         <div>
-          <Plot x={[-0.6, 1.4]} y={[0, hmax]} width={420} height={340} yTicks={[]} xLabel="Estimated effect (true = 0.4)" ariaLabel="Distribution of effect estimates, raw versus CUPED">
+          <Plot x={[-0.6, 1.4]} y={[0, hmax]} width={420} height={340} yTicks={[]} xLabel="Estimated effect (true = 0.4)" ariaLabel="Spread of estimated effects, raw and CUPED">
             {(s) => (
               <>
                 <Bars s={s} data={hRaw} opacity={0.55} gap={1} />
@@ -905,7 +910,7 @@ export function CupedDemo() {
           <Legend
             className="mt-1"
             items={[
-              { label: "Raw difference in means", color: C.faint, shape: "box" },
+              { label: "Raw gap in averages", color: C.faint, shape: "box" },
               { label: "CUPED estimate", color: C.indigo, shape: "box" },
               { label: "True effect", color: C.ink },
             ]}
@@ -933,7 +938,7 @@ const SCENARIOS: { title: string; rows: MetricRow[]; answer: Decision; why: stri
       { name: "Sample ratio (SRM p = 0.62)", kind: "Sanity", est: 0, lo: 0, hi: 0, good: "up", text: "OK" },
     ],
     answer: "ship",
-    why: "The primary metric improved with a CI clear of zero, no guardrail crosses its tolerance (latency's CI stays well under +2%), and the split is healthy. Ship.",
+    why: "The main metric went up and its whole interval is above zero. No guardrail passes its limit (page load stays well under +2%), and the split is healthy. Ship.",
   },
   {
     title: "Infinite scroll on the feed",
@@ -944,7 +949,7 @@ const SCENARIOS: { title: string; rows: MetricRow[]; answer: Decision; why: stri
       { name: "Sample ratio (SRM p = 0.41)", kind: "Sanity", est: 0, lo: 0, hi: 0, good: "up", text: "OK" },
     ],
     answer: "no",
-    why: "The win is real, but latency got 3–5% worse, past the +2% guardrail. Guardrails exist so a local win can't quietly degrade the product. Fix the performance and re-test.",
+    why: "The win is real, but pages load 3–5% slower, past the +2% limit. Guardrails stop one win from quietly making the product worse. Fix the speed and test again.",
   },
   {
     title: "Redesigned checkout",
@@ -954,7 +959,7 @@ const SCENARIOS: { title: string; rows: MetricRow[]; answer: Decision; why: stri
       { name: "Sample ratio (SRM p = 0.00001)", kind: "Sanity", est: 0, lo: 0, hi: 0, good: "up", text: "FAIL" },
     ],
     answer: "stop",
-    why: "The split is broken (SRM p = 0.00001): something removed users non-randomly from one arm, e.g. a redirect that loses slow devices. A big, clean-looking win on top of an SRM is the classic trap. Find the bug before reading any metric.",
+    why: "The split is broken (SRM p = 0.00001). Something other than luck removed users from one group, such as a redirect that loses slow phones. A big, clean-looking win on top of SRM is the classic trap. Find the bug before reading any metric.",
   },
   {
     title: "Bigger 'Buy' button on ads",
@@ -965,7 +970,7 @@ const SCENARIOS: { title: string; rows: MetricRow[]; answer: Decision; why: stri
       { name: "Sample ratio (SRM p = 0.77)", kind: "Sanity", est: 0, lo: 0, hi: 0, good: "up", text: "OK" },
     ],
     answer: "no",
-    why: "Clicks went up but revenue per user went down, and its whole CI sits below the −1% tolerance. Accidental clicks are a bad OEC. Don't ship, and rethink the primary metric.",
+    why: "Clicks went up but revenue per user went down. Its whole interval is below zero and reaches well past the −1% limit. Clicks by accident make a bad main metric. Don't ship, and pick a better one.",
   },
 ];
 
@@ -1009,11 +1014,12 @@ export function ShipItScorecard() {
 
   return (
     <Figure
-      title="Game: read the scorecard, make the call"
+      title="Game: read the report, make the call"
       caption={
         <>
-          Each row is a relative change (treatment vs control) with its 95% CI. Shaded red regions are guardrail tolerances: how much harm you&apos;ve
-          agreed to accept. You decide: ship, don&apos;t ship, or stop because the experiment itself is broken.
+          Each row is a change in percent (treatment compared with control). The bar is its 95% confidence interval:
+          the likely range. Shaded red areas are beyond a guardrail limit: more harm than you agreed to accept. You
+          decide: ship, don&apos;t ship, or stop because the test itself is broken.
         </>
       }
       controls={
@@ -1045,7 +1051,7 @@ export function ShipItScorecard() {
                 <div className="truncate text-[13px] font-medium text-zinc-800 max-sm:whitespace-normal max-sm:leading-tight">{r.name}</div>
                 <div className="text-[11px] text-zinc-500">
                   {r.kind}
-                  {r.tol !== undefined ? ` · tolerance ${signed(r.tol, 0)}%` : ""}
+                  {r.tol !== undefined ? ` · limit ${signed(r.tol, 0)}%` : ""}
                 </div>
               </div>
               <MetricBar r={r} />
